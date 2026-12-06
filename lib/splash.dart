@@ -67,9 +67,9 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   ),
                   // చిన్నారి logo — ఎగిరి పడి, తర్వాత మెల్లగా ఊపిరి
                   Positioned(
-                    left: 114,
-                    top: 238,
-                    width: 192,
+                    left: 91,
+                    top: 236,
+                    width: 230,
                     child: Opacity(
                       opacity: logoFade.value.clamp(0.0, 1.0),
                       child: Transform.scale(scale: (.35 + .65 * logo.value) * (_in.isCompleted ? breathe : 1), child: Image.asset('assets/splash/logo.png')),
@@ -77,9 +77,9 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   ),
                   // సీతాకోకచిలుక — ఎగురుకుంటూ వచ్చి రెక్కలు ఆడిస్తుంది
                   Positioned(
-                    left: 232 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
-                    top: 242 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
-                    width: 47,
+                    left: 238.6 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
+                    top: 236 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
+                    width: 58,
                     child: Opacity(
                       opacity: fly.value > 0 ? 1 : 0,
                       child: Transform(

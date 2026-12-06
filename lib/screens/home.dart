@@ -279,10 +279,7 @@ class _TopBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(children: [
-          ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/icons/app_icon.png', width: 32, height: 32)),
-          const SizedBox(width: 10),
-          const Text('చిన్నారి',
-              style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+          Image.asset('assets/icons/logo_full.png', height: 40, fit: BoxFit.contain),
         ]),
       ),
     );
