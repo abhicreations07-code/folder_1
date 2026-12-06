@@ -33,6 +33,7 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
     final logo = _iv(.28, .70, Curves.elasticOut);
     final logoFade = _iv(.28, .42);
     final fly = _iv(.55, .90);
+    final walk = _iv(.20, .78, Curves.easeOut);
     return ColoredBox(
       color: const Color(0xFFF4EEF7),
       child: SizedBox.expand(
@@ -62,29 +63,42 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   Positioned(
                     left: 0,
                     right: 0,
-                    top: 392 - 18 * (1 - wel.value),
+                    top: 380 - 18 * (1 - wel.value),
                     child: Opacity(
                       opacity: wel.value.clamp(0.0, 1.0),
                       child: const Text('Welcome to',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF2B4C7E), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                          style: TextStyle(color: Color(0xFF2B4C7E), fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: .3)),
                     ),
                   ),
                   // చిన్నారి logo — ఎగిరి పడి, తర్వాత మెల్లగా ఊపిరి
                   Positioned(
-                    left: 66,
-                    top: 446,
-                    width: 280,
+                    left: 90,
+                    top: 420,
+                    width: 232,
                     child: Opacity(
                       opacity: logoFade.value.clamp(0.0, 1.0),
                       child: Transform.scale(scale: (.35 + .65 * logo.value) * (_in.isCompleted ? breathe : 1), child: Image.asset('assets/splash/logo.png')),
                     ),
                   ),
+                  // పాప — ఎడమ నుంచి నడుచుకుంటూ వస్తుంది
+                  Positioned(
+                    left: 136 - 280 * (1 - walk.value),
+                    top: 612 - (walk.value < 1 ? 7 * sin(walk.value * pi * 9).abs() : 3 * sin(t * 3).abs()),
+                    width: 140,
+                    child: Opacity(
+                      opacity: walk.value > 0 ? 1 : 0,
+                      child: Transform.rotate(
+                        angle: walk.value < 1 ? .05 * sin(walk.value * pi * 9) : .015 * sin(t * 3),
+                        child: Image.asset('assets/splash/girl.png'),
+                      ),
+                    ),
+                  ),
                   // సీతాకోకచిలుక — ఎగురుకుంటూ వచ్చి రెక్కలు ఆడిస్తుంది
                   Positioned(
-                    left: 245.7 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
-                    top: 446 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
-                    width: 71,
+                    left: 238.9 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
+                    top: 420 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
+                    width: 58.7,
                     child: Opacity(
                       opacity: fly.value > 0 ? 1 : 0,
                       child: Transform(
