@@ -70,7 +70,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _scrollToCur() {
     if (!_sug.hasClients) return;
-    final w = (MediaQuery.of(context).size.width - 28 - 4 * 8) / 4.5;
+    final w = (MediaQuery.of(context).size.width - 28 - 3 * 8) / 3.4;
     final target = (_idx * (w + 8)).clamp(0.0, _sug.position.maxScrollExtent);
     _sug.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
   }
@@ -104,11 +104,11 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final artW = (w * .56).clamp(160.0, 250.0);
+    final artW = (w * .66).clamp(180.0, 300.0);
     final s = _cur.song;
     final pc = (kPal[s.color] ?? kPal['teal']!);
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
-    final sw = (w - 28 - 4 * 8) / 4.5;
+    final sw = (w - 28 - 3 * 8) / 3.4;
     final liked = Store.I.liked(_cur.ref);
     return Scaffold(
       appBar: PageHead(widget.title, actions: [
@@ -137,7 +137,13 @@ class _PlayerPageState extends State<PlayerPage> {
         ListView(
           padding: const EdgeInsets.only(top: 18, bottom: 24),
           children: [
-            Center(
+            GestureDetector(
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (v < -200) _step(1);
+                if (v > 200) _step(-1);
+              },
+              child: Center(
               child: SizedBox(
                 width: artW,
                 child: AspectRatio(
@@ -152,11 +158,12 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
               ),
             ),
+            ),
             const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Column(children: [
-                Text('${secOf(_cur.sec).name}  •  ${_cur.cls} వ తరగతి',
+                Text('Class ${_cur.cls} - ${kSecShort[_cur.sec]}',
                     style: const TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: .4)),
                 const SizedBox(height: 5),
                 Text(s.title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 23, fontWeight: FontWeight.w700)),
@@ -221,7 +228,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: _items.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => SizedBox(width: sw, child: SongTile(_items[i].song, emojiSize: 30, active: i == _idx, onTap: () => _play(i))),
+                itemBuilder: (_, i) => SizedBox(width: sw, child: SongTile(_items[i].song, emojiSize: 34, active: i == _idx, onTap: () => _play(i))),
               ),
             ),
           ],

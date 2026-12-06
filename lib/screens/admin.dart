@@ -8,7 +8,7 @@ import '../data.dart';
 import '../ui.dart';
 
 Future<String?> _pickImage() async {
-  // 700 × 1000 బొమ్మ
+  // 3 × 3.3 బొమ్మ
   final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 92);
   if (x == null) return null;
   return Store.I.keepFile(x.path);
@@ -183,7 +183,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text('బొమ్మ సైజు 700 × 1000.  వరుస మార్చడానికి ☰ పట్టుకుని జరపండి.', style: TextStyle(color: C.dim, fontSize: 11.5)),
+        child: Text('బొమ్మ సైజు 900 × 990 (3 × 3.3).  వరుస మార్చడానికి ☰ పట్టుకుని జరపండి.', style: TextStyle(color: C.dim, fontSize: 11.5)),
       ),
       Expanded(
         child: list.isEmpty
@@ -226,7 +226,7 @@ class _AdminPanelState extends State<_AdminPanel> {
           Store.I.save();
           if (mounted) toast(context, 'MP3 జోడించాం ✓');
         }),
-        _ic(Icons.image_outlined, 'బొమ్మ (700 × 1000)', () async {
+        _ic(Icons.image_outlined, 'బొమ్మ (900 × 990 (3 × 3.3))', () async {
           final p = await _pickImage();
           if (p == null) return;
           s.thumb = p;

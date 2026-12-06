@@ -16,6 +16,9 @@ class Pick {
 
 List<Pick> picksOf(int cls, String sec) => [for (final s in Store.I.songs(cls, sec)) Pick(cls, sec, s)];
 
+/// ఒక తరగతిలోని అన్ని పాటలు (పాటలు → Rhymes → పద్యాలు)
+List<Pick> classPicks(int cls) => [for (final s in kSecs) ...picksOf(cls, s.id)];
+
 void openSec(BuildContext context, int cls, String sec) => Navigator.push(context, slideRoute(SongListPage(cls: cls, sec: sec)));
 
 void openPlayer(BuildContext context, String title, List<Pick> list, int start) =>
@@ -31,7 +34,7 @@ class SongListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = secOf(sec);
     return Scaffold(
-      appBar: PageHead('${s.name}  •  $cls వ తరగతి'),
+      appBar: PageHead('Class $cls - ${kSecShort[sec]}'),
       bottomNavigationBar: const BottomBar(),
       body: ListenableBuilder(
         listenable: Store.I,

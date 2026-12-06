@@ -33,6 +33,8 @@ const kSecs = [
   Sec('pa', 'పద్యాలు', 'Padyalu', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
 ];
 
+const kSecShort = {'te': 'పాటలు', 'en': 'Rhymes', 'pa': 'పద్యాలు'};
+
 Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.first);
 
 const kClassNames = ['1వ తరగతి', '2వ తరగతి', '3వ తరగతి', '4వ తరగతి', '5వ తరగతి'];

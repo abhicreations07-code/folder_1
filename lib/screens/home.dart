@@ -33,37 +33,46 @@ class _HomeTabState extends State<HomeTab> {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     final tileW = (w - 28 - 10) / 3;
-    final cls = Store.I.cls;
     final recent = [for (final r in Store.I.recent) _pickFromRef(r)].whereType<Pick>().toList();
     return ColoredBox(
       color: C.bg,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          BannerCarousel(top: top),
-          const SizedBox(height: 6),
-          ClassPicker(value: cls, onChanged: Store.I.setClass),
-          // 3 విభాగాల బాక్సులు
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (var i = 0; i < kSecs.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(child: SecTile(kSecs[i], count: Store.I.songs(cls, kSecs[i].id).length, onTap: () => openSec(context, cls, kSecs[i].id))),
-              ],
-            ]),
-          ),
-          const DiamondDivider(),
+          const BannerCarousel(),
           if (recent.isNotEmpty) ...[
             const RowHeader('ఇటీవల విన్నవి'),
             _row(context, 'ఇటీవల విన్నవి', recent, tileW),
           ],
-          for (final s in kSecs) ...[
-            RowHeader('${s.name}  •  $cls వ తరగతి', onAll: () => openSec(context, cls, s.id)),
-            _row(context, s.name, picksOf(cls, s.id), tileW),
-          ],
+          // Class 1 - పాటలు, Class 1 - Rhymes, Class 1 - పద్యాలు ... Class 5
+          for (var c = 1; c <= 5; c++)
+            for (final s in kSecs) ...[
+              RowHeader('Class $c - ${kSecShort[s.id]}', onAll: () => openSec(context, c, s.id)),
+              _classRow(context, c, s.id, tileW),
+            ],
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+
+  /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ
+  Widget _classRow(BuildContext context, int c, String sec, double w) {
+    final own = picksOf(c, sec);
+    if (own.isEmpty) return _row(context, '', own, w);
+    final all = classPicks(c);
+    final offset = all.indexWhere((p) => p.sec == sec);
+    return SizedBox(
+      height: w / kThumbAspect,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: own.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
+        itemBuilder: (_, i) => SizedBox(
+          width: w,
+          child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
+        ),
       ),
     );
   }
@@ -100,8 +109,7 @@ class _HomeTabState extends State<HomeTab> {
 
 /// పైన బ్యానర్లు — దానంతట అదే మారుతాయి
 class BannerCarousel extends StatefulWidget {
-  final double top;
-  const BannerCarousel({super.key, this.top = 0});
+  const BannerCarousel({super.key});
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
 }
@@ -131,14 +139,17 @@ class _BannerCarouselState extends State<BannerCarousel> {
   }
 
   void _open(BannerData b) {
-    final cls = Store.I.cls;
-    final list = picksOf(cls, b.sec);
-    if (list.isEmpty) {
-      openSec(context, cls, b.sec);
-      return;
+    // బ్యానర్‌లోని పాట ఏ తరగతిలో ఉన్నా వెతికి నేరుగా player
+    for (var c = 1; c <= 5; c++) {
+      final all = classPicks(c);
+      final i = all.indexWhere((p) => p.song.title == b.title);
+      if (i >= 0) {
+        openPlayer(context, 'Class $c', all, i);
+        return;
+      }
     }
-    final i = list.indexWhere((p) => p.song.title == b.title);
-    openPlayer(context, secOf(b.sec).name, list, i < 0 ? 0 : i);
+    final all = classPicks(1);
+    if (all.isNotEmpty) openPlayer(context, 'Class 1', all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
   }
 
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
@@ -147,7 +158,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final on = _on;
-    final top = widget.top;
+    final top = MediaQuery.of(context).padding.top;
     if (on.isEmpty) return Container(color: Colors.black, padding: EdgeInsets.only(top: top), child: const _TopBar());
     if (_i >= on.length) _i = 0;
     final h = w * .92 + top;
@@ -233,7 +244,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                         shadows: const [Shadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 2))],
                       )),
                   const SizedBox(height: 2),
-                  Text('${secOf(cur.sec).name}  •  ${Store.I.cls} వ తరగతి',
+                  Text(secOf(cur.sec).name,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB8C0CE), fontSize: 12.5)),
                 ],
               ),

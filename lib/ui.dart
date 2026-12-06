@@ -24,8 +24,8 @@ class C {
 
 const kRadius = 7.0;
 
-/// బొమ్మల సైజు: 700 × 1000
-const kThumbAspect = 7 / 10;
+/// బొమ్మల సైజు: 3 × 3.3 (ఉదా: 900 × 990)
+const kThumbAspect = 3 / 3.3;
 
 const _emojiStyle = TextStyle(fontFamilyFallback: ['Noto Color Emoji']);
 
@@ -110,7 +110,7 @@ class SongArt extends StatelessWidget {
   }
 }
 
-/// ఒక పాట బాక్సు (700 × 1000): బొమ్మ + కింద పేరు + పైన play
+/// ఒక పాట బాక్సు (3 × 3.3): బొమ్మ + కింద పేరు + పైన play
 class SongTile extends StatelessWidget {
   final Song song;
   final VoidCallback onTap;
@@ -258,7 +258,7 @@ class Groove extends StatelessWidget {
   }
 }
 
-/// 3 వరుసల grid (700 × 1000 బాక్సులు)
+/// 3 వరుసల grid (3 × 3.3 బాక్సులు)
 class Grid3 extends StatelessWidget {
   final List<Widget> children;
   final int cols;
