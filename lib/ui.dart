@@ -28,8 +28,8 @@ const kRadius = 10.0;
 /// బొమ్మల సైజు: 700 × 1000 (అన్ని thumbnails)
 const kThumbAspect = 700 / 1000;
 
-/// Player పైన cover: 4 × 3
-const kCoverAspect = 4 / 3;
+/// Player పైన cover: 3.5 × 4.3
+const kCoverAspect = 3.5 / 4.3;
 
 /// Ramabhadra font — తెలుగు శీర్షికలకు
 const kRam = 'Ramabhadra';
@@ -215,7 +215,7 @@ class RowHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 18, 14, 9),
       child: Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700))),
+        Expanded(child: Text(title, style: const TextStyle(color: Color(0xFFD9DEE8), fontSize: 16.5, fontWeight: FontWeight.w500, letterSpacing: .2))),
       ]),
     );
   }
@@ -373,14 +373,14 @@ class ClassPicker extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOut,
-                height: 50,
+                height: 60,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(11),
                   gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c == value ? _dark[c - 1] : const [C.card2, C.card]),
                   border: Border.all(color: c == value ? const Color(0x4DFFFFFF) : const Color(0x14FFFFFF)),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('$c', style: TextStyle(color: c == value ? Colors.white : const Color(0xFFC9D1E0), fontSize: 18, fontWeight: FontWeight.w800, height: 1.05)),
+                  Text('$c', style: TextStyle(color: c == value ? Colors.white : const Color(0xFFC9D1E0), fontSize: 20, fontWeight: FontWeight.w800, height: 1.05)),
                   Text('Class', style: TextStyle(color: c == value ? const Color(0xCCFFFFFF) : C.dim, fontSize: 10, fontWeight: FontWeight.w500)),
                 ]),
               ),

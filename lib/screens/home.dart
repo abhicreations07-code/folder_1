@@ -43,6 +43,7 @@ class _HomeTabState extends State<HomeTab> {
           const SizedBox(height: 14),
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
           ClassPicker(value: Store.I.cls, onChanged: Store.I.setClass),
+          const DiamondDivider(),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
@@ -83,7 +84,7 @@ class _HomeTabState extends State<HomeTab> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: own.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
         itemBuilder: (_, i) => SizedBox(
           width: w,
           child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
@@ -113,7 +114,7 @@ class _HomeTabState extends State<HomeTab> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
         itemBuilder: (_, i) => SizedBox(
           width: w,
           child: SongTile(list[i].song, liked: Store.I.liked(list[i].ref), onTap: () => openPlayer(context, title, list, i)),

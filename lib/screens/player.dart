@@ -27,7 +27,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final _ap = AudioPlayer();
   final _sug = ScrollController();
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
-  late final PageController _pc = PageController(initialPage: _idx);
+  late final PageController _pc = PageController(initialPage: _idx, viewportFraction: .78);
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
   bool _loop = false;
@@ -116,7 +116,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final artW = w - 28;  // cover వెడల్పు
+    final artW = (w * .74).clamp(220.0, 330.0);  // cover వెడల్పు (3.5 × 4.3)
     final s = _cur.song;
     final pc = (kPal[s.color] ?? kPal['teal']!);
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
@@ -162,7 +162,7 @@ class _PlayerPageState extends State<PlayerPage> {
           children: [
             // Cover — పక్కకి slide చేస్తే తర్వాతి / ముందు పాట
             SizedBox(
-              height: artW / kCoverAspect,
+              height: artW / kCoverAspect + 6,
               child: PageView.builder(
                 controller: _pc,
                 physics: const BouncingScrollPhysics(),
@@ -171,7 +171,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   if (!_auto && i != _idx) _play(i, fromSwipe: true);
                 },
                 itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
@@ -234,9 +234,9 @@ class _PlayerPageState extends State<PlayerPage> {
                   Text(_t(_dur), style: const TextStyle(color: C.sub, fontSize: 11)),
                 ]),
                 const SizedBox(height: 6),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _small(_loop ? Icons.repeat_one_rounded : Icons.repeat_rounded, _loop ? C.gold : C.sub, () => setState(() => _loop = !_loop)),
-                  _small(Icons.skip_previous_rounded, C.text, () => _step(-1), size: 34),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  _seekBtn(-10),
+                  const SizedBox(width: 34),
                   Pressable(
                     onTap: _toggle,
                     child: Container(
@@ -250,8 +250,8 @@ class _PlayerPageState extends State<PlayerPage> {
                       ),
                     ),
                   ),
-                  _small(Icons.skip_next_rounded, C.text, () => _step(1), size: 34),
-                  _seekBtn(),
+                  const SizedBox(width: 34),
+                  _seekBtn(10),
                 ]),
               ]),
             ),
@@ -319,21 +319,22 @@ class _PlayerPageState extends State<PlayerPage> {
     }
   }
 
-  Widget _small(IconData ic, Color c, VoidCallback onTap, {double size = 26}) {
-    return Pressable(onTap: onTap, child: SizedBox(width: 46, height: 46, child: Icon(ic, size: size, color: c)));
-  }
-
-  Widget _seekBtn() {
+  /// 10 సెకన్లు వెనక్కి / ముందుకి
+  Widget _seekBtn(int sec) {
     return Pressable(
-      onTap: () => _seek(10),
-      child: const SizedBox(
-        width: 46,
-        height: 46,
+      onTap: () => _seek(sec),
+      child: SizedBox(
+        width: 50,
+        height: 50,
         child: Stack(alignment: Alignment.center, children: [
-          Icon(Icons.rotate_right_rounded, size: 36, color: C.sub),
-          Padding(padding: EdgeInsets.only(top: 2), child: Text('10', style: TextStyle(color: C.sub, fontSize: 9.5, fontWeight: FontWeight.w700))),
+          Icon(sec < 0 ? Icons.replay_rounded : Icons.rotate_right_rounded, size: 38, color: C.text),
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text('10', style: TextStyle(color: C.text, fontSize: 10, fontWeight: FontWeight.w800)),
+          ),
         ]),
       ),
     );
   }
+
 }
