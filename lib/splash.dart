@@ -61,21 +61,21 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Bubbles(_loop.value, bg.value)))),
                   // Welcome to
                   Positioned(
-                    left: 0,
+                    left: 8,
                     right: 0,
-                    top: 186 - 18 * (1 - wel.value),
+                    top: 189 - 18 * (1 - wel.value),
                     child: Opacity(
                       opacity: wel.value.clamp(0.0, 1.0),
                       child: const Text('Welcome to',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF2B4C7E), fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                          style: TextStyle(color: Color(0xFF23527D), fontSize: 27.5, height: 1.0, fontWeight: FontWeight.w800, fontFamily: 'Roboto')),
                     ),
                   ),
                   // చిన్నారి logo — ఎగిరి పడి, తర్వాత మెల్లగా ఊపిరి
                   Positioned(
-                    left: 131,
-                    top: 250,
-                    width: 150,
+                    left: 128,
+                    top: 249,
+                    width: 162,
                     child: Opacity(
                       opacity: logoFade.value.clamp(0.0, 1.0),
                       child: Transform.scale(scale: (.35 + .65 * logo.value) * (_in.isCompleted ? breathe : 1), child: Image.asset('assets/splash/logo.png')),
@@ -84,8 +84,8 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   // పాప — ఎడమ నుంచి నడుచుకుంటూ వస్తుంది
                   Positioned(
                     left: 124 - 280 * (1 - walk.value),
-                    top: 452 - (walk.value < 1 ? 7 * sin(walk.value * pi * 9).abs() : 3 * sin(t * 3).abs()),
-                    width: 156,
+                    top: 450 - (walk.value < 1 ? 7 * sin(walk.value * pi * 9).abs() : 3 * sin(t * 3).abs()),
+                    width: 158,
                     child: Opacity(
                       opacity: walk.value > 0 ? 1 : 0,
                       child: Transform.rotate(
@@ -96,9 +96,9 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   ),
                   // సీతాకోకచిలుక — ఎగురుకుంటూ వచ్చి రెక్కలు ఆడిస్తుంది
                   Positioned(
-                    left: 227.3 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
-                    top: 250 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
-                    width: 38,
+                    left: 232.0 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
+                    top: 249 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
+                    width: 41,
                     child: Opacity(
                       opacity: fly.value > 0 ? 1 : 0,
                       child: Transform(
