@@ -60,7 +60,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 1700), () {
+    Future.delayed(const Duration(milliseconds: 2600), () {
       if (mounted) setState(() => _done = true);
     });
   }
@@ -81,43 +81,18 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   }
 
   Widget _splash() {
-    final icon = CurvedAnimation(parent: _a, curve: const Interval(0, .75, curve: Curves.easeOutCubic));
-    final text = CurvedAnimation(parent: _a, curve: const Interval(.35, 1, curve: Curves.easeOut));
-    return Scaffold(
+    final fade = CurvedAnimation(parent: _a, curve: Curves.easeOut);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
       key: const ValueKey('splash'),
-      backgroundColor: C.bg,
-      body: Container(
-        decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.15), radius: .9, colors: [Color(0xFF1B2246), C.bg])),
-        child: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            FadeTransition(
-              opacity: icon,
-              child: ScaleTransition(
-                scale: Tween(begin: .88, end: 1.0).animate(icon),
-                child: Container(
-                  width: 112,
-                  height: 112,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 30, offset: Offset(0, 14), spreadRadius: -6)],
-                  ),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.asset('assets/icons/app_icon.png', fit: BoxFit.cover)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            FadeTransition(
-              opacity: text,
-              child: SlideTransition(
-                position: Tween(begin: const Offset(0, .25), end: Offset.zero).animate(text),
-                child: const Column(children: [
-                  Text('చిన్నారి', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: .3)),
-                  SizedBox(height: 6),
-                  Text('పాటలు  •  Rhymes  •  పద్యాలు', style: TextStyle(color: Color(0xFF9FB0D0), fontSize: 13.5, fontWeight: FontWeight.w400)),
-                ]),
-              ),
-            ),
-          ]),
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Color(0xFF1B6A33)),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF4EEF7),
+        body: FadeTransition(
+          opacity: Tween(begin: .0, end: 1.0).animate(fade),
+          child: ScaleTransition(
+            scale: Tween(begin: 1.04, end: 1.0).animate(fade),
+            child: SizedBox.expand(child: Image.asset('assets/splash/splash.jpg', fit: BoxFit.cover, alignment: Alignment.center)),
+          ),
         ),
       ),
     );
