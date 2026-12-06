@@ -27,6 +27,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final _ap = AudioPlayer();
   final _sug = ScrollController();
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
+  late final PageController _pc = PageController(initialPage: _idx);
   bool _playing = false;
   bool _loop = false;
   Duration _pos = Duration.zero;
@@ -52,10 +53,14 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     _ap.dispose();
     _sug.dispose();
+    _pc.dispose();
     super.dispose();
   }
 
-  Future<void> _play(int i) async {
+  Future<void> _play(int i, {bool fromSwipe = false}) async {
+    if (!fromSwipe && _pc.hasClients && (_pc.page ?? _idx).round() != i) {
+      _pc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+    }
     await _ap.stop();
     setState(() {
       _idx = i;
@@ -109,7 +114,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final artW = w - 28;
+    final artW = w - 28;  // cover వెడల్పు
     final s = _cur.song;
     final pc = (kPal[s.color] ?? kPal['teal']!);
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
@@ -153,31 +158,27 @@ class _PlayerPageState extends State<PlayerPage> {
         ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 20),
           children: [
-            GestureDetector(
-              onHorizontalDragEnd: (d) {
-                final v = d.primaryVelocity ?? 0;
-                if (v < -200) _step(1);
-                if (v > 200) _step(-1);
-              },
-              child: Center(
-              child: SizedBox(
-                width: artW,
-                child: AspectRatio(
-                  aspectRatio: kCoverAspect, // 5 × 3.3 cover
+            // Cover — పక్కకి slide చేస్తే తర్వాతి / ముందు పాట
+            SizedBox(
+              height: artW / kCoverAspect,
+              child: PageView.builder(
+                controller: _pc,
+                physics: const BouncingScrollPhysics(),
+                itemCount: _items.length,
+                onPageChanged: (i) {
+                  if (i != _idx) _play(i, fromSwipe: true);
+                },
+                itemBuilder: (_, i) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 40, offset: Offset(0, 22), spreadRadius: -18)],
                     ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 420),
-                      switchInCurve: Curves.easeOutCubic,
-                      child: SongArt(s, key: ValueKey(_cur.ref), emojiSize: 72, radius: 16, cover: true),
-                    ),
+                    child: SongArt(_items[i].song, emojiSize: 72, radius: 16, cover: true),
                   ),
                 ),
               ),
-            ),
             ),
             const SizedBox(height: 14),
             Padding(
