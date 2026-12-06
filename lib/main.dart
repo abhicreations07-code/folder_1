@@ -6,6 +6,7 @@ import 'screens/admin.dart';
 import 'screens/classes.dart';
 import 'screens/favs.dart';
 import 'screens/home.dart';
+import 'splash.dart';
 import 'ui.dart';
 
 Future<void> main() async {
@@ -60,7 +61,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2600), () {
+    Future.delayed(const Duration(milliseconds: 3600), () {
       if (mounted) setState(() => _done = true);
     });
   }
@@ -81,19 +82,12 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   }
 
   Widget _splash() {
-    final fade = CurvedAnimation(parent: _a, curve: Curves.easeOut);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       key: const ValueKey('splash'),
       value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Color(0xFF1B6A33)),
       child: Scaffold(
         backgroundColor: const Color(0xFFF4EEF7),
-        body: FadeTransition(
-          opacity: Tween(begin: .0, end: 1.0).animate(fade),
-          child: ScaleTransition(
-            scale: Tween(begin: 1.04, end: 1.0).animate(fade),
-            child: SizedBox.expand(child: Image.asset('assets/splash/splash.jpg', fit: BoxFit.cover, alignment: Alignment.center)),
-          ),
-        ),
+        body: const SplashAnim(),
       ),
     );
   }
