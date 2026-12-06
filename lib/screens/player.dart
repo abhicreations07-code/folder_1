@@ -28,6 +28,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final _sug = ScrollController();
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
   late final PageController _pc = PageController(initialPage: _idx);
+  bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
   bool _loop = false;
   Duration _pos = Duration.zero;
@@ -59,7 +60,8 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Future<void> _play(int i, {bool fromSwipe = false}) async {
     if (!fromSwipe && _pc.hasClients && (_pc.page ?? _idx).round() != i) {
-      _pc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+      _auto = true;
+      _pc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
     }
     await _ap.stop();
     setState(() {
@@ -166,7 +168,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 physics: const BouncingScrollPhysics(),
                 itemCount: _items.length,
                 onPageChanged: (i) {
-                  if (i != _idx) _play(i, fromSwipe: true);
+                  if (!_auto && i != _idx) _play(i, fromSwipe: true);
                 },
                 itemBuilder: (_, i) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
