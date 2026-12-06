@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -27,13 +27,56 @@ class _PlayerPageState extends State<PlayerPage> {
   final _ap = AudioPlayer();
   final _sug = ScrollController();
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
-  late final PageController _pc = PageController(initialPage: _idx, viewportFraction: .78);
+  late final PageController _pc = PageController(initialPage: _idx);
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
   bool _loop = false;
   Duration _pos = Duration.zero;
   Duration _dur = Duration.zero;
   final List<StreamSubscription> _subs = [];
+
+  // బొమ్మ రంగు నుంచి background — ప్రతి పాటకి ఆటోమేటిక్‌గా
+  static final Map<String, Color> _toneCache = {};
+  Color _tone = const Color(0xFF2B3A6B);
+
+  Future<void> _loadTone(Song s) async {
+    final p = s.coverImage;
+    Color c = (kPal[s.color] ?? kPal['teal']!)[0];
+    if (p != null) {
+      final hit = _toneCache[p];
+      if (hit != null) {
+        c = hit;
+      } else {
+        try {
+          final bytes = await File(p).readAsBytes();
+          final codec = await ui.instantiateImageCodec(bytes, targetWidth: 28, targetHeight: 28);
+          final fr = await codec.getNextFrame();
+          final bd = await fr.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+          if (bd != null) {
+            double r = 0, g = 0, b = 0, wsum = 0;
+            for (var i = 0; i + 3 < bd.lengthInBytes; i += 4) {
+              final pr = bd.getUint8(i), pg = bd.getUint8(i + 1), pb = bd.getUint8(i + 2);
+              final mx = [pr, pg, pb].reduce((a, b) => a > b ? a : b);
+              final mn = [pr, pg, pb].reduce((a, b) => a < b ? a : b);
+              final wgt = (mx - mn) / 255.0 + .04; // రంగు ఎక్కువ ఉన్న pixels కి ఎక్కువ బరువు
+              r += pr * wgt;
+              g += pg * wgt;
+              b += pb * wgt;
+              wsum += wgt;
+            }
+            if (wsum > 0) c = Color.fromARGB(255, (r / wsum).round(), (g / wsum).round(), (b / wsum).round());
+          }
+        } catch (_) {}
+        _toneCache[p] = c;
+      }
+    }
+    if (mounted) setState(() => _tone = c);
+  }
+
+  Color _shade(double light, {double maxSat = .78}) {
+    final h = HSLColor.fromColor(_tone);
+    return h.withLightness(light).withSaturation(h.saturation.clamp(.25, maxSat)).toColor();
+  }
 
   List<Pick> get _items => widget.list;
   Pick get _cur => _items[_idx];
@@ -70,6 +113,7 @@ class _PlayerPageState extends State<PlayerPage> {
       _dur = Duration.zero;
     });
     final s = _cur.song;
+    _loadTone(s);
     if (s.hasAudio) {
       Store.I.played(_cur.ref);
       await _ap.play(DeviceFileSource(s.media!));
@@ -82,8 +126,8 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _scrollToCur() {
     if (!_sug.hasClients) return;
-    final w = (MediaQuery.of(context).size.width - 28 - 3 * 8) / 3.6;
-    final target = (_idx * (w + 8)).clamp(0.0, _sug.position.maxScrollExtent);
+    final w = (MediaQuery.of(context).size.width - 28 - 3 * 6) / 4;
+    final target = (_idx * (w + 6)).clamp(0.0, _sug.position.maxScrollExtent);
     _sug.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
   }
 
@@ -116,53 +160,47 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final artW = (w * .74).clamp(220.0, 330.0);  // cover వెడల్పు (3.5 × 4.3)
+    final top = MediaQuery.of(context).padding.top;
+    final artW = w - 40;
     final s = _cur.song;
-    final pc = (kPal[s.color] ?? kPal['teal']!);
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
-    final sw = (w - 28 - 3 * 8) / 3.6;
+    final sw = (w - 28 - 3 * 6) / 4;
     final liked = Store.I.liked(_cur.ref);
     return Scaffold(
-      appBar: PageHead(widget.title),
       bottomNavigationBar: const BottomBar(),
-      body: Stack(children: [
-        // వెనుక: అదే బొమ్మ పెద్దగా, blur + fade
-        Positioned(
-          top: -40,
-          left: -60,
-          right: -60,
-          height: (w - 28) / kCoverAspect + 260,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 500),
-            child: KeyedSubtree(
-              key: ValueKey('bg${_cur.ref}'),
-              child: ShaderMask(
-                shaderCallback: (r) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.white, Colors.white, Colors.transparent],
-                  stops: [0, .45, 1],
-                ).createShader(r),
-                blendMode: BlendMode.dstIn,
-                child: Opacity(
-                  opacity: .55,
-                  child: ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 34, sigmaY: 34, tileMode: TileMode.decal),
-                    child: s.coverImage != null
-                        ? Image.file(File(s.coverImage!), fit: BoxFit.cover, width: double.infinity, height: double.infinity)
-                        : DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: pc))),
-                  ),
-                ),
-              ),
-            ),
+      body: AnimatedContainer(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_shade(.34), _shade(.20), _shade(.07, maxSat: .55)],
+            stops: const [0, .45, 1],
           ),
         ),
-        ListView(
-          padding: const EdgeInsets.only(top: 8, bottom: 20),
+        child: ListView(
+          padding: EdgeInsets.only(top: top + 4, bottom: 22),
           children: [
-            // Cover — పక్కకి slide చేస్తే తర్వాతి / ముందు పాట
+            // పై వరుస: వెనక్కి + పేరు
             SizedBox(
-              height: artW / kCoverAspect + 6,
+              height: 48,
+              child: Row(children: [
+                IconButton(icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30, color: Colors.white), onPressed: () => Navigator.maybePop(context)),
+                Expanded(
+                  child: Text(widget.title,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
+                ),
+                const SizedBox(width: 48),
+              ]),
+            ),
+            const SizedBox(height: 18),
+            // Cover — పక్కకి swipe చేస్తే తర్వాతి / ముందు పాట
+            SizedBox(
+              height: artW / kCoverAspect,
               child: PageView.builder(
                 controller: _pc,
                 physics: const PageScrollPhysics(),
@@ -171,49 +209,50 @@ class _PlayerPageState extends State<PlayerPage> {
                   if (!_auto && i != _idx) _play(i, fromSwipe: true);
                 },
                 itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 40, offset: Offset(0, 22), spreadRadius: -18)],
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 20), spreadRadius: -14)],
                     ),
-                    child: SongArt(_items[i].song, emojiSize: 72, radius: 16, cover: true),
+                    child: SongArt(_items[i].song, emojiSize: 90, radius: 12, cover: true),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 26),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(children: [
-                // ఎడమవైపు title, కుడివైపు చిన్న icons
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // ఎడమవైపు title, కుడివైపు icons
+                Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(s.title,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontFamily: kRam, color: C.text, fontSize: 21, height: 1.25)),
+                          style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
                       const SizedBox(height: 2),
                       Text(s.subtitle.isNotEmpty ? s.subtitle : 'Class ${_cur.cls}  •  ${kSecShort[_cur.sec]}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12.5)),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
                     ]),
                   ),
-                  const SizedBox(width: 8),
-                  _icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF6B8A) : C.text,
+                  const SizedBox(width: 10),
+                  _icon(Icons.download_rounded, C.bg, _download),
+                  _icon(Icons.share_rounded, C.bg, _share),
+                  _icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFE53958) : C.bg,
                       () => setState(() => Store.I.toggleLike(_cur.ref))),
-                  _icon(Icons.share_rounded, C.text, _share),
-                  _icon(Icons.download_rounded, C.text, _download),
                 ]),
-                const SizedBox(height: 10),
+                const SizedBox(height: 20),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4,
-                    activeTrackColor: C.gold,
-                    inactiveTrackColor: Colors.white24,
+                    trackHeight: 7,
+                    activeTrackColor: Colors.white,
+                    inactiveTrackColor: const Color(0x40FFFFFF),
                     thumbColor: Colors.white,
                     overlayShape: SliderComponentShape.noOverlay,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                    trackShape: const RoundedRectSliderTrackShape(),
                   ),
                   child: Slider(
                     value: frac,
@@ -225,42 +264,39 @@ class _PlayerPageState extends State<PlayerPage> {
                     },
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Row(children: [
-                  Text(_t(_pos), style: const TextStyle(color: C.sub, fontSize: 11)),
+                  Text(_t(_pos), style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
                   const Spacer(),
-                  Text('${_idx + 1} / ${_items.length}', style: const TextStyle(color: C.sub, fontSize: 11)),
-                  const Spacer(),
-                  Text(_t(_dur), style: const TextStyle(color: C.sub, fontSize: 11)),
+                  Text(_t(_dur), style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
                 ]),
-                const SizedBox(height: 6),
+                const SizedBox(height: 16),
+                // -10  ▶  +10 — పెద్ద గుండ్రని చతురస్రాలు
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _seekBtn(-10),
-                  const SizedBox(width: 34),
-                  Pressable(
-                    onTap: _toggle,
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: const BoxDecoration(
-                          color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 26, offset: Offset(0, 12), spreadRadius: -8)]),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 36, color: C.bg),
-                      ),
+                  _ctl(_seekIcon(-10), const Color(0x29FFFFFF), () => _seek(-10)),
+                  const SizedBox(width: 14),
+                  _ctl(
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 40, color: C.bg),
                     ),
+                    Colors.white,
+                    _toggle,
                   ),
-                  const SizedBox(width: 34),
-                  _seekBtn(10),
+                  const SizedBox(width: 14),
+                  _ctl(_seekIcon(10), const Color(0x29FFFFFF), () => _seek(10)),
                 ]),
               ]),
             ),
             if (!s.hasAudio)
               const Padding(
                 padding: EdgeInsets.only(top: 12),
-                child: Center(child: Text('Add the MP3 for this song in Admin', style: TextStyle(color: C.dim, fontSize: 12))),
+                child: Center(child: Text('Add the MP3 for this song in Admin', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 12))),
               ),
-            const RowHeader('Suggestions'),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 24, 20, 10),
+              child: Text('Suggestions', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
             SizedBox(
               height: sw / kThumbAspect,
               child: ListView.separated(
@@ -269,14 +305,38 @@ class _PlayerPageState extends State<PlayerPage> {
                 physics: const ClampingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: _items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => SizedBox(width: sw, child: SongTile(_items[i].song, emojiSize: 34, active: i == _idx, onTap: () => _play(i))),
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (_, i) => SizedBox(width: sw, child: SongTile(_items[i].song, emojiSize: 30, active: i == _idx, onTap: () => _play(i))),
               ),
             ),
           ],
         ),
-      ]),
+      ),
     );
+  }
+
+  /// పెద్ద control బటన్ (గుండ్రని చతురస్రం)
+  Widget _ctl(Widget child, Color bg, VoidCallback onTap) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 84,
+        height: 76,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(22)),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _seekIcon(int sec) {
+    return Stack(alignment: Alignment.center, children: [
+      Icon(sec < 0 ? Icons.replay_rounded : Icons.rotate_right_rounded, size: 38, color: Colors.white),
+      const Padding(
+        padding: EdgeInsets.only(top: 3),
+        child: Text('10', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+      ),
+    ]);
   }
 
   /// కుడివైపు చిన్న icons: like, share, download
@@ -284,11 +344,11 @@ class _PlayerPageState extends State<PlayerPage> {
     return Pressable(
       onTap: onTap,
       child: Container(
-        width: 36,
-        height: 36,
-        margin: const EdgeInsets.only(left: 4),
-        decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(10)),
-        child: Icon(ic, size: 19, color: c),
+        width: 42,
+        height: 42,
+        margin: const EdgeInsets.only(left: 6),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+        child: Icon(ic, size: 21, color: c),
       ),
     );
   }
@@ -319,22 +379,6 @@ class _PlayerPageState extends State<PlayerPage> {
     }
   }
 
-  /// 10 సెకన్లు వెనక్కి / ముందుకి
-  Widget _seekBtn(int sec) {
-    return Pressable(
-      onTap: () => _seek(sec),
-      child: SizedBox(
-        width: 50,
-        height: 50,
-        child: Stack(alignment: Alignment.center, children: [
-          Icon(sec < 0 ? Icons.replay_rounded : Icons.rotate_right_rounded, size: 38, color: C.text),
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text('10', style: TextStyle(color: C.text, fontSize: 10, fontWeight: FontWeight.w800)),
-          ),
-        ]),
-      ),
-    );
-  }
+
 
 }

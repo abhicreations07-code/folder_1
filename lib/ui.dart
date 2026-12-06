@@ -28,8 +28,8 @@ const kRadius = 10.0;
 /// బొమ్మల సైజు: 700 × 1000 (అన్ని thumbnails)
 const kThumbAspect = 700 / 1000;
 
-/// Player పైన cover: 3.5 × 4.3
-const kCoverAspect = 3.5 / 4.3;
+/// Player పైన cover: చతురస్రం (1 × 1) — swipe చేయడానికి
+const kCoverAspect = 1.0;
 
 /// Ramabhadra font — తెలుగు శీర్షికలకు
 const kRam = 'Ramabhadra';
