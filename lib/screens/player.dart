@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -118,13 +119,35 @@ class _PlayerPageState extends State<PlayerPage> {
       appBar: PageHead(widget.title),
       bottomNavigationBar: const BottomBar(),
       body: Stack(children: [
+        // వెనుక: అదే బొమ్మ పెద్దగా, blur + fade
         Positioned(
-          top: -60,
-          left: -40,
-          right: -40,
-          height: 440,
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: RadialGradient(colors: [pc[0].withOpacity(.32), pc[1].withOpacity(.12), Colors.transparent], stops: const [0, .45, 1])),
+          top: -40,
+          left: -60,
+          right: -60,
+          height: (w - 28) / kCoverAspect + 260,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            child: KeyedSubtree(
+              key: ValueKey('bg${_cur.ref}'),
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.white, Colors.white, Colors.transparent],
+                  stops: [0, .45, 1],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: Opacity(
+                  opacity: .55,
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 34, sigmaY: 34, tileMode: TileMode.decal),
+                    child: s.coverImage != null
+                        ? Image.file(File(s.coverImage!), fit: BoxFit.cover, width: double.infinity, height: double.infinity)
+                        : DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: pc))),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
         ListView(
