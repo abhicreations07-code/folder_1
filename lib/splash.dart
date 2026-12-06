@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 /// తెరవగానే వచ్చే animated flash screen
-/// బొమ్మ 412 × 917 — పైన పేరు, logo, సీతాకోకచిలుక విడిగా animate అవుతాయి
+/// బొమ్మ 412 × 917 — Welcome to, logo, సీతాకోకచిలుక విడిగా animate అవుతాయి
 class SplashAnim extends StatefulWidget {
   const SplashAnim({super.key});
   @override
@@ -60,16 +60,21 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Bubbles(_loop.value, bg.value)))),
                   // Welcome to
                   Positioned(
-                    left: 128,
-                    top: 184 - 18 * (1 - wel.value),
-                    width: 166,
-                    child: Opacity(opacity: wel.value.clamp(0.0, 1.0), child: Image.asset('assets/splash/welcome.png')),
+                    left: 0,
+                    right: 0,
+                    top: 392 - 18 * (1 - wel.value),
+                    child: Opacity(
+                      opacity: wel.value.clamp(0.0, 1.0),
+                      child: const Text('Welcome to',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Color(0xFF2B4C7E), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                    ),
                   ),
                   // చిన్నారి logo — ఎగిరి పడి, తర్వాత మెల్లగా ఊపిరి
                   Positioned(
-                    left: 91,
-                    top: 236,
-                    width: 230,
+                    left: 66,
+                    top: 446,
+                    width: 280,
                     child: Opacity(
                       opacity: logoFade.value.clamp(0.0, 1.0),
                       child: Transform.scale(scale: (.35 + .65 * logo.value) * (_in.isCompleted ? breathe : 1), child: Image.asset('assets/splash/logo.png')),
@@ -77,9 +82,9 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   ),
                   // సీతాకోకచిలుక — ఎగురుకుంటూ వచ్చి రెక్కలు ఆడిస్తుంది
                   Positioned(
-                    left: 238.6 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
-                    top: 236 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
-                    width: 58,
+                    left: 245.7 + 150 * (1 - fly.value) + (fly.value > .99 ? drift.dx : 0),
+                    top: 446 - 120 * (1 - fly.value) + (fly.value > .99 ? drift.dy : 0) + 20 * sin(fly.value * pi),
+                    width: 71,
                     child: Opacity(
                       opacity: fly.value > 0 ? 1 : 0,
                       child: Transform(
