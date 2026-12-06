@@ -70,9 +70,9 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _scrollToCur() {
     if (!_sug.hasClients) return;
-    final w = (MediaQuery.of(context).size.width - 28 - 3 * 8) / 3.4;
+    final w = (MediaQuery.of(context).size.width - 28 - 3 * 8) / 3.6;
     final target = (_idx * (w + 8)).clamp(0.0, _sug.position.maxScrollExtent);
-    _sug.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    _sug.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
   }
 
   void _step(int d) => _play((_idx + d + _items.length) % _items.length);
@@ -104,11 +104,11 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final artW = (w * .66).clamp(180.0, 300.0);
+    final artW = w - 28;
     final s = _cur.song;
     final pc = (kPal[s.color] ?? kPal['teal']!);
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
-    final sw = (w - 28 - 3 * 8) / 3.4;
+    final sw = (w - 28 - 3 * 8) / 3.6;
     final liked = Store.I.liked(_cur.ref);
     return Scaffold(
       appBar: PageHead(widget.title, actions: [
@@ -135,7 +135,7 @@ class _PlayerPageState extends State<PlayerPage> {
           ),
         ),
         ListView(
-          padding: const EdgeInsets.only(top: 18, bottom: 24),
+          padding: const EdgeInsets.only(top: 8, bottom: 20),
           children: [
             GestureDetector(
               onHorizontalDragEnd: (d) {
@@ -147,27 +147,44 @@ class _PlayerPageState extends State<PlayerPage> {
               child: SizedBox(
                 width: artW,
                 child: AspectRatio(
-                  aspectRatio: kThumbAspect,
+                  aspectRatio: kCoverAspect, // 5 × 3.3 cover
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(kRadius),
-                      boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 40, offset: Offset(0, 24), spreadRadius: -18)],
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 40, offset: Offset(0, 22), spreadRadius: -18)],
                     ),
-                    child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: SongArt(s, key: ValueKey(_cur.ref), emojiSize: 84)),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 420),
+                      switchInCurve: Curves.easeOutCubic,
+                      child: SongArt(s, key: ValueKey(_cur.ref), emojiSize: 72, radius: 24, cover: true),
+                    ),
                   ),
                 ),
               ),
             ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Column(children: [
-                Text('Class ${_cur.cls} - ${kSecShort[_cur.sec]}',
-                    style: const TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: .4)),
-                const SizedBox(height: 5),
-                Text(s.title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 23, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0x26E8A33D), borderRadius: BorderRadius.circular(99)),
+                  child: Text('Class ${_cur.cls}  •  ${kSecShort[_cur.sec]}',
+                      style: const TextStyle(color: C.gold, fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
+                ),
+                const SizedBox(height: 6),
+                Text(s.title,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontFamily: kRam, color: C.text, fontSize: 25, height: 1.25)),
+                if (s.subtitle.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(s.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 13)),
+                  ),
+                const SizedBox(height: 10),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 4,
@@ -195,18 +212,21 @@ class _PlayerPageState extends State<PlayerPage> {
                   const Spacer(),
                   Text(_t(_dur), style: const TextStyle(color: C.sub, fontSize: 11)),
                 ]),
-                const SizedBox(height: 12),
+                const SizedBox(height: 6),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   _small(_loop ? Icons.repeat_one_rounded : Icons.repeat_rounded, _loop ? C.gold : C.sub, () => setState(() => _loop = !_loop)),
                   _small(Icons.skip_previous_rounded, C.text, () => _step(-1), size: 34),
                   Pressable(
                     onTap: _toggle,
                     child: Container(
-                      width: 74,
-                      height: 74,
+                      width: 64,
+                      height: 64,
                       decoration: const BoxDecoration(
                           color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 26, offset: Offset(0, 12), spreadRadius: -8)]),
-                      child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40, color: C.bg),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 36, color: C.bg),
+                      ),
                     ),
                   ),
                   _small(Icons.skip_next_rounded, C.text, () => _step(1), size: 34),
@@ -219,12 +239,13 @@ class _PlayerPageState extends State<PlayerPage> {
                 padding: EdgeInsets.only(top: 12),
                 child: Center(child: Text('ఈ పాటకు MP3 Admin లో జోడించండి', style: TextStyle(color: C.dim, fontSize: 12))),
               ),
-            RowHeader('Suggestions', onAll: () => Navigator.maybePop(context)),
+            const RowHeader('మీకు నచ్చే పాటలు'),
             SizedBox(
               height: sw / kThumbAspect,
               child: ListView.separated(
                 controller: _sug,
                 scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: _items.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),

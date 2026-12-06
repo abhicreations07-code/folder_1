@@ -25,3 +25,7 @@ flutter:
     - assets/icons/
     - assets/banners/
     - assets/splash/
+  fonts:
+    - family: Ramabhadra
+      fonts:
+        - asset: assets/fonts/Ramabhadra-Regular.ttf

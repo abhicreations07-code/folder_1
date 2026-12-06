@@ -8,7 +8,7 @@ import '../data.dart';
 import '../ui.dart';
 
 Future<String?> _pickImage() async {
-  // 3 × 3.3 బొమ్మ
+  // 700 × 1000 బొమ్మ / 5 × 3.3 cover
   final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 92);
   if (x == null) return null;
   return Store.I.keepFile(x.path);
@@ -164,15 +164,13 @@ class _AdminPanelState extends State<_AdminPanel> {
             Expanded(
               child: Pressable(
                 onTap: () => setState(() => _sec = kSecs[i].id),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
+                child: Container(
                   height: 40,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(11),
-                    gradient: _sec == kSecs[i].id ? LinearGradient(colors: kSecs[i].grad) : null,
-                    color: _sec == kSecs[i].id ? null : C.card,
-                    border: Border.all(color: const Color(0x14FFFFFF)),
+                    gradient: LinearGradient(colors: _sec == kSecs[i].id ? kSecs[i].grad : const [C.card2, C.card]),
+                    border: Border.all(color: _sec == kSecs[i].id ? const Color(0x40FFFFFF) : const Color(0x14FFFFFF)),
                   ),
                   child: Text(kSecs[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
                 ),
@@ -183,7 +181,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text('బొమ్మ సైజు 900 × 990 (3 × 3.3).  వరుస మార్చడానికి ☰ పట్టుకుని జరపండి.', style: TextStyle(color: C.dim, fontSize: 11.5)),
+        child: Text('Thumbnail 700 × 1000  •  Cover 5 × 3.3 (1000 × 660).  వరుస మార్చడానికి ☰ పట్టుకుని జరపండి.', style: TextStyle(color: C.dim, fontSize: 11.5)),
       ),
       Expanded(
         child: list.isEmpty
@@ -211,6 +209,8 @@ class _AdminPanelState extends State<_AdminPanel> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
+            if (s.subtitle.isNotEmpty)
+              Text(s.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12)),
             const SizedBox(height: 3),
             Row(children: [
               Icon(s.hasAudio ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 14, color: s.hasAudio ? C.green : C.gold),
@@ -226,22 +226,34 @@ class _AdminPanelState extends State<_AdminPanel> {
           Store.I.save();
           if (mounted) toast(context, 'MP3 జోడించాం ✓');
         }),
-        _ic(Icons.image_outlined, 'బొమ్మ (900 × 990 (3 × 3.3))', () async {
+        _ic(Icons.image_outlined, 'Thumbnail (700 × 1000)', () async {
           final p = await _pickImage();
           if (p == null) return;
           s.thumb = p;
           Store.I.save();
+          if (mounted) toast(context, 'Thumbnail పెట్టాం ✓');
+        }),
+        _ic(Icons.panorama_rounded, 'Cover (5 × 3.3)', () async {
+          final p = await _pickImage();
+          if (p == null) return;
+          s.cover = p;
+          Store.I.save();
+          if (mounted) toast(context, 'Cover పెట్టాం ✓');
         }),
         PopupMenuButton<String>(
           color: C.card2,
           icon: const Icon(Icons.more_vert_rounded, color: C.sub),
           onSelected: (v) async {
             if (v == 'name') {
-              final t = await _ask('పాట పేరు మార్చండి', s.title);
-              if (t != null && t.isNotEmpty) {
-                s.title = t;
+              final r = await _askTwo('పాట పేరు, subtitle', s.title, s.subtitle);
+              if (r != null && r[0].isNotEmpty) {
+                s.title = r[0];
+                s.subtitle = r[1];
                 Store.I.save();
               }
+            } else if (v == 'cover') {
+              s.cover = null;
+              Store.I.save();
             } else if (v == 'img') {
               s.thumb = null;
               Store.I.save();
@@ -262,7 +274,8 @@ class _AdminPanelState extends State<_AdminPanel> {
             }
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'name', child: Text('పేరు మార్చండి')),
+            const PopupMenuItem(value: 'name', child: Text('Title / Subtitle మార్చండి')),
+            if (s.cover != null) const PopupMenuItem(value: 'cover', child: Text('Cover తీసేయండి')),
             if (s.thumb != null) const PopupMenuItem(value: 'img', child: Text('బొమ్మ తీసేయండి')),
             const PopupMenuItem(value: 'del', child: Text('పాట తీసేయండి', style: TextStyle(color: C.red))),
           ],
@@ -296,10 +309,40 @@ class _AdminPanelState extends State<_AdminPanel> {
     );
   }
 
+  Future<List<String>?> _askTwo(String head, String t0, String s0) {
+    final t = TextEditingController(text: t0);
+    final st = TextEditingController(text: s0);
+    InputDecoration dec(String h) => InputDecoration(
+          labelText: h,
+          labelStyle: const TextStyle(color: C.dim),
+          filled: true,
+          fillColor: C.card2,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        );
+    return showDialog<List<String>>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(head, style: const TextStyle(color: C.text, fontSize: 17)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: t, autofocus: true, style: const TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: dec('Title (పాట పేరు)')),
+          const SizedBox(height: 10),
+          TextField(controller: st, style: const TextStyle(color: C.text), decoration: dec('Subtitle (ఉదా: చిన్నారి గేయం)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('వద్దు')),
+          TextButton(onPressed: () => Navigator.pop(d, [t.text.trim(), st.text.trim()]), child: const Text('సరే', style: TextStyle(color: C.gold))),
+        ],
+      ),
+    );
+  }
+
   Future<void> _add() async {
-    final t = await _ask('${kClassNames[_cls - 1]}  •  ${secOf(_sec).name}', '');
-    if (t == null || t.isEmpty) return;
-    Store.I.addSong(_cls, _sec, t);
+    final r = await _askTwo('${kClassNames[_cls - 1]}  •  ${secOf(_sec).name}', '', '');
+    if (r == null || r[0].isEmpty) return;
+    final t = r[0];
+    Store.I.addSong(_cls, _sec, t, subtitle: r[1]);
     final s = Store.I.songs(_cls, _sec).last;
     final p = await _pickAudio();
     if (p != null) {
@@ -341,7 +384,43 @@ class _BannerAdmin extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                 child: Row(children: [
-                  Expanded(child: Text('${i + 1}. ${kBanners[i].title}', style: const TextStyle(color: C.text, fontWeight: FontWeight.w600))),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${i + 1}. ${Store.I.bTitle(i)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontWeight: FontWeight.w600)),
+                      if (Store.I.bSub(i).isNotEmpty)
+                        Text(Store.I.bSub(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12)),
+                    ]),
+                  ),
+                  IconButton(
+                    tooltip: 'Title / Subtitle',
+                    icon: const Icon(Icons.edit_rounded, color: C.text),
+                    onPressed: () async {
+                      final t = TextEditingController(text: Store.I.bTitle(i));
+                      final st = TextEditingController(text: Store.I.bSub(i));
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (d) => AlertDialog(
+                          backgroundColor: C.card,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          title: const Text('Banner Title / Subtitle', style: TextStyle(color: C.text, fontSize: 17)),
+                          content: Column(mainAxisSize: MainAxisSize.min, children: [
+                            TextField(controller: t, style: const TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: const InputDecoration(labelText: 'Title')),
+                            const SizedBox(height: 8),
+                            TextField(controller: st, style: const TextStyle(color: C.text), decoration: const InputDecoration(labelText: 'Subtitle')),
+                          ]),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('వద్దు')),
+                            TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('సరే', style: TextStyle(color: C.gold))),
+                          ],
+                        ),
+                      );
+                      if (ok == true) {
+                        Store.I.bannerTitle['$i'] = t.text.trim();
+                        Store.I.bannerSub['$i'] = st.text.trim();
+                        Store.I.save();
+                      }
+                    },
+                  ),
                   Switch(
                     value: Store.I.bannerOn[i],
                     activeColor: C.gold,

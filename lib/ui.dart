@@ -22,10 +22,16 @@ class C {
   static const green = Color(0xFF3FD48F);
 }
 
-const kRadius = 7.0;
+const kRadius = 14.0;
 
-/// బొమ్మల సైజు: 3 × 3.3 (ఉదా: 900 × 990)
-const kThumbAspect = 3 / 3.3;
+/// బొమ్మల సైజు: 700 × 1000 (అన్ని thumbnails)
+const kThumbAspect = 700 / 1000;
+
+/// Player పైన cover: 5 × 3.3
+const kCoverAspect = 5 / 3.3;
+
+/// Ramabhadra font — తెలుగు శీర్షికలకు
+const kRam = 'Ramabhadra';
 
 const _emojiStyle = TextStyle(fontFamilyFallback: ['Noto Color Emoji']);
 
@@ -77,11 +83,12 @@ class SongArt extends StatelessWidget {
   final double emojiSize;
   final double radius;
   final Widget? overlay;
-  const SongArt(this.song, {super.key, this.emojiSize = 44, this.radius = kRadius, this.overlay});
+  final bool cover;
+  const SongArt(this.song, {super.key, this.emojiSize = 44, this.radius = kRadius, this.overlay, this.cover = false});
 
   @override
   Widget build(BuildContext context) {
-    final t = song.image;
+    final t = cover ? song.coverImage : song.image;
     if (t != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
@@ -208,8 +215,6 @@ class RowHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 18, 14, 9),
       child: Row(children: [
         Expanded(child: Text(title, style: const TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700))),
-        if (onAll != null)
-          GestureDetector(onTap: onAll, child: const Text('view all ›', style: TextStyle(color: C.viewAll, fontSize: 13, fontWeight: FontWeight.w500))),
       ]),
     );
   }
@@ -263,7 +268,7 @@ class Grid3 extends StatelessWidget {
   final List<Widget> children;
   final int cols;
   final double gap;
-  const Grid3({super.key, required this.children, this.cols = 3, this.gap = 5});
+  const Grid3({super.key, required this.children, this.cols = 3, this.gap = 8});
   @override
   Widget build(BuildContext context) {
     return GridView.count(
@@ -338,41 +343,55 @@ class DiamondDivider extends StatelessWidget {
   }
 }
 
-/// తరగతి ఎంపిక: 1 2 3 4 5
+/// తరగతి ఎంపిక: 1 2 3 4 5 — పక్కకి swipe, blinking లేదు
 class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
   const ClassPicker({super.key, required this.value, required this.onChanged});
+
+  static const _dark = [
+    [Color(0xFF2B55C4), Color(0xFF16245E)],
+    [Color(0xFF1F7A55), Color(0xFF0E3B2A)],
+    [Color(0xFF8A2E5C), Color(0xFF431531)],
+    [Color(0xFF9A5A17), Color(0xFF4A2A0A)],
+    [Color(0xFF5B3FB0), Color(0xFF2A1C5A)],
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(children: [
-        for (var c = 1; c <= 5; c++) ...[
-          if (c > 1) const SizedBox(width: 6),
-          Expanded(
-            child: Pressable(
-              onTap: () => onChanged(c),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                height: 58,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: c == value ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF4B752), Color(0xFFC9771D)]) : null,
-                  color: c == value ? null : C.card,
-                  border: Border.all(color: c == value ? const Color(0x66FFFFFF) : const Color(0x14FFFFFF)),
-                  boxShadow: c == value ? const [BoxShadow(color: Color(0x66C9771D), blurRadius: 12, offset: Offset(0, 5), spreadRadius: -5)] : null,
-                ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('$c', style: TextStyle(color: c == value ? const Color(0xFF2A1604) : C.text, fontSize: 20, fontWeight: FontWeight.w800, height: 1.05)),
-                  Text('తరగతి', style: TextStyle(color: c == value ? const Color(0xCC2A1604) : C.dim, fontSize: 10.5, fontWeight: FontWeight.w500)),
-                ]),
+    final w = MediaQuery.of(context).size.width;
+    final boxW = ((w - 28 - 4 * 8) / 4.6).clamp(64.0, 92.0);
+    return SizedBox(
+      height: 70,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: 5,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final c = i + 1;
+          final on = c == value;
+          final g = _dark[i];
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(c),
+            child: Container(
+              width: boxW,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: on ? g : const [C.card2, C.card]),
+                border: Border.all(color: on ? const Color(0x59FFFFFF) : const Color(0x14FFFFFF), width: on ? 1.4 : 1),
+                boxShadow: on ? [BoxShadow(color: g[1].withOpacity(.8), blurRadius: 16, offset: const Offset(0, 8), spreadRadius: -6)] : null,
               ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('$c', style: TextStyle(color: on ? Colors.white : const Color(0xFFC9D1E0), fontSize: 22, fontWeight: FontWeight.w800, height: 1.05)),
+                Text('తరగతి', style: TextStyle(color: on ? const Color(0xCCFFFFFF) : C.dim, fontSize: 11, fontWeight: FontWeight.w500)),
+              ]),
             ),
-          ),
-        ],
-      ]),
+          );
+        },
+      ),
     );
   }
 }
@@ -386,14 +405,14 @@ void toast(BuildContext context, String msg) {
 /// పేజీ transition: కుడి నుంచి మెత్తగా
 Route<T> slideRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
-    transitionDuration: const Duration(milliseconds: 300),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (_, __, ___) => page,
     transitionsBuilder: (_, a, __, child) {
       final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
       return FadeTransition(
-        opacity: Tween(begin: .4, end: 1.0).animate(c),
-        child: SlideTransition(position: Tween(begin: const Offset(.08, 0), end: Offset.zero).animate(c), child: child),
+        opacity: Tween(begin: 0.0, end: 1.0).animate(c),
+        child: SlideTransition(position: Tween(begin: const Offset(.06, 0), end: Offset.zero).animate(c), child: child),
       );
     },
   );

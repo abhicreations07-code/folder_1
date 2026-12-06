@@ -43,22 +43,28 @@ const kClassNames = ['1వ తరగతి', '2వ తరగతి', '3వ త�
 class Song {
   String id;
   String title;
+  String subtitle; // చిన్న వివరణ (banner, player లో)
   String? media; // MP3 path (యాప్ ఫోల్డర్‌లో)
-  String? thumb; // బొమ్మ path
+  String? thumb; // 700 × 1000 బొమ్మ path
+  String? cover; // player పైన 5 × 3.3 cover బొమ్మ
   String color;
-  Song({required this.id, required this.title, this.media, this.thumb, this.color = 'teal'});
+  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.color = 'teal'});
 
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'media': media, 'thumb': thumb, 'color': color};
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'color': color};
   factory Song.fromJson(Map m) => Song(
         id: m['id'] as String,
         title: m['title'] as String,
+        subtitle: (m['subtitle'] as String?) ?? '',
         media: m['media'] as String?,
         thumb: m['thumb'] as String?,
+        cover: m['cover'] as String?,
         color: (m['color'] as String?) ?? 'teal',
       );
 
   bool get hasAudio => media != null && File(media!).existsSync();
   String? get image => (thumb != null && File(thumb!).existsSync()) ? thumb : null;
+  String? get coverImage => (cover != null && File(cover!).existsSync()) ? cover : image;
   String get emoji => kEmoji[title] ?? '';
   String get glyph {
     final s = title.trim();
@@ -142,6 +148,21 @@ class Store extends ChangeNotifier {
   String? pin;
   Map<String, dynamic> bannerImg = {}; // index -> path
   List<bool> bannerOn = List.filled(kBanners.length, true);
+  Map<String, dynamic> bannerTitle = {}; // index -> title (Admin లో మార్చింది)
+  Map<String, dynamic> bannerSub = {}; // index -> subtitle
+  bool subscribed = false;
+
+  String bTitle(int i) {
+    final t = bannerTitle['$i'] as String?;
+    return (t != null && t.trim().isNotEmpty) ? t : kBanners[i].title;
+  }
+
+  String bSub(int i) => (bannerSub['$i'] as String?) ?? '';
+
+  void toggleSub() {
+    subscribed = !subscribed;
+    save();
+  }
 
   List<Song> songs(int c, String sec) => lib[libKey(c, sec)] ??= [];
 
@@ -186,6 +207,9 @@ class Store extends ChangeNotifier {
       recent = List<String>.from(m['recent'] ?? []);
       pin = m['pin'] as String?;
       bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
+      bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
+      bannerSub = Map<String, dynamic>.from(m['bannerSub'] ?? {});
+      subscribed = (m['subscribed'] as bool?) ?? false;
       final on = (m['bannerOn'] as List?)?.cast<bool>();
       if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
       if (lib.isEmpty) _seed();
@@ -205,6 +229,9 @@ class Store extends ChangeNotifier {
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
+        'bannerTitle': bannerTitle,
+        'bannerSub': bannerSub,
+        'subscribed': subscribed,
       }),
     );
     notifyListeners();
@@ -228,9 +255,10 @@ class Store extends ChangeNotifier {
     save();
   }
 
-  void addSong(int c, String sec, String title) {
+  void addSong(int c, String sec, String title, {String subtitle = ''}) {
     final l = songs(c, sec);
-    l.add(Song(id: 'u${DateTime.now().microsecondsSinceEpoch}', title: title, color: kPalOrder[l.length % kPalOrder.length]));
+    l.add(Song(
+        id: 'u${DateTime.now().microsecondsSinceEpoch}', title: title, subtitle: subtitle, color: kPalOrder[l.length % kPalOrder.length]));
     save();
   }
 

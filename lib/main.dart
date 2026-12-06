@@ -40,7 +40,7 @@ class ChinnariApp extends StatelessWidget {
         fontFamilyFallback: const ['Noto Sans Telugu', 'Noto Color Emoji'],
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
-        pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: ZoomPageTransitionsBuilder()}),
+        pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: CupertinoPageTransitionsBuilder()}),
       ),
       home: const SplashGate(),
     );
