@@ -164,10 +164,8 @@ class _PlayerPageState extends State<PlayerPage> {
     final artW = w - 40;
     final s = _cur.song;
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
-    final sw = (w - 28 - 3 * 6) / 4;
     final liked = Store.I.liked(_cur.ref);
     return Scaffold(
-      bottomNavigationBar: const BottomBar(),
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 600),
         curve: Curves.easeOut,
@@ -180,13 +178,25 @@ class _PlayerPageState extends State<PlayerPage> {
           ),
         ),
         child: ListView(
-          padding: EdgeInsets.only(top: top + 4, bottom: 22),
+          padding: EdgeInsets.only(top: top + 4, bottom: 28),
           children: [
             // పై వరుస: వెనక్కి + పేరు
             SizedBox(
               height: 48,
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30, color: Colors.white), onPressed: () => Navigator.maybePop(context)),
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Pressable(
+                    onTap: () => Navigator.maybePop(context),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.arrow_back_rounded, size: 24, color: Colors.white),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: Text(widget.title,
                       textAlign: TextAlign.center,
@@ -194,7 +204,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
                 ),
-                const SizedBox(width: 48),
+                const SizedBox(width: 50),
               ]),
             ),
             const SizedBox(height: 18),
@@ -248,7 +258,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 7,
                     activeTrackColor: Colors.white,
-                    inactiveTrackColor: const Color(0x40FFFFFF),
+                    inactiveTrackColor: const Color(0x66FFFFFF),
                     thumbColor: Colors.white,
                     overlayShape: SliderComponentShape.noOverlay,
                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
@@ -266,9 +276,9 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
                 const SizedBox(height: 10),
                 Row(children: [
-                  Text(_t(_pos), style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+                  Text(_t(_pos), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                   const Spacer(),
-                  Text(_t(_dur), style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12)),
+                  Text(_t(_dur), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
                 const SizedBox(height: 16),
                 // -10  ▶  +10 — పెద్ద గుండ్రని చతురస్రాలు
@@ -293,22 +303,6 @@ class _PlayerPageState extends State<PlayerPage> {
                 padding: EdgeInsets.only(top: 12),
                 child: Center(child: Text('Add the MP3 for this song in Admin', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 12))),
               ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 24, 20, 10),
-              child: Text('Suggestions', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            SizedBox(
-              height: sw / kThumbAspect,
-              child: ListView.separated(
-                controller: _sug,
-                scrollDirection: Axis.horizontal,
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: _items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (_, i) => SizedBox(width: sw, child: SongTile(_items[i].song, emojiSize: 30, active: i == _idx, onTap: () => _play(i))),
-              ),
-            ),
           ],
         ),
       ),

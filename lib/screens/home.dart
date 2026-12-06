@@ -131,10 +131,11 @@ class BannerCarousel extends StatefulWidget {
   State<BannerCarousel> createState() => _BannerCarouselState();
 }
 
+/// Reference video లాంటి carousel: మధ్యలో పెద్ద card, రెండు వైపులా సన్నని ముక్కలు.
+/// కదిలేటప్పుడు card చిన్న ముక్కగా కుంచించుకుపోతుంది (mask), image మధ్యలోనే ఉంటుంది.
 class _BannerCarouselState extends State<BannerCarousel> {
   static const _base = 1000; // అటు ఇటు ఎంతైనా swipe
-  final _pc = PageController(viewportFraction: .80, initialPage: _base);
-  int _page = _base;
+  final _pc = PageController(initialPage: _base);
   Timer? _t;
 
   List<int> get _on => [for (var i = 0; i < kBanners.length; i++) if (Store.I.bannerOn[i]) i];
@@ -145,9 +146,14 @@ class _BannerCarouselState extends State<BannerCarousel> {
   void initState() {
     super.initState();
     Store.I.addListener(_rb);
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _t?.cancel();
     _t = Timer.periodic(const Duration(seconds: 4), (_) {
       if (_on.length < 2 || !_pc.hasClients) return;
-      _pc.nextPage(duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
+      _pc.nextPage(duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
     });
   }
 
@@ -181,85 +187,51 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
 
-  /// చిన్న Play / Subscribe — ఒకే సైజు
-  Widget _btn(IconData ic, String label, Color bg, Color fg, VoidCallback onTap) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ic, size: 16, color: fg),
-          const SizedBox(width: 4),
-          Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
-        ]),
-      ),
-    );
-  }
-
-  Widget _card(int idx, double scale) {
+  /// card లోపలి భాగం — ఎప్పుడూ పెద్ద card సైజులోనే గీస్తాం, బయట mask మాత్రమే మారుతుంది
+  Widget _content(int idx, double bigW) {
     final b = kBanners[idx];
     final custom = Store.I.bannerImg['$idx'] as String?;
     final img = (custom != null && File(custom).existsSync())
-        ? Image.file(File(custom), fit: BoxFit.cover)
-        : Image.asset(b.asset, fit: BoxFit.cover);
+        ? Image.file(File(custom), fit: BoxFit.cover, gaplessPlayback: true)
+        : Image.asset(b.asset, fit: BoxFit.cover, gaplessPlayback: true);
     final title = Store.I.bTitle(idx);
     final te = _isTelugu(title);
     final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : 'Class ${_clsOf(b)}  •  ${kSecShort[b.sec]}';
-    return Transform.scale(
-      scale: scale,
-      child: GestureDetector(
-        onTap: () => _open(b),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 5),
+    return SizedBox(
+      width: bigW,
+      child: Stack(fit: StackFit.expand, children: [
+        img,
+        // కింద మెత్తని fade — title చక్కగా కనిపించడానికి
+        const DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 22, offset: Offset(0, 12), spreadRadius: -10)],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Stack(fit: StackFit.expand, children: [
-              img,
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0x00000000), Color(0xB3000000), Color(0xE6000000)],
-                    stops: [0, .5, .82, 1],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: 12,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: te ? kRam : null,
-                        color: Colors.white,
-                        fontSize: te ? 18 : 16.5,
-                        fontWeight: te ? FontWeight.w400 : FontWeight.w700,
-                        height: 1.25,
-                      )),
-                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 11.5)),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    _btn(Icons.play_arrow_rounded, 'Play', Colors.white, C.bg, () => _open(b)),
-                    const SizedBox(width: 6),
-                    _btn(Store.I.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
-                        Store.I.subscribed ? 'Subscribed' : 'Subscribe', Store.I.subscribed ? const Color(0xFF5B6475) : C.red, Colors.white, () => Store.I.toggleSub()),
-                  ]),
-                ]),
-              ),
-            ]),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x8C000000), Color(0xE0000000)],
+              stops: [0, .52, .80, 1],
+            ),
           ),
         ),
-      ),
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: 13,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: te ? kRam : null,
+                  color: Colors.white,
+                  fontSize: te ? 19 : 17,
+                  fontWeight: te ? FontWeight.w400 : FontWeight.w700,
+                  height: 1.25,
+                )),
+            const SizedBox(height: 1),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
+          ]),
+        ),
+      ]),
     );
   }
 
@@ -268,7 +240,22 @@ class _BannerCarouselState extends State<BannerCarousel> {
     final w = MediaQuery.of(context).size.width;
     final top = MediaQuery.of(context).padding.top;
     final on = _on;
-    final cardW = w * .80;
+    const pad = 8.0, gap = 6.0;
+    final W = w - pad * 2;
+    final small = W * .085;
+    final big = W - small * 2 - gap * 2;
+    final h = big * 1.08;
+
+    // t = item - page.  t:-2..-1 బయటి నుంచి ఎడమ ముక్కకి, -1..0 ఎడమ→పెద్ద, 0..1 పెద్ద→కుడి, 1..2 కుడి→బయటికి
+    final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
+    final rights = [-gap, small, small + gap + big, W, W + gap + small];
+    double lerpAt(List<double> xs, double t) {
+      final u = (t + 2).clamp(0.0, 4.0);
+      final i = u.floor().clamp(0, 3);
+      final f = u - i;
+      return xs[i] + (xs[i + 1] - xs[i]) * f;
+    }
+
     return Column(children: [
       // పై వరుస: మన logo
       Padding(
@@ -280,26 +267,75 @@ class _BannerCarouselState extends State<BannerCarousel> {
       ),
       if (on.isNotEmpty)
         SizedBox(
-          height: cardW / .92,
-          child: PageView.builder(
-            controller: _pc,
-            onPageChanged: (p) => setState(() => _page = p),
-            itemBuilder: (_, p) {
-              final idx = on[p % on.length];
-              return AnimatedBuilder(
+          height: h,
+          child: Stack(children: [
+            // గీసే భాగం
+            Positioned.fill(
+              left: pad,
+              right: pad,
+              child: AnimatedBuilder(
                 animation: _pc,
                 builder: (_, __) {
-                  double d = 0;
-                  if (_pc.hasClients && _pc.position.haveDimensions) {
-                    d = ((_pc.page ?? _page.toDouble()) - p).abs();
-                  } else {
-                    d = (p - _page).abs().toDouble();
+                  final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
+                  final first = v.floor() - 2;
+                  final kids = <Widget>[];
+                  for (var p = first; p <= first + 5; p++) {
+                    final t = p - v;
+                    if (t <= -2 || t >= 2) continue;
+                    final l = lerpAt(lefts, t), r = lerpAt(rights, t);
+                    final cw = r - l;
+                    if (cw <= 0.5) continue;
+                    final idx = on[((p % on.length) + on.length) % on.length];
+                    kids.add(Positioned(
+                      left: l,
+                      width: cw,
+                      top: 0,
+                      bottom: 0,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(cw < 40 ? 10 : 16),
+                        child: OverflowBox(
+                          minWidth: big,
+                          maxWidth: big,
+                          alignment: Alignment.center,
+                          child: _content(idx, big),
+                        ),
+                      ),
+                    ));
                   }
-                  return _card(idx, 1 - (d.clamp(0.0, 1.0) * .08));
+                  return Stack(clipBehavior: Clip.none, children: kids);
                 },
-              );
-            },
-          ),
+              ),
+            ),
+            // swipe + tap కోసం కనిపించని పొర
+            Positioned.fill(
+              child: NotificationListener<ScrollStartNotification>(
+                onNotification: (n) {
+                  if (n.dragDetails != null) _startTimer();
+                  return false;
+                },
+                child: PageView.builder(
+                  controller: _pc,
+                  physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+                  itemBuilder: (_, p) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (d) {
+                      final x = d.localPosition.dx - pad;
+                      if (x < small + gap / 2) {
+                        _pc.previousPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
+                        _startTimer();
+                      } else if (x > small + gap * 1.5 + big) {
+                        _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
+                        _startTimer();
+                      } else {
+                        _open(kBanners[on[((p % on.length) + on.length) % on.length]]);
+                      }
+                    },
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ]),
         ),
     ]);
   }
