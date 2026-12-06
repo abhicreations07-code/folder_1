@@ -11,7 +11,7 @@ class FavsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PageHead('ఇష్టమైన పాటలు', back: false, groove: true),
+      appBar: const PageHead('Favourites', back: false, groove: true),
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) {
@@ -21,12 +21,13 @@ class FavsTab extends StatelessWidget {
             final s = Store.I.find(r);
             if (m != null && s != null) list.add(Pick(int.parse(m.group(1)!), m.group(2)!, s));
           }
-          if (list.isEmpty) return const EmptyNote('ఇంకా ఏమీ లేవు.\nపాట వింటున్నప్పుడు ♥ నొక్కితే ఇక్కడ కనిపిస్తుంది.');
+          if (list.isEmpty) return const EmptyNote('Nothing here yet.
+Tap ♥ while listening to add songs.');
           return ListView(
             padding: const EdgeInsets.only(top: 8, bottom: 24),
             children: [
               Grid3(children: [
-                for (var i = 0; i < list.length; i++) SongTile(list[i].song, liked: true, onTap: () => openPlayer(context, 'ఇష్టమైన పాటలు', list, i)),
+                for (var i = 0; i < list.length; i++) SongTile(list[i].song, liked: true, onTap: () => openPlayer(context, 'Favourites', list, i)),
               ]),
             ],
           );

@@ -40,7 +40,8 @@ class SongListPage extends StatelessWidget {
         listenable: Store.I,
         builder: (context, _) {
           final list = picksOf(cls, sec);
-          if (list.isEmpty) return const EmptyNote('ఇంకా పాటలు లేవు.\nAdmin లో పాటలు జోడించండి.');
+          if (list.isEmpty) return const EmptyNote('No songs yet.
+Add songs in Admin.');
           return ListView(
             padding: const EdgeInsets.only(top: 6, bottom: 24),
             children: [
@@ -75,12 +76,12 @@ class _PlayAll extends StatelessWidget {
             child: const Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.play_arrow_rounded, size: 22, color: C.bg),
               SizedBox(width: 4),
-              Text('అన్నీ వినండి', style: TextStyle(color: C.bg, fontSize: 14.5, fontWeight: FontWeight.w700)),
+              Text('Play all', style: TextStyle(color: C.bg, fontSize: 14.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
         const Spacer(),
-        Text('$count పాటలు', style: const TextStyle(color: C.sub, fontSize: 13)),
+        Text('$count songs', style: const TextStyle(color: C.sub, fontSize: 13)),
       ]),
     );
   }

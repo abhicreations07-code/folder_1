@@ -41,7 +41,7 @@ class _AdminTabState extends State<AdminTab> {
   void _submit() {
     final p = _pinC.text.trim();
     if (p.length < 4) {
-      toast(context, '4 అంకెల PIN ఇవ్వండి');
+      toast(context, 'Enter a 4-digit PIN');
       return;
     }
     if (Store.I.pin == null) {
@@ -51,7 +51,7 @@ class _AdminTabState extends State<AdminTab> {
     } else if (Store.I.pin == p) {
       setState(() => _open = true);
     } else {
-      toast(context, 'PIN తప్పు');
+      toast(context, 'Wrong PIN');
     }
     _pinC.clear();
   }
@@ -73,9 +73,9 @@ class _AdminTabState extends State<AdminTab> {
               child: const Icon(Icons.lock_rounded, size: 34, color: Color(0xFF2A1604)),
             ),
             const SizedBox(height: 18),
-            Text(first ? 'కొత్త PIN పెట్టండి' : 'PIN ఇవ్వండి', style: const TextStyle(color: C.text, fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(first ? 'Set a new PIN' : 'Enter PIN', style: const TextStyle(color: C.text, fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            Text(first ? 'పిల్లలు పాటలు మార్చకుండా Admin కి 4 అంకెల PIN' : 'పాటలు, MP3, బొమ్మలు మార్చడానికి',
+            Text(first ? 'A 4-digit PIN so children cannot change songs' : 'To manage songs, MP3s and images',
                 textAlign: TextAlign.center, style: const TextStyle(color: C.sub, fontSize: 13)),
             const SizedBox(height: 20),
             SizedBox(
@@ -106,7 +106,7 @@ class _AdminTabState extends State<AdminTab> {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                child: Text(first ? 'PIN సేవ్ చేయండి' : 'తెరవండి', style: const TextStyle(color: C.bg, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                child: Text(first ? 'Save PIN' : 'Open', style: const TextStyle(color: C.bg, fontSize: 15.5, fontWeight: FontWeight.w700)),
               ),
             ),
           ]),
@@ -133,7 +133,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       appBar: PageHead('Admin Panel', back: false, groove: true, actions: [
         TextButton(
           onPressed: () => setState(() => _banners = !_banners),
-          child: Text(_banners ? 'పాటలు' : 'బ్యానర్లు', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
+          child: Text(_banners ? 'Songs' : 'Banners', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 6),
       ]),
@@ -144,7 +144,7 @@ class _AdminPanelState extends State<_AdminPanel> {
               foregroundColor: const Color(0xFF2A1604),
               onPressed: _add,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('పాట జోడించండి', style: TextStyle(fontWeight: FontWeight.w700)),
+              label: const Text('Add song', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
       body: ListenableBuilder(listenable: Store.I, builder: (context, _) => _banners ? const _BannerAdmin() : _songs()),
     );
@@ -181,11 +181,11 @@ class _AdminPanelState extends State<_AdminPanel> {
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text('Thumbnail 700 × 1000  •  Cover 5 × 3.3 (1000 × 660).  వరుస మార్చడానికి ☰ పట్టుకుని జరపండి.', style: TextStyle(color: C.dim, fontSize: 11.5)),
+        child: Text('Thumbnail 700 × 1000  •  Cover 4 × 3 (1200 × 900).  Hold ☰ and drag to reorder.', style: TextStyle(color: C.dim, fontSize: 11.5)),
       ),
       Expanded(
         child: list.isEmpty
-            ? const Center(child: Text('ఈ విభాగంలో పాటలు లేవు', style: TextStyle(color: C.sub)))
+            ? const Center(child: Text('No songs in this section', style: TextStyle(color: C.sub)))
             : ReorderableListView.builder(
                 buildDefaultDragHandles: false,
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
@@ -215,37 +215,37 @@ class _AdminPanelState extends State<_AdminPanel> {
             Row(children: [
               Icon(s.hasAudio ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 14, color: s.hasAudio ? C.green : C.gold),
               const SizedBox(width: 4),
-              Text(s.hasAudio ? 'MP3 ఉంది' : 'MP3 లేదు', style: TextStyle(color: s.hasAudio ? C.green : C.gold, fontSize: 12)),
+              Text(s.hasAudio ? 'MP3 added' : 'No MP3', style: TextStyle(color: s.hasAudio ? C.green : C.gold, fontSize: 12)),
             ]),
           ]),
         ),
-        _ic(Icons.library_music_rounded, s.hasAudio ? 'MP3 మార్చండి' : 'MP3 జోడించండి', () async {
+        _ic(Icons.library_music_rounded, s.hasAudio ? 'Change MP3' : 'Add MP3', () async {
           final p = await _pickAudio();
           if (p == null) return;
           s.media = p;
           Store.I.save();
-          if (mounted) toast(context, 'MP3 జోడించాం ✓');
+          if (mounted) toast(context, 'MP3 added ✓');
         }),
         _ic(Icons.image_outlined, 'Thumbnail (700 × 1000)', () async {
           final p = await _pickImage();
           if (p == null) return;
           s.thumb = p;
           Store.I.save();
-          if (mounted) toast(context, 'Thumbnail పెట్టాం ✓');
+          if (mounted) toast(context, 'Thumbnail added ✓');
         }),
         _ic(Icons.panorama_rounded, 'Cover (5 × 3.3)', () async {
           final p = await _pickImage();
           if (p == null) return;
           s.cover = p;
           Store.I.save();
-          if (mounted) toast(context, 'Cover పెట్టాం ✓');
+          if (mounted) toast(context, 'Cover added ✓');
         }),
         PopupMenuButton<String>(
           color: C.card2,
           icon: const Icon(Icons.more_vert_rounded, color: C.sub),
           onSelected: (v) async {
             if (v == 'name') {
-              final r = await _askTwo('పాట పేరు, subtitle', s.title, s.subtitle);
+              final r = await _askTwo('Title & Subtitle', s.title, s.subtitle);
               if (r != null && r[0].isNotEmpty) {
                 s.title = r[0];
                 s.subtitle = r[1];
@@ -262,11 +262,11 @@ class _AdminPanelState extends State<_AdminPanel> {
                 context: context,
                 builder: (c) => AlertDialog(
                   backgroundColor: C.card,
-                  title: const Text('పాట తీసేయాలా?', style: TextStyle(color: C.text)),
-                  content: Text('"${s.title}" తీసేస్తే తిరిగి రాదు.', style: const TextStyle(color: C.sub)),
+                  title: const Text('Delete this song?', style: TextStyle(color: C.text)),
+                  content: Text('"${s.title}" will be removed.', style: const TextStyle(color: C.sub)),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('వద్దు')),
-                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('తీసేయండి', style: TextStyle(color: C.red))),
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: C.red))),
                   ],
                 ),
               );
@@ -274,10 +274,10 @@ class _AdminPanelState extends State<_AdminPanel> {
             }
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'name', child: Text('Title / Subtitle మార్చండి')),
-            if (s.cover != null) const PopupMenuItem(value: 'cover', child: Text('Cover తీసేయండి')),
-            if (s.thumb != null) const PopupMenuItem(value: 'img', child: Text('బొమ్మ తీసేయండి')),
-            const PopupMenuItem(value: 'del', child: Text('పాట తీసేయండి', style: TextStyle(color: C.red))),
+            const PopupMenuItem(value: 'name', child: Text('Edit title / subtitle')),
+            if (s.cover != null) const PopupMenuItem(value: 'cover', child: Text('Remove cover')),
+            if (s.thumb != null) const PopupMenuItem(value: 'img', child: Text('Remove thumbnail')),
+            const PopupMenuItem(value: 'del', child: Text('Delete song', style: TextStyle(color: C.red))),
           ],
         ),
         ReorderableDragStartListener(index: i, child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.drag_handle_rounded, color: C.dim))),
@@ -299,11 +299,11 @@ class _AdminPanelState extends State<_AdminPanel> {
           controller: c,
           autofocus: true,
           style: const TextStyle(color: C.text),
-          decoration: const InputDecoration(hintText: 'పాట పేరు', hintStyle: TextStyle(color: C.dim)),
+          decoration: const InputDecoration(hintText: 'Song title', hintStyle: TextStyle(color: C.dim)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('వద్దు')),
-          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('సరే', style: TextStyle(color: C.gold))),
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('OK', style: TextStyle(color: C.gold))),
         ],
       ),
     );
@@ -326,13 +326,13 @@ class _AdminPanelState extends State<_AdminPanel> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(head, style: const TextStyle(color: C.text, fontSize: 17)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: t, autofocus: true, style: const TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: dec('Title (పాట పేరు)')),
+          TextField(controller: t, autofocus: true, style: const TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: dec('Title')),
           const SizedBox(height: 10),
-          TextField(controller: st, style: const TextStyle(color: C.text), decoration: dec('Subtitle (ఉదా: చిన్నారి గేయం)')),
+          TextField(controller: st, style: const TextStyle(color: C.text), decoration: dec('Subtitle')),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('వద్దు')),
-          TextButton(onPressed: () => Navigator.pop(d, [t.text.trim(), st.text.trim()]), child: const Text('సరే', style: TextStyle(color: C.gold))),
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, [t.text.trim(), st.text.trim()]), child: const Text('OK', style: TextStyle(color: C.gold))),
         ],
       ),
     );
@@ -349,7 +349,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       s.media = p;
       Store.I.save();
     }
-    if (mounted) toast(context, p != null ? '"$t" జోడించాం ✓' : '"$t" జోడించాం — MP3 తర్వాత పెట్టొచ్చు');
+    if (mounted) toast(context, p != null ? '"$t" added ✓' : '"$t" added — add MP3 later');
   }
 }
 
@@ -362,7 +362,7 @@ class _BannerAdmin extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
-          child: Text('హోమ్ పైన బ్యానర్లు. బొమ్మ మార్చండి, ఆన్ / ఆఫ్ చేయండి. సరైన size: 1080 × 1080.', style: TextStyle(color: C.sub, fontSize: 12.5)),
+          child: Text('Home banners. Change image, title, subtitle, or turn on / off. Best size: 1080 × 1080.', style: TextStyle(color: C.sub, fontSize: 12.5)),
         ),
         for (var i = 0; i < kBanners.length; i++)
           Container(
@@ -409,8 +409,8 @@ class _BannerAdmin extends StatelessWidget {
                             TextField(controller: st, style: const TextStyle(color: C.text), decoration: const InputDecoration(labelText: 'Subtitle')),
                           ]),
                           actions: [
-                            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('వద్దు')),
-                            TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('సరే', style: TextStyle(color: C.gold))),
+                            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                            TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('OK', style: TextStyle(color: C.gold))),
                           ],
                         ),
                       );
@@ -430,7 +430,7 @@ class _BannerAdmin extends StatelessWidget {
                     },
                   ),
                   IconButton(
-                    tooltip: 'బొమ్మ మార్చండి',
+                    tooltip: 'Change image',
                     icon: const Icon(Icons.image_outlined, color: C.text),
                     onPressed: () async {
                       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 92);
@@ -441,7 +441,7 @@ class _BannerAdmin extends StatelessWidget {
                   ),
                   if (Store.I.bannerImg['$i'] != null)
                     IconButton(
-                      tooltip: 'అసలు బొమ్మ',
+                      tooltip: 'Original image',
                       icon: const Icon(Icons.restore_rounded, color: C.sub),
                       onPressed: () {
                         Store.I.bannerImg.remove('$i');

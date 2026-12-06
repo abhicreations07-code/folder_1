@@ -7,6 +7,7 @@ import 'screens/admin.dart';
 import 'screens/classes.dart';
 import 'screens/favs.dart';
 import 'screens/home.dart';
+import 'screens/login.dart';
 import 'splash.dart';
 import 'ui.dart';
 
@@ -78,7 +79,11 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
-      child: _done ? Shell(key: shellKey) : _splash(),
+      child: !_done
+          ? _splash()
+          : (Store.I.phone == null
+              ? LoginPage(key: const ValueKey('login'), onDone: () => setState(() {}))
+              : Shell(key: shellKey)),
     );
   }
 

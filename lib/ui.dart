@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -22,13 +23,13 @@ class C {
   static const green = Color(0xFF3FD48F);
 }
 
-const kRadius = 14.0;
+const kRadius = 10.0;
 
 /// బొమ్మల సైజు: 700 × 1000 (అన్ని thumbnails)
 const kThumbAspect = 700 / 1000;
 
-/// Player పైన cover: 5 × 3.3
-const kCoverAspect = 5 / 3.3;
+/// Player పైన cover: 4 × 3
+const kCoverAspect = 4 / 3;
 
 /// Ramabhadra font — తెలుగు శీర్షికలకు
 const kRam = 'Ramabhadra';
@@ -311,7 +312,7 @@ class SecTile extends StatelessWidget {
         ),
         const SizedBox(height: 7),
         Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE3E8F0), fontSize: 13, fontWeight: FontWeight.w600)),
-        Text('$count పాటలు', style: const TextStyle(color: C.dim, fontSize: 11)),
+        Text('$count songs', style: const TextStyle(color: C.dim, fontSize: 11)),
       ]),
     );
   }
@@ -357,41 +358,36 @@ class ClassPicker extends StatelessWidget {
     [Color(0xFF5B3FB0), Color(0xFF2A1C5A)],
   ];
 
+  // 5 బాక్సులూ స్క్రీన్ వెడల్పుకి సరిగ్గా సరిపోతాయి
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    final boxW = ((w - 28 - 4 * 8) / 4.6).clamp(64.0, 92.0);
-    return SizedBox(
-      height: 70,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: 5,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final c = i + 1;
-          final on = c == value;
-          final g = _dark[i];
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(c),
-            child: Container(
-              width: boxW,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: on ? g : const [C.card2, C.card]),
-                border: Border.all(color: on ? const Color(0x59FFFFFF) : const Color(0x14FFFFFF), width: on ? 1.4 : 1),
-                boxShadow: on ? [BoxShadow(color: g[1].withOpacity(.8), blurRadius: 16, offset: const Offset(0, 8), spreadRadius: -6)] : null,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(children: [
+        for (var c = 1; c <= 5; c++) ...[
+          if (c > 1) const SizedBox(width: 7),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(c),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOut,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(11),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c == value ? _dark[c - 1] : const [C.card2, C.card]),
+                  border: Border.all(color: c == value ? const Color(0x4DFFFFFF) : const Color(0x14FFFFFF)),
+                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text('$c', style: TextStyle(color: c == value ? Colors.white : const Color(0xFFC9D1E0), fontSize: 18, fontWeight: FontWeight.w800, height: 1.05)),
+                  Text('Class', style: TextStyle(color: c == value ? const Color(0xCCFFFFFF) : C.dim, fontSize: 10, fontWeight: FontWeight.w500)),
+                ]),
               ),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('$c', style: TextStyle(color: on ? Colors.white : const Color(0xFFC9D1E0), fontSize: 22, fontWeight: FontWeight.w800, height: 1.05)),
-                Text('తరగతి', style: TextStyle(color: on ? const Color(0xCCFFFFFF) : C.dim, fontSize: 11, fontWeight: FontWeight.w500)),
-              ]),
             ),
-          );
-        },
-      ),
+          ),
+        ],
+      ]),
     );
   }
 }
@@ -402,18 +398,5 @@ void toast(BuildContext context, String msg) {
     ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF1B2440), duration: const Duration(seconds: 2)));
 }
 
-/// పేజీ transition: కుడి నుంచి మెత్తగా
-Route<T> slideRoute<T>(Widget page) {
-  return PageRouteBuilder<T>(
-    transitionDuration: const Duration(milliseconds: 380),
-    reverseTransitionDuration: const Duration(milliseconds: 320),
-    pageBuilder: (_, __, ___) => page,
-    transitionsBuilder: (_, a, __, child) {
-      final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
-      return FadeTransition(
-        opacity: Tween(begin: 0.0, end: 1.0).animate(c),
-        child: SlideTransition(position: Tween(begin: const Offset(.06, 0), end: Offset.zero).animate(c), child: child),
-      );
-    },
-  );
-}
+/// పేజీ transition: swipe లాగా పక్కకి జరుగుతుంది (వెనక్కి swipe కూడా)
+Route<T> slideRoute<T>(Widget page) => CupertinoPageRoute<T>(builder: (_) => page);

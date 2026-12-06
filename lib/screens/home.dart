@@ -43,14 +43,12 @@ class _HomeTabState extends State<HomeTab> {
           const SizedBox(height: 14),
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
           ClassPicker(value: Store.I.cls, onChanged: Store.I.setClass),
+          // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 380),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a,
-              child: SlideTransition(position: Tween(begin: const Offset(0, .03), end: Offset.zero).animate(a), child: child),
-            ),
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, if (cur != null) cur]),
             child: Column(
               key: ValueKey(Store.I.cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,8 +61,8 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
           if (recent.isNotEmpty) ...[
-            const RowHeader('ఇటీవల విన్నవి'),
-            _row(context, 'ఇటీవల విన్నవి', recent, tileW),
+            const RowHeader('Recently played'),
+            _row(context, 'Recently played', recent, tileW),
           ],
           const SizedBox(height: 24),
         ],
@@ -105,7 +103,7 @@ class _HomeTabState extends State<HomeTab> {
     if (list.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Text('ఇంకా పాటలు లేవు — Admin లో జోడించండి', style: TextStyle(color: C.dim, fontSize: 12.5)),
+        child: Text('No songs yet — add them in Admin', style: TextStyle(color: C.dim, fontSize: 12.5)),
       );
     }
     return SizedBox(
@@ -187,17 +185,17 @@ class _BannerCarouselState extends State<BannerCarousel> {
     return Pressable(
       onTap: onTap,
       child: Container(
-        width: 128,
-        height: 42,
+        width: 104,
+        height: 34,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9),
           boxShadow: [BoxShadow(color: bg.withOpacity(.45), blurRadius: 14, offset: const Offset(0, 6), spreadRadius: -6)],
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(ic, size: 20, color: fg),
-          const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: fg, fontSize: 14.5, fontWeight: FontWeight.w700)),
+          Icon(ic, size: 17, color: fg),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w700)),
         ]),
       ),
     );
@@ -284,37 +282,27 @@ class _BannerCarouselState extends State<BannerCarousel> {
                 key: ValueKey(on[_i]),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // చిన్నగా: తరగతి • విభాగం
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(99)),
-                    child: Text('Class ${_clsOf(cur)}  •  ${kSecShort[cur.sec]}',
-                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
-                  ),
-                  const SizedBox(height: 6),
                   Text(Store.I.bTitle(on[_i]),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: te ? kRam : null,
                         color: Colors.white,
-                        fontSize: te ? 26 : 23,
+                        fontSize: te ? 20 : 18,
                         fontWeight: te ? FontWeight.w400 : FontWeight.w700,
                         height: 1.25,
                         shadows: const [Shadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 2))],
                       )),
-                  if (Store.I.bSub(on[_i]).isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(Store.I.bSub(on[_i]),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD5DBE6), fontSize: 13.5)),
-                  ],
+                  const SizedBox(height: 3),
+                  Text(Store.I.bSub(on[_i]).isNotEmpty ? Store.I.bSub(on[_i]) : 'Class ${_clsOf(cur)}  •  ${kSecShort[cur.sec]}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFC9D0DC), fontSize: 12)),
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 9),
             Row(children: [
               _btn(Icons.play_arrow_rounded, 'Play', Colors.white, C.bg, () => _open(cur)),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               _btn(Store.I.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
                   Store.I.subscribed ? 'Subscribed' : 'Subscribe', Store.I.subscribed ? const Color(0xFF5B6475) : C.red, Colors.white, () => Store.I.toggleSub()),
               const Spacer(),

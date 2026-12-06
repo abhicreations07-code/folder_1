@@ -28,16 +28,16 @@ class Sec {
 }
 
 const kSecs = [
-  Sec('te', 'తెలుగు పాటలు', 'Telugu Songs', 'assets/icons/songs.png', [Color(0xFFD9619F), Color(0xFF8E1F5C)]),
+  Sec('te', 'Telugu Songs', 'Telugu Songs', 'assets/icons/songs.png', [Color(0xFFD9619F), Color(0xFF8E1F5C)]),
   Sec('en', 'English Rhymes', 'Rhymes', 'assets/icons/rhymes.png', [Color(0xFF4E9FE0), Color(0xFF1A4E9A)]),
-  Sec('pa', 'పద్యాలు', 'Padyalu', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
+  Sec('pa', 'Padyalu', 'Padyalu', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
 ];
 
-const kSecShort = {'te': 'పాటలు', 'en': 'Rhymes', 'pa': 'పద్యాలు'};
+const kSecShort = {'te': 'Songs', 'en': 'Rhymes', 'pa': 'Padyalu'};
 
 Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.first);
 
-const kClassNames = ['1వ తరగతి', '2వ తరగతి', '3వ తరగతి', '4వ తరగతి', '5వ తరగతి'];
+const kClassNames = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'];
 
 /// ఒక పాట
 class Song {
@@ -151,6 +151,7 @@ class Store extends ChangeNotifier {
   Map<String, dynamic> bannerTitle = {}; // index -> title (Admin లో మార్చింది)
   Map<String, dynamic> bannerSub = {}; // index -> subtitle
   bool subscribed = false;
+  String? phone; // login అయిన mobile number
 
   String bTitle(int i) {
     final t = bannerTitle['$i'] as String?;
@@ -210,6 +211,7 @@ class Store extends ChangeNotifier {
       bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
       bannerSub = Map<String, dynamic>.from(m['bannerSub'] ?? {});
       subscribed = (m['subscribed'] as bool?) ?? false;
+      phone = m['phone'] as String?;
       final on = (m['bannerOn'] as List?)?.cast<bool>();
       if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
       if (lib.isEmpty) _seed();
@@ -232,6 +234,7 @@ class Store extends ChangeNotifier {
         'bannerTitle': bannerTitle,
         'bannerSub': bannerSub,
         'subscribed': subscribed,
+        'phone': phone,
       }),
     );
     notifyListeners();

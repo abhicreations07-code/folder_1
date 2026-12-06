@@ -11,7 +11,7 @@ class ClassesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PageHead('తరగతులు', back: false, groove: true),
+      appBar: const PageHead('Classes', back: false, groove: true),
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) => ListView(
@@ -65,14 +65,14 @@ class _ClassCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(kClassNames[c - 1], style: const TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
-              Text('${Store.I.countFor(c)} పాటలు', style: const TextStyle(color: C.sub, fontSize: 12.5)),
+              Text('${Store.I.countFor(c)} songs', style: const TextStyle(color: C.sub, fontSize: 12.5)),
             ]),
           ),
           if (Store.I.cls == c)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: const Color(0x33E8A33D), borderRadius: BorderRadius.circular(99)),
-              child: const Text('Home లో', style: TextStyle(color: C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
+              child: const Text('On Home', style: TextStyle(color: C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
             ),
         ]),
         const SizedBox(height: 14),

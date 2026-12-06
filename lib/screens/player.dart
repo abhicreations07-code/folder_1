@@ -1,7 +1,11 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data.dart';
 import '../main.dart';
@@ -79,7 +83,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Future<void> _toggle() async {
     if (!_cur.song.hasAudio) {
-      toast(context, 'ఈ పాటకు MP3 ఇంకా జోడించలేదు');
+      toast(context, 'No MP3 for this song yet');
       return;
     }
     if (_playing) {
@@ -111,18 +115,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final sw = (w - 28 - 3 * 8) / 3.6;
     final liked = Store.I.liked(_cur.ref);
     return Scaffold(
-      appBar: PageHead(widget.title, actions: [
-        IconButton(
-          icon: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-            child: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                key: ValueKey(liked), color: liked ? const Color(0xFFFF6B8A) : C.text, size: 25),
-          ),
-          onPressed: () => setState(() => Store.I.toggleLike(_cur.ref)),
-        ),
-        const SizedBox(width: 4),
-      ]),
+      appBar: PageHead(widget.title),
       bottomNavigationBar: const BottomBar(),
       body: Stack(children: [
         Positioned(
@@ -150,13 +143,13 @@ class _PlayerPageState extends State<PlayerPage> {
                   aspectRatio: kCoverAspect, // 5 × 3.3 cover
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(16),
                       boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 40, offset: Offset(0, 22), spreadRadius: -18)],
                     ),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 420),
                       switchInCurve: Curves.easeOutCubic,
-                      child: SongArt(s, key: ValueKey(_cur.ref), emojiSize: 72, radius: 24, cover: true),
+                      child: SongArt(s, key: ValueKey(_cur.ref), emojiSize: 72, radius: 16, cover: true),
                     ),
                   ),
                 ),
@@ -165,25 +158,27 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
             const SizedBox(height: 14),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0x26E8A33D), borderRadius: BorderRadius.circular(99)),
-                  child: Text('Class ${_cur.cls}  •  ${kSecShort[_cur.sec]}',
-                      style: const TextStyle(color: C.gold, fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
-                ),
-                const SizedBox(height: 6),
-                Text(s.title,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: kRam, color: C.text, fontSize: 25, height: 1.25)),
-                if (s.subtitle.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(s.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 13)),
+                // ఎడమవైపు title, కుడివైపు చిన్న icons
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontFamily: kRam, color: C.text, fontSize: 21, height: 1.25)),
+                      const SizedBox(height: 2),
+                      Text(s.subtitle.isNotEmpty ? s.subtitle : 'Class ${_cur.cls}  •  ${kSecShort[_cur.sec]}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12.5)),
+                    ]),
                   ),
+                  const SizedBox(width: 8),
+                  _icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF6B8A) : C.text,
+                      () => setState(() => Store.I.toggleLike(_cur.ref))),
+                  _icon(Icons.share_rounded, C.text, _share),
+                  _icon(Icons.download_rounded, C.text, _download),
+                ]),
                 const SizedBox(height: 10),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
@@ -237,9 +232,9 @@ class _PlayerPageState extends State<PlayerPage> {
             if (!s.hasAudio)
               const Padding(
                 padding: EdgeInsets.only(top: 12),
-                child: Center(child: Text('ఈ పాటకు MP3 Admin లో జోడించండి', style: TextStyle(color: C.dim, fontSize: 12))),
+                child: Center(child: Text('Add the MP3 for this song in Admin', style: TextStyle(color: C.dim, fontSize: 12))),
               ),
-            const RowHeader('మీకు నచ్చే పాటలు'),
+            const RowHeader('Suggestions'),
             SizedBox(
               height: sw / kThumbAspect,
               child: ListView.separated(
@@ -256,6 +251,46 @@ class _PlayerPageState extends State<PlayerPage> {
         ),
       ]),
     );
+  }
+
+  /// కుడివైపు చిన్న icons: like, share, download
+  Widget _icon(IconData ic, Color c, VoidCallback onTap) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        margin: const EdgeInsets.only(left: 4),
+        decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(10)),
+        child: Icon(ic, size: 19, color: c),
+      ),
+    );
+  }
+
+  Future<void> _share() async {
+    final s = _cur.song;
+    if (s.hasAudio) {
+      await Share.shareXFiles([XFile(s.media!)], text: '${s.title} — Chinnari');
+    } else {
+      await Share.share('${s.title} — Chinnari app');
+    }
+  }
+
+  Future<void> _download() async {
+    final s = _cur.song;
+    if (!s.hasAudio) {
+      toast(context, 'No MP3 for this song yet');
+      return;
+    }
+    try {
+      final dir = await getDownloadsDirectory() ?? await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+      final ext = s.media!.contains('.') ? s.media!.substring(s.media!.lastIndexOf('.')) : '.mp3';
+      final name = s.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      await File(s.media!).copy('${dir.path}/$name$ext');
+      if (mounted) toast(context, 'Downloaded ✓');
+    } catch (_) {
+      if (mounted) toast(context, 'Download failed');
+    }
   }
 
   Widget _small(IconData ic, Color c, VoidCallback onTap, {double size = 26}) {
