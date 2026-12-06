@@ -27,7 +27,10 @@ class _PlayerPageState extends State<PlayerPage> {
   final _ap = AudioPlayer();
   final _sug = ScrollController();
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
-  late final PageController _pc = PageController(initialPage: _idx);
+  late PageController _pc = PageController(initialPage: _idx);
+  PageController? _fc; // Music Flow (reels) కోసం
+  bool _flow = false;
+  final List<PageController> _old = [];
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
   bool _loop = false;
@@ -98,6 +101,10 @@ class _PlayerPageState extends State<PlayerPage> {
     _ap.dispose();
     _sug.dispose();
     _pc.dispose();
+    _fc?.dispose();
+    for (final c in _old) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -105,6 +112,11 @@ class _PlayerPageState extends State<PlayerPage> {
     if (!fromSwipe && _pc.hasClients && (_pc.page ?? _idx).round() != i) {
       _auto = true;
       _pc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
+    }
+    final fc = _fc;
+    if (!fromSwipe && _flow && fc != null && fc.hasClients && (fc.page ?? _idx).round() != i) {
+      _auto = true;
+      fc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
     }
     await _ap.stop();
     setState(() {
@@ -157,8 +169,164 @@ class _PlayerPageState extends State<PlayerPage> {
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  void _setFlow(bool on) {
+    if (on == _flow) return;
+    setState(() {
+      if (on) {
+        if (_fc != null) _old.add(_fc!);
+        _fc = PageController(initialPage: _idx);
+      } else {
+        _old.add(_pc);
+        _pc = PageController(initialPage: _idx);
+      }
+      _flow = on;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_flow,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _flow) _setFlow(false);
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 320),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: _flow ? _flowView(context) : _songView(context),
+      ),
+    );
+  }
+
+  /// పైన Song | Music Flow
+  Widget _modePill() {
+    Widget seg(String t, IconData ic, bool on, VoidCallback f) => GestureDetector(
+          onTap: f,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+            decoration: BoxDecoration(color: on ? const Color(0x40FFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(ic, size: 15, color: Colors.white),
+              const SizedBox(width: 5),
+              Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg('Song', Icons.music_note_rounded, !_flow, () => _setFlow(false)),
+        seg('Music Flow', Icons.slideshow_rounded, _flow, () => _setFlow(true)),
+      ]),
+    );
+  }
+
+  /// Music Flow — reels లాగా పైకి swipe చేస్తే తర్వాతి పాట
+  Widget _flowView(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Scaffold(
+      key: const ValueKey('flow'),
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        PageView.builder(
+          controller: _fc,
+          scrollDirection: Axis.vertical,
+          physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+          itemCount: _items.length,
+          onPageChanged: (i) {
+            if (!_auto && i != _idx) _play(i, fromSwipe: true);
+          },
+          itemBuilder: (_, i) => _reel(i, bottom),
+        ),
+        Positioned(
+          top: top + 4,
+          left: 4,
+          right: 4,
+          child: Row(children: [
+            IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26), onPressed: () => _setFlow(false)),
+            const Text('Music Flow',
+                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _reel(int i, double bottom) {
+    final s = _items[i].song;
+    final isCur = i == _idx;
+    final liked = Store.I.liked(_items[i].ref);
+    final frac = (!isCur || _dur.inMilliseconds == 0) ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
+    final img = s.coverImage;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: isCur ? _toggle : null,
+      child: Stack(fit: StackFit.expand, children: [
+        img != null ? Image.file(File(img), fit: BoxFit.cover, gaplessPlayback: true) : SongArt(s, emojiSize: 120, radius: 0, cover: true),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x8C000000), Color(0x00000000), Color(0x00000000), Color(0xA6000000), Color(0xF0000000)],
+              stops: [0, .16, .52, .80, 1],
+            ),
+          ),
+        ),
+        Center(
+          child: AnimatedOpacity(
+            opacity: isCur && _playing ? 0 : 1,
+            duration: const Duration(milliseconds: 250),
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle),
+              child: const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 18,
+          right: 18,
+          bottom: bottom + 16,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
+            const SizedBox(height: 2),
+            Text(s.subtitle.isNotEmpty ? s.subtitle : 'Class ${_items[i].cls}  •  ${kSecShort[_items[i].sec]}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
+            const SizedBox(height: 14),
+            Container(
+              height: 4,
+              decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(3)),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: frac,
+                child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              _flowBtn(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF4D6A) : Colors.white,
+                  () => setState(() => Store.I.toggleLike(_items[i].ref))),
+              _flowBtn(Icons.replay_10_rounded, Colors.white, isCur ? () => _seek(-10) : null),
+              _flowBtn(Icons.forward_10_rounded, Colors.white, isCur ? () => _seek(10) : null),
+              _flowBtn(Icons.download_rounded, Colors.white, isCur ? _download : null),
+              _flowBtn(Icons.share_rounded, Colors.white, isCur ? _share : null),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) {
+    return IconButton(onPressed: onTap, icon: Icon(ic, size: 26, color: c), splashRadius: 24);
+  }
+
+  Widget _songView(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final top = MediaQuery.of(context).padding.top;
     final artW = w - 40;
@@ -166,6 +334,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     final liked = Store.I.liked(_cur.ref);
     return Scaffold(
+      key: const ValueKey('song'),
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 600),
         curve: Curves.easeOut,
@@ -197,13 +366,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     ),
                   ),
                 ),
-                Expanded(
-                  child: Text(widget.title,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
-                ),
+                Expanded(child: Center(child: _modePill())),
                 const SizedBox(width: 50),
               ]),
             ),
