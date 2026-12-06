@@ -40,8 +40,7 @@ class SongListPage extends StatelessWidget {
         listenable: Store.I,
         builder: (context, _) {
           final list = picksOf(cls, sec);
-          if (list.isEmpty) return const EmptyNote('No songs yet.
-Add songs in Admin.');
+          if (list.isEmpty) return const EmptyNote('No songs yet.\nAdd songs in Admin.');
           return ListView(
             padding: const EdgeInsets.only(top: 6, bottom: 24),
             children: [

@@ -21,8 +21,7 @@ class FavsTab extends StatelessWidget {
             final s = Store.I.find(r);
             if (m != null && s != null) list.add(Pick(int.parse(m.group(1)!), m.group(2)!, s));
           }
-          if (list.isEmpty) return const EmptyNote('Nothing here yet.
-Tap ♥ while listening to add songs.');
+          if (list.isEmpty) return const EmptyNote('Nothing here yet.\nTap ♥ while listening to add songs.');
           return ListView(
             padding: const EdgeInsets.only(top: 8, bottom: 24),
             children: [
