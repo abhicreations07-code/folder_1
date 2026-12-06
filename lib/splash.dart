@@ -68,7 +68,7 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                       opacity: wel.value.clamp(0.0, 1.0),
                       child: const Text('Welcome to',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF23527D), fontSize: 27.5, height: 1.0, fontWeight: FontWeight.w800, fontFamily: 'Roboto')),
+                          style: TextStyle(color: Color(0xFF23527D), fontSize: 28, height: 1.0, fontWeight: FontWeight.w900, fontFamily: 'Roboto', letterSpacing: .2, shadows: [Shadow(color: Color(0x33FFFFFF), blurRadius: 6)])),
                     ),
                   ),
                   // చిన్నారి logo — ఎగిరి పడి, తర్వాత మెల్లగా ఊపిరి
