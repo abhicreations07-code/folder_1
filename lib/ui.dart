@@ -350,39 +350,31 @@ class ClassPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
   const ClassPicker({super.key, required this.value, required this.onChanged});
 
-  static const _dark = [
-    [Color(0xFF2B55C4), Color(0xFF16245E)],
-    [Color(0xFF1F7A55), Color(0xFF0E3B2A)],
-    [Color(0xFF8A2E5C), Color(0xFF431531)],
-    [Color(0xFF9A5A17), Color(0xFF4A2A0A)],
-    [Color(0xFF5B3FB0), Color(0xFF2A1C5A)],
-  ];
-
-  // 5 బాక్సులూ స్క్రీన్ వెడల్పుకి సరిగ్గా సరిపోతాయి
+  // Class 1 … Class 5 — chips లాగా, స్క్రీన్‌కి సరిగ్గా
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(children: [
         for (var c = 1; c <= 5; c++) ...[
-          if (c > 1) const SizedBox(width: 7),
+          if (c > 1) const SizedBox(width: 6),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(c),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
+                duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOut,
-                height: 60,
+                height: 40,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(11),
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c == value ? _dark[c - 1] : const [C.card2, C.card]),
-                  border: Border.all(color: c == value ? const Color(0x4DFFFFFF) : const Color(0x14FFFFFF)),
+                  color: c == value ? Colors.white : const Color(0xFF1C2333),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: c == value ? Colors.white : const Color(0x14FFFFFF)),
                 ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('$c', style: TextStyle(color: c == value ? Colors.white : const Color(0xFFC9D1E0), fontSize: 20, fontWeight: FontWeight.w800, height: 1.05)),
-                  Text('Class', style: TextStyle(color: c == value ? const Color(0xCCFFFFFF) : C.dim, fontSize: 10, fontWeight: FontWeight.w500)),
-                ]),
+                child: Text('Class $c',
+                    maxLines: 1,
+                    style: TextStyle(color: c == value ? C.bg : const Color(0xFFD5DBE6), fontSize: 12.5, fontWeight: c == value ? FontWeight.w700 : FontWeight.w500)),
               ),
             ),
           ),

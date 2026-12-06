@@ -124,7 +124,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 }
 
-/// పైన బ్యానర్లు — దానంతట అదే మారుతాయి
+/// పైన బ్యానర్లు — మధ్యలో పెద్ద card, పక్కన చిన్నగా కనిపిస్తాయి, దానంతట అదే జరుగుతుంది
 class BannerCarousel extends StatefulWidget {
   const BannerCarousel({super.key});
   @override
@@ -132,8 +132,9 @@ class BannerCarousel extends StatefulWidget {
 }
 
 class _BannerCarouselState extends State<BannerCarousel> {
-  final _pc = PageController();
-  int _i = 0;
+  static const _base = 1000; // అటు ఇటు ఎంతైనా swipe
+  final _pc = PageController(viewportFraction: .80, initialPage: _base);
+  int _page = _base;
   Timer? _t;
 
   List<int> get _on => [for (var i = 0; i < kBanners.length; i++) if (Store.I.bannerOn[i]) i];
@@ -144,10 +145,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
   void initState() {
     super.initState();
     Store.I.addListener(_rb);
-    _t = Timer.periodic(const Duration(seconds: 5), (_) {
-      final n = _on.length;
-      if (n < 2 || !_pc.hasClients) return;
-      _pc.animateToPage((_i + 1) % n, duration: const Duration(milliseconds: 800), curve: Curves.easeInOutCubic);
+    _t = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_on.length < 2 || !_pc.hasClients) return;
+      _pc.nextPage(duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
     });
   }
 
@@ -160,7 +160,6 @@ class _BannerCarouselState extends State<BannerCarousel> {
   }
 
   void _open(BannerData b) {
-    // బ్యానర్‌లోని పాట ఏ తరగతిలో ఉన్నా వెతికి నేరుగా player
     for (var c = 1; c <= 5; c++) {
       final all = classPicks(c);
       final i = all.indexWhere((p) => p.song.title == b.title);
@@ -169,11 +168,10 @@ class _BannerCarouselState extends State<BannerCarousel> {
         return;
       }
     }
-    final all = classPicks(1);
-    if (all.isNotEmpty) openPlayer(context, 'Class 1', all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
+    final all = classPicks(Store.I.cls);
+    if (all.isNotEmpty) openPlayer(context, 'Class ${Store.I.cls}', all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
   }
 
-  /// బ్యానర్ పాట ఏ తరగతిలో ఉందో
   int _clsOf(BannerData b) {
     for (var c = 1; c <= 5; c++) {
       if (classPicks(c).any((p) => p.song.title == b.title)) return c;
@@ -181,160 +179,128 @@ class _BannerCarouselState extends State<BannerCarousel> {
     return Store.I.cls;
   }
 
-  /// Play, Subscribe — ఒకే సైజు
+  static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
+
+  /// చిన్న Play / Subscribe — ఒకే సైజు
   Widget _btn(IconData ic, String label, Color bg, Color fg, VoidCallback onTap) {
     return Pressable(
       onTap: onTap,
       child: Container(
-        width: 104,
-        height: 34,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: [BoxShadow(color: bg.withOpacity(.45), blurRadius: 14, offset: const Offset(0, 6), spreadRadius: -6)],
-        ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(ic, size: 17, color: fg),
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(ic, size: 16, color: fg),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
       ),
     );
   }
 
-  static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
-
-  @override
-  Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    final on = _on;
-    final top = MediaQuery.of(context).padding.top;
-    if (on.isEmpty) return Container(color: Colors.black, padding: EdgeInsets.only(top: top), child: const _TopBar());
-    if (_i >= on.length) _i = 0;
-    final h = w * .92 + top;
-    final cur = kBanners[on[_i]];
-    final te = _isTelugu(Store.I.bTitle(on[_i]));
-    return SizedBox(
-      height: h,
-      child: Stack(children: [
-        PageView.builder(
-          controller: _pc,
-          itemCount: on.length,
-          onPageChanged: (i) => setState(() => _i = i),
-          itemBuilder: (_, k) {
-            final idx = on[k];
-            final b = kBanners[idx];
-            final custom = Store.I.bannerImg['$idx'] as String?;
-            final img = (custom != null && File(custom).existsSync())
-                ? Image.file(File(custom), fit: BoxFit.cover, alignment: Alignment.topCenter)
-                : Image.asset(b.asset, fit: BoxFit.cover, alignment: Alignment.topCenter);
-            return GestureDetector(onTap: () => _open(b), child: img);
-          },
-        ),
-        // పైన నలుపు → బ్యానర్‌లోకి మెత్తగా
-        IgnorePointer(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              height: top + 130,
-              width: double.infinity,
-              child: DecoratedBox(
+  Widget _card(int idx, double scale) {
+    final b = kBanners[idx];
+    final custom = Store.I.bannerImg['$idx'] as String?;
+    final img = (custom != null && File(custom).existsSync())
+        ? Image.file(File(custom), fit: BoxFit.cover)
+        : Image.asset(b.asset, fit: BoxFit.cover);
+    final title = Store.I.bTitle(idx);
+    final te = _isTelugu(title);
+    final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : 'Class ${_clsOf(b)}  •  ${kSecShort[b.sec]}';
+    return Transform.scale(
+      scale: scale,
+      child: GestureDetector(
+        onTap: () => _open(b),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 22, offset: Offset(0, 12), spreadRadius: -10)],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Stack(fit: StackFit.expand, children: [
+              img,
+              const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: const [Colors.black, Color(0xCC000000), Color(0x55000000), Color(0x00000000)],
-                    stops: [0, top / (top + 130) * .8, top / (top + 130) + .3, 1],
+                    colors: [Color(0x00000000), Color(0x00000000), Color(0xB3000000), Color(0xE6000000)],
+                    stops: [0, .5, .82, 1],
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-        // కింద చీకటి → పేరు స్పష్టంగా
-        IgnorePointer(
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              height: h * .55,
-              width: double.infinity,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x000A0F1E), Color(0x990A0F1E), Color(0xE60A0F1E), C.bg],
-                    stops: [0, .45, .8, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(left: 0, right: 0, top: top, child: const _TopBar()),
-        Positioned(
-          left: 18,
-          right: 16,
-          bottom: 8,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 450),
-              child: Column(
-                key: ValueKey(on[_i]),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(Store.I.bTitle(on[_i]),
-                      maxLines: 2,
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: te ? kRam : null,
                         color: Colors.white,
-                        fontSize: te ? 20 : 18,
+                        fontSize: te ? 18 : 16.5,
                         fontWeight: te ? FontWeight.w400 : FontWeight.w700,
                         height: 1.25,
-                        shadows: const [Shadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 2))],
                       )),
-                  const SizedBox(height: 3),
-                  Text(Store.I.bSub(on[_i]).isNotEmpty ? Store.I.bSub(on[_i]) : 'Class ${_clsOf(cur)}  •  ${kSecShort[cur.sec]}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFC9D0DC), fontSize: 12)),
-                ],
+                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 11.5)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    _btn(Icons.play_arrow_rounded, 'Play', Colors.white, C.bg, () => _open(b)),
+                    const SizedBox(width: 6),
+                    _btn(Store.I.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+                        Store.I.subscribed ? 'Subscribed' : 'Subscribe', Store.I.subscribed ? const Color(0xFF5B6475) : C.red, Colors.white, () => Store.I.toggleSub()),
+                  ]),
+                ]),
               ),
-            ),
-            const SizedBox(height: 9),
-            Row(children: [
-              _btn(Icons.play_arrow_rounded, 'Play', Colors.white, C.bg, () => _open(cur)),
-              const SizedBox(width: 8),
-              _btn(Store.I.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
-                  Store.I.subscribed ? 'Subscribed' : 'Subscribe', Store.I.subscribed ? const Color(0xFF5B6475) : C.red, Colors.white, () => Store.I.toggleSub()),
-              const Spacer(),
-              for (var k = 0; k < on.length; k++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: const EdgeInsets.only(left: 5),
-                  width: k == _i ? 16 : 7,
-                  height: 7,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), color: k == _i ? C.gold : const Color(0x66FFFFFF)),
-                ),
             ]),
-          ]),
+          ),
         ),
-      ]),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar();
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          Image.asset('assets/icons/logo_full.png', height: 40, fit: BoxFit.contain),
-        ]),
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    final top = MediaQuery.of(context).padding.top;
+    final on = _on;
+    final cardW = w * .80;
+    return Column(children: [
+      // పై వరుస: మన logo
+      Padding(
+        padding: EdgeInsets.fromLTRB(16, top + 6, 16, 10),
+        child: Row(children: [
+          Image.asset('assets/icons/logo_full.png', height: 38, fit: BoxFit.contain),
+          const Spacer(),
+        ]),
+      ),
+      if (on.isNotEmpty)
+        SizedBox(
+          height: cardW / .92,
+          child: PageView.builder(
+            controller: _pc,
+            onPageChanged: (p) => setState(() => _page = p),
+            itemBuilder: (_, p) {
+              final idx = on[p % on.length];
+              return AnimatedBuilder(
+                animation: _pc,
+                builder: (_, __) {
+                  double d = 0;
+                  if (_pc.hasClients && _pc.position.haveDimensions) {
+                    d = ((_pc.page ?? _page.toDouble()) - p).abs();
+                  } else {
+                    d = (p - _page).abs().toDouble();
+                  }
+                  return _card(idx, 1 - (d.clamp(0.0, 1.0) * .08));
+                },
+              );
+            },
+          ),
+        ),
+    ]);
   }
 }
