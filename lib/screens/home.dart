@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data.dart';
 import '../ui.dart';
+import 'extras.dart';
 import 'lists.dart';
 
 class HomeTab extends StatefulWidget {
@@ -33,7 +35,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     final tileW = (w - 28 - 16) / 3.2;
-    final recent = [for (final r in Store.I.recent) _pickFromRef(r)].whereType<Pick>().toList();
+    final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     return ColoredBox(
       color: C.bg,
       child: ListView(
@@ -185,6 +187,20 @@ class _BannerCarouselState extends State<BannerCarousel> {
     return Store.I.cls;
   }
 
+  /// కుడివైపు చిన్న గుండ్రని icon
+  Widget _round(IconData ic, VoidCallback onTap) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        margin: const EdgeInsets.only(left: 6),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1AFFFFFF)),
+        child: Icon(ic, size: 19, color: const Color(0xFFE4E9F2)),
+      ),
+    );
+  }
+
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
 
   /// card లోపలి భాగం — ఎప్పుడూ పెద్ద card సైజులోనే గీస్తాం, బయట mask మాత్రమే మారుతుంది
@@ -257,12 +273,30 @@ class _BannerCarouselState extends State<BannerCarousel> {
     }
 
     return Column(children: [
-      // పై వరుస: మన logo
+      // పై వరుస: పేరు + కుడివైపు గుండ్రని icons
       Padding(
-        padding: EdgeInsets.fromLTRB(16, top + 6, 16, 10),
+        padding: EdgeInsets.fromLTRB(16, top + 8, 12, 12),
         child: Row(children: [
-          Image.asset('assets/icons/logo_full.png', height: 38, fit: BoxFit.contain),
+          const Text('Chinnari', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: .2)),
           const Spacer(),
+          _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
+          _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
+          _round(Icons.share_rounded, () => Share.share('Chinnari — Telugu songs, rhymes and padyalu for kids, Class 1 to 5.')),
+          const SizedBox(width: 2),
+          Pressable(
+            onTap: () => Navigator.push(context, slideRoute(const ProfilePage())),
+            child: Container(
+              width: 36,
+              height: 36,
+              margin: const EdgeInsets.only(left: 6),
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)])),
+              child: Container(
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: C.card2),
+                child: const Icon(Icons.person_rounded, size: 20, color: Color(0xFFDDE3EE)),
+              ),
+            ),
+          ),
         ]),
       ),
       if (on.isNotEmpty)

@@ -145,6 +145,7 @@ class Store extends ChangeNotifier {
   int cls = 1; // ఎంచుకున్న తరగతి
   Set<String> likes = {}; // 'c1|te#id'
   List<String> recent = []; // 'c1|te#id'
+  List<String> downloads = []; // download చేసిన పాటలు
   String? pin;
   Map<String, dynamic> bannerImg = {}; // index -> path
   List<bool> bannerOn = List.filled(kBanners.length, true);
@@ -206,6 +207,7 @@ class Store extends ChangeNotifier {
       cls = ((m['cls'] as num?) ?? 1).clamp(1, 5).toInt();
       likes = Set<String>.from(m['likes'] ?? []);
       recent = List<String>.from(m['recent'] ?? []);
+      downloads = List<String>.from(m['downloads'] ?? []);
       pin = m['pin'] as String?;
       bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
       bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
@@ -228,6 +230,7 @@ class Store extends ChangeNotifier {
         'cls': cls,
         'likes': likes.toList(),
         'recent': recent,
+        'downloads': downloads,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
@@ -254,7 +257,13 @@ class Store extends ChangeNotifier {
   void played(String ref) {
     recent.remove(ref);
     recent.insert(0, ref);
-    if (recent.length > 12) recent = recent.sublist(0, 12);
+    if (recent.length > 60) recent = recent.sublist(0, 60);
+    save();
+  }
+
+  void addDownload(String ref) {
+    downloads.remove(ref);
+    downloads.insert(0, ref);
     save();
   }
 

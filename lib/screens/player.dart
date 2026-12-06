@@ -530,6 +530,7 @@ class _PlayerPageState extends State<PlayerPage> {
       final ext = s.media!.contains('.') ? s.media!.substring(s.media!.lastIndexOf('.')) : '.mp3';
       final name = s.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       await File(s.media!).copy('${dir.path}/$name$ext');
+      Store.I.addDownload(_cur.ref);
       if (mounted) toast(context, 'Downloaded ✓');
     } catch (_) {
       if (mounted) toast(context, 'Download failed');
