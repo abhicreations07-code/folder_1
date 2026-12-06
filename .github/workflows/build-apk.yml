@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [chinnari]
   workflow_dispatch:
 
 permissions:
@@ -85,12 +85,12 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
+          tag_name: chinnari-build-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           name: Chinnari build ${{ github.run_number }}
           body: Download Chinnari.apk below and install on your phone.
           files: Chinnari.apk
-          make_latest: true
+          make_latest: false
 
       - name: Save logs on failure
         if: failure()
