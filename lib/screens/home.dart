@@ -81,7 +81,7 @@ class _HomeTabState extends State<HomeTab> {
       height: w / kThumbAspect,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: own.length,
         separatorBuilder: (_, __) => const SizedBox(width: 5),
@@ -111,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
       height: w / kThumbAspect,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: list.length,
         separatorBuilder: (_, __) => const SizedBox(width: 5),

@@ -165,7 +165,7 @@ class _PlayerPageState extends State<PlayerPage> {
               height: artW / kCoverAspect + 6,
               child: PageView.builder(
                 controller: _pc,
-                physics: const BouncingScrollPhysics(),
+                physics: const PageScrollPhysics(),
                 itemCount: _items.length,
                 onPageChanged: (i) {
                   if (!_auto && i != _idx) _play(i, fromSwipe: true);
@@ -266,7 +266,7 @@ class _PlayerPageState extends State<PlayerPage> {
               child: ListView.separated(
                 controller: _sug,
                 scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: _items.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
