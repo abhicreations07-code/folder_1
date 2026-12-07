@@ -41,6 +41,28 @@ class _PlayerPageState extends State<PlayerPage> {
 
   // బొమ్మ రంగు నుంచి background — ప్రతి పాటకి ఆటోమేటిక్‌గా
   static final Map<String, Color> _toneCache = {};
+  static final Map<String, double> _aspects = {}; // upload చేసిన బొమ్మ వెడల్పు / ఎత్తు
+
+  double _aspOf(Song s) {
+    final p = s.coverImage;
+    return p == null ? 1.0 : (_aspects[p] ?? 1.0);
+  }
+
+  /// బొమ్మ అసలు సైజు (crop చేయకుండా అదే ఆకారంలో చూపడానికి)
+  Future<void> _loadAspect(Song s) async {
+    final p = s.coverImage;
+    if (p == null || _aspects.containsKey(p)) return;
+    try {
+      final buf = await ui.ImmutableBuffer.fromUint8List(await File(p).readAsBytes());
+      final d = await ui.ImageDescriptor.encoded(buf);
+      if (d.width > 0 && d.height > 0) _aspects[p] = d.width / d.height;
+      d.dispose();
+      buf.dispose();
+    } catch (_) {
+      _aspects[p] = 1.0;
+    }
+    if (mounted) setState(() {});
+  }
   Color _tone = const Color(0xFF2B3A6B);
 
   Future<void> _loadTone(Song s) async {
@@ -127,6 +149,9 @@ class _PlayerPageState extends State<PlayerPage> {
     });
     final s = _cur.song;
     _loadTone(s);
+    for (final j in [i, i - 1, i + 1]) {
+      if (j >= 0 && j < _items.length) _loadAspect(_items[j].song);
+    }
     if (s.hasAudio) {
       Store.I.played(_cur.ref);
       await _ap.play(DeviceFileSource(s.media!));
@@ -376,8 +401,10 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
             const SizedBox(height: 18),
             // Cover — పక్కకి swipe చేస్తే తర్వాతి / ముందు పాట
-            SizedBox(
-              height: artW / kCoverAspect,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              height: artW / _aspOf(s),
               child: PageView.builder(
                 controller: _pc,
                 physics: const PageScrollPhysics(),
@@ -387,13 +414,27 @@ class _PlayerPageState extends State<PlayerPage> {
                 },
                 itemBuilder: (_, i) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 20), spreadRadius: -14)],
-                    ),
-                    child: SongArt(_items[i].song, emojiSize: 90, radius: 12, cover: true),
-                  ),
+                  child: LayoutBuilder(builder: (context, box) {
+                    // పూర్తి వెడల్పు (రెండు వైపులా సమాన margin), ఎత్తు upload చేసిన బొమ్మ ఆకారంలో
+                    final a = _aspOf(_items[i].song);
+                    final bw = box.maxWidth, bh = bw / a;
+                    return OverflowBox(
+                      minHeight: 0,
+                      maxHeight: double.infinity,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: bw,
+                        height: bh,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 20), spreadRadius: -14)],
+                          ),
+                          child: SongArt(_items[i].song, emojiSize: 90, radius: 12, cover: true),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
             ),
