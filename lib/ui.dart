@@ -221,7 +221,7 @@ class RowHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 9),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
       child: Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: .2))),
         if (onAll != null)

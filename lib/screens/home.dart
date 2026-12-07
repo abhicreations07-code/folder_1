@@ -42,7 +42,8 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
-    final tileW = (w - 28 - 16) / 3.2;
+    // వరుసకు 3 పూర్తిగా + 4వది కొంచెం కనిపించేలా (కొంచెం పెద్ద బాక్సులు)
+    final tileW = (w - 14 - 3 * 5) / 3.25;
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     final cls = Store.I.cls; // 0 = Special Songs
     final special = classPicks(0);
@@ -386,7 +387,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
     final W = w - pad * 2;
     final small = W * .085;
     final big = W - small * 2 - gap * 2;
-    final h = big * 1.08;
+    final h = big; // చతురస్ర banner — మొదటి screen లోనే Class 1 Rhymes వరకు కనిపించేలా
 
     // t = item - page.  t:-2..-1 బయటి నుంచి ఎడమ ముక్కకి, -1..0 ఎడమ→పెద్ద, 0..1 పెద్ద→కుడి, 1..2 కుడి→బయటికి
     final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
