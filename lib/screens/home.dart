@@ -44,7 +44,7 @@ class _HomeTabState extends State<HomeTab> {
     final w = MediaQuery.of(context).size.width;
     final tileW = (w - 28 - 16) / 3.2;
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
-    final cls = Store.I.cls;
+    final cls = Store.I.cls == 0 ? 1 : Store.I.cls; // Special box home లో లేదు
     final special = classPicks(0);
     return ColoredBox(
       color: C.bg,
@@ -57,7 +57,7 @@ class _HomeTabState extends State<HomeTab> {
           const BannerCarousel(),
           const SizedBox(height: 14),
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
-          ClassPicker(value: cls, special: true, onChanged: Store.I.setClass),
+          ClassPicker(value: cls, onChanged: Store.I.setClass),
           const DiamondDivider(),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
