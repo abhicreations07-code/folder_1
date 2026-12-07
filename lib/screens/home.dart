@@ -76,7 +76,7 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
           // ప్రత్యేక పాటలు — తరగతులతో సంబంధం లేకుండా, విడిగా ఒక వరుస
-          if (special.isNotEmpty) ...[
+          ...[
             RowHeader('ప్రత్యేక పాటలు',
                 onAll: () => Navigator.push(context, slideRoute(PicksGridPage(title: 'ప్రత్యేక పాటలు', picks: classPicks(0))))),
             _row(context, 'ప్రత్యేక పాటలు', special, tileW),

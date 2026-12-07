@@ -192,6 +192,25 @@ class Store extends ChangeNotifier {
     return null;
   }
 
+  /// ప్రత్యేక పాటలు — 18 బాక్సులు (MP3 / బొమ్మలు Admin లో)
+  static const _special = [
+    'వందేమాతరం', 'జనగణమన', 'మా తెలుగు తల్లికి', 'బతుకమ్మ పాట', 'సంక్రాంతి పాట', 'దీపావళి పాట',
+    'వినాయక చవితి పాట', 'ఉగాది పాట', 'బాలల దినోత్సవం పాట', 'గురువు పాట', 'అమ్మ పాట', 'నాన్న పాట',
+    'స్వాతంత్ర్య దినోత్సవం', 'గణతంత్ర దినోత్సవం', 'పుట్టినరోజు పాట', 'జెండా పండుగ', 'ప్రకృతి పాట', 'స్నేహం పాట',
+  ];
+  bool spSeeded = false;
+
+  void _seedSpecial() {
+    if (spSeeded) return;
+    spSeeded = true;
+    final l = songs(0, 'te');
+    if (l.isEmpty && songs(0, 'en').isEmpty && songs(0, 'pa').isEmpty) {
+      for (var i = 0; i < _special.length; i++) {
+        l.add(Song(id: 'sp_$i', title: _special[i], color: kPalOrder[i % kPalOrder.length]));
+      }
+    }
+  }
+
   void _seed() {
     for (var c = 1; c <= 5; c++) {
       for (final s in kSecs) {
@@ -210,6 +229,7 @@ class Store extends ChangeNotifier {
       final raw = _sp.getString('ch_state');
       if (raw == null) {
         _seed();
+        _seedSpecial();
         return;
       }
       final m = jsonDecode(raw) as Map<String, dynamic>;
@@ -232,8 +252,11 @@ class Store extends ChangeNotifier {
       final on = (m['bannerOn'] as List?)?.cast<bool>();
       if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
       if (lib.isEmpty) _seed();
+      spSeeded = m['spSeeded'] == true;
+      _seedSpecial();
     } catch (_) {
       _seed();
+      _seedSpecial();
     }
   }
 
@@ -250,6 +273,7 @@ class Store extends ChangeNotifier {
         'userName': userName,
         'autoApprove': autoApprove,
         'light': light,
+        'spSeeded': spSeeded,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
