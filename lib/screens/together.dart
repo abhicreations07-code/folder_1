@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../cloud.dart';
 import '../data.dart';
+import '../room_sync.dart';
 import '../ui.dart';
 
 /// Listen Together — ఒకే పాట అందరూ కలిసి వినడానికి room
@@ -43,19 +45,51 @@ class _TogetherPageState extends State<TogetherPage> {
     return List.generate(6, (_) => ch[r.nextInt(ch.length)]).join();
   }
 
-  void _doCreate() {
+  bool _busy = false;
+
+  Future<void> _doCreate() async {
     final n = _name.text.trim();
-    if (n.isEmpty) return;
+    if (n.isEmpty || _busy) return;
     FocusScope.of(context).unfocus();
-    Store.I.startRoom(n, _newCode(), host: true);
+    final code = _newCode();
+    if (Cloud.ready) {
+      setState(() => _busy = true);
+      final err = await Cloud.createRoom(code, n, Store.I.autoApprove);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (err != null) {
+        toast(context, err);
+        return;
+      }
+    }
+    Store.I.startRoom(n, code, host: true);
+    RoomSync.watch(code);
   }
 
-  void _doJoin() {
+  Future<void> _doJoin() async {
     final n = _name.text.trim();
     final c = _code.text.trim().toUpperCase();
-    if (n.isEmpty || c.length != 6) return;
+    if (n.isEmpty || c.length != 6 || _busy) return;
     FocusScope.of(context).unfocus();
+    if (Cloud.ready) {
+      setState(() => _busy = true);
+      final err = await Cloud.joinRoom(c, n);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (err != null) {
+        toast(context, err);
+        return;
+      }
+    }
     Store.I.startRoom(n, c, host: false);
+    RoomSync.watch(c);
+  }
+
+  void _leave() {
+    final st = Store.I;
+    if (st.room != null) Cloud.leaveRoom(st.room!, host: st.roomHost);
+    RoomSync.stop();
+    st.leaveRoom();
   }
 
   @override
@@ -66,7 +100,7 @@ class _TogetherPageState extends State<TogetherPage> {
       appBar: PageHead('Listen Together', actions: [
         if (room != null)
           TextButton(
-            onPressed: Store.I.leaveRoom,
+            onPressed: _leave,
             child: Text('Disconnect', style: TextStyle(color: C.light ? C.deepBlue : const Color(0xFF9DB8FF), fontSize: 13.5, fontWeight: FontWeight.w600)),
           ),
         const SizedBox(width: 4),
@@ -204,7 +238,13 @@ class _TogetherPageState extends State<TogetherPage> {
           Text(st.roomHost ? 'You are the host' : 'Joined room', style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 4),
-        Text(st.roomHost ? 'ఈ కోడ్ పంపండి. ఎవరైనా చేరగానే కింద వాళ్ల పేర్లు కనిపిస్తాయి.' : 'హోస్ట్ పాట ప్లే చేయగానే మీకూ అదే పాట వినిపిస్తుంది.', style: _te),
+        Text(
+            st.roomHost
+                ? 'ఈ కోడ్ పంపండి. ఎవరైనా చేరగానే కింద వాళ్ల పేర్లు కనిపిస్తాయి. మీరు ఏ పాట ప్లే చేసినా అందరికీ వినిపిస్తుంది.'
+                : st.roomWaiting
+                    ? 'హోస్ట్ ఒప్పుకోగానే మీరు రూమ్ లో చేరతారు. కొంచెం ఆగండి.'
+                    : 'హోస్ట్ పాట ప్లే చేయగానే మీకూ అదే పాట వినిపిస్తుంది.',
+            style: _te),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -232,10 +272,19 @@ class _TogetherPageState extends State<TogetherPage> {
         const SizedBox(height: 16),
         Text('People in this room', style: TextStyle(color: C.head, fontSize: 13.5, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
-        for (final m in st.roomMembers) _member(m, isMe: m == st.userName),
+        if (st.roomPeople.isEmpty)
+          for (final m in st.roomMembers) _member(m, isMe: m == st.userName)
+        else
+          for (final e in st.roomPeople.entries) _member(e.value, isMe: e.key == Cloud.uid, id: e.key),
+        if (st.roomHost && st.roomPending.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('Join requests', style: TextStyle(color: C.head, fontSize: 13.5, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          for (final e in st.roomPending.entries) _member(e.value, isMe: false, id: e.key, pending: true),
+        ],
         const SizedBox(height: 10),
         Pressable(
-          onTap: st.leaveRoom,
+          onTap: _leave,
           child: Container(
             height: 46,
             alignment: Alignment.center,
@@ -261,7 +310,7 @@ class _TogetherPageState extends State<TogetherPage> {
         ),
       );
 
-  Widget _member(String name, {required bool isMe}) {
+  Widget _member(String name, {required bool isMe, String? id, bool pending = false}) {
     final st = Store.I;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -275,12 +324,19 @@ class _TogetherPageState extends State<TogetherPage> {
         Expanded(child: Text(isMe ? '$name (you)' : name, style: TextStyle(color: C.text, fontSize: 14.5))),
         if (isMe && st.roomHost)
           const Text('Host', style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700))
-        else if (st.roomHost && !isMe)
+        else if (st.roomHost && !isMe) ...[
+          if (pending && id != null)
+            IconButton(
+              tooltip: 'Accept',
+              icon: const Icon(Icons.check_circle_rounded, color: C.green, size: 22),
+              onPressed: () => Cloud.approve(st.room!, id, name),
+            ),
           IconButton(
             tooltip: 'Remove',
             icon: const Icon(Icons.person_remove_rounded, color: Color(0xFFFF6B6B), size: 20),
-            onPressed: () => st.removeMember(name),
+            onPressed: () => id != null && Cloud.ready ? Cloud.removeMember(st.room!, id) : st.removeMember(name),
           ),
+        ],
       ]),
     );
   }
@@ -302,7 +358,10 @@ class _TogetherPageState extends State<TogetherPage> {
           ),
           Switch(
             value: st.autoApprove,
-            onChanged: (_) => st.toggleAutoApprove(),
+            onChanged: (_) {
+              st.toggleAutoApprove();
+              if (st.room != null && st.roomHost) Cloud.setAutoApprove(st.room!, st.autoApprove);
+            },
             activeColor: Colors.white,
             activeTrackColor: C.blue,
           ),

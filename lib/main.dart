@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'cloud.dart';
 import 'data.dart';
+import 'room_sync.dart';
 import 'screens/admin.dart';
 import 'screens/classes.dart';
 import 'screens/favs.dart';
@@ -48,6 +49,7 @@ class ChinnariApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navKey,
       title: 'చిన్నారి',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -151,7 +153,7 @@ class ShellState extends State<Shell> {
       },
       child: Scaffold(
         body: IndexedStack(index: tab, children: const [HomeTab(), SearchTab(), ClassesTab(), FavsTab(), AdminTab()]),
-        bottomNavigationBar: BottomBar(current: tab),
+        bottomNavigationBar: ValueListenableBuilder<int>(valueListenable: Cloud.tick, builder: (_, __, ___) => BottomBar(current: tab)),
       ),
     );
   }
@@ -177,6 +179,8 @@ class BottomBar extends StatelessWidget {
           height: 62,
           child: Row(children: [
             for (var i = 0; i < _items.length; i++)
+              // server ఉన్నప్పుడు Admin — admin కి మాత్రమే కనిపిస్తుంది
+              if (i != 4 || !Cloud.ready || Cloud.admin)
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,

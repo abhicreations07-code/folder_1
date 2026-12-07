@@ -339,12 +339,29 @@ class Store extends ChangeNotifier {
     save();
   }
 
+  // server room లో ఉన్నవాళ్లు: id → పేరు
+  Map<String, String> roomPeople = {};
+  Map<String, String> roomPending = {};
+  bool roomWaiting = false; // host ఒప్పుకోవాలి
+
   void startRoom(String name, String code, {required bool host}) {
     userName = name;
     room = code;
     roomHost = host;
     roomMembers = [name];
+    roomPeople = {};
+    roomPending = {};
+    roomWaiting = false;
     save();
+  }
+
+  void setRoomPeople(Map<String, String> people, Map<String, String> pending, {required bool waiting, required bool auto}) {
+    roomPeople = people;
+    roomPending = pending;
+    roomWaiting = waiting;
+    autoApprove = auto;
+    roomMembers = people.values.toList();
+    notifyListeners();
   }
 
   void leaveRoom() {

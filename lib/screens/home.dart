@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../cloud.dart';
 import '../data.dart';
+import '../main.dart';
 import '../ui.dart';
 import 'extras.dart';
 import 'lists.dart';
@@ -115,7 +117,11 @@ class _HomeTabState extends State<HomeTab> {
         child: child,
       ),
       child: Row(children: [
-        Text('Chinnari', style: TextStyle(color: C.text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: .2)),
+        // పేరు మీద 2 సెకన్లు నొక్కితే — Admin key (యజమానికి మాత్రమే)
+        GestureDetector(
+          onLongPress: () => _adminKey(context),
+          child: Text('Chinnari', style: TextStyle(color: C.text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: .2)),
+        ),
         const Spacer(),
         _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
         _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
@@ -138,6 +144,43 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ]),
     );
+  }
+
+  Future<void> _adminKey(BuildContext context) async {
+    if (!Cloud.ready) return;
+    if (Cloud.admin) {
+      shellKey.currentState?.goTab(context, 4);
+      return;
+    }
+    final t = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Admin key', style: TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: t,
+          autofocus: true,
+          obscureText: true,
+          style: TextStyle(color: C.text, letterSpacing: 2),
+          decoration: const InputDecoration(hintText: 'Enter admin key'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Open', style: TextStyle(color: C.gold))),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final good = await Cloud.claimAdmin(t.text);
+    if (!context.mounted) return;
+    if (good) {
+      toast(context, 'Admin unlocked ✓');
+      shellKey.currentState?.goTab(context, 4);
+    } else {
+      toast(context, 'Wrong admin key');
+    }
   }
 
   /// కుడివైపు చిన్న గుండ్రని icon

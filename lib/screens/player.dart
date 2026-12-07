@@ -10,6 +10,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../cloud.dart';
 import '../data.dart';
 import '../main.dart';
 import '../ui.dart';
@@ -20,9 +21,20 @@ class PlayerPage extends StatefulWidget {
   final String title;
   final List<Pick> list;
   final int start;
-  const PlayerPage({super.key, required this.title, required this.list, required this.start});
+  final int startMs; // Listen Together: host ఉన్న చోటి నుంచి
+  final bool startPlaying;
+  const PlayerPage({super.key, required this.title, required this.list, required this.start, this.startMs = 0, this.startPlaying = true});
   @override
   State<PlayerPage> createState() => _PlayerPageState();
+
+  static _PlayerPageState? _active;
+
+  /// Listen Together: host చెప్పినట్టు — తెరిచి ఉన్న player కి. పాట ఈ జాబితాలో లేకపోతే false.
+  static Future<bool> applyRemote(String ref, bool playing, int posMs) async {
+    final a = _active;
+    if (a == null || !a.mounted) return false;
+    return a._remote(ref, playing, posMs);
+  }
 }
 
 class _PlayerPageState extends State<PlayerPage> {
@@ -111,14 +123,47 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void initState() {
     super.initState();
+    PlayerPage._active = this;
     _subs.add(_ap.onPositionChanged.listen((p) => mounted ? setState(() => _pos = p) : null));
     _subs.add(_ap.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null));
     _subs.add(_ap.onPlayerComplete.listen((_) => _loop ? _play(_idx) : _step(1)));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _play(_idx));
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _play(_idx);
+      if (widget.startMs > 0 && _cur.song.hasAudio) await _ap.seek(Duration(milliseconds: widget.startMs));
+      if (!widget.startPlaying && _playing) {
+        await _ap.pause();
+        if (mounted) setState(() => _playing = false);
+      }
+    });
+  }
+
+  bool get _isHost => Store.I.room != null && Store.I.roomHost && Cloud.ready;
+
+  /// Host: room లో అందరికీ ఇప్పటి స్థితి
+  void _pub() {
+    if (!_isHost) return;
+    Cloud.publish(Store.I.room!, songRef: _cur.ref, playing: _playing, posMs: _pos.inMilliseconds);
+  }
+
+  Future<bool> _remote(String ref, bool playing, int posMs) async {
+    final i = _items.indexWhere((p) => p.ref == ref);
+    if (i < 0) return false;
+    if (i != _idx) await _play(i, remote: true);
+    if (!mounted || !_cur.song.hasAudio) return true;
+    if ((_pos.inMilliseconds - posMs).abs() > 1500) {
+      await _ap.seek(Duration(milliseconds: posMs));
+      if (mounted) setState(() => _pos = Duration(milliseconds: posMs));
+    }
+    if (playing != _playing) {
+      playing ? await _ap.resume() : await _ap.pause();
+      if (mounted) setState(() => _playing = playing);
+    }
+    return true;
   }
 
   @override
   void dispose() {
+    if (PlayerPage._active == this) PlayerPage._active = null;
     for (final s in _subs) {
       s.cancel();
     }
@@ -132,7 +177,7 @@ class _PlayerPageState extends State<PlayerPage> {
     super.dispose();
   }
 
-  Future<void> _play(int i, {bool fromSwipe = false}) async {
+  Future<void> _play(int i, {bool fromSwipe = false, bool remote = false}) async {
     if (!fromSwipe && _pc.hasClients && (_pc.page ?? _idx).round() != i) {
       _auto = true;
       _pc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
@@ -156,10 +201,11 @@ class _PlayerPageState extends State<PlayerPage> {
     if (s.hasAudio) {
       Store.I.played(_cur.ref);
       await _ap.play(Song.isUrl(s.media) ? UrlSource(s.media!) : DeviceFileSource(s.media!));
-      setState(() => _playing = true);
+      if (mounted) setState(() => _playing = true);
     } else {
-      setState(() => _playing = false);
+      if (mounted) setState(() => _playing = false);
     }
+    if (!remote) _pub();
     _scrollToCur();
   }
 
@@ -183,6 +229,7 @@ class _PlayerPageState extends State<PlayerPage> {
       await _ap.resume();
     }
     setState(() => _playing = !_playing);
+    _pub();
   }
 
   Future<void> _seek(int sec) async {
@@ -192,6 +239,7 @@ class _PlayerPageState extends State<PlayerPage> {
     if (p > _dur) p = _dur - const Duration(milliseconds: 300);
     await _ap.seek(p);
     setState(() => _pos = p);
+    _pub();
   }
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
@@ -475,6 +523,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       _ap.seek(p);
                       setState(() => _pos = p);
                     },
+                    onChangeEnd: (_) => _pub(),
                   ),
                 ),
                 const SizedBox(height: 10),
