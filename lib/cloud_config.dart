@@ -7,3 +7,6 @@ const kFbBucket = 'chinnari-1cc41.firebasestorage.app';
 
 /// ఈ numbers తో login అయితే Admin tab కనిపిస్తుంది (మొదటిసారి admin key అడుగుతుంది)
 const kAdminPhones = ['8184995371'];
+
+/// నిజమైన SMS OTP admin number
+const kAdminPhoneE164 = '+918184995371';

@@ -60,12 +60,79 @@ class Cloud {
     final u = uid;
     if (!ready || u == null) return;
     try {
-      final d = await _db.doc('admins/$u').get();
-      admin = d.exists;
+      // నిజమైన SMS OTP తో వచ్చిన admin number అయితే నేరుగా admin
+      if (FirebaseAuth.instance.currentUser?.phoneNumber == kAdminPhoneE164) {
+        admin = true;
+        try {
+          await _db.doc('admins/$u').set({'phone': kAdminPhoneE164, 'at': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+        } catch (_) {}
+      } else {
+        final d = await _db.doc('admins/$u').get();
+        admin = d.exists;
+      }
     } catch (_) {
       admin = false;
     }
     tick.value++;
+  }
+
+  // ───────── Admin SMS OTP (Firebase Phone Auth) ─────────
+  static String? _vid;
+  static int? _resend;
+
+  /// 8184995371 కి నిజమైన SMS OTP పంపుతుంది
+  static Future<void> sendAdminOtp({required void Function() onSent, required void Function(String) onError, required void Function() onDone}) async {
+    if (!ready) {
+      onError('Server not connected');
+      return;
+    }
+    await FirebaseAuth.instance.verifyPhoneNumber(
+      phoneNumber: kAdminPhoneE164,
+      forceResendingToken: _resend,
+      timeout: const Duration(seconds: 60),
+      verificationCompleted: (cred) async {
+        // కొన్ని phones లో OTP తనంతట అదే చదువుతుంది
+        if (await _useCred(cred)) onDone();
+      },
+      verificationFailed: (e) => onError(e.message ?? e.code),
+      codeSent: (vid, token) {
+        _vid = vid;
+        _resend = token;
+        onSent();
+      },
+      codeAutoRetrievalTimeout: (vid) => _vid = vid,
+    );
+  }
+
+  /// టైప్ చేసిన OTP సరైనదైతే admin
+  static Future<bool> verifyAdminOtp(String code) async {
+    final v = _vid;
+    if (v == null) return false;
+    return _useCred(PhoneAuthProvider.credential(verificationId: v, smsCode: code.trim()));
+  }
+
+  static Future<bool> _useCred(PhoneAuthCredential cred) async {
+    final auth = FirebaseAuth.instance;
+    try {
+      final cur = auth.currentUser;
+      if (cur != null && cur.isAnonymous) {
+        try {
+          await cur.linkWithCredential(cred);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'credential-already-in-use' || e.code == 'provider-already-linked') {
+            await auth.signInWithCredential(e.credential as PhoneAuthCredential? ?? cred);
+          } else {
+            rethrow;
+          }
+        }
+      } else {
+        await auth.signInWithCredential(cred);
+      }
+      await checkAdmin();
+      return admin;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Admin key సరైనదైతే ఈ phone ని admin గా నమోదు చేస్తుంది

@@ -40,7 +40,67 @@ class _AdminTabState extends State<AdminTab> {
     super.dispose();
   }
 
+  bool _sent = false; // OTP పంపామా
+  bool _useKey = false; // admin key దారి
+  String? _otpErr;
+
+  void _sendOtp() {
+    setState(() {
+      _busy = true;
+      _otpErr = null;
+    });
+    Cloud.sendAdminOtp(
+      onSent: () {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _sent = true;
+        });
+        toast(context, 'OTP sent to 8184995371');
+      },
+      onError: (e) {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _otpErr = e;
+        });
+      },
+      onDone: () {
+        if (!mounted) return;
+        setState(() => _busy = false);
+        toast(context, 'Admin unlocked ✓  LIVE');
+      },
+    );
+  }
+
+  Future<void> _verifyOtp() async {
+    final c = _pinC.text.trim();
+    if (c.length < 6) {
+      setState(() => _otpErr = 'Enter the 6-digit OTP');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _otpErr = null;
+    });
+    final ok = await Cloud.verifyAdminOtp(c);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!ok) _otpErr = 'Wrong OTP. Please try again.';
+    });
+    _pinC.clear();
+    if (ok) toast(context, 'Admin unlocked ✓  LIVE');
+  }
+
   Widget _keyView() {
+    final step = _useKey ? 'key' : (_sent ? 'otp' : 'send');
+    String title = 'Admin login';
+    String note = 'మీ number 8184995371 కి SMS OTP వస్తుంది.';
+    if (step == 'otp') note = '8184995371 కి వచ్చిన 6 అంకెల OTP టైప్ చేయండి.';
+    if (step == 'key') note = 'Admin key ఒక్కసారి ఇవ్వండి.';
+    final btn = step == 'send' ? 'Send OTP' : (step == 'otp' ? 'Verify OTP' : 'Open Admin Panel');
+    final onBtn = step == 'send' ? _sendOtp : (step == 'otp' ? _verifyOtp : _claim);
     return Scaffold(
       appBar: const PageHead('Admin', back: false, groove: true),
       body: Center(
@@ -51,32 +111,41 @@ class _AdminTabState extends State<AdminTab> {
               width: 74,
               height: 74,
               decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFF4B752), Color(0xFFC9771D)])),
-              child: const Icon(Icons.admin_panel_settings_rounded, size: 36, color: Color(0xFF2A1604)),
+              child: Icon(step == 'key' ? Icons.key_rounded : Icons.sms_rounded, size: 34, color: const Color(0xFF2A1604)),
             ),
             const SizedBox(height: 18),
-            Text('Admin — ${Store.I.phone}', style: TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700)),
+            Text(title, style: TextStyle(color: C.text, fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            Text('ఈ phone లో ఒక్కసారి admin key ఇవ్వండి.\nతర్వాత Admin Panel నేరుగా తెరుచుకుంటుంది.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13, height: 1.4)),
+            Text(note, textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13, height: 1.4)),
             const SizedBox(height: 20),
-            SizedBox(
-              width: 240,
-              child: TextField(
-                controller: _pinC,
-                obscureText: true,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: C.text, fontSize: 18, letterSpacing: 2, fontWeight: FontWeight.w700),
-                decoration: InputDecoration(
-                  hintText: 'Admin key',
-                  filled: true,
-                  fillColor: C.card,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            if (step != 'send')
+              SizedBox(
+                width: 240,
+                child: TextField(
+                  controller: _pinC,
+                  obscureText: step == 'key',
+                  keyboardType: step == 'otp' ? TextInputType.number : TextInputType.text,
+                  maxLength: step == 'otp' ? 6 : null,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: C.text, fontSize: 22, letterSpacing: step == 'otp' ? 8 : 2, fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: step == 'otp' ? '••••••' : 'Admin key',
+                    filled: true,
+                    fillColor: C.card,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  ),
+                  onSubmitted: (_) => onBtn(),
                 ),
-                onSubmitted: (_) => _claim(),
               ),
-            ),
+            if (_otpErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(_otpErr!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFE53935), fontSize: 12.5)),
+              ),
             const SizedBox(height: 16),
             Pressable(
-              onTap: _busy ? null : _claim,
+              onTap: _busy ? null : onBtn,
               child: Container(
                 width: 240,
                 height: 48,
@@ -84,8 +153,19 @@ class _AdminTabState extends State<AdminTab> {
                 decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(12)),
                 child: _busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF2A1604)))
-                    : const Text('Open Admin Panel', style: TextStyle(color: Color(0xFF2A1604), fontSize: 15.5, fontWeight: FontWeight.w800)),
+                    : Text(btn, style: const TextStyle(color: Color(0xFF2A1604), fontSize: 15.5, fontWeight: FontWeight.w800)),
               ),
+            ),
+            const SizedBox(height: 10),
+            if (step == 'otp')
+              TextButton(onPressed: _busy ? null : _sendOtp, child: Text('Resend OTP', style: TextStyle(color: C.sub))),
+            TextButton(
+              onPressed: () => setState(() {
+                _useKey = !_useKey;
+                _otpErr = null;
+                _pinC.clear();
+              }),
+              child: Text(_useKey ? 'Use SMS OTP' : 'Use admin key instead', style: TextStyle(color: C.sub, fontSize: 12.5)),
             ),
           ]),
         ),
