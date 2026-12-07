@@ -75,10 +75,16 @@ class _TogetherPageState extends State<TogetherPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
-            child: Text('గమనిక: Room లో ఉన్న అందరికీ ఒకే పాట ఒకేసారి వినిపిస్తుంది. కలిసి వింటున్నంత సేపు app తెరిచే ఉంచండి.',
-                textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 12, height: 1.55)),
+          // గమనిక — చిన్న card లో, ఎడమ వైపు icon
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
+            decoration: BoxDecoration(color: const Color(0x1A4C7BEA), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x334C7BEA))),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF9DB8FF))),
+              const SizedBox(width: 10),
+              Expanded(child: Text('రూమ్ లో ఉన్న అందరికీ ఒకే పాట ఒకేసారి వినిపిస్తుంది. కలిసి వింటున్నంత సేపు యాప్ తెరిచే ఉంచండి.', style: _te)),
+            ]),
           ),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 280),
@@ -198,8 +204,7 @@ class _TogetherPageState extends State<TogetherPage> {
           Text(st.roomHost ? 'You are the host' : 'Joined room', style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 4),
-        Text(st.roomHost ? 'ఈ code ని పంపండి. వాళ్లు చేరగానే కింద పేర్లు కనిపిస్తాయి.' : 'Host పాట ప్లే చేయగానే మీకూ వినిపిస్తుంది.',
-            style: TextStyle(color: C.sub, fontSize: 12, height: 1.5)),
+        Text(st.roomHost ? 'ఈ కోడ్ పంపండి. ఎవరైనా చేరగానే కింద వాళ్ల పేర్లు కనిపిస్తాయి.' : 'హోస్ట్ పాట ప్లే చేయగానే మీకూ అదే పాట వినిపిస్తుంది.', style: _te),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -292,7 +297,7 @@ class _TogetherPageState extends State<TogetherPage> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Auto-approve join requests', style: TextStyle(color: C.text, fontSize: 14)),
-              Text('మిమ్మల్ని అడగకుండానే ఎవరైనా room లో చేరవచ్చు', style: TextStyle(color: C.sub, fontSize: 12, height: 1.5)),
+              Text('మిమ్మల్ని అడగకుండానే ఎవరైనా చేరవచ్చు', style: _te),
             ]),
           ),
           Switch(
@@ -306,21 +311,40 @@ class _TogetherPageState extends State<TogetherPage> {
     );
   }
 
+  /// తెలుగు వివరణలు — ఒకే రకం, చదవడానికి సులువుగా
+  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFFB9C1CF), fontSize: 13, height: 1.65, letterSpacing: .1);
+
   Widget _how() {
-    Widget step(String t, String d) => Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t, style: TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(d, style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.6)),
+    // అంకె బొట్టు + English heading + కింద తెలుగు వివరణ
+    Widget step(int n, String t, String d) => Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: Color(0x264C7BEA), shape: BoxShape.circle),
+              child: Text('$n', style: const TextStyle(color: Color(0xFF9DB8FF), fontSize: 13, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(t, style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 5),
+                Text(d, style: _te),
+              ]),
+            ),
           ]),
         );
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('How it works', style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w700)),
-        step('1. Create a room', 'మీ పేరు టైప్ చేసి "Create room" నొక్కండి. వచ్చిన 6 అక్షరాల room code ని Copy లేదా Invite తో స్నేహితులకు, తరగతి పిల్లలకు పంపండి.'),
-        step('2. Join a friend', 'పైన "Join" నొక్కి, మీ పేరు, వాళ్లు పంపిన room code టైప్ చేసి "Join room" నొక్కండి.'),
-        step('3. Listen together', 'Room పెట్టిన వాళ్లు (Host) పాట ప్లే చేస్తారు. Room లో ఉన్న అందరికీ అదే పాట ఒకేసారి వినిపిస్తుంది. Host ఎవరినైనా room నుంచి తీసేయవచ్చు.'),
+        step(1, 'Create a room', 'మీ పేరు టైప్ చేసి క్రియేట్ రూమ్ నొక్కండి. వచ్చిన 6 అక్షరాల కోడ్ ని స్నేహితులకు, తరగతి పిల్లలకు పంపండి.'),
+        step(2, 'Join a friend', 'జాయిన్ నొక్కి, మీ పేరు, వాళ్లు పంపిన కోడ్ టైప్ చేసి జాయిన్ రూమ్ నొక్కండి.'),
+        step(3, 'Listen together', 'రూమ్ పెట్టినవాళ్లు పాట ప్లే చేస్తారు. రూమ్ లో ఉన్న అందరికీ అదే పాట ఒకేసారి వినిపిస్తుంది.'),
       ]),
     );
   }
