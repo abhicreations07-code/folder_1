@@ -43,7 +43,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     // వరుసకు 3 పూర్తిగా + 4వది కొంచెం కనిపించేలా (కొంచెం పెద్ద బాక్సులు)
-    final tileW = (w - 14 - 3 * 9) / 3.1; // 3 పూర్తిగా + 4వది ~10% మాత్రమే, బాక్సుల మధ్య దూరం
+    final tileW = (w - 14 - 3 * 5) / 3.1; // దగ్గరగా — 3 పూర్తిగా + 4వది ~10%
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     final cls = Store.I.cls; // 0 = Special Songs
     final special = classPicks(0);
@@ -53,15 +53,10 @@ class _HomeTabState extends State<HomeTab> {
       ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58 + 6), // banner కొంచెం కిందకి
+        padding: EdgeInsets.only(top: top + 58 + 14), // header రంగు bar కింద neat gap
         children: [
-          // banner పైన సన్నని లేత గీత
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Container(height: 1, color: C.light ? const Color(0x14000000) : const Color(0x1AFFFFFF)),
-          ),
           const BannerCarousel(),
-          const SizedBox(height: 22), // 1 2 3 4 5 కూడా కొంచెం కిందకి
+          const SizedBox(height: 18), // banner కింద neat gap
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
           ClassPicker(value: cls, onChanged: Store.I.setClass, special: true),
           const DiamondDivider(),
@@ -75,7 +70,7 @@ class _HomeTabState extends State<HomeTab> {
               key: ValueKey(cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: cls == 0
-                  ? _specialGrid(context, special, (w - 28 - 18) / 3)
+                  ? _specialGrid(context, special, (w - 28 - 10) / 3)
                   : [
                       for (final s in kSecs) ...[
                         RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
@@ -100,7 +95,8 @@ class _HomeTabState extends State<HomeTab> {
   Widget _header(BuildContext context, double top) {
     return ValueListenableBuilder<double>(
       valueListenable: _shade,
-      builder: (_, v, child) => Container(
+      // పైన Chinnari bar ఎప్పుడూ వేరే రంగులో — banner కి, title కి మధ్య రంగుతో divide
+      builder: (_, v0, child) { const v = 1.0; return Container(
         padding: EdgeInsets.fromLTRB(16, top + 4, 12, 8),
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -115,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
           boxShadow: [BoxShadow(color: Color.fromRGBO(0, 0, 0, (C.light ? .08 : .45) * v), blurRadius: 18, offset: const Offset(0, 6))],
         ),
         child: child,
-      ),
+      ); },
       child: Row(children: [
         // పేరు మీద 2 సెకన్లు నొక్కితే — Admin key (యజమానికి మాత్రమే)
         GestureDetector(
@@ -210,7 +206,7 @@ class _HomeTabState extends State<HomeTab> {
         // వరుసకు 3 — రెండు వైపులా సమాన margin, కుడి వైపు ఖాళీ లేదు
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Wrap(spacing: 9, runSpacing: 9, children: [
+          child: Wrap(spacing: 5, runSpacing: 5, children: [
             for (var i = 0; i < all.length; i++)
               SizedBox(
                 width: w,
@@ -235,7 +231,7 @@ class _HomeTabState extends State<HomeTab> {
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: own.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
         itemBuilder: (_, i) => SizedBox(
           width: w,
           child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
@@ -265,7 +261,7 @@ class _HomeTabState extends State<HomeTab> {
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
         itemBuilder: (_, i) => SizedBox(
           width: w,
           child: SongTile(list[i].song, liked: Store.I.liked(list[i].ref), onTap: () => openPlayer(context, title, list, i)),
@@ -361,8 +357,8 @@ class _BannerCarouselState extends State<BannerCarousel> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0x00000000), Color(0x8C000000), Color(0xE0000000)],
-              stops: [0, .52, .80, 1],
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xA6000000)],
+              stops: [0, .58, .84, 1],
             ),
           ),
         ),
