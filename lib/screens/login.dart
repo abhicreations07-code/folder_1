@@ -212,12 +212,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
             _code = null;
             _err = null;
           }),
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(10), border: Border.all(color: _line)),
-            child: const Icon(Icons.arrow_back_rounded, size: 20, color: _ink),
-          ),
+          child: const SizedBox(width: 36, height: 36, child: Icon(Icons.arrow_back_rounded, size: 22, color: _ink)),
         ),
         const SizedBox(width: 12),
         const Text('Verify OTP', style: TextStyle(color: _ink, fontSize: 22, fontWeight: FontWeight.w800)),

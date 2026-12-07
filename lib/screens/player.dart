@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -53,7 +54,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final List<StreamSubscription> _subs = [];
 
   // బొమ్మ రంగు నుంచి background — ప్రతి పాటకి ఆటోమేటిక్‌గా
-  static final Map<String, Color> _toneCache = {};
+  static final Map<String, List<Color>> _toneCache = {};
   static final Map<String, double> _aspects = {}; // upload చేసిన బొమ్మ వెడల్పు / ఎత్తు
 
   double _aspOf(Song s) {
@@ -77,44 +78,85 @@ class _PlayerPageState extends State<PlayerPage> {
     if (mounted) setState(() {});
   }
   Color _tone = const Color(0xFF2B3A6B);
+  Color _tone2 = const Color(0xFF1F6B6B);
+
+  /// thumbnail లో ఎక్కువగా కనిపించే రెండు రంగులు (అంచుల్లో ఉండే background కి ఎక్కువ బరువు)
+  static List<Color> _dominant(ByteData bd, int w, int h) {
+    const bins = 24;
+    final sum = List.generate(bins, (_) => [0.0, 0.0, 0.0, 0.0]); // r, g, b, weight
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final i = (y * w + x) * 4;
+        final c = Color.fromARGB(255, bd.getUint8(i), bd.getUint8(i + 1), bd.getUint8(i + 2));
+        final hsl = HSLColor.fromColor(c);
+        if (hsl.saturation < .18 || hsl.lightness < .08 || hsl.lightness > .93) continue; // నలుపు / తెలుపు / బూడిద వదిలేయి
+        final edge = x < w * .2 || x >= w * .8 || y < h * .2 || y >= h * .8;
+        final wgt = hsl.saturation * (1 - (hsl.lightness - .5).abs()) * (edge ? 2.2 : 1.0);
+        final b = (hsl.hue / 360 * bins).floor() % bins;
+        sum[b][0] += c.red * wgt;
+        sum[b][1] += c.green * wgt;
+        sum[b][2] += c.blue * wgt;
+        sum[b][3] += wgt;
+      }
+    }
+    // పక్క bins కలిపి చూడు — ఒకే రంగు రెండు bins లో పడినా సరే
+    double score(int b) => sum[b][3] + .5 * sum[(b + 1) % bins][3] + .5 * sum[(b + bins - 1) % bins][3];
+    final order = List.generate(bins, (i) => i)..sort((a, b) => score(b).compareTo(score(a)));
+    Color col(int b) {
+      final n = [b, (b + 1) % bins, (b + bins - 1) % bins];
+      double r = 0, g = 0, bl = 0, wt = 0;
+      for (final k in n) {
+        final f = k == b ? 1.0 : .5;
+        r += sum[k][0] * f;
+        g += sum[k][1] * f;
+        bl += sum[k][2] * f;
+        wt += sum[k][3] * f;
+      }
+      return Color.fromARGB(255, (r / wt).round(), (g / wt).round(), (bl / wt).round());
+    }
+    if (score(order[0]) <= 0) return [];
+    final first = col(order[0]);
+    // రెండో రంగు: మొదటి దానికి కనీసం 3 bins దూరం, కొంచెమైనా ఉంటే
+    for (final b in order.skip(1)) {
+      final d = (b - order[0]).abs();
+      if (d >= 3 && d <= bins - 3 && score(b) > score(order[0]) * .18) return [first, col(b)];
+    }
+    return [first];
+  }
 
   Future<void> _loadTone(Song s) async {
-    final p = s.coverImage;
-    Color c = (kPal[s.color] ?? kPal['teal']!)[0];
+    final p = s.image ?? s.coverImage; // thumbnail రంగే
+    final base = (kPal[s.color] ?? kPal['teal']!)[0];
+    var cs = <Color>[base];
     if (p != null) {
       final hit = _toneCache[p];
       if (hit != null) {
-        c = hit;
+        cs = hit;
       } else {
         try {
           final bytes = await (await _local(p)).readAsBytes();
-          final codec = await ui.instantiateImageCodec(bytes, targetWidth: 28, targetHeight: 28);
+          final codec = await ui.instantiateImageCodec(bytes, targetWidth: 40, targetHeight: 40);
           final fr = await codec.getNextFrame();
           final bd = await fr.image.toByteData(format: ui.ImageByteFormat.rawRgba);
           if (bd != null) {
-            double r = 0, g = 0, b = 0, wsum = 0;
-            for (var i = 0; i + 3 < bd.lengthInBytes; i += 4) {
-              final pr = bd.getUint8(i), pg = bd.getUint8(i + 1), pb = bd.getUint8(i + 2);
-              final mx = [pr, pg, pb].reduce((a, b) => a > b ? a : b);
-              final mn = [pr, pg, pb].reduce((a, b) => a < b ? a : b);
-              final wgt = (mx - mn) / 255.0 + .04; // రంగు ఎక్కువ ఉన్న pixels కి ఎక్కువ బరువు
-              r += pr * wgt;
-              g += pg * wgt;
-              b += pb * wgt;
-              wsum += wgt;
-            }
-            if (wsum > 0) c = Color.fromARGB(255, (r / wsum).round(), (g / wsum).round(), (b / wsum).round());
+            final d = _dominant(bd, fr.image.width, fr.image.height);
+            if (d.isNotEmpty) cs = d;
           }
         } catch (_) {}
-        _toneCache[p] = c;
+        _toneCache[p] = cs;
       }
     }
-    if (mounted) setState(() => _tone = c);
+    if (mounted) {
+      setState(() {
+        _tone = cs[0];
+        _tone2 = cs.length > 1 ? cs[1] : cs[0];
+      });
+    }
   }
 
-  Color _shade(double light, {double maxSat = .78}) {
-    final h = HSLColor.fromColor(_tone);
-    return h.withLightness(light).withSaturation(h.saturation.clamp(.25, maxSat)).toColor();
+  Color _shade(double light, {double maxSat = .78, bool second = false}) {
+    final h = HSLColor.fromColor(second ? _tone2 : _tone);
+    return h.withLightness(light).withSaturation(h.saturation.clamp(.35, maxSat)).toColor();
   }
 
   List<Pick> get _items => widget.list;
@@ -445,8 +487,9 @@ class _PlayerPageState extends State<PlayerPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_shade(.165, maxSat: .68), _shade(.10, maxSat: .62), _shade(.04, maxSat: .5)],
-            stops: const [0, .45, 1],
+            // thumbnail లోని రంగులు — పైన మొదటి రంగు, మధ్యలో రెండో రంగు కలిసి, కింద deep
+            colors: [_shade(.30, maxSat: .82), _shade(.20, maxSat: .8, second: true), _shade(.075, maxSat: .7)],
+            stops: const [0, .5, 1],
           ),
         ),
         child: ListView(
@@ -460,12 +503,11 @@ class _PlayerPageState extends State<PlayerPage> {
                   padding: const EdgeInsets.only(left: 10),
                   child: Pressable(
                     onTap: () => Navigator.maybePop(context),
-                    child: Container(
+                    // box లేకుండా — arrow మాత్రమే
+                    child: const SizedBox(
                       width: 40,
                       height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.arrow_back_rounded, size: 24, color: Colors.white),
+                      child: Icon(Icons.arrow_back_rounded, size: 26, color: Colors.white),
                     ),
                   ),
                 ),
