@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../cloud.dart';
+import '../cloud_config.dart';
 import '../data.dart';
 import '../ui.dart';
 
@@ -39,6 +40,59 @@ class _AdminTabState extends State<AdminTab> {
     super.dispose();
   }
 
+  Widget _keyView() {
+    return Scaffold(
+      appBar: const PageHead('Admin', back: false, groove: true),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 74,
+              height: 74,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFF4B752), Color(0xFFC9771D)])),
+              child: const Icon(Icons.admin_panel_settings_rounded, size: 36, color: Color(0xFF2A1604)),
+            ),
+            const SizedBox(height: 18),
+            Text('Admin — ${Store.I.phone}', style: TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text('ఈ phone లో ఒక్కసారి admin key ఇవ్వండి.\nతర్వాత Admin Panel నేరుగా తెరుచుకుంటుంది.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13, height: 1.4)),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: 240,
+              child: TextField(
+                controller: _pinC,
+                obscureText: true,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: C.text, fontSize: 18, letterSpacing: 2, fontWeight: FontWeight.w700),
+                decoration: InputDecoration(
+                  hintText: 'Admin key',
+                  filled: true,
+                  fillColor: C.card,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+                onSubmitted: (_) => _claim(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Pressable(
+              onTap: _busy ? null : _claim,
+              child: Container(
+                width: 240,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(12)),
+                child: _busy
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF2A1604)))
+                    : const Text('Open Admin Panel', style: TextStyle(color: Color(0xFF2A1604), fontSize: 15.5, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _submit() {
     final p = _pinC.text.trim();
     if (p.length < 4) {
@@ -57,9 +111,25 @@ class _AdminTabState extends State<AdminTab> {
     _pinC.clear();
   }
 
+  bool _busy = false;
+
+  /// Admin number తో login అయిన phone — మొదటిసారి admin key ఒక్కసారి
+  Future<void> _claim() async {
+    final k = _pinC.text.trim();
+    if (k.isEmpty) return;
+    setState(() => _busy = true);
+    final ok = await Cloud.claimAdmin(k);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _pinC.clear();
+    toast(context, ok ? 'Admin unlocked ✓  LIVE' : 'Wrong admin key');
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Cloud.ready && Cloud.admin) return const _AdminPanel(); // server admin — నేరుగా
     if (_open) return const _AdminPanel();
+    if (Cloud.ready && kAdminPhones.contains(Store.I.phone)) return _keyView();
     final first = Store.I.pin == null;
     return Scaffold(
       appBar: const PageHead('Admin', back: false, groove: true),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'cloud.dart';
+import 'cloud_config.dart';
 import 'data.dart';
 import 'room_sync.dart';
 import 'screens/admin.dart';
@@ -180,7 +181,7 @@ class BottomBar extends StatelessWidget {
           child: Row(children: [
             for (var i = 0; i < _items.length; i++)
               // server ఉన్నప్పుడు Admin — admin కి మాత్రమే కనిపిస్తుంది
-              if (i != 4 || !Cloud.ready || Cloud.admin)
+              if (i != 4 || !Cloud.ready || Cloud.admin || kAdminPhones.contains(Store.I.phone))
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
