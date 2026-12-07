@@ -15,7 +15,9 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMixin {
+  // logo మీద సీతాకోకచిలుక — మెల్లగా రెక్కలు
+  late final AnimationController _wing = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
   final _phone = TextEditingController();
   final _otp = TextEditingController();
   final _otpFocus = FocusNode();
@@ -24,6 +26,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _wing.dispose();
     _phone.dispose();
     _otp.dispose();
     _otpFocus.dispose();
@@ -108,7 +111,29 @@ class _LoginPageState extends State<LoginPage> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
               child: Column(children: [
-                Image.asset('assets/splash/logo.png', width: 128, fit: BoxFit.contain),
+                SizedBox(
+                  width: 128,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Image.asset('assets/splash/logo.png', width: 128, fit: BoxFit.contain),
+                    // 'రి' అక్షరం మీద వాలిన సీతాకోకచిలుక
+                    Positioned(
+                      left: 89,
+                      top: 11,
+                      width: 28,
+                      child: AnimatedBuilder(
+                        animation: _wing,
+                        builder: (_, child) => Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()
+                            ..rotateZ(-.18)
+                            ..scale(.72 + .28 * Curves.easeInOut.transform(_wing.value), 1.0),
+                          child: child,
+                        ),
+                        child: Image.asset('assets/splash/butterfly.png'),
+                      ),
+                    ),
+                  ]),
+                ),
                 const SizedBox(height: 6),
                 const Text('Chinnari',
                     style: TextStyle(color: Color(0xFF111111), fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.2, height: 1.1)),
