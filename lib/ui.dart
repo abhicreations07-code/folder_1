@@ -647,7 +647,7 @@ Future<void> showDone(BuildContext context, String title, {String? message, bool
   Future.delayed(const Duration(milliseconds: 2400), () {
     if (open && context.mounted) Navigator.of(context, rootNavigator: true).pop();
   });
-  return f;
+  await f;
 }
 
 /// పైనుంచి కిందికి లాగితే — server నుంచి కొత్త పాటలు (Home నుంచి Admin వరకు అన్ని చోట్ల)
