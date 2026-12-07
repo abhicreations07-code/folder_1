@@ -72,12 +72,12 @@ class _TogetherPageState extends State<TogetherPage> {
         const SizedBox(width: 4),
       ]),
       body: ListView(
-        physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
-            child: Text('Note: Everyone in the room hears the same song at the same time. Keep the app open while listening together.',
+            child: Text('గమనిక: Room లో ఉన్న అందరికీ ఒకే పాట ఒకేసారి వినిపిస్తుంది. కలిసి వింటున్నంత సేపు app తెరిచే ఉంచండి.',
                 textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 12, height: 1.4)),
           ),
           AnimatedSwitcher(
@@ -309,15 +309,15 @@ class _TogetherPageState extends State<TogetherPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t, style: TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(d, style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.35)),
+            Text(d, style: TextStyle(color: C.sub, fontSize: 13, height: 1.55)),
           ]),
         );
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('How it works', style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w700)),
-        step('1. Create a room', 'Start a room and share the room code with friends or your class.'),
-        step('2. Join a friend', 'Enter their room code to join their room.'),
-        step('3. Listen together', 'The host plays the songs. Everyone hears the same song together.'),
+        step('1. Create a room', 'మీ పేరు టైప్ చేసి "Create room" నొక్కండి. వచ్చిన 6 అక్షరాల room code ని Copy లేదా Invite తో స్నేహితులకు, తరగతి పిల్లలకు పంపండి.'),
+        step('2. Join a friend', 'పైన "Join" నొక్కి, మీ పేరు, వాళ్లు పంపిన room code టైప్ చేసి "Join room" నొక్కండి.'),
+        step('3. Listen together', 'Room పెట్టిన వాళ్లు (Host) పాట ప్లే చేస్తారు. Room లో ఉన్న అందరికీ అదే పాట ఒకేసారి వినిపిస్తుంది. Host ఎవరినైనా room నుంచి తీసేయవచ్చు.'),
       ]),
     );
   }

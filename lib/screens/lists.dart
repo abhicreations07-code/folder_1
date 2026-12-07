@@ -47,7 +47,7 @@ class SongListPage extends StatelessWidget {
             final tw = (cons.maxWidth - 28 - gap * 2) / 3;
             final th = tw / kThumbAspect + 44; // బొమ్మ + కింద పేరు
             return GridView.builder(
-              physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: gap, childAspectRatio: tw / th),
               itemCount: list.length,
@@ -56,6 +56,36 @@ class SongListPage extends StatelessWidget {
           });
         },
       ),
+    );
+  }
+}
+
+/// ఏ జాబితా అయినా — వరుసకు 3, కింద పేరు
+class PicksGridPage extends StatelessWidget {
+  final String title;
+  final List<Pick> picks;
+  const PicksGridPage({super.key, required this.title, required this.picks});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: C.bg,
+      appBar: PageHead(title),
+      bottomNavigationBar: const BottomBar(),
+      body: picks.isEmpty
+          ? const EmptyNote('No songs yet.\nAdd songs in Admin.')
+          : LayoutBuilder(builder: (context, cons) {
+              const gap = 8.0;
+              final tw = (cons.maxWidth - 28 - gap * 2) / 3;
+              final th = tw / kThumbAspect + 44;
+              return GridView.builder(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: gap, childAspectRatio: tw / th),
+                itemCount: picks.length,
+                itemBuilder: (_, i) => SongCard(picks[i], onTap: () => openPlayer(context, title, picks, i)),
+              );
+            }),
     );
   }
 }

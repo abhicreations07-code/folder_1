@@ -154,7 +154,7 @@ class _AdminPanelState extends State<_AdminPanel> {
     final list = Store.I.songs(_cls, _sec);
     return Column(children: [
       const SizedBox(height: 6),
-      ClassPicker(value: _cls, onChanged: (c) => setState(() => _cls = c)),
+      ClassPicker(value: _cls, special: true, onChanged: (c) => setState(() => _cls = c)),
       const SizedBox(height: 10),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),

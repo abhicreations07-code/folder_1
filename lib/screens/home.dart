@@ -43,18 +43,20 @@ class _HomeTabState extends State<HomeTab> {
     final w = MediaQuery.of(context).size.width;
     final tileW = (w - 28 - 16) / 3.2;
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
+    final cls = Store.I.cls == 0 ? 1 : Store.I.cls;
+    final special = classPicks(0);
     return ColoredBox(
       color: C.bg,
       child: Stack(children: [
       ListView(
         controller: _sc,
-        physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.only(top: top + 58),
         children: [
           const BannerCarousel(),
           const SizedBox(height: 14),
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
-          ClassPicker(value: Store.I.cls, onChanged: Store.I.setClass),
+          ClassPicker(value: cls, onChanged: Store.I.setClass),
           const DiamondDivider(),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
@@ -63,18 +65,22 @@ class _HomeTabState extends State<HomeTab> {
             switchOutCurve: Curves.easeIn,
             layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, if (cur != null) cur]),
             child: Column(
-              key: ValueKey(Store.I.cls),
+              key: ValueKey(cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: Store.I.cls == 0
-                  ? _special(context)
-                  : [
-                      for (final s in kSecs) ...[
-                        RowHeader('Class ${Store.I.cls} - ${kSecShort[s.id]}', onAll: () => openSec(context, Store.I.cls, s.id)),
-                        _classRow(context, Store.I.cls, s.id, tileW),
-                      ],
-                    ],
+              children: [
+                for (final s in kSecs) ...[
+                  RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
+                  _classRow(context, cls, s.id, tileW),
+                ],
+              ],
             ),
           ),
+          // ప్రత్యేక పాటలు — తరగతులతో సంబంధం లేకుండా, విడిగా ఒక వరుస
+          if (special.isNotEmpty) ...[
+            RowHeader('ప్రత్యేక పాటలు',
+                onAll: () => Navigator.push(context, slideRoute(PicksGridPage(title: 'ప్రత్యేక పాటలు', picks: classPicks(0))))),
+            _row(context, 'ప్రత్యేక పాటలు', special, tileW),
+          ],
           if (recent.isNotEmpty) ...[
             RowHeader('Recently played', onAll: () => Navigator.push(context, slideRoute(const HistoryPage()))),
             _row(context, 'Recently played', recent, tileW),
@@ -145,24 +151,6 @@ class _HomeTabState extends State<HomeTab> {
         child: Icon(ic, size: 18, color: C.icon),
       ),
     );
-  }
-
-  /// Special — అన్ని పాటలు, వరుసకు 3, ఎన్ని ఉంటే అన్నీ
-  List<Widget> _special(BuildContext context) {
-    final all = classPicks(0);
-    return [
-      const RowHeader('ప్రత్యేక పాటలు'),
-      if (all.isEmpty)
-        Padding(
-          padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
-          child: Text('No songs yet.\nAdd them in Admin → ప్రత్యేక పాటలు.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
-        )
-      else
-        Grid3(gap: 6, children: [
-          for (var i = 0; i < all.length; i++)
-            SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'ప్రత్యేక పాటలు', all, i)),
-        ]),
-    ];
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ

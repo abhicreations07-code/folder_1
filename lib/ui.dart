@@ -375,50 +375,47 @@ class DiamondDivider extends StatelessWidget {
 class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-  final bool special; // చివర "Special" chip
-  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = true});
+  final bool special; // Admin లో మాత్రమే: చివర ★ ప్రత్యేక పాటలు
+  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false});
 
-  // Class 1 … Class 5 — chips లాగా, స్క్రీన్‌కి సరిగ్గా
+  // అన్ని బాక్సులు సమానంగా: పైన చిన్నగా "Class", కింద పెద్ద అంకె
   @override
   Widget build(BuildContext context) {
+    final items = [1, 2, 3, 4, 5, if (special) 0];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(children: [
-        for (final c in [1, 2, 3, 4, 5, if (special) 0]) ...[
-          if (c != 1) const SizedBox(width: 5),
-          Expanded(
-            flex: c == 0 ? 2 : 1,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(c),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOut,
-                height: 40,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: c == value ? C.sel : C.chip,
-                  gradient: c == 0 && c != value
-                      ? LinearGradient(colors: C.light ? const [Color(0xFFFFF6E4), Color(0xFFFFEDCC)] : const [Color(0xFF3A2A12), Color(0xFF24190B)])
-                      : null,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: c == value ? C.sel : (c == 0 ? const Color(0x80E8A33D) : C.soft2)),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(clsName(c),
-                      maxLines: 1,
-                      style: TextStyle(
-                          color: c == value ? C.onSel : (c == 0 ? (C.light ? const Color(0xFFA9680A) : const Color(0xFFF3C977)) : C.chipText),
-                          fontSize: 12,
-                          fontWeight: c == value || c == 0 ? FontWeight.w700 : FontWeight.w500)),
-                ),
-              ),
-            ),
-          ),
+        for (var k = 0; k < items.length; k++) ...[
+          if (k > 0) const SizedBox(width: 8),
+          Expanded(child: _box(items[k])),
         ],
       ]),
+    );
+  }
+
+  Widget _box(int c) {
+    final on = c == value;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(c),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOut,
+        height: 58,
+        decoration: BoxDecoration(
+          color: on ? C.sel : C.chip,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: on ? C.sel : C.soft2),
+          boxShadow: [BoxShadow(color: C.shadow, blurRadius: 10, offset: const Offset(0, 3))],
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(c == 0 ? 'Special' : 'Class',
+              style: TextStyle(color: on ? C.onSel.withOpacity(.7) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w500, height: 1.1)),
+          const SizedBox(height: 1),
+          Text(c == 0 ? '★' : '$c',
+              style: TextStyle(color: on ? C.onSel : C.chipText, fontSize: 22, fontWeight: FontWeight.w800, height: 1.1)),
+        ]),
+      ),
     );
   }
 }
