@@ -358,7 +358,7 @@ class _PlayerPageState extends State<PlayerPage> {
   Widget _songView(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final top = MediaQuery.of(context).padding.top;
-    final artW = w - 40;
+    final artW = (w * .85).roundToDouble(); // reference లాగా — రెండు వైపులా సమాన margin
     final s = _cur.song;
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     final liked = Store.I.liked(_cur.ref);
@@ -399,12 +399,10 @@ class _PlayerPageState extends State<PlayerPage> {
                 const SizedBox(width: 50),
               ]),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 40),
             // Cover — పక్కకి swipe చేస్తే తర్వాతి / ముందు పాట
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              height: artW / _aspOf(s),
+            SizedBox(
+              height: artW,
               child: PageView.builder(
                 controller: _pc,
                 physics: const PageScrollPhysics(),
@@ -413,15 +411,14 @@ class _PlayerPageState extends State<PlayerPage> {
                   if (!_auto && i != _idx) _play(i, fromSwipe: true);
                 },
                 itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(horizontal: (w - artW) / 2),
                   child: LayoutBuilder(builder: (context, box) {
-                    // పూర్తి వెడల్పు (రెండు వైపులా సమాన margin), ఎత్తు upload చేసిన బొమ్మ ఆకారంలో
+                    // చతురస్రం స్థలం; బొమ్మ దాని ఆకారంలోనే (కత్తిరించకుండా) సరిపోతుంది
                     final a = _aspOf(_items[i].song);
-                    final bw = box.maxWidth, bh = bw / a;
-                    return OverflowBox(
-                      minHeight: 0,
-                      maxHeight: double.infinity,
-                      alignment: Alignment.topCenter,
+                    final side = box.maxWidth;
+                    final bw = a >= 1 ? side : side * a;
+                    final bh = a >= 1 ? side / a : side;
+                    return Center(
                       child: SizedBox(
                         width: bw,
                         height: bh,
@@ -438,9 +435,9 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 44),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.symmetric(horizontal: (w - artW) / 2),
               child: Column(children: [
                 // ఎడమవైపు title, కుడివైపు icons
                 Row(children: [
