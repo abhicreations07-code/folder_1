@@ -35,7 +35,7 @@ const kSecs = [
   Sec('pa', 'పద్యాలు', 'పద్యాలు', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
 ];
 
-const kSecShort = {'te': 'పాటలు', 'en': 'Rhymes', 'pa': 'పద్యాలు'};
+const kSecShort = {'te': 'Songs', 'en': 'Rhymes', 'pa': 'Poems'};
 
 Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.first);
 

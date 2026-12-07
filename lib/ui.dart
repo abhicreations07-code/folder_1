@@ -223,7 +223,7 @@ class RowHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 18, 14, 9),
       child: Row(children: [
-        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 16.5, fontWeight: FontWeight.w500, letterSpacing: .2))),
+        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: .2))),
         if (onAll != null)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
