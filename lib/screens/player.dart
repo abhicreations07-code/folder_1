@@ -338,12 +338,20 @@ class _PlayerPageState extends State<PlayerPage> {
     final isCur = i == _idx;
     final liked = Store.I.liked(_items[i].ref);
     final frac = (!isCur || _dur.inMilliseconds == 0) ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
-    final img = s.coverImage;
+    // Home లో ఉన్న thumbnail నే — 9:16 బాక్సులో, వెనుక అదే బొమ్మ మసకగా
+    final img = s.image ?? s.coverImage;
+    final art = img != null ? pathImage(img) : SongArt(s, emojiSize: 120, radius: 0, cover: true);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
-        img != null ? pathImage(img) : SongArt(s, emojiSize: 120, radius: 0, cover: true),
+        ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
+        Center(
+          child: AspectRatio(
+            aspectRatio: 9 / 16,
+            child: ClipRRect(borderRadius: BorderRadius.circular(14), child: art),
+          ),
+        ),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
