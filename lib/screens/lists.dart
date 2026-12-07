@@ -34,6 +34,7 @@ class SongListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = secOf(sec);
     return Scaffold(
+      backgroundColor: C.bg,
       appBar: PageHead('${clsName(cls)} - ${kSecShort[sec]}'),
       bottomNavigationBar: const BottomBar(),
       body: ListenableBuilder(
@@ -41,48 +42,49 @@ class SongListPage extends StatelessWidget {
         builder: (context, _) {
           final list = picksOf(cls, sec);
           if (list.isEmpty) return const EmptyNote('No songs yet.\nAdd songs in Admin.');
-          return ListView(
-            padding: const EdgeInsets.only(top: 6, bottom: 24),
-            children: [
-              _PlayAll(onTap: () => openPlayer(context, s.name, list, 0), count: list.length),
-              Grid3(children: [
-                for (var i = 0; i < list.length; i++)
-                  SongTile(list[i].song, liked: Store.I.liked(list[i].ref), onTap: () => openPlayer(context, s.name, list, i)),
-              ]),
-            ],
-          );
+          return LayoutBuilder(builder: (context, cons) {
+            const gap = 8.0;
+            final tw = (cons.maxWidth - 28 - gap * 2) / 3;
+            final th = tw / kThumbAspect + 44; // బొమ్మ + కింద పేరు
+            return GridView.builder(
+              physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: gap, childAspectRatio: tw / th),
+              itemCount: list.length,
+              itemBuilder: (_, i) => SongCard(list[i], onTap: () => openPlayer(context, s.name, list, i)),
+            );
+          });
         },
       ),
     );
   }
 }
 
-class _PlayAll extends StatelessWidget {
+/// బొమ్మ + కింద పేరు (See all పేజీ)
+class SongCard extends StatelessWidget {
+  final Pick pick;
   final VoidCallback onTap;
-  final int count;
-  const _PlayAll({required this.onTap, required this.count});
+  const SongCard(this.pick, {super.key, required this.onTap});
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-      child: Row(children: [
-        Pressable(
-          onTap: onTap,
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.only(left: 14, right: 20),
-            decoration: BoxDecoration(color: C.sel, borderRadius: BorderRadius.circular(10)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.play_arrow_rounded, size: 22, color: C.onSel),
-              SizedBox(width: 4),
-              Text('Play all', style: TextStyle(color: C.onSel, fontSize: 14.5, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-        ),
-        const Spacer(),
-        Text('$count songs', style: TextStyle(color: C.sub, fontSize: 13)),
-      ]),
-    );
+    final t = pick.song.title;
+    final te = t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SongTile(pick.song, liked: Store.I.liked(pick.ref), inTitle: false, onTap: onTap),
+      const SizedBox(height: 5),
+      Text(t,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: te ? kRam : null,
+            color: C.text,
+            fontSize: te ? 13 : 12.5,
+            fontWeight: te ? FontWeight.w400 : FontWeight.w600,
+            height: 1.25,
+          )),
+    ]);
   }
 }
 

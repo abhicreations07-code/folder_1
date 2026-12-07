@@ -69,14 +69,14 @@ class _HomeTabState extends State<HomeTab> {
                   ? _special(context)
                   : [
                       for (final s in kSecs) ...[
-                        RowHeader('Class ${Store.I.cls} - ${kSecShort[s.id]}'),
+                        RowHeader('Class ${Store.I.cls} - ${kSecShort[s.id]}', onAll: () => openSec(context, Store.I.cls, s.id)),
                         _classRow(context, Store.I.cls, s.id, tileW),
                       ],
                     ],
             ),
           ),
           if (recent.isNotEmpty) ...[
-            const RowHeader('Recently played'),
+            RowHeader('Recently played', onAll: () => Navigator.push(context, slideRoute(const HistoryPage()))),
             _row(context, 'Recently played', recent, tileW),
           ],
           const SizedBox(height: 24),
