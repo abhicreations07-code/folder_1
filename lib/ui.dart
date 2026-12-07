@@ -348,7 +348,7 @@ class DiamondDivider extends StatelessWidget {
 class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-  final bool special; // ముందు "Special" chip
+  final bool special; // చివర "Special" chip
   const ClassPicker({super.key, required this.value, required this.onChanged, this.special = true});
 
   // Class 1 … Class 5 — chips లాగా, స్క్రీన్‌కి సరిగ్గా
@@ -357,8 +357,8 @@ class ClassPicker extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(children: [
-        for (var c = special ? 0 : 1; c <= 5; c++) ...[
-          if (c > (special ? 0 : 1)) const SizedBox(width: 5),
+        for (final c in [1, 2, 3, 4, 5, if (special) 0]) ...[
+          if (c != 1) const SizedBox(width: 5),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
