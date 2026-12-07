@@ -44,13 +44,13 @@ class SongListPage extends StatelessWidget {
           if (list.isEmpty) return const EmptyNote('No songs yet.\nAdd songs in Admin.');
           return LayoutBuilder(builder: (context, cons) {
             const gap = 5.0; // home వరుసల్లో ఉన్నంత gap
-            return GridView.builder(
+            return PullRefresh(child: GridView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
               itemCount: list.length,
               itemBuilder: (_, i) => SongCard(list[i], onTap: () => openPlayer(context, s.name, list, i)),
-            );
+            ));
           });
         },
       ),
@@ -74,13 +74,13 @@ class PicksGridPage extends StatelessWidget {
           ? const EmptyNote('No songs yet.\nAdd songs in Admin.')
           : LayoutBuilder(builder: (context, cons) {
               const gap = 5.0; // home వరుసల్లో ఉన్నంత gap
-              return GridView.builder(
+              return PullRefresh(child: GridView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
                 itemCount: picks.length,
                 itemBuilder: (_, i) => SongCard(picks[i], onTap: () => openPlayer(context, title, picks, i)),
-              );
+              ));
             }),
     );
   }

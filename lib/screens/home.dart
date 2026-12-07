@@ -50,7 +50,9 @@ class _HomeTabState extends State<HomeTab> {
     return ColoredBox(
       color: C.bg,
       child: Stack(children: [
-      ListView(
+      PullRefresh(
+        top: top + 58,
+        child: ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(top: top + 58 + 14), // Chinnari bar నుంచి banner వరకు reference లాంటి gap
@@ -85,6 +87,7 @@ class _HomeTabState extends State<HomeTab> {
           ],
           const SizedBox(height: 24),
         ],
+      ),
       ),
       // పైన Chinnari — scroll అయినా అక్కడే ఆగి ఉంటుంది
       Positioned(top: 0, left: 0, right: 0, child: _header(context, top)),

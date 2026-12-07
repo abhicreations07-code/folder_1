@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import 'cloud.dart';
 import 'data.dart';
 
 /// యాప్ రంగులు — Bujji Badi లాగానే
@@ -556,4 +557,117 @@ Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignmen
     );
   }
   return Image.file(File(p), fit: fit, alignment: alignment, cacheWidth: cacheWidth, gaplessPlayback: true);
+}
+
+/// Upload జరుగుతున్నప్పుడు — శాతం (%) తో popup. పని అయిపోగానే మూసేస్తుంది.
+Future<T> withUploadPopup<T>(BuildContext context, String label, Future<T> Function(void Function(double) progress) job) async {
+  final p = ValueNotifier<double>(0);
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: Dialog(
+        backgroundColor: C.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+          child: ValueListenableBuilder<double>(
+            valueListenable: p,
+            builder: (_, v, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6, color: C.gold)),
+                const SizedBox(width: 14),
+                Expanded(child: Text(label, style: TextStyle(color: C.text, fontSize: 15.5, fontWeight: FontWeight.w700))),
+                Text('${(v * 100).round()}%', style: const TextStyle(color: C.gold, fontSize: 15, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: v <= 0 ? null : v, minHeight: 6, color: C.gold, backgroundColor: C.soft),
+              ),
+              const SizedBox(height: 10),
+              Text('Please keep the app open', style: TextStyle(color: C.sub, fontSize: 12)),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+  try {
+    return await job((x) => p.value = x.clamp(0.0, 1.0));
+  } finally {
+    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+  }
+}
+
+/// పని అయిపోయాక — ఆకుపచ్చ popup, తెల్లని అక్షరాలు: "Successfully …" (కొద్ది సెకన్లలో తనంతట అదే మూసుకుంటుంది)
+Future<void> showDone(BuildContext context, String title, {String? message, bool ok = true}) async {
+  var open = true;
+  final bg = ok ? const Color(0xFF1FA463) : const Color(0xFFD93B3B);
+  final f = showDialog<void>(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: bg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: .4, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.elasticOut,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(
+              width: 66,
+              height: 66,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(.15), blurRadius: 12)]),
+              child: Icon(ok ? Icons.check_rounded : Icons.close_rounded, size: 42, color: bg),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+          if (message != null) ...[
+            const SizedBox(height: 6),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 13.5, height: 1.4)),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+              style: TextButton.styleFrom(backgroundColor: const Color(0x33FFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              child: const Text('OK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ]),
+      ),
+    ),
+  ).then((_) => open = false);
+  Future.delayed(const Duration(milliseconds: 2400), () {
+    if (open && context.mounted) Navigator.of(context, rootNavigator: true).pop();
+  });
+  return f;
+}
+
+/// పైనుంచి కిందికి లాగితే — server నుంచి కొత్త పాటలు (Home నుంచి Admin వరకు అన్ని చోట్ల)
+class PullRefresh extends StatelessWidget {
+  final Widget child;
+  final double top; // పైన header ఉంటే దాని కింద spinner
+  const PullRefresh({super.key, required this.child, this.top = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      color: C.gold,
+      backgroundColor: C.card,
+      edgeOffset: top,
+      onRefresh: () async {
+        final ok = await Cloud.refresh();
+        if (!context.mounted) return;
+        toast(context, ok ? 'Updated ✓' : 'No internet — showing saved songs');
+      },
+      child: child,
+    );
+  }
 }

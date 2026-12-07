@@ -25,7 +25,7 @@ class Cloud {
   static Future<void> init() async {
     if (kFbApiKey.isEmpty) return; // config లేకపోతే phone లోనే (పాత పద్ధతి)
     try {
-      await Firebase.initializeApp(
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp(
         options: const FirebaseOptions(
           apiKey: kFbApiKey,
           appId: kFbAppId,
@@ -34,13 +34,14 @@ class Cloud {
           storageBucket: kFbBucket,
         ),
       );
-      _db.settings = const Settings(persistenceEnabled: true);
+      if (!ready) _db.settings = const Settings(persistenceEnabled: true);
       ready = true;
       if (FirebaseAuth.instance.currentUser == null) {
         try {
           await FirebaseAuth.instance.signInAnonymously();
         } catch (_) {}
       }
+      await _cat?.cancel();
       _cat = _catalog.snapshots().listen((d) {
         final m = d.data();
         if (m == null) return;
@@ -54,6 +55,26 @@ class Cloud {
   }
 
   static Future<void> dispose() async => _cat?.cancel();
+
+  /// పైనుంచి కిందికి లాగితే — server నుంచి కొత్త పాటలు, banners
+  static Future<bool> refresh() async {
+    if (kFbApiKey.isEmpty) return false;
+    if (!ready) {
+      await init();
+      return ready;
+    }
+    try {
+      final d = await _catalog.get(const GetOptions(source: Source.server));
+      final m = d.data();
+      if (m != null) {
+        Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
+      }
+      await checkAdmin();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   // ───────── Admin ─────────
   static Future<void> checkAdmin() async {
@@ -171,7 +192,7 @@ class Cloud {
   }
 
   /// ఫైల్‌ని server కి ఎక్కించి, play / చూపించే link ఇస్తుంది
-  static Future<String> upload(String localPath, String folder) async {
+  static Future<String> upload(String localPath, String folder, {void Function(double)? onProgress}) async {
     final ext = localPath.contains('.') ? localPath.substring(localPath.lastIndexOf('.')).toLowerCase() : '';
     final name = '${DateTime.now().millisecondsSinceEpoch}$ext';
     final ref = FirebaseStorage.instance.ref('$folder/$name');
@@ -185,7 +206,16 @@ class Cloud {
       '.webp' => 'image/webp',
       _ => ext == '.jpg' || ext == '.jpeg' ? 'image/jpeg' : null,
     };
-    await ref.putFile(File(localPath), SettableMetadata(contentType: type, cacheControl: 'public, max-age=31536000'));
+    final task = ref.putFile(File(localPath), SettableMetadata(contentType: type, cacheControl: 'public, max-age=31536000'));
+    final sub = task.snapshotEvents.listen((s) {
+      if (s.totalBytes > 0) onProgress?.call(s.bytesTransferred / s.totalBytes);
+    }, onError: (_) {});
+    try {
+      await task;
+    } finally {
+      await sub.cancel();
+    }
+    onProgress?.call(1);
     return ref.getDownloadURL();
   }
 

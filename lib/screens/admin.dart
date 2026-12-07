@@ -361,12 +361,15 @@ class _AdminPanelState extends State<_AdminPanel> {
       Expanded(
         child: list.isEmpty
             ? Center(child: Text('No songs in this section', style: TextStyle(color: C.sub)))
-            : ReorderableListView.builder(
-                buildDefaultDragHandles: false,
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
-                itemCount: list.length,
-                onReorder: (a, b) => Store.I.move(_cls, _sec, a, b),
-                itemBuilder: (_, i) => _row(list[i], i),
+            : PullRefresh(
+                child: ReorderableListView.builder(
+                  buildDefaultDragHandles: false,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
+                  itemCount: list.length,
+                  onReorder: (a, b) => Store.I.move(_cls, _sec, a, b),
+                  itemBuilder: (_, i) => _row(list[i], i),
+                ),
               ),
       ),
     ]);
@@ -395,25 +398,25 @@ class _AdminPanelState extends State<_AdminPanel> {
           ]),
         ),
         _ic(Icons.library_music_rounded, s.hasAudio ? 'Change MP3' : 'Add MP3', () async {
+          final had = s.hasAudio;
           final p = await _send(await _pickAudio(), 'audio');
           if (p == null) return;
           s.media = p;
-          await Store.I.putSong(_cls, _sec, s);
-          if (mounted) toast(context, 'MP3 added ✓');
+          await _save(s, had ? 'Successfully replaced MP3' : 'Successfully uploaded MP3');
         }),
         _ic(Icons.image_outlined, 'Thumbnail (700 × 1000)', () async {
+          final had = s.thumb != null;
           final p = await _send(await _pickImage(), 'thumbs');
           if (p == null) return;
           s.thumb = p;
-          await Store.I.putSong(_cls, _sec, s);
-          if (mounted) toast(context, 'Thumbnail added ✓');
+          await _save(s, had ? 'Successfully replaced thumbnail' : 'Successfully uploaded thumbnail');
         }),
         _ic(Icons.crop_square_rounded, 'Cover (1000 × 1000)', () async {
+          final had = s.cover != null;
           final p = await _send(await _pickImage(), 'covers');
           if (p == null) return;
           s.cover = p;
-          await Store.I.putSong(_cls, _sec, s);
-          if (mounted) toast(context, 'Cover added ✓');
+          await _save(s, had ? 'Successfully replaced cover' : 'Successfully uploaded cover');
         }),
         PopupMenuButton<String>(
           color: C.card2,
@@ -424,7 +427,7 @@ class _AdminPanelState extends State<_AdminPanel> {
               if (r != null && r[0].isNotEmpty) {
                 s.title = r[0];
                 s.subtitle = r[1];
-                Store.I.putSong(_cls, _sec, s);
+                await _save(s, 'Successfully saved');
               }
             } else if (v == 'cover') {
               s.cover = null;
@@ -513,20 +516,34 @@ class _AdminPanelState extends State<_AdminPanel> {
     );
   }
 
-  /// Server ఉంటే: ఫైల్ server కి, phone లో ఉంచం
+  /// Server ఉంటే: ఫైల్ server కి (% popup తో), phone లో ఉంచం
   Future<String?> _send(String? local, String folder) async {
     if (local == null) return null;
-    if (!Cloud.ready || !Cloud.admin) return local;
-    toast(context, 'Uploading to server…');
+    if (!Cloud.ready) return local; // internet లేకపోతే ఈ phone లో
+    if (!Cloud.admin) {
+      await showDone(context, 'Admin login needed', message: 'Login with the admin number OTP to upload to the server.', ok: false);
+      return null;
+    }
     try {
-      final url = await Cloud.upload(local, folder);
+      final url = await withUploadPopup(context, folder == 'audio' ? 'Uploading MP3…' : 'Uploading image…',
+          (progress) => Cloud.upload(local, folder, onProgress: progress));
       try {
         await File(local).delete();
       } catch (_) {}
       return url;
     } catch (_) {
-      if (mounted) toast(context, 'Upload failed. Check internet and try again.');
+      if (mounted) await showDone(context, 'Upload failed', message: 'Check internet and try again.', ok: false);
       return null;
+    }
+  }
+
+  /// పాట మార్పు server లో సేవ్ — అయ్యాక ఆకుపచ్చ "Successfully" popup
+  Future<void> _save(Song s, String done) async {
+    try {
+      await Store.I.putSong(_cls, _sec, s);
+      if (mounted) await showDone(context, done);
+    } catch (_) {
+      if (mounted) await showDone(context, 'Could not save', message: 'Check internet and try again.', ok: false);
     }
   }
 
@@ -538,9 +555,10 @@ class _AdminPanelState extends State<_AdminPanel> {
     final p = await _send(await _pickAudio(), 'audio');
     if (p != null) {
       s.media = p;
-      await Store.I.putSong(_cls, _sec, s);
+      await _save(s, 'Successfully added "$t"');
+    } else if (mounted) {
+      toast(context, '"$t" added — add MP3 later');
     }
-    if (mounted) toast(context, p != null ? '"$t" added ✓' : '"$t" added — add MP3 later');
   }
 }
 
@@ -631,22 +649,22 @@ class _BannerAdmin extends StatelessWidget {
                       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 92);
                       if (x == null) return;
                       var p = await Store.I.keepFile(x.path);
-                      if (Cloud.ready && Cloud.admin) {
-                        if (context.mounted) toast(context, 'Uploading to server…');
+                      if (Cloud.ready && Cloud.admin && context.mounted) {
                         try {
-                          final u = await Cloud.upload(p, 'banners');
+                          final local = p;
+                          final u = await withUploadPopup(context, 'Uploading banner…', (progress) => Cloud.upload(local, 'banners', onProgress: progress));
                           try {
-                            await File(p).delete();
+                            await File(local).delete();
                           } catch (_) {}
                           p = u;
                         } catch (_) {
-                          if (context.mounted) toast(context, 'Upload failed. Check internet and try again.');
+                          if (context.mounted) await showDone(context, 'Upload failed', message: 'Check internet and try again.', ok: false);
                           return;
                         }
                       }
                       Store.I.bannerImg['$i'] = p;
                       Store.I.putBanners();
-                      if (context.mounted) toast(context, 'Banner image updated ✓');
+                      if (context.mounted) await showDone(context, 'Successfully updated banner');
                     },
                   ),
                   if (Store.I.bannerImg['$i'] != null)

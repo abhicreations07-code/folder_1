@@ -14,12 +14,15 @@ class ClassesTab extends StatelessWidget {
       appBar: const PageHead('Classes', back: false, groove: true),
       body: ListenableBuilder(
         listenable: Store.I,
-        builder: (context, _) => ListView(
+        builder: (context, _) => PullRefresh(
+          child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(top: 4, bottom: 24),
           children: [
             for (var c = 1; c <= 5; c++) _ClassCard(c),
             const _SpecialCard(),
           ],
+        ),
         ),
       ),
     );
