@@ -43,7 +43,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     // వరుసకు 3 పూర్తిగా + 4వది కొంచెం కనిపించేలా (కొంచెం పెద్ద బాక్సులు)
-    final tileW = (w - 14 - 3 * 5) / 3.1; // 3 పూర్తిగా + 4వది ~10% మాత్రమే
+    final tileW = (w - 14 - 3 * 9) / 3.1; // 3 పూర్తిగా + 4వది ~10% మాత్రమే, బాక్సుల మధ్య దూరం
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     final cls = Store.I.cls; // 0 = Special Songs
     final special = classPicks(0);
@@ -53,8 +53,13 @@ class _HomeTabState extends State<HomeTab> {
       ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58 + 12), // banner కొంచెం కిందకి
+        padding: EdgeInsets.only(top: top + 58 + 6), // banner కొంచెం కిందకి
         children: [
+          // banner పైన సన్నని లేత గీత
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: Container(height: 1, color: C.light ? const Color(0x14000000) : const Color(0x1AFFFFFF)),
+          ),
           const BannerCarousel(),
           const SizedBox(height: 22), // 1 2 3 4 5 కూడా కొంచెం కిందకి
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
@@ -70,7 +75,7 @@ class _HomeTabState extends State<HomeTab> {
               key: ValueKey(cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: cls == 0
-                  ? _specialGrid(context, special, (w - 28 - 10) / 3)
+                  ? _specialGrid(context, special, (w - 28 - 18) / 3)
                   : [
                       for (final s in kSecs) ...[
                         RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
@@ -205,7 +210,7 @@ class _HomeTabState extends State<HomeTab> {
         // వరుసకు 3 — రెండు వైపులా సమాన margin, కుడి వైపు ఖాళీ లేదు
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Wrap(spacing: 5, runSpacing: 5, children: [
+          child: Wrap(spacing: 9, runSpacing: 9, children: [
             for (var i = 0; i < all.length; i++)
               SizedBox(
                 width: w,
@@ -230,7 +235,7 @@ class _HomeTabState extends State<HomeTab> {
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: own.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 5),
+        separatorBuilder: (_, __) => const SizedBox(width: 9),
         itemBuilder: (_, i) => SizedBox(
           width: w,
           child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
@@ -260,7 +265,7 @@ class _HomeTabState extends State<HomeTab> {
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 5),
+        separatorBuilder: (_, __) => const SizedBox(width: 9),
         itemBuilder: (_, i) => SizedBox(
           width: w,
           child: SongTile(list[i].song, liked: Store.I.liked(list[i].ref), onTap: () => openPlayer(context, title, list, i)),

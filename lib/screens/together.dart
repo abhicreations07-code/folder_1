@@ -117,7 +117,7 @@ class _TogetherPageState extends State<TogetherPage> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF9DB8FF))),
               const SizedBox(width: 10),
-              Expanded(child: Text('రూమ్ లో ఉన్న అందరికీ ఒకే పాట ఒకేసారి వినిపిస్తుంది. కలిసి వింటున్నంత సేపు యాప్ తెరిచే ఉంచండి.', style: _te)),
+              Expanded(child: Text('Room లో ఉన్న అందరికీ ఒకే పాట ఒకేసారి వినిపిస్తుంది. కలిసి వింటున్నంత సేపు app తెరిచే ఉంచండి.', style: _te)),
             ]),
           ),
           AnimatedSwitcher(
@@ -240,10 +240,10 @@ class _TogetherPageState extends State<TogetherPage> {
         const SizedBox(height: 4),
         Text(
             st.roomHost
-                ? 'ఈ కోడ్ పంపండి. ఎవరైనా చేరగానే కింద వాళ్ల పేర్లు కనిపిస్తాయి. మీరు ఏ పాట ప్లే చేసినా అందరికీ వినిపిస్తుంది.'
+                ? 'ఈ code పంపండి. ఎవరైనా చేరగానే కింద వాళ్ల పేర్లు కనిపిస్తాయి. మీరు ఏ పాట play చేసినా అందరికీ వినిపిస్తుంది.'
                 : st.roomWaiting
-                    ? 'హోస్ట్ ఒప్పుకోగానే మీరు రూమ్ లో చేరతారు. కొంచెం ఆగండి.'
-                    : 'హోస్ట్ పాట ప్లే చేయగానే మీకూ అదే పాట వినిపిస్తుంది.',
+                    ? 'Host ఒప్పుకోగానే మీరు Room లో చేరతారు. కొంచెం ఆగండి.'
+                    : 'Host పాట play చేయగానే మీకూ అదే పాట వినిపిస్తుంది.',
             style: _te),
         const SizedBox(height: 14),
         Container(
@@ -371,7 +371,7 @@ class _TogetherPageState extends State<TogetherPage> {
   }
 
   /// తెలుగు వివరణలు — ఒకే రకం, చదవడానికి సులువుగా
-  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFFB9C1CF), fontSize: 12.5, height: 1.45, letterSpacing: 0, wordSpacing: 0);
+  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFF8A93A5), fontSize: 12.5, height: 1.45, letterSpacing: 0, wordSpacing: 0);
 
   Widget _how() {
     // అంకె బొట్టు + English heading + కింద తెలుగు వివరణ
@@ -401,9 +401,9 @@ class _TogetherPageState extends State<TogetherPage> {
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('How it works', style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w700)),
-        step(1, 'Create a room', 'మీ పేరు టైప్ చేసి క్రియేట్ రూమ్ నొక్కండి. వచ్చిన 6 అక్షరాల కోడ్ ని స్నేహితులకు, తరగతి పిల్లలకు పంపండి.'),
-        step(2, 'Join a friend', 'జాయిన్ నొక్కి, మీ పేరు, వాళ్లు పంపిన కోడ్ టైప్ చేసి జాయిన్ రూమ్ నొక్కండి.'),
-        step(3, 'Listen together', 'రూమ్ పెట్టినవాళ్లు పాట ప్లే చేస్తారు. రూమ్ లో ఉన్న అందరికీ అదే పాట ఒకేసారి వినిపిస్తుంది.'),
+        step(1, 'Create a room', 'మీ పేరు టైప్ చేసి Create Room నొక్కండి. వచ్చిన 6 అక్షరాల code ని స్నేహితులకు, తరగతి పిల్లలకు పంపండి.'),
+        step(2, 'Join a friend', 'Join నొక్కి, మీ పేరు, వాళ్లు పంపిన code టైప్ చేసి Join Room నొక్కండి.'),
+        step(3, 'Listen together', 'Room పెట్టినవాళ్లు పాట play చేస్తారు. Room లో ఉన్న అందరికీ అదే పాట ఒకేసారి వినిపిస్తుంది.'),
       ]),
     );
   }
