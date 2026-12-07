@@ -132,6 +132,23 @@ class _AdminPanelState extends State<_AdminPanel> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PageHead('Admin Panel', back: false, groove: true, actions: [
+        // LIVE: server కి connect అయి ఉంటే ఆకుపచ్చ, లేకపోతే phone లో మాత్రమే
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: Cloud.ready ? const Color(0x2622C55E) : const Color(0x26E53935),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: Cloud.ready ? const Color(0xFF22C55E) : const Color(0xFFE53935)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: Cloud.ready ? const Color(0xFF22C55E) : const Color(0xFFE53935))),
+              const SizedBox(width: 6),
+              Text(Cloud.ready ? 'LIVE' : 'OFFLINE',
+                  style: TextStyle(color: Cloud.ready ? const Color(0xFF22C55E) : const Color(0xFFE53935), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .8)),
+            ]),
+          ),
+        ),
         TextButton(
           onPressed: () => setState(() => _banners = !_banners),
           child: Text(_banners ? 'Songs' : 'Banners', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600)),

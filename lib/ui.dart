@@ -395,7 +395,7 @@ class ClassPicker extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOut,
-        height: 52,
+        height: 56,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
           borderRadius: BorderRadius.circular(15),
@@ -404,6 +404,7 @@ class ClassPicker extends StatelessWidget {
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
           Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 21, fontWeight: FontWeight.w800, height: 1.0)),
+          const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
