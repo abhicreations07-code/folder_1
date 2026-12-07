@@ -43,10 +43,10 @@ class SongListPage extends StatelessWidget {
           final list = picksOf(cls, sec);
           if (list.isEmpty) return const EmptyNote('No songs yet.\nAdd songs in Admin.');
           return LayoutBuilder(builder: (context, cons) {
-            const gap = 5.0;
+            const gap = 3.0;
             return GridView.builder(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 24),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
               itemCount: list.length,
               itemBuilder: (_, i) => SongCard(list[i], onTap: () => openPlayer(context, s.name, list, i)),
@@ -73,10 +73,10 @@ class PicksGridPage extends StatelessWidget {
       body: picks.isEmpty
           ? const EmptyNote('No songs yet.\nAdd songs in Admin.')
           : LayoutBuilder(builder: (context, cons) {
-              const gap = 5.0;
+              const gap = 3.0;
               return GridView.builder(
                 physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 24),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
                 itemCount: picks.length,
                 itemBuilder: (_, i) => SongCard(picks[i], onTap: () => openPlayer(context, title, picks, i)),
