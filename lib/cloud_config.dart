@@ -1,6 +1,6 @@
-/// Firebase project "Chinnari" (chinnari-e3791) — google-services.json నుంచి
-const kFbApiKey = '';
-const kFbAppId = '1:666601311936:android:62a64076fd7c16c5706725';
-const kFbSender = '666601311936';
-const kFbProject = 'chinnari-e3791';
-const kFbBucket = 'chinnari-e3791.firebasestorage.app';
+/// Firebase project "chinnari" (chinnari-1cc41, Blaze) — manidesigns1981 account
+const kFbApiKey = 'AIzaSyCGh-qK6y2Yn_u6ltwselBuNeGmzCOGzew';
+const kFbAppId = '1:1022738899031:android:a12061428da59b67328312';
+const kFbSender = '1022738899031';
+const kFbProject = 'chinnari-1cc41';
+const kFbBucket = 'chinnari-1cc41.firebasestorage.app';
