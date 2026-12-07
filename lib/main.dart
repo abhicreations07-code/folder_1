@@ -8,6 +8,7 @@ import 'screens/classes.dart';
 import 'screens/favs.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
+import 'screens/search.dart';
 import 'splash.dart';
 import 'ui.dart';
 
@@ -59,10 +60,18 @@ class SplashGate extends StatefulWidget {
 class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateMixin {
   late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
   bool _done = false;
+  bool _in = Store.I.phone != null;
+
+  // Logout అయితే Login పేజీకి
+  void _auth() {
+    final now = Store.I.phone != null;
+    if (now != _in && mounted) setState(() => _in = now);
+  }
 
   @override
   void initState() {
     super.initState();
+    Store.I.addListener(_auth);
     Future.delayed(const Duration(milliseconds: 3600), () {
       if (mounted) setState(() => _done = true);
     });
@@ -70,6 +79,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    Store.I.removeListener(_auth);
     _a.dispose();
     super.dispose();
   }
@@ -82,7 +92,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
       child: !_done
           ? _splash()
           : (Store.I.phone == null
-              ? LoginPage(key: const ValueKey('login'), onDone: () => setState(() {}))
+              ? LoginPage(key: const ValueKey('login'), onDone: () => setState(() => _in = true))
               : Shell(key: shellKey)),
     );
   }
@@ -121,7 +131,7 @@ class ShellState extends State<Shell> {
         if (!didPop) goTab(context, 0);
       },
       child: Scaffold(
-        body: IndexedStack(index: tab, children: const [HomeTab(), ClassesTab(), FavsTab(), AdminTab()]),
+        body: IndexedStack(index: tab, children: const [HomeTab(), SearchTab(), ClassesTab(), FavsTab(), AdminTab()]),
         bottomNavigationBar: BottomBar(current: tab),
       ),
     );
@@ -133,9 +143,9 @@ class BottomBar extends StatelessWidget {
   final int current;
   const BottomBar({super.key, this.current = -1});
 
-  static const _items = ['Home', 'Classes', 'Favourites', 'Admin'];
-  static const _on = [Icons.home_rounded, Icons.grid_view_rounded, Icons.favorite_rounded, Icons.tune_rounded];
-  static const _off = [Icons.home_outlined, Icons.grid_view_outlined, Icons.favorite_border_rounded, Icons.tune_outlined];
+  static const _items = ['Home', 'Search', 'Classes', 'Favourites', 'Admin'];
+  static const _on = [Icons.home_rounded, Icons.search_rounded, Icons.grid_view_rounded, Icons.favorite_rounded, Icons.tune_rounded];
+  static const _off = [Icons.home_outlined, Icons.search_rounded, Icons.grid_view_outlined, Icons.favorite_border_rounded, Icons.tune_outlined];
 
   @override
   Widget build(BuildContext context) {

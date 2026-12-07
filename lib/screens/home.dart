@@ -16,10 +16,14 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
+  final _sc = ScrollController();
+  final _shade = ValueNotifier<double>(0); // header వెనుక రంగు — scroll తో పెరుగుతుంది
+
   @override
   void initState() {
     super.initState();
     Store.I.addListener(_r);
+    _sc.addListener(() => _shade.value = (_sc.offset / 90).clamp(0.0, 1.0));
   }
 
   void _r() => mounted ? setState(() {}) : null;
@@ -27,6 +31,8 @@ class _HomeTabState extends State<HomeTab> {
   @override
   void dispose() {
     Store.I.removeListener(_r);
+    _sc.dispose();
+    _shade.dispose();
     super.dispose();
   }
 
@@ -38,8 +44,11 @@ class _HomeTabState extends State<HomeTab> {
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     return ColoredBox(
       color: C.bg,
-      child: ListView(
-        padding: EdgeInsets.zero,
+      child: Stack(children: [
+      ListView(
+        controller: _sc,
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        padding: EdgeInsets.only(top: top + 58),
         children: [
           const BannerCarousel(),
           const SizedBox(height: 14),
@@ -69,6 +78,64 @@ class _HomeTabState extends State<HomeTab> {
           ],
           const SizedBox(height: 24),
         ],
+      ),
+      // పైన Chinnari — scroll అయినా అక్కడే ఆగి ఉంటుంది
+      Positioned(top: 0, left: 0, right: 0, child: _header(context, top)),
+      ]),
+    );
+  }
+
+  Widget _header(BuildContext context, double top) {
+    return ValueListenableBuilder<double>(
+      valueListenable: _shade,
+      builder: (_, v, child) => Container(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 12, 10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(C.bg, const Color(0xFF0E1630), v)!, Color.lerp(C.bg, const Color(0xF20A0F1E), v)!],
+          ),
+          border: Border(bottom: BorderSide(color: Color.fromRGBO(255, 255, 255, .07 * v))),
+          boxShadow: [BoxShadow(color: Color.fromRGBO(0, 0, 0, .45 * v), blurRadius: 18, offset: const Offset(0, 6))],
+        ),
+        child: child,
+      ),
+      child: Row(children: [
+        const Text('Chinnari', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: .2)),
+        const Spacer(),
+        _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
+        _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
+        _round(Icons.share_rounded, () => Share.share('Chinnari — Telugu songs, rhymes and padyalu for kids, Class 1 to 5.')),
+        const SizedBox(width: 2),
+        Pressable(
+          onTap: () => Navigator.push(context, slideRoute(const ProfilePage())),
+          child: Container(
+            width: 36,
+            height: 36,
+            margin: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)])),
+            child: Container(
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: C.card2),
+              child: const Icon(Icons.person_rounded, size: 20, color: Color(0xFFDDE3EE)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// కుడివైపు చిన్న గుండ్రని icon
+  Widget _round(IconData ic, VoidCallback onTap) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        margin: const EdgeInsets.only(left: 6),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1AFFFFFF)),
+        child: Icon(ic, size: 19, color: const Color(0xFFE4E9F2)),
       ),
     );
   }
@@ -187,20 +254,6 @@ class _BannerCarouselState extends State<BannerCarousel> {
     return Store.I.cls;
   }
 
-  /// కుడివైపు చిన్న గుండ్రని icon
-  Widget _round(IconData ic, VoidCallback onTap) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        margin: const EdgeInsets.only(left: 6),
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1AFFFFFF)),
-        child: Icon(ic, size: 19, color: const Color(0xFFE4E9F2)),
-      ),
-    );
-  }
-
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
 
   /// card లోపలి భాగం — ఎప్పుడూ పెద్ద card సైజులోనే గీస్తాం, బయట mask మాత్రమే మారుతుంది
@@ -254,7 +307,6 @@ class _BannerCarouselState extends State<BannerCarousel> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final top = MediaQuery.of(context).padding.top;
     final on = _on;
     const pad = 8.0, gap = 6.0;
     final W = w - pad * 2;
@@ -273,32 +325,6 @@ class _BannerCarouselState extends State<BannerCarousel> {
     }
 
     return Column(children: [
-      // పై వరుస: పేరు + కుడివైపు గుండ్రని icons
-      Padding(
-        padding: EdgeInsets.fromLTRB(16, top + 8, 12, 12),
-        child: Row(children: [
-          const Text('Chinnari', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: .2)),
-          const Spacer(),
-          _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
-          _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
-          _round(Icons.share_rounded, () => Share.share('Chinnari — Telugu songs, rhymes and padyalu for kids, Class 1 to 5.')),
-          const SizedBox(width: 2),
-          Pressable(
-            onTap: () => Navigator.push(context, slideRoute(const ProfilePage())),
-            child: Container(
-              width: 36,
-              height: 36,
-              margin: const EdgeInsets.only(left: 6),
-              padding: const EdgeInsets.all(2),
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)])),
-              child: Container(
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: C.card2),
-                child: const Icon(Icons.person_rounded, size: 20, color: Color(0xFFDDE3EE)),
-              ),
-            ),
-          ),
-        ]),
-      ),
       if (on.isNotEmpty)
         SizedBox(
           height: h,
@@ -327,12 +353,16 @@ class _BannerCarouselState extends State<BannerCarousel> {
                       bottom: 0,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(cw < 40 ? 10 : 16),
-                        child: OverflowBox(
-                          minWidth: big,
-                          maxWidth: big,
-                          alignment: Alignment.center,
-                          child: _content(idx, big),
-                        ),
+                        child: Stack(fit: StackFit.expand, children: [
+                          OverflowBox(
+                            minWidth: big,
+                            maxWidth: big,
+                            alignment: Alignment.center,
+                            child: _content(idx, big),
+                          ),
+                          // పక్క banners కొంచెం dull గా
+                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .42 * t.abs().clamp(0.0, 1.0)))),
+                        ]),
                       ),
                     ));
                   }

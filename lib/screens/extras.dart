@@ -179,11 +179,47 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 10),
               _link(context, Icons.history_rounded, 'History', 'Songs you played', const HistoryPage()),
               _link(context, Icons.download_rounded, 'Downloads', 'Saved songs', const DownloadsPage()),
+              const SizedBox(height: 22),
+              Pressable(
+                onTap: () => _logout(context),
+                child: Container(
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0x59E53935)),
+                  ),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.logout_rounded, color: Color(0xFFFF6B6B), size: 20),
+                    SizedBox(width: 8),
+                    Text('Log out', style: TextStyle(color: Color(0xFFFF6B6B), fontSize: 15, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
             ],
           );
         },
       ),
     );
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: C.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Log out?', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+        content: const Text('You will need your mobile number and OTP to log in again.', style: TextStyle(color: C.sub, fontSize: 14)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: C.sub))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Log out', style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w700))),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    Store.I.logout();
   }
 
   Widget _link(BuildContext context, IconData ic, String t, String sub, Widget page) {
@@ -207,6 +243,28 @@ class ProfilePage extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// ఏ జాబితా అయినా (Search లో category నొక్కితే)
+class PickListPage extends StatelessWidget {
+  final String title;
+  final List<Pick> picks;
+  const PickListPage({super.key, required this.title, required this.picks});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: C.bg,
+      appBar: PageHead(title),
+      body: picks.isEmpty
+          ? const EmptyNote('No songs yet.\nAdd songs in Admin.')
+          : ListView.builder(
+              padding: const EdgeInsets.only(top: 6, bottom: 24),
+              itemCount: picks.length,
+              itemBuilder: (_, i) => SongRow(picks[i], onTap: () => openPlayer(context, title, picks, i)),
+            ),
     );
   }
 }

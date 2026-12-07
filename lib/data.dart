@@ -146,6 +146,7 @@ class Store extends ChangeNotifier {
   Set<String> likes = {}; // 'c1|te#id'
   List<String> recent = []; // 'c1|te#id'
   List<String> downloads = []; // download చేసిన పాటలు
+  List<String> searches = []; // search history
   String? pin;
   Map<String, dynamic> bannerImg = {}; // index -> path
   List<bool> bannerOn = List.filled(kBanners.length, true);
@@ -208,6 +209,7 @@ class Store extends ChangeNotifier {
       likes = Set<String>.from(m['likes'] ?? []);
       recent = List<String>.from(m['recent'] ?? []);
       downloads = List<String>.from(m['downloads'] ?? []);
+      searches = List<String>.from(m['searches'] ?? []);
       pin = m['pin'] as String?;
       bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
       bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
@@ -231,6 +233,7 @@ class Store extends ChangeNotifier {
         'likes': likes.toList(),
         'recent': recent,
         'downloads': downloads,
+        'searches': searches,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
@@ -258,6 +261,25 @@ class Store extends ChangeNotifier {
     recent.remove(ref);
     recent.insert(0, ref);
     if (recent.length > 60) recent = recent.sublist(0, 60);
+    save();
+  }
+
+  void addSearch(String q) {
+    q = q.trim();
+    if (q.isEmpty) return;
+    searches.remove(q);
+    searches.insert(0, q);
+    if (searches.length > 10) searches = searches.sublist(0, 10);
+    save();
+  }
+
+  void removeSearch(String q) {
+    searches.remove(q);
+    save();
+  }
+
+  void logout() {
+    phone = null;
     save();
   }
 
