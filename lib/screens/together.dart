@@ -78,7 +78,7 @@ class _TogetherPageState extends State<TogetherPage> {
           Padding(
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
             child: Text('గమనిక: Room లో ఉన్న అందరికీ ఒకే పాట ఒకేసారి వినిపిస్తుంది. కలిసి వింటున్నంత సేపు app తెరిచే ఉంచండి.',
-                textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 12, height: 1.4)),
+                textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 12, height: 1.55)),
           ),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 280),
@@ -197,6 +197,9 @@ class _TogetherPageState extends State<TogetherPage> {
           const SizedBox(width: 8),
           Text(st.roomHost ? 'You are the host' : 'Joined room', style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
         ]),
+        const SizedBox(height: 4),
+        Text(st.roomHost ? 'ఈ code ని పంపండి. వాళ్లు చేరగానే కింద పేర్లు కనిపిస్తాయి.' : 'Host పాట ప్లే చేయగానే మీకూ వినిపిస్తుంది.',
+            style: TextStyle(color: C.sub, fontSize: 12, height: 1.5)),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -289,7 +292,7 @@ class _TogetherPageState extends State<TogetherPage> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Auto-approve join requests', style: TextStyle(color: C.text, fontSize: 14)),
-              Text('Let people join without asking you', style: TextStyle(color: C.sub, fontSize: 12)),
+              Text('మిమ్మల్ని అడగకుండానే ఎవరైనా room లో చేరవచ్చు', style: TextStyle(color: C.sub, fontSize: 12, height: 1.5)),
             ]),
           ),
           Switch(
@@ -309,7 +312,7 @@ class _TogetherPageState extends State<TogetherPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t, style: TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(d, style: TextStyle(color: C.sub, fontSize: 13, height: 1.55)),
+            Text(d, style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.6)),
           ]),
         );
     return _box(
