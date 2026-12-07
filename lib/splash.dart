@@ -27,84 +27,111 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final bg = _iv(0, .3, Curves.easeOut);
-    final zoom = _iv(0, 1, Curves.easeOutCubic);
-    final wel = _iv(.12, .38);
-    final logo = _iv(.28, .70, Curves.elasticOut);
-    final logoFade = _iv(.28, .42);
-    final fly = _iv(.55, .90);
-    final walk = _iv(.20, .50, Curves.easeOut);
+    final top = MediaQuery.of(context).padding.top;
+    final wel = _iv(.08, .34);
+    final logo = _iv(.18, .62, Curves.elasticOut);
+    final logoFade = _iv(.18, .32);
+    final girl = _iv(.10, .40, Curves.easeOut);
+    final appear = _iv(.32, .48, Curves.easeOut); // సీతాకోకచిలుక అక్కడే కనిపిస్తుంది
+    final land = _iv(.60, .96, Curves.easeInOutCubic); // పాప తల మీద వాలుతుంది
     return ColoredBox(
       color: const Color(0xFFF4EEF7),
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: _w,
-            height: _h,
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_in, _loop]),
-              builder: (context, _) {
-                final t = _loop.value * 2 * pi;
-                final flap = .55 + .45 * (sin(t * 22).abs());
-                final drift = Offset(4 * sin(t * 1.5), 5 * sin(t * 2.3));
-                return Stack(clipBehavior: Clip.hardEdge, children: [
-                  // పూర్తి background — మెల్లగా zoom
-                  Positioned.fill(
-                    child: Opacity(
-                      opacity: bg.value,
-                      child: Transform.scale(scale: 1.07 - .07 * zoom.value, child: Image.asset('assets/splash/splash_bg.jpg', fit: BoxFit.fill)),
-                    ),
-                  ),
-                  // Welcome to
-                  Positioned(
-                    left: 8,
-                    right: 0,
-                    top: 189 - 18 * (1 - wel.value),
-                    child: Opacity(
-                      opacity: wel.value.clamp(0.0, 1.0),
-                      child: const Text('Welcome to',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF23527D), fontSize: 27, height: 1.0, fontWeight: FontWeight.w900, fontFamily: 'Roboto', letterSpacing: 0, shadows: [Shadow(color: Color(0x33FFFFFF), blurRadius: 6)])),
-                    ),
-                  ),
-                  // చిన్నారి logo — ఎగిరి పడి, తర్వాత మెల్లగా ఊపిరి
-                  Positioned(
-                    left: 128,
-                    top: 249,
-                    width: 162,
-                    child: Opacity(
-                      opacity: logoFade.value.clamp(0.0, 1.0),
-                      child: Transform.scale(scale: .35 + .65 * logo.value, child: Image.asset('assets/splash/logo.png')),
-                    ),
-                  ),
-                  // పాప — ఒకే చోట, కదలకుండా (మెల్లగా కనిపిస్తుంది)
-                  Positioned(
-                    left: 124,
-                    top: 450,
-                    width: 158,
-                    child: Opacity(opacity: walk.value.clamp(0.0, 1.0), child: Image.asset('assets/splash/girl.png')),
-                  ),
-                  // సీతాకోకచిలుక — ఎగురుకుంటూ వచ్చి రెక్కలు ఆడిస్తుంది
-                  Positioned(
-                    left: 232.0 + 150 * (1 - fly.value) + fly.value * (14 * sin(t) + drift.dx),
-                    top: 249 - 120 * (1 - fly.value) + 20 * sin(fly.value * pi) + fly.value * (10 * sin(t * 2) + drift.dy),
-                    width: 41,
-                    child: Opacity(
-                      opacity: fly.value > 0 ? 1 : 0,
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()..scale(flap, 1.0),
-                        child: Image.asset('assets/splash/butterfly.png'),
+      child: Stack(children: [
+        SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: _w,
+              height: _h,
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_in, _loop]),
+                builder: (context, _) {
+                  final t = _loop.value * 2 * pi;
+                  final drift = Offset(4 * sin(t * 1.5), 4 * sin(t * 2.3));
+                  // ఎగురుతున్నప్పుడు వేగంగా, వాలాక మెల్లగా రెక్కలు
+                  final fast = .55 + .45 * (sin(t * 22).abs());
+                  final slow = .78 + .22 * (sin(t * 5).abs());
+                  final flap = fast + (slow - fast) * land.value;
+                  // పాప పైన చిన్న వలయంలో ఎగురుతూ...
+                  final hx = 232.0 + 18 * sin(t * 1.3) + drift.dx;
+                  final hy = 398.0 + 12 * sin(t * 2.1) + drift.dy;
+                  // ...తల మీద వాలుతుంది
+                  const lx = 176.0, ly = 462.0;
+                  final bx = hx + (lx - hx) * land.value;
+                  final by = hy + (ly - hy) * land.value - 22 * sin(land.value * pi) + (land.value >= 1 ? 1.2 * sin(t * 3) : 0);
+                  return Stack(clipBehavior: Clip.hardEdge, children: [
+                    // background — మొదటి నుంచే పూర్తిగా, తెలుపు లేకుండా
+                    Positioned.fill(child: Image.asset('assets/splash/splash_bg.jpg', fit: BoxFit.fill)),
+                    // Welcome to
+                    Positioned(
+                      left: 8,
+                      right: 0,
+                      top: 203 - 16 * (1 - wel.value),
+                      child: Opacity(
+                        opacity: wel.value.clamp(0.0, 1.0),
+                        child: const Text('Welcome to',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF23527D), fontSize: 23, height: 1.0, fontWeight: FontWeight.w900, fontFamily: 'Roboto', shadows: [Shadow(color: Color(0x33FFFFFF), blurRadius: 6)])),
                       ),
                     ),
-                  ),
-                ]);
-              },
+                    // చిన్నారి logo — కొంచెం చిన్నగా
+                    Positioned(
+                      left: 141,
+                      top: 256,
+                      width: 136,
+                      child: Opacity(
+                        opacity: logoFade.value.clamp(0.0, 1.0),
+                        child: Transform.scale(scale: .4 + .6 * logo.value, child: Image.asset('assets/splash/logo.png')),
+                      ),
+                    ),
+                    // పాప — కొంచెం చిన్నగా, కదలకుండా
+                    Positioned(
+                      left: 137,
+                      top: 489,
+                      width: 132,
+                      child: Opacity(opacity: girl.value.clamp(0.0, 1.0), child: Image.asset('assets/splash/girl.png')),
+                    ),
+                    // సీతాకోకచిలుక
+                    Positioned(
+                      left: bx,
+                      top: by,
+                      width: 32,
+                      child: Opacity(
+                        opacity: appear.value.clamp(0.0, 1.0),
+                        child: Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()
+                            ..rotateZ(-.18 * land.value)
+                            ..scale(flap, 1.0),
+                          child: Image.asset('assets/splash/butterfly.png'),
+                        ),
+                      ),
+                    ),
+                  ]);
+                },
+              ),
             ),
           ),
         ),
-      ),
+        // పైన time అక్షరాలు తెల్లగా కనిపించడానికి మెత్తని నీడ
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top + 26,
+          child: const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x59203A5C), Color(0x00203A5C)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

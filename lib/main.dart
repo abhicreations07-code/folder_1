@@ -112,7 +112,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   Widget _splash() {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       key: const ValueKey('splash'),
-      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Color(0xFF1B6A33)),
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark, systemNavigationBarColor: Color(0xFF1B6A33), systemNavigationBarIconBrightness: Brightness.light),
       child: Scaffold(
         backgroundColor: const Color(0xFFF4EEF7),
         body: const SplashAnim(),
