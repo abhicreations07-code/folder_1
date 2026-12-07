@@ -223,7 +223,7 @@ class RowHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 6), // heading బాక్సులకు దగ్గరగా
       child: Row(children: [
-        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: .1))),
+        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19.5, fontWeight: FontWeight.w700, letterSpacing: 0))),
         if (onAll != null)
           // Echo Music లాగా కుడి వైపు గుండ్రని button
           Pressable(

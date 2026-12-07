@@ -270,7 +270,7 @@ class _TogetherPageState extends State<TogetherPage> {
           Expanded(child: _smallBtn(Icons.share_rounded, 'Invite', () => Share.share('Listen together with me on Chinnari! Room code: $room'))),
         ]),
         const SizedBox(height: 16),
-        Text('People in this room', style: TextStyle(color: C.head, fontSize: 13.5, fontWeight: FontWeight.w600)),
+        Text('People in this room', style: TextStyle(color: C.head, fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         if (st.roomPeople.isEmpty)
           for (final m in st.roomMembers) _member(m, isMe: m == st.userName)
@@ -278,7 +278,7 @@ class _TogetherPageState extends State<TogetherPage> {
           for (final e in st.roomPeople.entries) _member(e.value, isMe: e.key == Cloud.uid, id: e.key),
         if (st.roomHost && st.roomPending.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Join requests', style: TextStyle(color: C.head, fontSize: 13.5, fontWeight: FontWeight.w600)),
+          Text('Join requests', style: TextStyle(color: C.head, fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           for (final e in st.roomPending.entries) _member(e.value, isMe: false, id: e.key, pending: true),
         ],
@@ -345,7 +345,7 @@ class _TogetherPageState extends State<TogetherPage> {
     final st = Store.I;
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Settings', style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w700)),
+        Text('Settings', style: TextStyle(color: C.head, fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Row(children: [
           Icon(Icons.verified_user_outlined, color: C.sub, size: 20),
@@ -371,7 +371,7 @@ class _TogetherPageState extends State<TogetherPage> {
   }
 
   /// తెలుగు వివరణలు — ఒకే రకం, చదవడానికి సులువుగా
-  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFF8A93A5), fontSize: 12.5, height: 1.45, letterSpacing: 0, wordSpacing: 0);
+  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFF7D8698), fontSize: 12.5, height: 1.45, letterSpacing: 0, wordSpacing: 0);
 
   Widget _how() {
     // అంకె బొట్టు + English heading + కింద తెలుగు వివరణ
@@ -390,7 +390,7 @@ class _TogetherPageState extends State<TogetherPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Text(t, style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  child: Text(t, style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 5),
                 Text(d, style: _te),
@@ -400,7 +400,7 @@ class _TogetherPageState extends State<TogetherPage> {
         );
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('How it works', style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w700)),
+        Text('How it works', style: TextStyle(color: C.head, fontSize: 19.5, fontWeight: FontWeight.w700)),
         step(1, 'Create a room', 'మీ పేరు టైప్ చేసి Create Room నొక్కండి. వచ్చిన 6 అక్షరాల code ని స్నేహితులకు, తరగతి పిల్లలకు పంపండి.'),
         step(2, 'Join a friend', 'Join నొక్కి, మీ పేరు, వాళ్లు పంపిన code టైప్ చేసి Join Room నొక్కండి.'),
         step(3, 'Listen together', 'Room పెట్టినవాళ్లు పాట play చేస్తారు. Room లో ఉన్న అందరికీ అదే పాట ఒకేసారి వినిపిస్తుంది.'),

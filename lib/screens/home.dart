@@ -53,7 +53,7 @@ class _HomeTabState extends State<HomeTab> {
       ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58 + 6), // Chinnari bar నుంచి banner వరకు reference లాంటి gap
+        padding: EdgeInsets.only(top: top + 58 + 14), // Chinnari bar నుంచి banner వరకు reference లాంటి gap
         children: [
           const BannerCarousel(),
           const SizedBox(height: 18), // banner కింద neat gap
@@ -96,7 +96,7 @@ class _HomeTabState extends State<HomeTab> {
     return ValueListenableBuilder<double>(
       valueListenable: _shade,
       builder: (_, v, child) { return Container(
-        padding: EdgeInsets.fromLTRB(16, top + 4, 12, 8),
+        padding: EdgeInsets.fromLTRB(16, top + 12, 12, 8), // Chinnari, icons కొంచెం కిందకి
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -115,7 +115,7 @@ class _HomeTabState extends State<HomeTab> {
         // పేరు మీద 2 సెకన్లు నొక్కితే — Admin key (యజమానికి మాత్రమే)
         GestureDetector(
           onLongPress: () => _adminKey(context),
-          child: Text('Chinnari', style: TextStyle(color: C.text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: .2)),
+          child: Text('Chinnari', style: TextStyle(color: C.text, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 0)),
         ),
         const Spacer(),
         _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
