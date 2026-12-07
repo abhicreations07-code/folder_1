@@ -379,19 +379,19 @@ class ClassPicker extends StatelessWidget {
   final bool special; // Admin లో మాత్రమే: చివర ★ ప్రత్యేక పాటలు
   const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false});
 
-  // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా, పక్కకి జరుగుతాయి
+  // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా
   @override
   Widget build(BuildContext context) {
     final items = [1, 2, 3, 4, 5, if (special) 0];
-    return SizedBox(
-      height: 64,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, k) => _box(items[k]),
-      ),
+    // స్క్రీన్ వెడల్పుకి సరిగ్గా — రెండు వైపులా సమాన margin, మధ్యలో సమాన gap
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(children: [
+        for (var k = 0; k < items.length; k++) ...[
+          if (k > 0) const SizedBox(width: 8),
+          Expanded(child: _box(items[k])),
+        ],
+      ]),
     );
   }
 
@@ -403,19 +403,24 @@ class ClassPicker extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOut,
-        width: 62,
-        height: 64,
+        height: 58,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(color: on ? C.sel : C.soft2, width: 1.2),
           boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4))],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 25, fontWeight: FontWeight.w800, height: 1.05)),
+          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 22, fontWeight: FontWeight.w800, height: 1.05)),
           const SizedBox(height: 2),
-          Text(c == 0 ? 'ప్రత్యేక' : 'తరగతి',
-              style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 11, fontWeight: FontWeight.w600, height: 1.2)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(c == 0 ? 'ప్రత్యేక' : 'తరగతి',
+                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
+            ),
+          ),
         ]),
       ),
     );
