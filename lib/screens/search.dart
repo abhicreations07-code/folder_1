@@ -61,12 +61,12 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   List<_Cat> get _cats => [
-        _Cat('Special', const [Color(0xFFF3B23A), Color(0xFF9A4A10)], () => classPicks(0), big: '★'),
-        _Cat('Telugu Songs', const [Color(0xFFE0457B), Color(0xFF7B1F7A)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'te')],
+        _Cat('ప్రత్యేక పాటలు', const [Color(0xFFF3B23A), Color(0xFF9A4A10)], () => classPicks(0), big: '★'),
+        _Cat('తెలుగు పాటలు', const [Color(0xFFE0457B), Color(0xFF7B1F7A)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'te')],
             asset: 'assets/icons/songs.png'),
         _Cat('Rhymes', const [Color(0xFF2F8BFF), Color(0xFF3B2DB8)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'en')],
             asset: 'assets/icons/rhymes.png'),
-        _Cat('Padyalu', const [Color(0xFFFF9A3C), Color(0xFFB8321F)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'pa')],
+        _Cat('పద్యాలు', const [Color(0xFFFF9A3C), Color(0xFFB8321F)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'pa')],
             asset: 'assets/icons/padyalu.png'),
         _Cat('Class 1', const [Color(0xFF1FC8A0), Color(0xFF0B6B7A)], () => classPicks(1), big: '1'),
         _Cat('Class 2', const [Color(0xFF8E5CFF), Color(0xFF4A1F9E)], () => classPicks(2), big: '2'),

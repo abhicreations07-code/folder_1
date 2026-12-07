@@ -28,19 +28,19 @@ class Sec {
 }
 
 const kSecs = [
-  Sec('te', 'Telugu Songs', 'Telugu Songs', 'assets/icons/songs.png', [Color(0xFFD9619F), Color(0xFF8E1F5C)]),
+  Sec('te', 'తెలుగు పాటలు', 'తెలుగు పాటలు', 'assets/icons/songs.png', [Color(0xFFD9619F), Color(0xFF8E1F5C)]),
   Sec('en', 'English Rhymes', 'Rhymes', 'assets/icons/rhymes.png', [Color(0xFF4E9FE0), Color(0xFF1A4E9A)]),
-  Sec('pa', 'Padyalu', 'Padyalu', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
+  Sec('pa', 'పద్యాలు', 'పద్యాలు', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
 ];
 
-const kSecShort = {'te': 'Songs', 'en': 'Rhymes', 'pa': 'Padyalu'};
+const kSecShort = {'te': 'పాటలు', 'en': 'Rhymes', 'pa': 'పద్యాలు'};
 
 Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.first);
 
 const kClassNames = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'];
 
 /// 0 = Special songs, 1–5 = తరగతులు
-String clsName(int c) => c == 0 ? 'Special' : 'Class $c';
+String clsName(int c) => c == 0 ? 'ప్రత్యేక పాటలు' : 'Class $c';
 
 /// ఒక పాట
 class Song {

@@ -360,6 +360,7 @@ class ClassPicker extends StatelessWidget {
         for (final c in [1, 2, 3, 4, 5, if (special) 0]) ...[
           if (c != 1) const SizedBox(width: 5),
           Expanded(
+            flex: c == 0 ? 2 : 1,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(c),

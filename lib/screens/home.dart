@@ -148,16 +148,16 @@ class _HomeTabState extends State<HomeTab> {
   List<Widget> _special(BuildContext context) {
     final all = classPicks(0);
     return [
-      const RowHeader('Special songs'),
+      const RowHeader('ప్రత్యేక పాటలు'),
       if (all.isEmpty)
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
-          child: Text('No special songs yet.\nAdd them in Admin → Special.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
+          child: Text('No songs yet.\nAdd them in Admin → ప్రత్యేక పాటలు.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
         )
       else
         Grid3(gap: 6, children: [
           for (var i = 0; i < all.length; i++)
-            SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'Special', all, i)),
+            SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'ప్రత్యేక పాటలు', all, i)),
         ]),
     ];
   }
