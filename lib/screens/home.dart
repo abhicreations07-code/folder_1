@@ -69,7 +69,7 @@ class _HomeTabState extends State<HomeTab> {
               key: ValueKey(cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: cls == 0
-                  ? _specialGrid(context, special, tileW)
+                  ? _specialGrid(context, special, (w - 28 - 10) / 3)
                   : [
                       for (final s in kSecs) ...[
                         RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
@@ -201,7 +201,7 @@ class _HomeTabState extends State<HomeTab> {
           child: Text('No songs yet.\nAdd them in Admin → ★', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
         )
       else
-        // తరగతి వరుసల్లో ఉన్న బాక్సు సైజే
+        // వరుసకు 3 — రెండు వైపులా సమాన margin, కుడి వైపు ఖాళీ లేదు
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Wrap(spacing: 5, runSpacing: 5, children: [

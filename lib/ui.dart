@@ -74,15 +74,7 @@ class ArtBox extends StatelessWidget {
 class _StarGlow extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
-    final glow = Paint()
-      ..shader = RadialGradient(colors: [Colors.white.withOpacity(.22), Colors.white.withOpacity(0)])
-          .createShader(Rect.fromCircle(center: Offset(s.width / 2, 0), radius: s.width * .9));
-    canvas.drawRect(Offset.zero & s, glow);
-    final shade = Paint()
-      ..shader = LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withOpacity(0), Colors.black.withOpacity(.28)], stops: const [.55, 1])
-          .createShader(Offset.zero & s);
-    canvas.drawRect(Offset.zero & s, shade);
+    // మసక / fade ఏమీ లేదు — బొమ్మ స్పష్టంగా
     final dot = Paint()..color = Colors.white.withOpacity(.6);
     for (final o in const [Offset(.18, .22), Offset(.82, .14), Offset(.70, .38), Offset(.30, .48), Offset(.90, .56)]) {
       canvas.drawCircle(Offset(o.dx * s.width, o.dy * s.height), 1.2, dot);
