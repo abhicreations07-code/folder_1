@@ -371,7 +371,7 @@ class _TogetherPageState extends State<TogetherPage> {
   }
 
   /// తెలుగు వివరణలు — ఒకే రకం, చదవడానికి సులువుగా
-  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFFB9C1CF), fontSize: 13, height: 1.65, letterSpacing: .1);
+  TextStyle get _te => TextStyle(color: C.light ? const Color(0xFF4A536A) : const Color(0xFFB9C1CF), fontSize: 13.5, height: 1.45, letterSpacing: 0, wordSpacing: 0);
 
   Widget _how() {
     // అంకె బొట్టు + English heading + కింద తెలుగు వివరణ
