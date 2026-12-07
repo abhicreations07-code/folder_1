@@ -53,7 +53,7 @@ class _HomeTabState extends State<HomeTab> {
       ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58 + 14), // header రంగు bar కింద neat gap
+        padding: EdgeInsets.only(top: top + 58 + 6), // Chinnari bar నుంచి banner వరకు reference లాంటి gap
         children: [
           const BannerCarousel(),
           const SizedBox(height: 18), // banner కింద neat gap
@@ -95,8 +95,7 @@ class _HomeTabState extends State<HomeTab> {
   Widget _header(BuildContext context, double top) {
     return ValueListenableBuilder<double>(
       valueListenable: _shade,
-      // పైన Chinnari bar ఎప్పుడూ వేరే రంగులో — banner కి, title కి మధ్య రంగుతో divide
-      builder: (_, v0, child) { const v = 1.0; return Container(
+      builder: (_, v, child) { return Container(
         padding: EdgeInsets.fromLTRB(16, top + 4, 12, 8),
         decoration: BoxDecoration(
           gradient: LinearGradient(
