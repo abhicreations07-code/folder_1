@@ -67,7 +67,7 @@ class _TogetherPageState extends State<TogetherPage> {
         if (room != null)
           TextButton(
             onPressed: Store.I.leaveRoom,
-            child: const Text('Disconnect', style: TextStyle(color: Color(0xFF9DB8FF), fontSize: 13.5, fontWeight: FontWeight.w600)),
+            child: Text('Disconnect', style: TextStyle(color: C.light ? C.deepBlue : const Color(0xFF9DB8FF), fontSize: 13.5, fontWeight: FontWeight.w600)),
           ),
         const SizedBox(width: 4),
       ]),
@@ -75,7 +75,7 @@ class _TogetherPageState extends State<TogetherPage> {
         physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
             child: Text('Note: Everyone in the room hears the same song at the same time. Keep the app open while listening together.',
                 textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 12, height: 1.4)),
@@ -96,7 +96,7 @@ class _TogetherPageState extends State<TogetherPage> {
   Widget _box({required Widget child, Key? key}) => Container(
         key: key,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: C.shadow, blurRadius: 14, offset: const Offset(0, 4))]),
         child: child,
       );
 
@@ -106,11 +106,11 @@ class _TogetherPageState extends State<TogetherPage> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             height: 40,
-            decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: on ? C.sel : Colors.transparent, borderRadius: BorderRadius.circular(12)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(ic, size: 17, color: on ? C.bg : Colors.white),
+              Icon(ic, size: 17, color: on ? C.onSel : C.text),
               const SizedBox(width: 6),
-              Text(t, style: TextStyle(color: on ? C.bg : Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(t, style: TextStyle(color: on ? C.onSel : C.text, fontSize: 14, fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
@@ -119,18 +119,18 @@ class _TogetherPageState extends State<TogetherPage> {
   Widget _input(TextEditingController c, String hint, IconData ic, {bool caps = false}) => Container(
         height: 50,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x26FFFFFF))),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: C.soft2)),
         child: Row(children: [
           Icon(ic, color: C.sub, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: c,
-              cursorColor: Colors.white,
+              cursorColor: C.text,
               textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.words,
               inputFormatters: caps ? [LengthLimitingTextInputFormatter(6), FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]'))] : null,
-              style: TextStyle(color: Colors.white, fontSize: 15, letterSpacing: caps ? 3 : 0),
-              decoration: InputDecoration(isCollapsed: true, border: InputBorder.none, hintText: hint, hintStyle: const TextStyle(color: C.sub, fontSize: 14.5, letterSpacing: 0)),
+              style: TextStyle(color: C.text, fontSize: 15, letterSpacing: caps ? 3 : 0),
+              decoration: InputDecoration(isCollapsed: true, border: InputBorder.none, hintText: hint, hintStyle: TextStyle(color: C.sub, fontSize: 14.5, letterSpacing: 0)),
             ),
           ),
         ]),
@@ -142,7 +142,7 @@ class _TogetherPageState extends State<TogetherPage> {
           duration: const Duration(milliseconds: 200),
           height: 48,
           decoration: BoxDecoration(
-            color: enabled ? C.blue : const Color(0x14FFFFFF),
+            color: enabled ? C.blue : C.soft,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -160,7 +160,7 @@ class _TogetherPageState extends State<TogetherPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: const Color(0x0FFFFFFF), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: C.soft, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             _seg('Create', Icons.add_rounded, _create, () => setState(() => _create = true)),
             _seg('Join', Icons.login_rounded, !_create, () => setState(() => _create = false)),
@@ -195,7 +195,7 @@ class _TogetherPageState extends State<TogetherPage> {
             decoration: const BoxDecoration(color: C.green, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
-          Text(st.roomHost ? 'You are the host' : 'Joined room', style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w600)),
+          Text(st.roomHost ? 'You are the host' : 'Joined room', style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 14),
         Container(
@@ -222,7 +222,7 @@ class _TogetherPageState extends State<TogetherPage> {
           Expanded(child: _smallBtn(Icons.share_rounded, 'Invite', () => Share.share('Listen together with me on Chinnari! Room code: $room'))),
         ]),
         const SizedBox(height: 16),
-        const Text('People in this room', style: TextStyle(color: Color(0xFFD9DEE8), fontSize: 13.5, fontWeight: FontWeight.w600)),
+        Text('People in this room', style: TextStyle(color: C.head, fontSize: 13.5, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         for (final m in st.roomMembers) _member(m, isMe: m == st.userName),
         const SizedBox(height: 10),
@@ -244,11 +244,11 @@ class _TogetherPageState extends State<TogetherPage> {
         onTap: f,
         child: Container(
           height: 42,
-          decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: C.soft, borderRadius: BorderRadius.circular(12)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(ic, size: 17, color: Colors.white),
+            Icon(ic, size: 17, color: C.text),
             const SizedBox(width: 6),
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            Text(t, style: TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
           ]),
         ),
       );
@@ -264,7 +264,7 @@ class _TogetherPageState extends State<TogetherPage> {
           child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Text(isMe ? '$name (you)' : name, style: const TextStyle(color: C.text, fontSize: 14.5))),
+        Expanded(child: Text(isMe ? '$name (you)' : name, style: TextStyle(color: C.text, fontSize: 14.5))),
         if (isMe && st.roomHost)
           const Text('Host', style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700))
         else if (st.roomHost && !isMe)
@@ -281,12 +281,12 @@ class _TogetherPageState extends State<TogetherPage> {
     final st = Store.I;
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Settings', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+        Text('Settings', style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Row(children: [
-          const Icon(Icons.verified_user_outlined, color: C.sub, size: 20),
+          Icon(Icons.verified_user_outlined, color: C.sub, size: 20),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Auto-approve join requests', style: TextStyle(color: C.text, fontSize: 14)),
               Text('Let people join without asking you', style: TextStyle(color: C.sub, fontSize: 12)),
@@ -307,14 +307,14 @@ class _TogetherPageState extends State<TogetherPage> {
     Widget step(String t, String d) => Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(t, style: TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(d, style: const TextStyle(color: C.sub, fontSize: 12.5, height: 1.35)),
+            Text(d, style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.35)),
           ]),
         );
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('How it works', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+        Text('How it works', style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w700)),
         step('1. Create a room', 'Start a room and share the room code with friends or your class.'),
         step('2. Join a friend', 'Enter their room code to join their room.'),
         step('3. Listen together', 'The host plays the songs. Everyone hears the same song together.'),

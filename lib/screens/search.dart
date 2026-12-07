@@ -102,7 +102,7 @@ class _SearchTabState extends State<SearchTab> {
                   ? null
                   : Padding(
                       padding: EdgeInsets.fromLTRB(16, top + 12, 16, 10),
-                      child: const Text('Search', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                      child: Text('Search', style: TextStyle(color: C.text, fontSize: 22, fontWeight: FontWeight.w700)),
                     ),
             ),
           ),
@@ -122,7 +122,7 @@ class _SearchTabState extends State<SearchTab> {
   Widget _field(bool searching) {
     return Container(
       height: 48,
-      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0x14FFFFFF))),
+      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: C.soft2), boxShadow: [BoxShadow(color: C.shadow, blurRadius: 12, offset: const Offset(0, 4))]),
       child: Row(children: [
         const SizedBox(width: 4),
         AnimatedSwitcher(
@@ -130,10 +130,10 @@ class _SearchTabState extends State<SearchTab> {
           child: searching
               ? IconButton(
                   key: const ValueKey('b'),
-                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+                  icon: Icon(Icons.arrow_back_rounded, color: C.text, size: 22),
                   onPressed: _back,
                 )
-              : const Padding(
+              : Padding(
                   key: ValueKey('s'),
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Icon(Icons.search_rounded, color: C.sub, size: 22),
@@ -145,9 +145,9 @@ class _SearchTabState extends State<SearchTab> {
             focusNode: _f,
             textInputAction: TextInputAction.search,
             onSubmitted: _submit,
-            cursorColor: Colors.white,
-            style: const TextStyle(color: Colors.white, fontSize: 15),
-            decoration: const InputDecoration(
+            cursorColor: C.text,
+            style: TextStyle(color: C.text, fontSize: 15),
+            decoration: InputDecoration(
               isCollapsed: true,
               border: InputBorder.none,
               hintText: 'Songs, rhymes, padyalu',
@@ -156,7 +156,7 @@ class _SearchTabState extends State<SearchTab> {
           ),
         ),
         if (_q.text.isNotEmpty)
-          IconButton(icon: const Icon(Icons.close_rounded, color: C.sub, size: 20), onPressed: () => _q.clear())
+          IconButton(icon: Icon(Icons.close_rounded, color: C.sub, size: 20), onPressed: () => _q.clear())
         else
           const SizedBox(width: 14),
       ]),
@@ -226,7 +226,7 @@ class _SearchTabState extends State<SearchTab> {
   Widget _history() {
     final h = Store.I.searches;
     if (h.isEmpty) {
-      return const Center(
+      return Center(
         key: ValueKey('h0'),
         child: Text('Search by song name, class or section', style: TextStyle(color: C.sub, fontSize: 13.5)),
       );
@@ -235,9 +235,9 @@ class _SearchTabState extends State<SearchTab> {
       key: const ValueKey('h'),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 6, 16, 6),
-          child: Text('Search history', style: TextStyle(color: Color(0xFFD9DEE8), fontSize: 14, fontWeight: FontWeight.w600)),
+          child: Text('Search history', style: TextStyle(color: C.head, fontSize: 14, fontWeight: FontWeight.w600)),
         ),
         for (final s in h)
           InkWell(
@@ -248,12 +248,12 @@ class _SearchTabState extends State<SearchTab> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
               child: Row(children: [
-                const Icon(Icons.history_rounded, color: C.sub, size: 20),
+                Icon(Icons.history_rounded, color: C.sub, size: 20),
                 const SizedBox(width: 14),
-                Expanded(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 14.5))),
-                IconButton(icon: const Icon(Icons.close_rounded, color: C.sub, size: 18), onPressed: () => Store.I.removeSearch(s)),
+                Expanded(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 14.5))),
+                IconButton(icon: Icon(Icons.close_rounded, color: C.sub, size: 18), onPressed: () => Store.I.removeSearch(s)),
                 IconButton(
-                  icon: const Icon(Icons.north_west_rounded, color: C.sub, size: 18),
+                  icon: Icon(Icons.north_west_rounded, color: C.sub, size: 18),
                   onPressed: () {
                     _q.text = s;
                     _q.selection = TextSelection.collapsed(offset: s.length);
@@ -271,7 +271,7 @@ class _SearchTabState extends State<SearchTab> {
     if (r.isEmpty) {
       return Center(
         key: const ValueKey('r0'),
-        child: Text('No songs found for "$q"', style: const TextStyle(color: C.sub, fontSize: 13.5)),
+        child: Text('No songs found for "$q"', style: TextStyle(color: C.sub, fontSize: 13.5)),
       );
     }
     return ListView.builder(

@@ -46,8 +46,8 @@ class _ClassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: C.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x14FFFFFF)),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 10), spreadRadius: -10)],
+        border: Border.all(color: C.soft2),
+        boxShadow: [BoxShadow(color: C.light ? const Color(0x1F0F1E3C) : const Color(0x66000000), blurRadius: 18, offset: const Offset(0, 10), spreadRadius: -10)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -64,8 +64,8 @@ class _ClassCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(kClassNames[c - 1], style: const TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
-              Text('${Store.I.countFor(c)} songs', style: const TextStyle(color: C.sub, fontSize: 12.5)),
+              Text(kClassNames[c - 1], style: TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('${Store.I.countFor(c)} songs', style: TextStyle(color: C.sub, fontSize: 12.5)),
             ]),
           ),
           if (Store.I.cls == c)

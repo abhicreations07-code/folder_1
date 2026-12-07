@@ -97,15 +97,18 @@ class _HomeTabState extends State<HomeTab> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color.lerp(C.bg, const Color(0xFF0E1630), v)!, Color.lerp(C.bg, const Color(0xF20A0F1E), v)!],
+            colors: [
+              Color.lerp(C.bg, C.light ? const Color(0xFFFFFFFF) : const Color(0xFF0E1630), v)!,
+              Color.lerp(C.bg, C.light ? const Color(0xF2FFFFFF) : const Color(0xF20A0F1E), v)!,
+            ],
           ),
-          border: Border(bottom: BorderSide(color: Color.fromRGBO(255, 255, 255, .07 * v))),
-          boxShadow: [BoxShadow(color: Color.fromRGBO(0, 0, 0, .45 * v), blurRadius: 18, offset: const Offset(0, 6))],
+          border: Border(bottom: BorderSide(color: C.light ? Color.fromRGBO(15, 30, 60, .08 * v) : Color.fromRGBO(255, 255, 255, .07 * v))),
+          boxShadow: [BoxShadow(color: Color.fromRGBO(0, 0, 0, (C.light ? .08 : .45) * v), blurRadius: 18, offset: const Offset(0, 6))],
         ),
         child: child,
       ),
       child: Row(children: [
-        const Text('Chinnari', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: .2)),
+        Text('Chinnari', style: TextStyle(color: C.text, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: .2)),
         const Spacer(),
         _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
         _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
@@ -121,8 +124,8 @@ class _HomeTabState extends State<HomeTab> {
             padding: const EdgeInsets.all(2),
             decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)])),
             child: Container(
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: C.card2),
-              child: const Icon(Icons.person_rounded, size: 20, color: Color(0xFFDDE3EE)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: C.card2),
+              child: Icon(Icons.person_rounded, size: 20, color: C.icon),
             ),
           ),
         ),
@@ -138,8 +141,8 @@ class _HomeTabState extends State<HomeTab> {
         width: 34,
         height: 34,
         margin: const EdgeInsets.only(left: 5),
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1AFFFFFF)),
-        child: Icon(ic, size: 18, color: const Color(0xFFE4E9F2)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: C.soft),
+        child: Icon(ic, size: 18, color: C.icon),
       ),
     );
   }
@@ -150,7 +153,7 @@ class _HomeTabState extends State<HomeTab> {
     return [
       const RowHeader('ప్రత్యేక పాటలు'),
       if (all.isEmpty)
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
           child: Text('No songs yet.\nAdd them in Admin → ప్రత్యేక పాటలు.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
         )
@@ -193,7 +196,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget _row(BuildContext context, String title, List<Pick> list, double w) {
     if (list.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Text('No songs yet — add them in Admin', style: TextStyle(color: C.dim, fontSize: 12.5)),
       );

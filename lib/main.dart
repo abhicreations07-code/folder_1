@@ -15,12 +15,8 @@ import 'ui.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Store.I.load();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: C.nav,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  C.light = Store.I.light;
+  SystemChrome.setSystemUIOverlayStyle(kBars);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const ChinnariApp());
 }
@@ -28,13 +24,21 @@ Future<void> main() async {
 final shellKey = GlobalKey<ShellState>();
 
 /// పైన time / battery అక్షరాలు — ఎప్పుడూ తెల్లగా
-const kLightBars = SystemUiOverlayStyle(
+SystemUiOverlayStyle get kBars => SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: C.light ? Brightness.dark : Brightness.light,
+      statusBarBrightness: C.light ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: C.nav,
+      systemNavigationBarIconBrightness: C.light ? Brightness.dark : Brightness.light,
+    );
+
+/// రంగుల మీద (player, splash, login) — ఎప్పుడూ తెల్లని time అక్షరాలు
+const kWhiteBars = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarIconBrightness: Brightness.light,
   statusBarBrightness: Brightness.dark,
-  systemNavigationBarColor: C.nav,
-  systemNavigationBarIconBrightness: Brightness.light,
 );
+
 
 class ChinnariApp extends StatelessWidget {
   const ChinnariApp({super.key});
@@ -46,18 +50,20 @@ class ChinnariApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
+        brightness: C.light ? Brightness.light : Brightness.dark,
         scaffoldBackgroundColor: C.bg,
-        colorScheme: const ColorScheme.dark(primary: C.blue, secondary: C.gold, surface: C.card),
+        colorScheme: C.light
+            ? ColorScheme.light(primary: C.blue, secondary: C.gold, surface: C.card)
+            : ColorScheme.dark(primary: C.blue, secondary: C.gold, surface: C.card),
         fontFamilyFallback: const ['Noto Sans Telugu', 'Noto Color Emoji'],
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
-        appBarTheme: const AppBarTheme(systemOverlayStyle: kLightBars),
+        appBarTheme: AppBarTheme(systemOverlayStyle: kBars),
         pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: CupertinoPageTransitionsBuilder()}),
       ),
       home: const SplashGate(),
       scrollBehavior: const NoStretchBehavior(),
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: kLightBars, child: child ?? const SizedBox()),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: kBars, child: child ?? const SizedBox()),
     );
   }
 }
@@ -163,7 +169,7 @@ class BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = this.current >= 0 ? this.current : (shellKey.currentState?.tab ?? 0);
     return Container(
-      decoration: const BoxDecoration(color: C.nav, border: Border(top: BorderSide(color: Color(0x14FFFFFF)))),
+      decoration: BoxDecoration(color: C.nav, border: Border(top: BorderSide(color: C.soft2))),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -180,10 +186,10 @@ class BottomBar extends StatelessWidget {
                       curve: Curves.easeOut,
                       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 2),
                       decoration: BoxDecoration(color: i == current ? const Color(0x296E96EB) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(i == current ? _on[i] : _off[i], size: 24, color: i == current ? const Color(0xFFCFE0FF) : const Color(0xFF8C96AA)),
+                      child: Icon(i == current ? _on[i] : _off[i], size: 24, color: i == current ? (C.light ? C.deepBlue : const Color(0xFFCFE0FF)) : C.dim),
                     ),
                     const SizedBox(height: 3),
-                    Text(_items[i], style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w400, color: i == current ? Colors.white : const Color(0xFF8C96AA))),
+                    Text(_items[i], style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w400, color: i == current ? C.text : C.dim)),
                   ]),
                 ),
               ),

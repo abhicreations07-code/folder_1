@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -190,11 +191,14 @@ class _PlayerPageState extends State<PlayerPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _flow) _setFlow(false);
       },
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        child: _flow ? _flowView(context) : _songView(context),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 320),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: _flow ? _flowView(context) : _songView(context),
+        ),
       ),
     );
   }
@@ -408,9 +412,9 @@ class _PlayerPageState extends State<PlayerPage> {
                     ]),
                   ),
                   const SizedBox(width: 10),
-                  _icon(Icons.download_rounded, C.bg, _download),
-                  _icon(Icons.share_rounded, C.bg, _share),
-                  _icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFE53958) : C.bg,
+                  _icon(Icons.download_rounded, const Color(0xFF0A0F1E), _download),
+                  _icon(Icons.share_rounded, const Color(0xFF0A0F1E), _share),
+                  _icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFE53958) : const Color(0xFF0A0F1E),
                       () => setState(() => Store.I.toggleLike(_cur.ref))),
                 ]),
                 const SizedBox(height: 20),
@@ -448,7 +452,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   _ctl(
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
-                      child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 40, color: C.bg),
+                      child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 40, color: const Color(0xFF0A0F1E)),
                     ),
                     Colors.white,
                     _toggle,

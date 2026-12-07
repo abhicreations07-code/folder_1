@@ -71,16 +71,16 @@ class _PlayAll extends StatelessWidget {
           child: Container(
             height: 40,
             padding: const EdgeInsets.only(left: 14, right: 20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.play_arrow_rounded, size: 22, color: C.bg),
+            decoration: BoxDecoration(color: C.sel, borderRadius: BorderRadius.circular(10)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.play_arrow_rounded, size: 22, color: C.onSel),
               SizedBox(width: 4),
-              Text('Play all', style: TextStyle(color: C.bg, fontSize: 14.5, fontWeight: FontWeight.w700)),
+              Text('Play all', style: TextStyle(color: C.onSel, fontSize: 14.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
         const Spacer(),
-        Text('$count songs', style: const TextStyle(color: C.sub, fontSize: 13)),
+        Text('$count songs', style: TextStyle(color: C.sub, fontSize: 13)),
       ]),
     );
   }
@@ -95,9 +95,9 @@ class EmptyNote extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(30),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.music_note_rounded, size: 46, color: Color(0xFF3A4566)),
+          Icon(Icons.music_note_rounded, size: 46, color: C.light ? const Color(0xFFC3CADA) : const Color(0xFF3A4566)),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: C.sub, fontSize: 14, height: 1.5)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 14, height: 1.5)),
         ]),
       ),
     );

@@ -7,14 +7,28 @@ import 'data.dart';
 
 /// యాప్ రంగులు — Bujji Badi లాగానే
 class C {
-  static const bg = Color(0xFF0A0F1E);
-  static const nav = Color(0xFF070B16);
-  static const card = Color(0xFF121A2E);
-  static const card2 = Color(0xFF141C31);
-  static const text = Color(0xFFF2F4F8);
-  static const sub = Color(0xFF9AA3B2);
-  static const dim = Color(0xFF8C96AA);
-  static const line = Color(0x1FFFFFFF);
+  /// true = తెల్లని (light) theme. Profile లో switch.
+  static bool light = false;
+  static Color _p(int dark, int lite) => Color(light ? lite : dark);
+
+  static Color get bg => _p(0xFF0A0F1E, 0xFFF4F6FB);
+  static Color get nav => _p(0xFF070B16, 0xFFFFFFFF);
+  static Color get card => _p(0xFF121A2E, 0xFFFFFFFF);
+  static Color get card2 => _p(0xFF141C31, 0xFFEDF1F8);
+  static Color get text => _p(0xFFF2F4F8, 0xFF161E33);
+  static Color get sub => _p(0xFF9AA3B2, 0xFF667087);
+  static Color get dim => _p(0xFF8C96AA, 0xFF7C869B);
+  static Color get line => _p(0x1FFFFFFF, 0x1F0F1E3C);
+  static Color get head => _p(0xFFD9DEE8, 0xFF232C45); // వరుస పేర్లు
+  static Color get icon => _p(0xFFE4E9F2, 0xFF2A3350); // పేజీ మీద icons
+  static Color get soft => _p(0x1AFFFFFF, 0x0F0F1E3C); // గుండ్రని icon వెనుక
+  static Color get soft2 => _p(0x14FFFFFF, 0x1F0F1E3C); // సన్నని అంచులు
+  static Color get chip => _p(0xFF1C2333, 0xFFFFFFFF);
+  static Color get chipText => _p(0xFFD5DBE6, 0xFF3A4360);
+  static Color get sel => _p(0xFFFFFFFF, 0xFF161E33); // ఎంచుకున్న chip
+  static Color get onSel => _p(0xFF0A0F1E, 0xFFFFFFFF);
+  static Color get shadow => _p(0x00000000, 0x140F1E3C); // light లో cards కింద నీడ
+
   static const gold = Color(0xFFE8A33D);
   static const blue = Color(0xFF4C7BEA);
   static const deepBlue = Color(0xFF2B55C4);
@@ -215,7 +229,7 @@ class RowHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 18, 14, 9),
       child: Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(color: Color(0xFFD9DEE8), fontSize: 16.5, fontWeight: FontWeight.w500, letterSpacing: .2))),
+        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 16.5, fontWeight: FontWeight.w500, letterSpacing: .2))),
       ]),
     );
   }
@@ -239,9 +253,9 @@ class PageHead extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
       titleSpacing: back ? 0 : 14,
-      leading: back ? IconButton(icon: const Icon(Icons.arrow_back_rounded, size: 23, color: C.text), onPressed: () => Navigator.maybePop(context)) : null,
+      leading: back ? IconButton(icon: Icon(Icons.arrow_back_rounded, size: 23, color: C.text), onPressed: () => Navigator.maybePop(context)) : null,
       toolbarHeight: 58,
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: .1)),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: .1)),
       actions: actions,
       bottom: groove ? const PreferredSize(preferredSize: Size.fromHeight(6), child: Groove()) : null,
     );
@@ -259,7 +273,7 @@ class Groove extends StatelessWidget {
         );
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 2, 14, 3),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [line(const Color(0xFF03050B)), line(const Color(0xFF1F2A44))]),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [line(C.light ? const Color(0xFFDCE1EB) : const Color(0xFF03050B)), line(C.light ? const Color(0xFFFFFFFF) : const Color(0xFF1F2A44))]),
     );
   }
 }
@@ -311,8 +325,8 @@ class SecTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 7),
-        Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE3E8F0), fontSize: 13, fontWeight: FontWeight.w600)),
-        Text('$count songs', style: const TextStyle(color: C.dim, fontSize: 11)),
+        Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
+        Text('$count songs', style: TextStyle(color: C.dim, fontSize: 11)),
       ]),
     );
   }
@@ -371,17 +385,19 @@ class ClassPicker extends StatelessWidget {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
-                  color: c == value ? Colors.white : const Color(0xFF1C2333),
-                  gradient: c == 0 && c != value ? const LinearGradient(colors: [Color(0xFF3A2A12), Color(0xFF24190B)]) : null,
+                  color: c == value ? C.sel : C.chip,
+                  gradient: c == 0 && c != value
+                      ? LinearGradient(colors: C.light ? const [Color(0xFFFFF6E4), Color(0xFFFFEDCC)] : const [Color(0xFF3A2A12), Color(0xFF24190B)])
+                      : null,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: c == value ? Colors.white : (c == 0 ? const Color(0x80E8A33D) : const Color(0x14FFFFFF))),
+                  border: Border.all(color: c == value ? C.sel : (c == 0 ? const Color(0x80E8A33D) : C.soft2)),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(clsName(c),
                       maxLines: 1,
                       style: TextStyle(
-                          color: c == value ? C.bg : (c == 0 ? const Color(0xFFF3C977) : const Color(0xFFD5DBE6)),
+                          color: c == value ? C.onSel : (c == 0 ? (C.light ? const Color(0xFFA9680A) : const Color(0xFFF3C977)) : C.chipText),
                           fontSize: 12,
                           fontWeight: c == value || c == 0 ? FontWeight.w700 : FontWeight.w500)),
                 ),
@@ -507,4 +523,14 @@ class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStat
       );
     });
   }
+}
+
+/// Theme మార్చగానే అన్ని పేజీలు కొత్త రంగులతో మళ్లీ గీయడానికి
+void repaintAll() {
+  void walk(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(walk);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(walk);
 }

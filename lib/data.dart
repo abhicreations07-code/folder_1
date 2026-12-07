@@ -152,6 +152,7 @@ class Store extends ChangeNotifier {
   List<String> searches = []; // search history
   String? userName; // Listen Together పేరు
   bool autoApprove = false;
+  bool light = false; // తెల్లని theme
   // Listen Together room (యాప్ తెరిచి ఉన్నంత వరకే)
   String? room;
   bool roomHost = false;
@@ -221,6 +222,7 @@ class Store extends ChangeNotifier {
       searches = List<String>.from(m['searches'] ?? []);
       userName = m['userName'] as String?;
       autoApprove = m['autoApprove'] == true;
+      light = m['light'] == true;
       pin = m['pin'] as String?;
       bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
       bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
@@ -247,6 +249,7 @@ class Store extends ChangeNotifier {
         'searches': searches,
         'userName': userName,
         'autoApprove': autoApprove,
+        'light': light,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,

@@ -65,7 +65,9 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final otpStep = _code != null;
     final top = MediaQuery.of(context).padding.top;
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
+      child: Scaffold(
       backgroundColor: const Color(0xFFF4EEF7),
       body: Stack(children: [
         // splash లోని అదే బొమ్మ
@@ -113,6 +115,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
       ]),
+    ),
     );
   }
 

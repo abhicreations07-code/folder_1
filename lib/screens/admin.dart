@@ -73,10 +73,10 @@ class _AdminTabState extends State<AdminTab> {
               child: const Icon(Icons.lock_rounded, size: 34, color: Color(0xFF2A1604)),
             ),
             const SizedBox(height: 18),
-            Text(first ? 'Set a new PIN' : 'Enter PIN', style: const TextStyle(color: C.text, fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(first ? 'Set a new PIN' : 'Enter PIN', style: TextStyle(color: C.text, fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(first ? 'A 4-digit PIN so children cannot change songs' : 'To manage songs, MP3s and images',
-                textAlign: TextAlign.center, style: const TextStyle(color: C.sub, fontSize: 13)),
+                textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13)),
             const SizedBox(height: 20),
             SizedBox(
               width: 200,
@@ -86,13 +86,13 @@ class _AdminTabState extends State<AdminTab> {
                 obscureText: true,
                 maxLength: 6,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: C.text, fontSize: 24, letterSpacing: 10, fontWeight: FontWeight.w700),
+                style: TextStyle(color: C.text, fontSize: 24, letterSpacing: 10, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(
                   counterText: '',
                   filled: true,
                   fillColor: C.card,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0x22FFFFFF))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0x22FFFFFF))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: C.soft2)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: C.soft2)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.gold, width: 1.5)),
                 ),
                 onSubmitted: (_) => _submit(),
@@ -105,8 +105,8 @@ class _AdminTabState extends State<AdminTab> {
                 width: 200,
                 height: 48,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                child: Text(first ? 'Save PIN' : 'Open', style: const TextStyle(color: C.bg, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(color: C.sel, borderRadius: BorderRadius.circular(12)),
+                child: Text(first ? 'Save PIN' : 'Open', style: TextStyle(color: C.onSel, fontSize: 15.5, fontWeight: FontWeight.w700)),
               ),
             ),
           ]),
@@ -169,23 +169,23 @@ class _AdminPanelState extends State<_AdminPanel> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(11),
-                    gradient: LinearGradient(colors: _sec == kSecs[i].id ? kSecs[i].grad : const [C.card2, C.card]),
-                    border: Border.all(color: _sec == kSecs[i].id ? const Color(0x40FFFFFF) : const Color(0x14FFFFFF)),
+                    gradient: LinearGradient(colors: _sec == kSecs[i].id ? kSecs[i].grad : [C.card2, C.card]),
+                    border: Border.all(color: _sec == kSecs[i].id ? const Color(0x40FFFFFF) : C.soft2),
                   ),
-                  child: Text(kSecs[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                  child: Text(kSecs[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _sec == kSecs[i].id ? Colors.white : C.text, fontSize: 13, fontWeight: FontWeight.w600)),
                 ),
               ),
             ),
           ],
         ]),
       ),
-      const Padding(
+      Padding(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
         child: Text('Thumbnail 700 × 1000  •  Cover 4 × 3 (1200 × 900).  Hold ☰ and drag to reorder.', style: TextStyle(color: C.dim, fontSize: 11.5)),
       ),
       Expanded(
         child: list.isEmpty
-            ? const Center(child: Text('No songs in this section', style: TextStyle(color: C.sub)))
+            ? Center(child: Text('No songs in this section', style: TextStyle(color: C.sub)))
             : ReorderableListView.builder(
                 buildDefaultDragHandles: false,
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 90),
@@ -202,15 +202,15 @@ class _AdminPanelState extends State<_AdminPanel> {
       key: ValueKey(s.id),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x12FFFFFF))),
+      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.soft2)),
       child: Row(children: [
         SizedBox(width: 49, child: AspectRatio(aspectRatio: kThumbAspect, child: SongArt(s, emojiSize: 22, radius: 6))),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
+            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
             if (s.subtitle.isNotEmpty)
-              Text(s.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12)),
+              Text(s.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.sub, fontSize: 12)),
             const SizedBox(height: 3),
             Row(children: [
               Icon(s.hasAudio ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 14, color: s.hasAudio ? C.green : C.gold),
@@ -242,7 +242,7 @@ class _AdminPanelState extends State<_AdminPanel> {
         }),
         PopupMenuButton<String>(
           color: C.card2,
-          icon: const Icon(Icons.more_vert_rounded, color: C.sub),
+          icon: Icon(Icons.more_vert_rounded, color: C.sub),
           onSelected: (v) async {
             if (v == 'name') {
               final r = await _askTwo('Title & Subtitle', s.title, s.subtitle);
@@ -262,8 +262,8 @@ class _AdminPanelState extends State<_AdminPanel> {
                 context: context,
                 builder: (c) => AlertDialog(
                   backgroundColor: C.card,
-                  title: const Text('Delete this song?', style: TextStyle(color: C.text)),
-                  content: Text('"${s.title}" will be removed.', style: const TextStyle(color: C.sub)),
+                  title: Text('Delete this song?', style: TextStyle(color: C.text)),
+                  content: Text('"${s.title}" will be removed.', style: TextStyle(color: C.sub)),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
                     TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: C.red))),
@@ -280,7 +280,7 @@ class _AdminPanelState extends State<_AdminPanel> {
             const PopupMenuItem(value: 'del', child: Text('Delete song', style: TextStyle(color: C.red))),
           ],
         ),
-        ReorderableDragStartListener(index: i, child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.drag_handle_rounded, color: C.dim))),
+        ReorderableDragStartListener(index: i, child: Padding(padding: EdgeInsets.all(4), child: Icon(Icons.drag_handle_rounded, color: C.dim))),
       ]),
     );
   }
@@ -294,12 +294,12 @@ class _AdminPanelState extends State<_AdminPanel> {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: C.card,
-        title: Text(title, style: const TextStyle(color: C.text, fontSize: 18)),
+        title: Text(title, style: TextStyle(color: C.text, fontSize: 18)),
         content: TextField(
           controller: c,
           autofocus: true,
-          style: const TextStyle(color: C.text),
-          decoration: const InputDecoration(hintText: 'Song title', hintStyle: TextStyle(color: C.dim)),
+          style: TextStyle(color: C.text),
+          decoration: InputDecoration(hintText: 'Song title', hintStyle: TextStyle(color: C.dim)),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
@@ -314,7 +314,7 @@ class _AdminPanelState extends State<_AdminPanel> {
     final st = TextEditingController(text: s0);
     InputDecoration dec(String h) => InputDecoration(
           labelText: h,
-          labelStyle: const TextStyle(color: C.dim),
+          labelStyle: TextStyle(color: C.dim),
           filled: true,
           fillColor: C.card2,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -324,11 +324,11 @@ class _AdminPanelState extends State<_AdminPanel> {
       builder: (d) => AlertDialog(
         backgroundColor: C.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(head, style: const TextStyle(color: C.text, fontSize: 17)),
+        title: Text(head, style: TextStyle(color: C.text, fontSize: 17)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: t, autofocus: true, style: const TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: dec('Title')),
+          TextField(controller: t, autofocus: true, style: TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: dec('Title')),
           const SizedBox(height: 10),
-          TextField(controller: st, style: const TextStyle(color: C.text), decoration: dec('Subtitle')),
+          TextField(controller: st, style: TextStyle(color: C.text), decoration: dec('Subtitle')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
@@ -360,14 +360,14 @@ class _BannerAdmin extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text('Home banners. Change image, title, subtitle, or turn on / off. Best size: 1080 × 1080.', style: TextStyle(color: C.sub, fontSize: 12.5)),
         ),
         for (var i = 0; i < kBanners.length; i++)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.soft2)),
             child: Column(children: [
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
@@ -386,14 +386,14 @@ class _BannerAdmin extends StatelessWidget {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${i + 1}. ${Store.I.bTitle(i)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontWeight: FontWeight.w600)),
+                      Text('${i + 1}. ${Store.I.bTitle(i)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontWeight: FontWeight.w600)),
                       if (Store.I.bSub(i).isNotEmpty)
-                        Text(Store.I.bSub(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12)),
+                        Text(Store.I.bSub(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.sub, fontSize: 12)),
                     ]),
                   ),
                   IconButton(
                     tooltip: 'Title / Subtitle',
-                    icon: const Icon(Icons.edit_rounded, color: C.text),
+                    icon: Icon(Icons.edit_rounded, color: C.text),
                     onPressed: () async {
                       final t = TextEditingController(text: Store.I.bTitle(i));
                       final st = TextEditingController(text: Store.I.bSub(i));
@@ -402,11 +402,11 @@ class _BannerAdmin extends StatelessWidget {
                         builder: (d) => AlertDialog(
                           backgroundColor: C.card,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          title: const Text('Banner Title / Subtitle', style: TextStyle(color: C.text, fontSize: 17)),
+                          title: Text('Banner Title / Subtitle', style: TextStyle(color: C.text, fontSize: 17)),
                           content: Column(mainAxisSize: MainAxisSize.min, children: [
-                            TextField(controller: t, style: const TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: const InputDecoration(labelText: 'Title')),
+                            TextField(controller: t, style: TextStyle(color: C.text, fontFamily: kRam, fontSize: 17), decoration: const InputDecoration(labelText: 'Title')),
                             const SizedBox(height: 8),
-                            TextField(controller: st, style: const TextStyle(color: C.text), decoration: const InputDecoration(labelText: 'Subtitle')),
+                            TextField(controller: st, style: TextStyle(color: C.text), decoration: const InputDecoration(labelText: 'Subtitle')),
                           ]),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
@@ -431,7 +431,7 @@ class _BannerAdmin extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: 'Change image',
-                    icon: const Icon(Icons.image_outlined, color: C.text),
+                    icon: Icon(Icons.image_outlined, color: C.text),
                     onPressed: () async {
                       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 92);
                       if (x == null) return;
@@ -442,7 +442,7 @@ class _BannerAdmin extends StatelessWidget {
                   if (Store.I.bannerImg['$i'] != null)
                     IconButton(
                       tooltip: 'Original image',
-                      icon: const Icon(Icons.restore_rounded, color: C.sub),
+                      icon: Icon(Icons.restore_rounded, color: C.sub),
                       onPressed: () {
                         Store.I.bannerImg.remove('$i');
                         Store.I.save();

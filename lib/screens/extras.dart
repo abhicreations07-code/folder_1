@@ -45,10 +45,10 @@ class SongRow extends StatelessWidget {
                       height: 1.25)),
               const SizedBox(height: 2),
               Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(pick.cls)}  •  ${kSecShort[pick.sec]}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.sub, fontSize: 12)),
             ]),
           ),
-          trailing ?? const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFDDE3EE), size: 30),
+          trailing ?? Icon(Icons.play_circle_fill_rounded, color: C.icon, size: 30),
         ]),
       ),
     );
@@ -105,13 +105,13 @@ class ProfilePage extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: C.shadow, blurRadius: 14, offset: const Offset(0, 4))]),
         child: Column(children: [
-          Icon(ic, size: 20, color: const Color(0xFFCFD6E4)),
+          Icon(ic, size: 20, color: C.icon),
           const SizedBox(height: 8),
-          Text(n, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+          Text(n, style: TextStyle(color: C.text, fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: C.sub, fontSize: 11.5)),
+          Text(label, style: TextStyle(color: C.sub, fontSize: 11.5)),
         ]),
       ),
     );
@@ -140,18 +140,18 @@ class ProfilePage extends StatelessWidget {
                     gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)]),
                   ),
                   child: Container(
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: C.card2),
-                    child: const Icon(Icons.person_rounded, size: 48, color: Color(0xFFDDE3EE)),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: C.card2),
+                    child: Icon(Icons.person_rounded, size: 48, color: C.icon),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
               Center(
                 child: Text(ph == null ? 'Guest' : '+91 ${ph.substring(0, 5)} ${ph.substring(5)}',
-                    style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: .4)),
+                    style: TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: .4)),
               ),
               const SizedBox(height: 4),
-              const Center(child: Text('Chinnari listener', style: TextStyle(color: C.sub, fontSize: 12.5))),
+              Center(child: Text('Chinnari listener', style: TextStyle(color: C.sub, fontSize: 12.5))),
               const SizedBox(height: 22),
               Row(children: [
                 _stat('${st.recent.length}', 'Played', Icons.history_rounded),
@@ -160,7 +160,9 @@ class ProfilePage extends StatelessWidget {
                 const SizedBox(width: 10),
                 _stat('${st.downloads.length}', 'Downloads', Icons.download_rounded),
               ]),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              _themeRow(),
+              const SizedBox(height: 12),
               Pressable(
                 onTap: st.toggleSub,
                 child: AnimatedContainer(
@@ -169,10 +171,10 @@ class ProfilePage extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: st.subscribed ? C.card : C.red, borderRadius: BorderRadius.circular(14)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(st.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, color: Colors.white, size: 20),
+                    Icon(st.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, color: st.subscribed ? C.text : Colors.white, size: 20),
                     const SizedBox(width: 8),
                     Text(st.subscribed ? 'Subscribed' : 'Subscribe',
-                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: st.subscribed ? C.text : Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
                   ]),
                 ),
               ),
@@ -203,16 +205,54 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
+  /// Dark / Light switch
+  Widget _themeRow() {
+    final dark = !C.light;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: C.shadow, blurRadius: 14, offset: const Offset(0, 4))]),
+      child: Row(children: [
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          transitionBuilder: (c, a) => RotationTransition(turns: Tween(begin: .75, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: c)),
+          child: Icon(dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+              key: ValueKey(dark), color: dark ? const Color(0xFF9DB8FF) : const Color(0xFFF2A93B), size: 22),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(dark ? 'Dark theme' : 'Light theme', style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+            Text('Switch between dark and light', style: TextStyle(color: C.sub, fontSize: 12)),
+          ]),
+        ),
+        Switch(
+          value: dark,
+          activeColor: Colors.white,
+          activeTrackColor: C.deepBlue,
+          inactiveThumbColor: Colors.white,
+          inactiveTrackColor: const Color(0xFFF2A93B),
+          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+          onChanged: (v) {
+            C.light = !v;
+            Store.I.light = C.light;
+            Store.I.save();
+            repaintAll();
+          },
+        ),
+      ]),
+    );
+  }
+
   Future<void> _logout(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: C.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Log out?', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-        content: const Text('You will need your mobile number and OTP to log in again.', style: TextStyle(color: C.sub, fontSize: 14)),
+        title: Text('Log out?', style: TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        content: Text('You will need your mobile number and OTP to log in again.', style: TextStyle(color: C.sub, fontSize: 14)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: C.sub))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel', style: TextStyle(color: C.sub))),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Log out', style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w700))),
         ],
       ),
@@ -229,17 +269,17 @@ class ProfilePage extends StatelessWidget {
         onTap: () => Navigator.push(context, slideRoute(page)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: C.shadow, blurRadius: 14, offset: const Offset(0, 4))]),
           child: Row(children: [
-            Icon(ic, color: const Color(0xFFCFD6E4), size: 22),
+            Icon(ic, color: C.icon, size: 22),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w600)),
-                Text(sub, style: const TextStyle(color: C.sub, fontSize: 12)),
+                Text(t, style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                Text(sub, style: TextStyle(color: C.sub, fontSize: 12)),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: C.sub),
+            Icon(Icons.chevron_right_rounded, color: C.sub),
           ]),
         ),
       ),
