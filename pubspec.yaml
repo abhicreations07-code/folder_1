@@ -16,6 +16,12 @@ dependencies:
   cross_file: ^0.3.4
   audioplayers: ^6.0.0
   share_plus: ^10.1.4
+  firebase_core: any
+  cloud_firestore: any
+  firebase_storage: any
+  firebase_auth: any
+  cached_network_image: any
+  flutter_cache_manager: any
 
 dev_dependencies:
   flutter_lints: ^4.0.0

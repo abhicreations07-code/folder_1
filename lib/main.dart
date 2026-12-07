@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'cloud.dart';
 import 'data.dart';
 import 'screens/admin.dart';
 import 'screens/classes.dart';
@@ -15,6 +16,7 @@ import 'ui.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Store.I.load();
+  Cloud.init(); // server — నేపథ్యంలో (యాప్ ఆగకుండా)
   C.light = false; // dark theme మాత్రమే
   SystemChrome.setSystemUIOverlayStyle(kBars);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

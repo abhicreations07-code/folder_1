@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -197,7 +196,7 @@ class _SearchTabState extends State<SearchTab> {
               child: ShaderMask(
                 shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xCC000000)]).createShader(r),
                 blendMode: BlendMode.dstIn,
-                child: Image.file(File(img), fit: BoxFit.cover, cacheWidth: 300),
+                child: pathImage(img, cacheWidth: 300),
               ),
             )
           else if (c.asset != null)

@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -108,7 +109,7 @@ class SongArt extends StatelessWidget {
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: Stack(fit: StackFit.expand, children: [
-          Image.file(File(t), fit: BoxFit.cover, cacheWidth: 700),
+          pathImage(t, cacheWidth: 700),
           if (overlay != null) overlay!,
         ]),
       );
@@ -383,12 +384,12 @@ class ClassPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [1, 2, 3, 4, 5, if (special) 0];
     return SizedBox(
-      height: 76,
+      height: 64,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, k) => _box(items[k]),
       ),
     );
@@ -402,19 +403,19 @@ class ClassPicker extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOut,
-        width: 74,
-        height: 76,
+        width: 62,
+        height: 64,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(17),
           border: Border.all(color: on ? C.sel : C.soft2, width: 1.2),
           boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4))],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 30, fontWeight: FontWeight.w800, height: 1.05)),
+          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 25, fontWeight: FontWeight.w800, height: 1.05)),
           const SizedBox(height: 2),
           Text(c == 0 ? 'ప్రత్యేక' : 'తరగతి',
-              style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
+              style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 11, fontWeight: FontWeight.w600, height: 1.2)),
         ]),
       ),
     );
@@ -544,4 +545,20 @@ void repaintAll() {
   }
 
   WidgetsBinding.instance.rootElement?.visitChildren(walk);
+}
+
+/// phone లోని file అయినా, server link అయినా — ఒకే బొమ్మ widget (server బొమ్మలు phone cache లో, మళ్లీ download కావు)
+Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignment alignment = Alignment.center}) {
+  if (Song.isUrl(p)) {
+    return CachedNetworkImage(
+      imageUrl: p,
+      fit: fit,
+      alignment: alignment,
+      memCacheWidth: cacheWidth,
+      fadeInDuration: const Duration(milliseconds: 180),
+      placeholder: (_, __) => const ColoredBox(color: Color(0x14FFFFFF)),
+      errorWidget: (_, __, ___) => const ColoredBox(color: Color(0x14FFFFFF)),
+    );
+  }
+  return Image.file(File(p), fit: fit, alignment: alignment, cacheWidth: cacheWidth, gaplessPlayback: true);
 }

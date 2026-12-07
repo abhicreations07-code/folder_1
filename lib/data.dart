@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cloud.dart';
+
 /// రంగుల జతలు (పై నుంచి కిందకి gradient)
 const Map<String, List<Color>> kPal = {
   'teal': [Color(0xFF34B9B5), Color(0xFF0D4656)],
@@ -51,10 +53,28 @@ class Song {
   String? thumb; // 700 × 1000 బొమ్మ path
   String? cover; // player పైన 5 × 3.3 cover బొమ్మ
   String color;
-  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.color = 'teal'});
+  double order; // server లో వరుస (-1 = మామూలు వరుస)
+  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.color = 'teal', this.order = -1});
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'color': color};
+      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'color': color, 'order': order};
+
+  /// server కి పంపే వివరాలు (phone లోని file paths పంపం)
+  Map<String, dynamic> toCloud(int c, String sec) => {
+        'cls': c,
+        'sec': sec,
+        'title': title,
+        'subtitle': subtitle,
+        'color': color,
+        'order': order,
+        'media': isUrl(media) ? media : null,
+        'thumb': isUrl(thumb) ? thumb : null,
+        'cover': isUrl(cover) ? cover : null,
+        'deleted': false,
+      };
+
+  static bool isUrl(String? p) => p != null && p.startsWith('http');
+  static bool ok(String? p) => p != null && (isUrl(p) || File(p).existsSync());
   factory Song.fromJson(Map m) => Song(
         id: m['id'] as String,
         title: m['title'] as String,
@@ -63,11 +83,12 @@ class Song {
         thumb: m['thumb'] as String?,
         cover: m['cover'] as String?,
         color: (m['color'] as String?) ?? 'teal',
+        order: (m['order'] as num?)?.toDouble() ?? -1,
       );
 
-  bool get hasAudio => media != null && File(media!).existsSync();
-  String? get image => (thumb != null && File(thumb!).existsSync()) ? thumb : null;
-  String? get coverImage => (cover != null && File(cover!).existsSync()) ? cover : image;
+  bool get hasAudio => ok(media);
+  String? get image => ok(thumb) ? thumb : null;
+  String? get coverImage => ok(cover) ? cover : image;
   String get emoji => kEmoji[title] ?? '';
   String get glyph {
     final s = title.trim();
@@ -354,11 +375,26 @@ class Store extends ChangeNotifier {
     save();
   }
 
-  void addSong(int c, String sec, String title, {String subtitle = ''}) {
+  Song addSong(int c, String sec, String title, {String subtitle = ''}) {
     final l = songs(c, sec);
-    l.add(Song(
-        id: 'u${DateTime.now().microsecondsSinceEpoch}', title: title, subtitle: subtitle, color: kPalOrder[l.length % kPalOrder.length]));
+    final s = Song(
+        id: 'u${DateTime.now().microsecondsSinceEpoch}',
+        title: title,
+        subtitle: subtitle,
+        color: kPalOrder[l.length % kPalOrder.length],
+        order: l.length.toDouble());
+    l.add(s);
     save();
+    putSong(c, sec, s);
+    return s;
+  }
+
+  /// పాటలో మార్పు — phone లో వెంటనే, server లో కూడా (అందరికీ)
+  Future<void> putSong(int c, String sec, Song s) async {
+    final l = songs(c, sec);
+    if (s.order < 0) s.order = l.indexOf(s).toDouble();
+    save();
+    await Cloud.setSong(s.id, s.toCloud(c, sec));
   }
 
   void removeSong(int c, String sec, Song s) {
@@ -367,6 +403,7 @@ class Store extends ChangeNotifier {
     likes.remove(ref);
     recent.remove(ref);
     save();
+    Cloud.setSong(s.id, {'cls': c, 'sec': sec, 'deleted': true});
   }
 
   void move(int c, String sec, int from, int to) {
@@ -374,8 +411,70 @@ class Store extends ChangeNotifier {
     if (to > from) to--;
     final s = l.removeAt(from);
     l.insert(to, s);
+    for (var i = 0; i < l.length; i++) {
+      l[i].order = i.toDouble();
+    }
+    save();
+    // మొదటిసారి server కి వెళ్లని పాటలు కూడా పూర్తిగా పంపుతాం
+    for (final x in l) {
+      Cloud.setSong(x.id, x.toCloud(c, sec));
+    }
+  }
+
+  /// Banners మార్పు — server కి
+  void putBanners() {
+    save();
+    Cloud.setBanners({
+      'img': {for (final e in bannerImg.entries) if (Song.isUrl(e.value as String?)) e.key: e.value},
+      'title': bannerTitle,
+      'sub': bannerSub,
+      'on': bannerOn,
+    });
+  }
+
+  /// Server నుంచి వచ్చిన catalog ని phone లోని జాబితాలో కలుపుతుంది
+  void applyCatalog(Map<String, dynamic> songsMap, Map<String, dynamic> banners) {
+    songsMap.forEach((id, v) {
+      if (v is! Map) return;
+      final d = Map<String, dynamic>.from(v);
+      Song? cur;
+      String? curKey;
+      for (final e in lib.entries) {
+        for (final x in e.value) {
+          if (x.id == id) {
+            cur = x;
+            curKey = e.key;
+          }
+        }
+      }
+      if (cur != null) lib[curKey]!.remove(cur);
+      if (d['deleted'] == true) return;
+      final c = (d['cls'] as num?)?.toInt() ?? 1;
+      final sec = (d['sec'] as String?) ?? 'te';
+      final s = cur ?? Song(id: id, title: '');
+      s.title = (d['title'] as String?) ?? s.title;
+      s.subtitle = (d['subtitle'] as String?) ?? s.subtitle;
+      s.color = (d['color'] as String?) ?? s.color;
+      if (d.containsKey('order')) s.order = (d['order'] as num?)?.toDouble() ?? s.order;
+      if (d.containsKey('media')) s.media = (d['media'] as String?) ?? (Song.isUrl(s.media) ? null : s.media);
+      if (d.containsKey('thumb')) s.thumb = (d['thumb'] as String?) ?? (Song.isUrl(s.thumb) ? null : s.thumb);
+      if (d.containsKey('cover')) s.cover = (d['cover'] as String?) ?? (Song.isUrl(s.cover) ? null : s.cover);
+      songs(c, sec).add(s);
+    });
+    for (final l in lib.values) {
+      final idx = {for (var i = 0; i < l.length; i++) l[i].id: i};
+      l.sort((a, b) => (a.order >= 0 ? a.order : idx[a.id]!.toDouble()).compareTo(b.order >= 0 ? b.order : idx[b.id]!.toDouble()));
+    }
+    if (banners.isNotEmpty) {
+      if (banners['img'] is Map) bannerImg = Map<String, dynamic>.from(banners['img'] as Map);
+      if (banners['title'] is Map) bannerTitle = Map<String, dynamic>.from(banners['title'] as Map);
+      if (banners['sub'] is Map) bannerSub = Map<String, dynamic>.from(banners['sub'] as Map);
+      final on = (banners['on'] as List?)?.cast<bool>();
+      if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
+    }
     save();
   }
+
 
   /// ఎంచుకున్న ఫైల్‌ని యాప్ ఫోల్డర్‌లోకి కాపీ చేస్తుంది
   Future<String> keepFile(String src) async {

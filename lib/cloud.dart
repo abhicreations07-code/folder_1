@@ -1,0 +1,199 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
+
+import 'cloud_config.dart';
+import 'data.dart';
+
+/// Server (Firebase): పాటలు, బొమ్మలు, banners, Listen Together rooms.
+/// మొత్తం catalog ఒకే document లో — యాప్ తెరిస్తే 1 read మాత్రమే (bill తక్కువ).
+class Cloud {
+  static bool ready = false;
+  static bool admin = false;
+  static final ValueNotifier<int> tick = ValueNotifier(0);
+  static StreamSubscription? _cat;
+
+  static FirebaseFirestore get _db => FirebaseFirestore.instance;
+  static DocumentReference<Map<String, dynamic>> get _catalog => _db.doc('config/catalog');
+  static String? get uid => FirebaseAuth.instance.currentUser?.uid;
+
+  static Future<void> init() async {
+    if (kFbApiKey.isEmpty) return; // config లేకపోతే phone లోనే (పాత పద్ధతి)
+    try {
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: kFbApiKey,
+          appId: kFbAppId,
+          messagingSenderId: kFbSender,
+          projectId: kFbProject,
+          storageBucket: kFbBucket,
+        ),
+      );
+      _db.settings = const Settings(persistenceEnabled: true);
+      ready = true;
+      if (FirebaseAuth.instance.currentUser == null) {
+        try {
+          await FirebaseAuth.instance.signInAnonymously();
+        } catch (_) {}
+      }
+      _cat = _catalog.snapshots().listen((d) {
+        final m = d.data();
+        if (m == null) return;
+        Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
+      }, onError: (_) {});
+      await checkAdmin();
+    } catch (_) {
+      ready = false;
+    }
+    tick.value++;
+  }
+
+  static Future<void> dispose() async => _cat?.cancel();
+
+  // ───────── Admin ─────────
+  static Future<void> checkAdmin() async {
+    final u = uid;
+    if (!ready || u == null) return;
+    try {
+      final d = await _db.doc('admins/$u').get();
+      admin = d.exists;
+    } catch (_) {
+      admin = false;
+    }
+    tick.value++;
+  }
+
+  /// Admin key సరైనదైతే ఈ phone ని admin గా నమోదు చేస్తుంది
+  static Future<bool> claimAdmin(String key) async {
+    final u = uid;
+    if (!ready || u == null) return false;
+    try {
+      await _db.doc('admins/$u').set({'key': key.trim(), 'at': FieldValue.serverTimestamp()});
+      admin = true;
+      tick.value++;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ───────── పాటలు ─────────
+  static Future<void> setSong(String id, Map<String, dynamic> data) async {
+    if (!ready || !admin) return;
+    await _catalog.set({
+      'songs': {id: data},
+      'at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  static Future<void> setOrders(Map<String, double> orders) async {
+    if (!ready || !admin || orders.isEmpty) return;
+    await _catalog.set({
+      'songs': {for (final e in orders.entries) e.key: {'order': e.value}},
+    }, SetOptions(merge: true));
+  }
+
+  static Future<void> setBanners(Map<String, dynamic> data) async {
+    if (!ready || !admin) return;
+    await _catalog.set({'banners': data}, SetOptions(merge: true));
+  }
+
+  /// ఫైల్‌ని server కి ఎక్కించి, play / చూపించే link ఇస్తుంది
+  static Future<String> upload(String localPath, String folder) async {
+    final ext = localPath.contains('.') ? localPath.substring(localPath.lastIndexOf('.')).toLowerCase() : '';
+    final name = '${DateTime.now().millisecondsSinceEpoch}$ext';
+    final ref = FirebaseStorage.instance.ref('$folder/$name');
+    final type = switch (ext) {
+      '.mp3' => 'audio/mpeg',
+      '.m4a' => 'audio/mp4',
+      '.aac' => 'audio/aac',
+      '.wav' => 'audio/wav',
+      '.ogg' => 'audio/ogg',
+      '.png' => 'image/png',
+      '.webp' => 'image/webp',
+      _ => ext == '.jpg' || ext == '.jpeg' ? 'image/jpeg' : null,
+    };
+    await ref.putFile(File(localPath), SettableMetadata(contentType: type, cacheControl: 'public, max-age=31536000'));
+    return ref.getDownloadURL();
+  }
+
+  // ───────── Listen Together ─────────
+  static DocumentReference<Map<String, dynamic>> room(String code) => _db.doc('rooms/$code');
+
+  static Future<String?> createRoom(String code, String name, bool autoApprove) async {
+    final u = uid;
+    if (!ready || u == null) return 'Internet / server not ready';
+    try {
+      await room(code).set({
+        'host': u,
+        'hostName': name,
+        'members': {u: name},
+        'pending': {},
+        'autoApprove': autoApprove,
+        'song': null,
+        'playing': false,
+        'pos': 0,
+        'at': FieldValue.serverTimestamp(),
+      });
+      return null;
+    } catch (e) {
+      return 'Could not create room';
+    }
+  }
+
+  static Future<String?> joinRoom(String code, String name) async {
+    final u = uid;
+    if (!ready || u == null) return 'Internet / server not ready';
+    try {
+      final d = await room(code).get();
+      if (!d.exists) return 'Room not found. Check the code.';
+      final auto = d.data()?['autoApprove'] == true;
+      await room(code).update(auto ? {'members.$u': name} : {'pending.$u': name});
+      return null;
+    } catch (_) {
+      return 'Could not join room';
+    }
+  }
+
+  static Future<void> leaveRoom(String code, {required bool host}) async {
+    final u = uid;
+    if (!ready || u == null) return;
+    try {
+      if (host) {
+        await room(code).delete();
+      } else {
+        await room(code).update({'members.$u': FieldValue.delete(), 'pending.$u': FieldValue.delete()});
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> removeMember(String code, String memberUid) async {
+    try {
+      await room(code).update({'members.$memberUid': FieldValue.delete(), 'pending.$memberUid': FieldValue.delete()});
+    } catch (_) {}
+  }
+
+  static Future<void> approve(String code, String memberUid, String name) async {
+    try {
+      await room(code).update({'members.$memberUid': name, 'pending.$memberUid': FieldValue.delete()});
+    } catch (_) {}
+  }
+
+  static Future<void> setAutoApprove(String code, bool v) async {
+    try {
+      await room(code).update({'autoApprove': v});
+    } catch (_) {}
+  }
+
+  /// Host: ఏ పాట, play/pause, ఎక్కడ ఉంది — అందరికీ
+  static Future<void> publish(String code, {required String songRef, required bool playing, required int posMs}) async {
+    try {
+      await room(code).update({'song': songRef, 'playing': playing, 'pos': posMs, 'at': FieldValue.serverTimestamp()});
+    } catch (_) {}
+  }
+}

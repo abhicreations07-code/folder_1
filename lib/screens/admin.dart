@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../cloud.dart';
 import '../data.dart';
 import '../ui.dart';
 
@@ -227,24 +228,24 @@ class _AdminPanelState extends State<_AdminPanel> {
           ]),
         ),
         _ic(Icons.library_music_rounded, s.hasAudio ? 'Change MP3' : 'Add MP3', () async {
-          final p = await _pickAudio();
+          final p = await _send(await _pickAudio(), 'audio');
           if (p == null) return;
           s.media = p;
-          Store.I.save();
+          await Store.I.putSong(_cls, _sec, s);
           if (mounted) toast(context, 'MP3 added ✓');
         }),
         _ic(Icons.image_outlined, 'Thumbnail (700 × 1000)', () async {
-          final p = await _pickImage();
+          final p = await _send(await _pickImage(), 'thumbs');
           if (p == null) return;
           s.thumb = p;
-          Store.I.save();
+          await Store.I.putSong(_cls, _sec, s);
           if (mounted) toast(context, 'Thumbnail added ✓');
         }),
         _ic(Icons.crop_square_rounded, 'Cover (1000 × 1000)', () async {
-          final p = await _pickImage();
+          final p = await _send(await _pickImage(), 'covers');
           if (p == null) return;
           s.cover = p;
-          Store.I.save();
+          await Store.I.putSong(_cls, _sec, s);
           if (mounted) toast(context, 'Cover added ✓');
         }),
         PopupMenuButton<String>(
@@ -256,14 +257,14 @@ class _AdminPanelState extends State<_AdminPanel> {
               if (r != null && r[0].isNotEmpty) {
                 s.title = r[0];
                 s.subtitle = r[1];
-                Store.I.save();
+                Store.I.putSong(_cls, _sec, s);
               }
             } else if (v == 'cover') {
               s.cover = null;
-              Store.I.save();
+              Store.I.putSong(_cls, _sec, s);
             } else if (v == 'img') {
               s.thumb = null;
-              Store.I.save();
+              Store.I.putSong(_cls, _sec, s);
             } else if (v == 'del') {
               final ok = await showDialog<bool>(
                 context: context,
@@ -345,16 +346,32 @@ class _AdminPanelState extends State<_AdminPanel> {
     );
   }
 
+  /// Server ఉంటే: ఫైల్ server కి, phone లో ఉంచం
+  Future<String?> _send(String? local, String folder) async {
+    if (local == null) return null;
+    if (!Cloud.ready || !Cloud.admin) return local;
+    toast(context, 'Uploading to server…');
+    try {
+      final url = await Cloud.upload(local, folder);
+      try {
+        await File(local).delete();
+      } catch (_) {}
+      return url;
+    } catch (_) {
+      if (mounted) toast(context, 'Upload failed. Check internet and try again.');
+      return null;
+    }
+  }
+
   Future<void> _add() async {
     final r = await _askTwo('${clsName(_cls)}  •  ${secOf(_sec).name}', '', '');
     if (r == null || r[0].isEmpty) return;
     final t = r[0];
-    Store.I.addSong(_cls, _sec, t, subtitle: r[1]);
-    final s = Store.I.songs(_cls, _sec).last;
-    final p = await _pickAudio();
+    final s = Store.I.addSong(_cls, _sec, t, subtitle: r[1]);
+    final p = await _send(await _pickAudio(), 'audio');
     if (p != null) {
       s.media = p;
-      Store.I.save();
+      await Store.I.putSong(_cls, _sec, s);
     }
     if (mounted) toast(context, p != null ? '"$t" added ✓' : '"$t" added — add MP3 later');
   }
@@ -386,8 +403,8 @@ class _BannerAdmin extends StatelessWidget {
                   aspectRatio: 1000 / 1080,
                   child: () {
                     final c = Store.I.bannerImg['$i'] as String?;
-                    return (c != null && File(c).existsSync())
-                        ? Image.file(File(c), fit: BoxFit.cover, alignment: Alignment.topCenter)
+                    return Song.ok(c)
+                        ? pathImage(c!, alignment: Alignment.topCenter)
                         : Image.asset(kBanners[i].asset, fit: BoxFit.cover, alignment: Alignment.topCenter);
                   }(),
                 ),
@@ -428,7 +445,7 @@ class _BannerAdmin extends StatelessWidget {
                       if (ok == true) {
                         Store.I.bannerTitle['$i'] = t.text.trim();
                         Store.I.bannerSub['$i'] = st.text.trim();
-                        Store.I.save();
+                        Store.I.putBanners();
                       }
                     },
                   ),
@@ -437,7 +454,7 @@ class _BannerAdmin extends StatelessWidget {
                     activeColor: C.gold,
                     onChanged: (v) {
                       Store.I.bannerOn[i] = v;
-                      Store.I.save();
+                      Store.I.putBanners();
                     },
                   ),
                   IconButton(
@@ -446,8 +463,23 @@ class _BannerAdmin extends StatelessWidget {
                     onPressed: () async {
                       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 92);
                       if (x == null) return;
-                      Store.I.bannerImg['$i'] = await Store.I.keepFile(x.path);
-                      Store.I.save();
+                      var p = await Store.I.keepFile(x.path);
+                      if (Cloud.ready && Cloud.admin) {
+                        if (context.mounted) toast(context, 'Uploading to server…');
+                        try {
+                          final u = await Cloud.upload(p, 'banners');
+                          try {
+                            await File(p).delete();
+                          } catch (_) {}
+                          p = u;
+                        } catch (_) {
+                          if (context.mounted) toast(context, 'Upload failed. Check internet and try again.');
+                          return;
+                        }
+                      }
+                      Store.I.bannerImg['$i'] = p;
+                      Store.I.putBanners();
+                      if (context.mounted) toast(context, 'Banner image updated ✓');
                     },
                   ),
                   if (Store.I.bannerImg['$i'] != null)
@@ -456,7 +488,7 @@ class _BannerAdmin extends StatelessWidget {
                       icon: Icon(Icons.restore_rounded, color: C.sub),
                       onPressed: () {
                         Store.I.bannerImg.remove('$i');
-                        Store.I.save();
+                        Store.I.putBanners();
                       },
                     ),
                 ]),

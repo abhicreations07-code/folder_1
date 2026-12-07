@@ -39,6 +39,8 @@ jobs:
           # కొత్త package id — పాత Chinnari తో గొడవ లేకుండా install అవుతుంది
           for g in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$g" ] && sed -i -E 's/applicationId( =)? "[^"]*"/applicationId\1 "com.abhicreations.chinnari"/' "$g" && grep -n applicationId "$g"
+            # Firebase కోసం కనీసం Android 7 (minSdk 24)
+            [ -f "$g" ] && sed -i -E 's/minSdk( =|Version)? *flutter\.minSdkVersion/minSdk = 24/' "$g" && grep -n minSdk "$g"
           done
 
       - name: Plain dark launch screen (no round icon animation)

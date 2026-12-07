@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -53,7 +54,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final p = s.coverImage;
     if (p == null || _aspects.containsKey(p)) return;
     try {
-      final buf = await ui.ImmutableBuffer.fromUint8List(await File(p).readAsBytes());
+      final buf = await ui.ImmutableBuffer.fromUint8List(await (await _local(p)).readAsBytes());
       final d = await ui.ImageDescriptor.encoded(buf);
       if (d.width > 0 && d.height > 0) _aspects[p] = d.width / d.height;
       d.dispose();
@@ -74,7 +75,7 @@ class _PlayerPageState extends State<PlayerPage> {
         c = hit;
       } else {
         try {
-          final bytes = await File(p).readAsBytes();
+          final bytes = await (await _local(p)).readAsBytes();
           final codec = await ui.instantiateImageCodec(bytes, targetWidth: 28, targetHeight: 28);
           final fr = await codec.getNextFrame();
           final bd = await fr.image.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -154,7 +155,7 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     if (s.hasAudio) {
       Store.I.played(_cur.ref);
-      await _ap.play(DeviceFileSource(s.media!));
+      await _ap.play(Song.isUrl(s.media) ? UrlSource(s.media!) : DeviceFileSource(s.media!));
       setState(() => _playing = true);
     } else {
       setState(() => _playing = false);
@@ -294,7 +295,7 @@ class _PlayerPageState extends State<PlayerPage> {
       behavior: HitTestBehavior.opaque,
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
-        img != null ? Image.file(File(img), fit: BoxFit.cover, gaplessPlayback: true) : SongArt(s, emojiSize: 120, radius: 0, cover: true),
+        img != null ? pathImage(img) : SongArt(s, emojiSize: 120, radius: 0, cover: true),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -549,12 +550,26 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
+  /// server link అయితే phone cache నుంచి (ఒక్కసారే download), లేకపోతే అదే file
+  static Future<File> _local(String p) async => Song.isUrl(p) ? await DefaultCacheManager().getSingleFile(p) : File(p);
+
+  static String _ext(String p) {
+    final path = Song.isUrl(p) ? Uri.decodeComponent(Uri.parse(p).path) : p;
+    final i = path.lastIndexOf('.');
+    return (i >= 0 && path.length - i <= 5) ? path.substring(i) : '.mp3';
+  }
+
   Future<void> _share() async {
     final s = _cur.song;
-    if (s.hasAudio) {
-      await Share.shareXFiles([XFile(s.media!)], text: '${s.title} — Chinnari');
-    } else {
-      await Share.share('${s.title} — Chinnari app');
+    try {
+      if (s.hasAudio) {
+        final f = await _local(s.media!);
+        await Share.shareXFiles([XFile(f.path)], text: '${s.title} — Chinnari');
+      } else {
+        await Share.share('${s.title} — Chinnari app');
+      }
+    } catch (_) {
+      if (mounted) toast(context, 'Could not share. Check internet.');
     }
   }
 
@@ -566,9 +581,10 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     try {
       final dir = await getDownloadsDirectory() ?? await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
-      final ext = s.media!.contains('.') ? s.media!.substring(s.media!.lastIndexOf('.')) : '.mp3';
+      if (Song.isUrl(s.media) && mounted) toast(context, 'Downloading…');
+      final ext = _ext(s.media!);
       final name = s.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      await File(s.media!).copy('${dir.path}/$name$ext');
+      await (await _local(s.media!)).copy('${dir.path}/$name$ext');
       Store.I.addDownload(_cur.ref);
       if (mounted) toast(context, 'Downloaded ✓');
     } catch (_) {

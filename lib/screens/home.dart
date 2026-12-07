@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -301,9 +300,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   Widget _content(int idx, double bigW) {
     final b = kBanners[idx];
     final custom = Store.I.bannerImg['$idx'] as String?;
-    final img = (custom != null && File(custom).existsSync())
-        ? Image.file(File(custom), fit: BoxFit.cover, gaplessPlayback: true)
-        : Image.asset(b.asset, fit: BoxFit.cover, gaplessPlayback: true);
+    final img = Song.ok(custom) ? pathImage(custom!, cacheWidth: 1000) : Image.asset(b.asset, fit: BoxFit.cover, gaplessPlayback: true);
     final title = Store.I.bTitle(idx);
     final te = _isTelugu(title);
     final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : 'Class ${_clsOf(b)}  •  ${kSecShort[b.sec]}';
