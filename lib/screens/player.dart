@@ -345,7 +345,7 @@ class _PlayerPageState extends State<PlayerPage> {
       behavior: HitTestBehavior.opaque,
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
-        ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
+        ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
         Center(
           child: AspectRatio(
             aspectRatio: 9 / 16,
