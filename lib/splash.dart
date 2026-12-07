@@ -33,7 +33,7 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
     final logoFade = _iv(.18, .32);
     final girl = _iv(.10, .40, Curves.easeOut);
     final appear = _iv(.32, .48, Curves.easeOut); // సీతాకోకచిలుక అక్కడే కనిపిస్తుంది
-    final land = _iv(.60, .96, Curves.easeInOutCubic); // పాప తల మీద వాలుతుంది
+    final land = _iv(.60, .96, Curves.easeInOutCubic); // చిన్నారి పేరు మీద వాలుతుంది
     return ColoredBox(
       color: const Color(0xFFF4EEF7),
       child: Stack(children: [
@@ -52,11 +52,11 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   final fast = .55 + .45 * (sin(t * 22).abs());
                   final slow = .78 + .22 * (sin(t * 5).abs());
                   final flap = fast + (slow - fast) * land.value;
-                  // పాప పైన చిన్న వలయంలో ఎగురుతూ...
-                  final hx = 232.0 + 18 * sin(t * 1.3) + drift.dx;
-                  final hy = 398.0 + 12 * sin(t * 2.1) + drift.dy;
-                  // ...తల మీద వాలుతుంది
-                  const lx = 176.0, ly = 462.0;
+                  // పేరు పైన చిన్న వలయంలో ఎగురుతూ...
+                  final hx = 262.0 + 18 * sin(t * 1.3) + drift.dx;
+                  final hy = 206.0 + 12 * sin(t * 2.1) + drift.dy;
+                  // ...'రి' అక్షరం మీద వాలుతుంది
+                  const lx = 236.0, ly = 270.0;
                   final bx = hx + (lx - hx) * land.value;
                   final by = hy + (ly - hy) * land.value - 22 * sin(land.value * pi) + (land.value >= 1 ? 1.2 * sin(t * 3) : 0);
                   return Stack(clipBehavior: Clip.hardEdge, children: [
@@ -95,7 +95,7 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                     Positioned(
                       left: bx,
                       top: by,
-                      width: 32,
+                      width: 30,
                       child: Opacity(
                         opacity: appear.value.clamp(0.0, 1.0),
                         child: Transform(
