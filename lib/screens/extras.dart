@@ -160,9 +160,7 @@ class ProfilePage extends StatelessWidget {
                 const SizedBox(width: 10),
                 _stat('${st.downloads.length}', 'Downloads', Icons.download_rounded),
               ]),
-              const SizedBox(height: 12),
-              _themeRow(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
               Pressable(
                 onTap: st.toggleSub,
                 child: AnimatedContainer(

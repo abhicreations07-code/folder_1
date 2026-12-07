@@ -15,7 +15,7 @@ import 'ui.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Store.I.load();
-  C.light = Store.I.light;
+  C.light = false; // dark theme మాత్రమే
   SystemChrome.setSystemUIOverlayStyle(kBars);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const ChinnariApp());
