@@ -424,3 +424,87 @@ class NoStretchBehavior extends MaterialScrollBehavior {
   @override
   Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
 }
+
+/// పొడవైన పేరు — కుడి నుంచి ఎడమకి మెల్లగా జారుతుంది, మళ్లీ మొదట్లో సరిగ్గా ఆగుతుంది.
+/// సరిపోతే మామూలుగా నిలబడి ఉంటుంది.
+class MarqueeText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  final double gap; // రెండు ప్రతుల మధ్య ఖాళీ
+  final double speed; // pixels / second
+  const MarqueeText(this.text, {super.key, required this.style, this.gap = 56, this.speed = 32});
+  @override
+  State<MarqueeText> createState() => _MarqueeTextState();
+}
+
+class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this);
+  static const _pauseMs = 2000.0;
+  double _tw = -1;
+  bool _run = false;
+  double _pause = 0;
+
+  void _restart() {
+    if (!mounted) return;
+    _c.stop();
+    _c.value = 0;
+    if (!_run) return;
+    final moveMs = (_tw + widget.gap) / widget.speed * 1000;
+    _pause = _pauseMs / (moveMs + _pauseMs);
+    _c.duration = Duration(milliseconds: (moveMs + _pauseMs).round());
+    _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, cons) {
+      final tp = TextPainter(
+        text: TextSpan(text: widget.text, style: widget.style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final run = tp.width > cons.maxWidth + .5;
+      if (run != _run || (tp.width - _tw).abs() > .5) {
+        _run = run;
+        _tw = tp.width;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _restart());
+      }
+      final txt = Text(widget.text, maxLines: 1, softWrap: false, style: widget.style);
+      if (!run) return txt;
+      return SizedBox(
+        height: tp.height,
+        child: ClipRect(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, child) {
+              final v = _c.value;
+              final p = (_pause >= 1 || v < _pause) ? 0.0 : Curves.linear.transform((v - _pause) / (1 - _pause));
+              final moving = p > 0;
+              return ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => LinearGradient(
+                  colors: [moving ? const Color(0x00000000) : const Color(0xFF000000), const Color(0xFF000000), const Color(0xFF000000), const Color(0x00000000)],
+                  stops: const [0, .05, .86, 1],
+                ).createShader(r),
+                child: Transform.translate(offset: Offset(-p * (_tw + widget.gap), 0), child: child),
+              );
+            },
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              minWidth: 0,
+              maxWidth: double.infinity,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [txt, SizedBox(width: widget.gap), txt]),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}

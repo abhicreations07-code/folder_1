@@ -293,7 +293,7 @@ class _PlayerPageState extends State<PlayerPage> {
           right: 18,
           bottom: bottom + 16,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
+            MarqueeText(s.title, key: ValueKey('r${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
             const SizedBox(height: 2),
             Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  •  ${kSecShort[_items[i].sec]}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
@@ -342,7 +342,7 @@ class _PlayerPageState extends State<PlayerPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_shade(.34), _shade(.20), _shade(.07, maxSat: .55)],
+            colors: [_shade(.25), _shade(.135), _shade(.05, maxSat: .5)],
             stops: const [0, .45, 1],
           ),
         ),
@@ -401,10 +401,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
+                      MarqueeText(s.title, key: ValueKey('t${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
                       const SizedBox(height: 2),
                       Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_cur.cls)}  •  ${kSecShort[_cur.sec]}',
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
