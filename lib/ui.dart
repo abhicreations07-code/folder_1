@@ -376,7 +376,7 @@ class DiamondDivider extends StatelessWidget {
 class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-  final bool special; // Admin లో మాత్రమే: చివర ★ Special Songs
+  final bool special; // చివర ★ Special Songs — అదే బాక్సు సైజు
   const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false});
 
   // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా
@@ -403,22 +403,21 @@ class ClassPicker extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOut,
-        height: 58,
+        height: 52,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(color: on ? C.sel : C.soft2, width: 1.2),
           boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4))],
         ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 22, fontWeight: FontWeight.w800, height: 1.05)),
-          const SizedBox(height: 2),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 21, fontWeight: FontWeight.w800, height: 1.0)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(c == 0 ? 'Special' : 'తరగతి',
-                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
+                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.0)),
             ),
           ),
         ]),
