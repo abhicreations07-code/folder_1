@@ -43,7 +43,7 @@ class _HomeTabState extends State<HomeTab> {
     final w = MediaQuery.of(context).size.width;
     final tileW = (w - 28 - 16) / 3.2;
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
-    final cls = Store.I.cls == 0 ? 1 : Store.I.cls;
+    final cls = Store.I.cls;
     final special = classPicks(0);
     return ColoredBox(
       color: C.bg,
@@ -56,7 +56,7 @@ class _HomeTabState extends State<HomeTab> {
           const BannerCarousel(),
           const SizedBox(height: 14),
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
-          ClassPicker(value: cls, onChanged: Store.I.setClass),
+          ClassPicker(value: cls, special: true, onChanged: Store.I.setClass),
           const DiamondDivider(),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
@@ -67,16 +67,18 @@ class _HomeTabState extends State<HomeTab> {
             child: Column(
               key: ValueKey(cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final s in kSecs) ...[
-                  RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
-                  _classRow(context, cls, s.id, tileW),
-                ],
-              ],
+              children: cls == 0
+                  ? _specialGrid(context, special)
+                  : [
+                      for (final s in kSecs) ...[
+                        RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
+                        _classRow(context, cls, s.id, tileW),
+                      ],
+                    ],
             ),
           ),
           // ప్రత్యేక పాటలు — తరగతులతో సంబంధం లేకుండా, విడిగా ఒక వరుస
-          ...[
+          if (cls != 0) ...[
             RowHeader('ప్రత్యేక పాటలు',
                 onAll: () => Navigator.push(context, slideRoute(PicksGridPage(title: 'ప్రత్యేక పాటలు', picks: classPicks(0))))),
             _row(context, 'ప్రత్యేక పాటలు', special, tileW),
@@ -151,6 +153,32 @@ class _HomeTabState extends State<HomeTab> {
         child: Icon(ic, size: 18, color: C.icon),
       ),
     );
+  }
+
+  /// ★ ప్రత్యేక box నొక్కితే — అన్ని పాటలు, వరుసకు 3, అదే బాక్సులు
+  List<Widget> _specialGrid(BuildContext context, List<Pick> all) {
+    return [
+      const RowHeader('ప్రత్యేక పాటలు'),
+      if (all.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+          child: Text('No songs yet.\nAdd them in Admin → ★', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
+        )
+      else
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          mainAxisSpacing: 5,
+          crossAxisSpacing: 5,
+          childAspectRatio: kThumbAspect,
+          children: [
+            for (var i = 0; i < all.length; i++)
+              SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'ప్రత్యేక పాటలు', all, i)),
+          ],
+        ),
+    ];
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ
