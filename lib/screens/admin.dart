@@ -8,7 +8,7 @@ import '../data.dart';
 import '../ui.dart';
 
 Future<String?> _pickImage() async {
-  // 700 × 1000 బొమ్మ / 5 × 3.3 cover
+  // 700 × 1000 thumbnail / 1000 × 1000 cover / 1000 × 1080 banner
   final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 92);
   if (x == null) return null;
   return Store.I.keepFile(x.path);
@@ -179,9 +179,16 @@ class _AdminPanelState extends State<_AdminPanel> {
           ],
         ]),
       ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(14, 12, 14, 0),
+        child: SizeGuide(items: [
+          GuideItem('Thumbnail', '700 × 1000', 'Home rows, See all, Search', 700 / 1000),
+          GuideItem('Cover', '1000 × 1000', 'Audio player & Music Flow', 1),
+        ]),
+      ),
       Padding(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text('Thumbnail 700 × 1000  •  Cover 4 × 3 (1200 × 900).  Hold ☰ and drag to reorder.', style: TextStyle(color: C.dim, fontSize: 11.5)),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Text('Hold ☰ and drag to reorder.', style: TextStyle(color: C.dim, fontSize: 11.5)),
       ),
       Expanded(
         child: list.isEmpty
@@ -233,7 +240,7 @@ class _AdminPanelState extends State<_AdminPanel> {
           Store.I.save();
           if (mounted) toast(context, 'Thumbnail added ✓');
         }),
-        _ic(Icons.panorama_rounded, 'Cover (5 × 3.3)', () async {
+        _ic(Icons.crop_square_rounded, 'Cover (1000 × 1000)', () async {
           final p = await _pickImage();
           if (p == null) return;
           s.cover = p;
@@ -360,9 +367,13 @@ class _BannerAdmin extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        const SizeGuide(items: [
+          GuideItem('Banner', '1000 × 1080', 'Home top banner (centre card)', 1000 / 1080),
+        ]),
         Padding(
-          padding: EdgeInsets.only(bottom: 10),
-          child: Text('Home banners. Change image, title, subtitle, or turn on / off. Best size: 1080 × 1080.', style: TextStyle(color: C.sub, fontSize: 12.5)),
+          padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+          child: Text('Change image, title, subtitle, or turn on / off. Keep faces and text in the middle — the sides peek in the carousel.',
+              style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.35)),
         ),
         for (var i = 0; i < kBanners.length; i++)
           Container(
@@ -372,7 +383,7 @@ class _BannerAdmin extends StatelessWidget {
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 child: AspectRatio(
-                  aspectRatio: 16 / 9,
+                  aspectRatio: 1000 / 1080,
                   child: () {
                     final c = Store.I.bannerImg['$i'] as String?;
                     return (c != null && File(c).existsSync())
@@ -454,5 +465,64 @@ class _BannerAdmin extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// Admin లో బొమ్మల సైజులు — ఆకారం చూపిస్తూ
+class GuideItem {
+  final String name, size, where;
+  final double aspect; // width / height
+  const GuideItem(this.name, this.size, this.where, this.aspect);
+}
+
+class SizeGuide extends StatelessWidget {
+  final List<GuideItem> items;
+  const SizeGuide({super.key, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.soft2)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.photo_size_select_large_rounded, size: 17, color: C.gold),
+          const SizedBox(width: 6),
+          Text('Image sizes', style: TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            Expanded(child: _one(items[i])),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  Widget _one(GuideItem g) {
+    const h = 54.0;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        width: h * g.aspect,
+        height: h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4C7BEA), Color(0xFF6A3FC8)]),
+        ),
+        child: const Icon(Icons.image_rounded, size: 16, color: Color(0xCCFFFFFF)),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(g.name, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(g.size, style: const TextStyle(color: C.gold, fontSize: 13.5, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(g.where, style: TextStyle(color: C.sub, fontSize: 11, height: 1.25)),
+        ]),
+      ),
+    ]);
   }
 }
