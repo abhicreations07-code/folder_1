@@ -65,12 +65,14 @@ class _HomeTabState extends State<HomeTab> {
             child: Column(
               key: ValueKey(Store.I.cls),
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final s in kSecs) ...[
-                  RowHeader('Class ${Store.I.cls} - ${kSecShort[s.id]}'),
-                  _classRow(context, Store.I.cls, s.id, tileW),
-                ],
-              ],
+              children: Store.I.cls == 0
+                  ? _special(context)
+                  : [
+                      for (final s in kSecs) ...[
+                        RowHeader('Class ${Store.I.cls} - ${kSecShort[s.id]}'),
+                        _classRow(context, Store.I.cls, s.id, tileW),
+                      ],
+                    ],
             ),
           ),
           if (recent.isNotEmpty) ...[
@@ -140,6 +142,24 @@ class _HomeTabState extends State<HomeTab> {
         child: Icon(ic, size: 18, color: const Color(0xFFE4E9F2)),
       ),
     );
+  }
+
+  /// Special — అన్ని పాటలు, వరుసకు 3, ఎన్ని ఉంటే అన్నీ
+  List<Widget> _special(BuildContext context) {
+    final all = classPicks(0);
+    return [
+      const RowHeader('Special songs'),
+      if (all.isEmpty)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
+          child: Text('No special songs yet.\nAdd them in Admin → Special.', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
+        )
+      else
+        Grid3(gap: 6, children: [
+          for (var i = 0; i < all.length; i++)
+            SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'Special', all, i)),
+        ]),
+    ];
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ
@@ -246,7 +266,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
       }
     }
     final all = classPicks(Store.I.cls);
-    if (all.isNotEmpty) openPlayer(context, 'Class ${Store.I.cls}', all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
+    if (all.isNotEmpty) openPlayer(context, clsName(Store.I.cls), all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
   }
 
   int _clsOf(BannerData b) {

@@ -44,7 +44,7 @@ class SongRow extends StatelessWidget {
                       fontWeight: te ? FontWeight.w400 : FontWeight.w600,
                       height: 1.25)),
               const SizedBox(height: 2),
-              Text(s.subtitle.isNotEmpty ? s.subtitle : 'Class ${pick.cls}  •  ${kSecShort[pick.sec]}',
+              Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(pick.cls)}  •  ${kSecShort[pick.sec]}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12)),
             ]),
           ),

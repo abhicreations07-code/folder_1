@@ -46,7 +46,7 @@ class _SearchTabState extends State<SearchTab> {
     super.dispose();
   }
 
-  List<Pick> get _all => [for (var c = 1; c <= 5; c++) ...classPicks(c)];
+  List<Pick> get _all => [for (var c = 0; c <= 5; c++) ...classPicks(c)];
 
   List<Pick> _find(String q) {
     final t = q.trim().toLowerCase();
@@ -56,11 +56,12 @@ class _SearchTabState extends State<SearchTab> {
       return s.title.toLowerCase().contains(t) ||
           s.subtitle.toLowerCase().contains(t) ||
           (kSecShort[p.sec] ?? '').toLowerCase().contains(t) ||
-          'class ${p.cls}'.contains(t);
+          clsName(p.cls).toLowerCase().contains(t);
     }).toList();
   }
 
   List<_Cat> get _cats => [
+        _Cat('Special', const [Color(0xFFF3B23A), Color(0xFF9A4A10)], () => classPicks(0), big: '★'),
         _Cat('Telugu Songs', const [Color(0xFFE0457B), Color(0xFF7B1F7A)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'te')],
             asset: 'assets/icons/songs.png'),
         _Cat('Rhymes', const [Color(0xFF2F8BFF), Color(0xFF3B2DB8)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'en')],

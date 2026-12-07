@@ -339,7 +339,7 @@ class _AdminPanelState extends State<_AdminPanel> {
   }
 
   Future<void> _add() async {
-    final r = await _askTwo('${kClassNames[_cls - 1]}  •  ${secOf(_sec).name}', '', '');
+    final r = await _askTwo('${clsName(_cls)}  •  ${secOf(_sec).name}', '', '');
     if (r == null || r[0].isEmpty) return;
     final t = r[0];
     Store.I.addSong(_cls, _sec, t, subtitle: r[1]);

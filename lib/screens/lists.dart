@@ -34,7 +34,7 @@ class SongListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = secOf(sec);
     return Scaffold(
-      appBar: PageHead('Class $cls - ${kSecShort[sec]}'),
+      appBar: PageHead('${clsName(cls)} - ${kSecShort[sec]}'),
       bottomNavigationBar: const BottomBar(),
       body: ListenableBuilder(
         listenable: Store.I,

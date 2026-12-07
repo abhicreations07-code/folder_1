@@ -295,7 +295,7 @@ class _PlayerPageState extends State<PlayerPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
             const SizedBox(height: 2),
-            Text(s.subtitle.isNotEmpty ? s.subtitle : 'Class ${_items[i].cls}  •  ${kSecShort[_items[i].sec]}',
+            Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  •  ${kSecShort[_items[i].sec]}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
             const SizedBox(height: 14),
             Container(
@@ -406,7 +406,7 @@ class _PlayerPageState extends State<PlayerPage> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
                       const SizedBox(height: 2),
-                      Text(s.subtitle.isNotEmpty ? s.subtitle : 'Class ${_cur.cls}  •  ${kSecShort[_cur.sec]}',
+                      Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_cur.cls)}  •  ${kSecShort[_cur.sec]}',
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
                     ]),
                   ),

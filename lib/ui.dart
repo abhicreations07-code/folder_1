@@ -348,7 +348,8 @@ class DiamondDivider extends StatelessWidget {
 class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-  const ClassPicker({super.key, required this.value, required this.onChanged});
+  final bool special; // ముందు "Special" chip
+  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = true});
 
   // Class 1 … Class 5 — chips లాగా, స్క్రీన్‌కి సరిగ్గా
   @override
@@ -356,8 +357,8 @@ class ClassPicker extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(children: [
-        for (var c = 1; c <= 5; c++) ...[
-          if (c > 1) const SizedBox(width: 6),
+        for (var c = special ? 0 : 1; c <= 5; c++) ...[
+          if (c > (special ? 0 : 1)) const SizedBox(width: 5),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -367,14 +368,22 @@ class ClassPicker extends StatelessWidget {
                 curve: Curves.easeOut,
                 height: 40,
                 alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   color: c == value ? Colors.white : const Color(0xFF1C2333),
+                  gradient: c == 0 && c != value ? const LinearGradient(colors: [Color(0xFF3A2A12), Color(0xFF24190B)]) : null,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: c == value ? Colors.white : const Color(0x14FFFFFF)),
+                  border: Border.all(color: c == value ? Colors.white : (c == 0 ? const Color(0x80E8A33D) : const Color(0x14FFFFFF))),
                 ),
-                child: Text('Class $c',
-                    maxLines: 1,
-                    style: TextStyle(color: c == value ? C.bg : const Color(0xFFD5DBE6), fontSize: 12.5, fontWeight: c == value ? FontWeight.w700 : FontWeight.w500)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(clsName(c),
+                      maxLines: 1,
+                      style: TextStyle(
+                          color: c == value ? C.bg : (c == 0 ? const Color(0xFFF3C977) : const Color(0xFFD5DBE6)),
+                          fontSize: 12,
+                          fontWeight: c == value || c == 0 ? FontWeight.w700 : FontWeight.w500)),
+                ),
               ),
             ),
           ),
