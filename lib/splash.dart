@@ -53,10 +53,10 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                   final slow = .78 + .22 * (sin(t * 5).abs());
                   final flap = fast + (slow - fast) * land.value;
                   // పేరు పైన చిన్న వలయంలో ఎగురుతూ...
-                  final hx = 262.0 + 18 * sin(t * 1.3) + drift.dx;
-                  final hy = 206.0 + 12 * sin(t * 2.1) + drift.dy;
-                  // ...'రి' అక్షరం మీద వాలుతుంది
-                  const lx = 236.0, ly = 270.0;
+                  final hx = 250.0 + 18 * sin(t * 1.3) + drift.dx;
+                  final hy = 196.0 + 12 * sin(t * 2.1) + drift.dy;
+                  // ...logo లో ఉన్న చోటికే — అక్షరాల పైన, 'రి' కి పైగా
+                  const lx = 227.1, ly = 256.3;
                   final bx = hx + (lx - hx) * land.value;
                   final by = hy + (ly - hy) * land.value - 22 * sin(land.value * pi) + (land.value >= 1 ? 1.2 * sin(t * 3) : 0);
                   return Stack(clipBehavior: Clip.hardEdge, children: [
@@ -95,13 +95,12 @@ class _SplashAnimState extends State<SplashAnim> with TickerProviderStateMixin {
                     Positioned(
                       left: bx,
                       top: by,
-                      width: 30,
+                      width: 34.4,
                       child: Opacity(
                         opacity: appear.value.clamp(0.0, 1.0),
                         child: Transform(
                           alignment: Alignment.center,
                           transform: Matrix4.identity()
-                            ..rotateZ(-.18 * land.value)
                             ..scale(flap, 1.0),
                           child: Image.asset('assets/splash/butterfly.png'),
                         ),

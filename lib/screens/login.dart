@@ -115,17 +115,16 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                   width: 128,
                   child: Stack(clipBehavior: Clip.none, children: [
                     Image.asset('assets/splash/logo.png', width: 128, fit: BoxFit.contain),
-                    // 'రి' అక్షరం మీద వాలిన సీతాకోకచిలుక
+                    // logo లో ఉన్నట్టే — అక్షరాల పైన సీతాకోకచిలుక
                     Positioned(
-                      left: 89,
-                      top: 11,
-                      width: 28,
+                      left: 81,
+                      top: 0,
+                      width: 32.4,
                       child: AnimatedBuilder(
                         animation: _wing,
                         builder: (_, child) => Transform(
                           alignment: Alignment.center,
                           transform: Matrix4.identity()
-                            ..rotateZ(-.18)
                             ..scale(.72 + .28 * Curves.easeInOut.transform(_wing.value), 1.0),
                           child: child,
                         ),
