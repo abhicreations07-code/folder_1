@@ -182,12 +182,11 @@ class _HomeTabState extends State<HomeTab> {
   Widget _round(IconData ic, VoidCallback onTap) {
     return Pressable(
       onTap: onTap,
-      child: Container(
-        width: 34,
-        height: 34,
-        margin: const EdgeInsets.only(left: 5),
-        decoration: BoxDecoration(shape: BoxShape.circle, color: C.soft),
-        child: Icon(ic, size: 18, color: C.icon),
+      // చుట్టూ round box లేకుండా — icon మాత్రమే
+      child: SizedBox(
+        width: 38,
+        height: 38,
+        child: Icon(ic, size: 23, color: C.icon),
       ),
     );
   }

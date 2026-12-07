@@ -225,14 +225,13 @@ class RowHeader extends StatelessWidget {
       child: Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19.5, fontWeight: FontWeight.w700, letterSpacing: 0))),
         if (onAll != null)
-          // Echo Music లాగా కుడి వైపు గుండ్రని button
+          // See all — box లేకుండా arrow మాత్రమే
           Pressable(
             onTap: onAll,
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: C.card),
-              child: Icon(Icons.chevron_right_rounded, size: 24, color: C.head),
+            child: SizedBox(
+              width: 36,
+              height: 32,
+              child: Icon(Icons.chevron_right_rounded, size: 28, color: C.head),
             ),
           ),
       ]),
