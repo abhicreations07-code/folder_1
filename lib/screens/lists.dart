@@ -45,7 +45,7 @@ class SongListPage extends StatelessWidget {
           return LayoutBuilder(builder: (context, cons) {
             const gap = 3.0;
             return GridView.builder(
-              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 24),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
               itemCount: list.length,
@@ -75,7 +75,7 @@ class PicksGridPage extends StatelessWidget {
           : LayoutBuilder(builder: (context, cons) {
               const gap = 3.0;
               return GridView.builder(
-                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(10, 6, 10, 24),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
                 itemCount: picks.length,

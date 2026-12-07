@@ -168,7 +168,7 @@ class _SearchTabState extends State<SearchTab> {
     final cats = _cats;
     return GridView.builder(
       key: const ValueKey('grid'),
-      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.75),
       itemCount: cats.length,
@@ -276,7 +276,7 @@ class _SearchTabState extends State<SearchTab> {
     }
     return ListView.builder(
       key: const ValueKey('r'),
-      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(top: 2, bottom: 24),
       itemCount: r.length,

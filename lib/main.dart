@@ -62,7 +62,6 @@ class ChinnariApp extends StatelessWidget {
         pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: CupertinoPageTransitionsBuilder()}),
       ),
       home: const SplashGate(),
-      scrollBehavior: const NoStretchBehavior(),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: kBars, child: child ?? const SizedBox()),
     );
   }
