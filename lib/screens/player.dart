@@ -346,7 +346,7 @@ class _PlayerPageState extends State<PlayerPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_shade(.20, maxSat: .7), _shade(.11, maxSat: .65), _shade(.04, maxSat: .5)],
+            colors: [_shade(.165, maxSat: .68), _shade(.10, maxSat: .62), _shade(.04, maxSat: .5)],
             stops: const [0, .45, 1],
           ),
         ),
