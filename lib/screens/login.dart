@@ -72,6 +72,25 @@ class _LoginPageState extends State<LoginPage> {
       body: Stack(children: [
         // splash లోని అదే బొమ్మ
         Positioned.fill(child: Image.asset('assets/splash/splash_bg.jpg', fit: BoxFit.cover)),
+        // పైన ఆకాశం కొంచెం నీలంగా
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 380,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x8C6FAEEA), Color(0x4D8EC3F2), Color(0x00A9D2F5)],
+                  stops: [0, .45, 1],
+                ),
+              ),
+            ),
+          ),
+        ),
         // పైన time అక్షరాలు తెల్లగా కనిపించడానికి
         Positioned(
           top: 0,
@@ -89,8 +108,11 @@ class _LoginPageState extends State<LoginPage> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
               child: Column(children: [
-                Image.asset('assets/splash/logo.png', width: 170, fit: BoxFit.contain),
-                const SizedBox(height: 22),
+                Image.asset('assets/splash/logo.png', width: 128, fit: BoxFit.contain),
+                const SizedBox(height: 6),
+                const Text('Chinnari',
+                    style: TextStyle(color: Color(0xFF111111), fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.2, height: 1.1)),
+                const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
                   decoration: BoxDecoration(
