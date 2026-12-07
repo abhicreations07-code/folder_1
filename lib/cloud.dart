@@ -172,7 +172,8 @@ class Cloud {
 
   // ───────── పాటలు ─────────
   static Future<void> setSong(String id, Map<String, dynamic> data) async {
-    if (!ready || !admin) return;
+    if (!ready) return;
+    if (!admin) throw Exception('admin'); // server లో save కాకపోతే success చూపకూడదు
     await _catalog.set({
       'songs': {id: data},
       'at': FieldValue.serverTimestamp(),
@@ -217,6 +218,50 @@ class Cloud {
     }
     onProgress?.call(1);
     return ref.getDownloadURL();
+  }
+
+  // ───────── రోజువారీ లెక్కలు (Admin Stats) ─────────
+  static String dayKey([DateTime? d]) {
+    final t = d ?? DateTime.now();
+    return '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+  }
+
+  /// పాట మొదలైతే — ఈ రోజు ఎన్నిసార్లు
+  static Future<void> logPlay({required String id, required String title, required int cls, required String sec}) async {
+    if (!ready) return;
+    try {
+      await _db.doc('stats/${dayKey()}').set({
+        'plays': FieldValue.increment(1),
+        'songs': {
+          id: {'plays': FieldValue.increment(1), 'title': title, 'cls': cls, 'sec': sec}
+        },
+        'classes': {
+          'c$cls': {'plays': FieldValue.increment(1)}
+        },
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  /// ఎంత సేపు విన్నారు (సెకన్లు)
+  static Future<void> logTime({required String id, required int cls, required int secs}) async {
+    if (!ready || secs < 3) return;
+    try {
+      await _db.doc('stats/${dayKey()}').set({
+        'secs': FieldValue.increment(secs),
+        'songs': {
+          id: {'secs': FieldValue.increment(secs)}
+        },
+        'classes': {
+          'c$cls': {'secs': FieldValue.increment(secs)}
+        },
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>?> stats(String day) async {
+    if (!ready) return null;
+    final d = await _db.doc('stats/$day').get(const GetOptions(source: Source.server));
+    return d.data();
   }
 
   // ───────── Listen Together ─────────

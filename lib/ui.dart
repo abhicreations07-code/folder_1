@@ -171,8 +171,6 @@ class SongTile extends StatelessWidget {
                     child: Icon(active ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, size: 15, color: Colors.white),
                   ),
                 ),
-                if (liked)
-                  const Positioned(left: 7, top: 7, child: Icon(Icons.favorite_rounded, size: 16, color: Color(0xFFFF6B8A), shadows: [Shadow(color: Colors.black45, blurRadius: 6)])),
               ]),
             ),
           ),
@@ -222,7 +220,7 @@ class RowHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 6), // heading బాక్సులకు దగ్గరగా
+      padding: const EdgeInsets.fromLTRB(14, 22, 14, 7), // పై వరుస నుంచి కొంచెం కిందికి
       child: Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19.5, fontWeight: FontWeight.w700, letterSpacing: 0))),
         if (onAll != null)
@@ -418,10 +416,32 @@ class ClassPicker extends StatelessWidget {
   }
 }
 
-void toast(BuildContext context, String msg) {
+/// కింద వచ్చే message — deep green, తెల్లని అక్షరాలు, round circle icon (తప్పు అయితే deep red)
+void toast(BuildContext context, String msg, {bool? ok}) {
+  final m = msg.toLowerCase();
+  final good = ok ?? !(m.startsWith('no ') || m.contains('wrong') || m.contains('could not') || m.contains('failed') || m.startsWith('enter '));
+  final bg = good ? const Color(0xFF0B7A3E) : const Color(0xFFB3261E);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF1B2440), duration: const Duration(seconds: 2)));
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: bg,
+      elevation: 6,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+      padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      duration: const Duration(milliseconds: 2200),
+      content: Row(children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+          child: Icon(good ? Icons.check_rounded : Icons.close_rounded, size: 20, color: bg),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(msg, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w600))),
+      ]),
+    ));
 }
 
 /// పేజీ transition: swipe లాగా పక్కకి జరుగుతుంది (వెనక్కి swipe కూడా)
@@ -568,26 +588,32 @@ Future<T> withUploadPopup<T>(BuildContext context, String label, Future<T> Funct
     builder: (_) => PopScope(
       canPop: false,
       child: Dialog(
-        backgroundColor: C.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: const Color(0xFF0B7A3E),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 34),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+          padding: const EdgeInsets.fromLTRB(26, 30, 26, 24),
           child: ValueListenableBuilder<double>(
             valueListenable: p,
             builder: (_, v, __) => Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [
-                const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6, color: C.gold)),
-                const SizedBox(width: 14),
-                Expanded(child: Text(label, style: TextStyle(color: C.text, fontSize: 15.5, fontWeight: FontWeight.w700))),
-                Text('${(v * 100).round()}%', style: const TextStyle(color: C.gold, fontSize: 15, fontWeight: FontWeight.w800)),
-              ]),
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(value: v <= 0 ? null : v, minHeight: 6, color: C.gold, backgroundColor: C.soft),
+              // తెల్లని circle లో % — చుట్టూ తిరిగే ring
+              SizedBox(
+                width: 84,
+                height: 84,
+                child: Stack(alignment: Alignment.center, children: [
+                  Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
+                  SizedBox(
+                    width: 70,
+                    height: 70,
+                    child: CircularProgressIndicator(value: v <= 0 ? null : v, strokeWidth: 5, color: const Color(0xFF0B7A3E), backgroundColor: const Color(0x220B7A3E)),
+                  ),
+                  Text('${(v * 100).round()}%', style: const TextStyle(color: Color(0xFF0B7A3E), fontSize: 17, fontWeight: FontWeight.w800)),
+                ]),
               ),
-              const SizedBox(height: 10),
-              Text('Please keep the app open', style: TextStyle(color: C.sub, fontSize: 12)),
+              const SizedBox(height: 18),
+              Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              const Text('Please keep the app open', style: TextStyle(color: Color(0xD9FFFFFF), fontSize: 13)),
             ]),
           ),
         ),
@@ -604,14 +630,15 @@ Future<T> withUploadPopup<T>(BuildContext context, String label, Future<T> Funct
 /// పని అయిపోయాక — ఆకుపచ్చ popup, తెల్లని అక్షరాలు: "Successfully …" (కొద్ది సెకన్లలో తనంతట అదే మూసుకుంటుంది)
 Future<void> showDone(BuildContext context, String title, {String? message, bool ok = true}) async {
   var open = true;
-  final bg = ok ? const Color(0xFF1FA463) : const Color(0xFFD93B3B);
+  final bg = ok ? const Color(0xFF0B7A3E) : const Color(0xFFB3261E); // deep green / deep red
   final f = showDialog<void>(
     context: context,
     builder: (_) => Dialog(
       backgroundColor: bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 34),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 26, 24, 20),
+        padding: const EdgeInsets.fromLTRB(26, 32, 26, 22),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: .4, end: 1),
@@ -619,25 +646,26 @@ Future<void> showDone(BuildContext context, String title, {String? message, bool
             curve: Curves.elasticOut,
             builder: (_, v, child) => Transform.scale(scale: v, child: child),
             child: Container(
-              width: 66,
-              height: 66,
+              width: 78,
+              height: 78,
               decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(.15), blurRadius: 12)]),
-              child: Icon(ok ? Icons.check_rounded : Icons.close_rounded, size: 42, color: bg),
+              child: Icon(ok ? Icons.check_rounded : Icons.close_rounded, size: 50, color: bg),
             ),
           ),
-          const SizedBox(height: 14),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 18),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20.5, fontWeight: FontWeight.w700, height: 1.25)),
           if (message != null) ...[
             const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 13.5, height: 1.4)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14.5, height: 1.4)),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
+            height: 46,
             child: TextButton(
               onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
               style: TextButton.styleFrom(backgroundColor: const Color(0x33FFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              child: const Text('OK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              child: const Text('OK', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w700)),
             ),
           ),
         ]),

@@ -44,7 +44,6 @@ class _HomeTabState extends State<HomeTab> {
     final w = MediaQuery.of(context).size.width;
     // వరుసకు 3 పూర్తిగా + 4వది కొంచెం కనిపించేలా (కొంచెం పెద్ద బాక్సులు)
     final tileW = (w - 14 - 3 * 5) / 3.1; // దగ్గరగా — 3 పూర్తిగా + 4వది ~10%
-    final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     final cls = Store.I.cls; // 0 = Special Songs
     final special = classPicks(0);
     return ColoredBox(
@@ -81,10 +80,7 @@ class _HomeTabState extends State<HomeTab> {
                     ],
             ),
           ),
-          if (recent.isNotEmpty) ...[
-            RowHeader('Recently played', onAll: () => Navigator.push(context, slideRoute(const HistoryPage()))),
-            _row(context, 'Recently played', recent, tileW),
-          ],
+          // Recently played వరుస తీసేశాం — పైన History icon చాలు
           const SizedBox(height: 24),
         ],
       ),
@@ -123,20 +119,21 @@ class _HomeTabState extends State<HomeTab> {
         const Spacer(),
         _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
         _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
-        _round(Icons.groups_rounded, () => Navigator.push(context, slideRoute(const TogetherPage()))),
+        _round(Icons.people_alt_rounded, () => Navigator.push(context, slideRoute(const TogetherPage()))), // ఇద్దరు — Listen Together
         _round(Icons.share_rounded, () => Share.share('Chinnari — Telugu songs, rhymes and padyalu for kids, Class 1 to 5.')),
         const SizedBox(width: 2),
         Pressable(
           onTap: () => Navigator.push(context, slideRoute(const ProfilePage())),
+          // కొంచెం చిన్నగా, లైట్ గా
           child: Container(
-            width: 36,
-            height: 36,
+            width: 31,
+            height: 31,
             margin: const EdgeInsets.only(left: 6),
-            padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)])),
+            padding: const EdgeInsets.all(1.5),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0x99E8A33D), Color(0x99E53958)])),
             child: Container(
               decoration: BoxDecoration(shape: BoxShape.circle, color: C.card2),
-              child: Icon(Icons.person_rounded, size: 20, color: C.icon),
+              child: Icon(Icons.person_rounded, size: 17, color: C.icon.withOpacity(.7)),
             ),
           ),
         ),
@@ -182,14 +179,14 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   /// కుడివైపు చిన్న గుండ్రని icon
-  Widget _round(IconData ic, VoidCallback onTap) {
+  Widget _round(IconData ic, VoidCallback onTap, {double size = 23}) {
     return Pressable(
       onTap: onTap,
       // చుట్టూ round box లేకుండా — icon మాత్రమే
       child: SizedBox(
         width: 38,
         height: 38,
-        child: Icon(ic, size: 23, color: C.icon),
+        child: Icon(ic, size: size, color: C.icon),
       ),
     );
   }

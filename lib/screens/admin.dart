@@ -8,6 +8,7 @@ import '../cloud.dart';
 import '../cloud_config.dart';
 import '../data.dart';
 import '../ui.dart';
+import 'stats.dart';
 
 Future<String?> _pickImage() async {
   // 700 × 1000 thumbnail / 1000 × 1000 cover / 1000 × 1080 banner
@@ -282,6 +283,11 @@ class _AdminPanelState extends State<_AdminPanel> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PageHead('Admin Panel', back: false, groove: true, actions: [
+        IconButton(
+          tooltip: 'Stats',
+          icon: Icon(Icons.bar_chart_rounded, color: C.text),
+          onPressed: () => Navigator.push(context, slideRoute(const StatsPage())),
+        ),
         // LIVE: server కి connect అయి ఉంటే ఆకుపచ్చ, లేకపోతే phone లో మాత్రమే
         Center(
           child: Container(
@@ -351,7 +357,8 @@ class _AdminPanelState extends State<_AdminPanel> {
         padding: EdgeInsets.fromLTRB(14, 12, 14, 0),
         child: SizeGuide(items: [
           GuideItem('Thumbnail', '700 × 1000', 'Home rows, See all, Search', 700 / 1000),
-          GuideItem('Cover', '1000 × 1000', 'Audio player & Music Flow', 1),
+          GuideItem('Cover', '1000 × 1000', 'Audio player', 1),
+          GuideItem('Reels', '1080 × 1920', 'Music Flow', 1080 / 1920),
         ]),
       ),
       Padding(
@@ -418,6 +425,13 @@ class _AdminPanelState extends State<_AdminPanel> {
           s.cover = p;
           await _save(s, had ? 'Successfully replaced cover' : 'Successfully uploaded cover');
         }),
+        _ic(Icons.smartphone_rounded, 'Reels image (1080 × 1920)', () async {
+          final had = s.reel != null;
+          final p = await _send(await _pickImage(), 'reels');
+          if (p == null) return;
+          s.reel = p;
+          await _save(s, had ? 'Successfully replaced reels image' : 'Successfully uploaded reels image');
+        }),
         PopupMenuButton<String>(
           color: C.card2,
           icon: Icon(Icons.more_vert_rounded, color: C.sub),
@@ -425,9 +439,11 @@ class _AdminPanelState extends State<_AdminPanel> {
             if (v == 'name') {
               final r = await _askTwo('Title & Subtitle', s.title, s.subtitle);
               if (r != null && r[0].isNotEmpty) {
-                s.title = r[0];
-                s.subtitle = r[1];
-                await _save(s, 'Successfully saved');
+                setState(() {
+                  s.title = r[0];
+                  s.subtitle = r[1];
+                });
+                await _save(s, 'Successfully updated title');
               }
             } else if (v == 'cover') {
               s.cover = null;
@@ -541,6 +557,7 @@ class _AdminPanelState extends State<_AdminPanel> {
   Future<void> _save(Song s, String done) async {
     try {
       await Store.I.putSong(_cls, _sec, s);
+      if (mounted) setState(() {});
       if (mounted) await showDone(context, done);
     } catch (_) {
       if (mounted) await showDone(context, 'Could not save', message: 'Check internet and try again.', ok: false);
@@ -631,6 +648,8 @@ class _BannerAdmin extends StatelessWidget {
                         Store.I.bannerTitle['$i'] = t.text.trim();
                         Store.I.bannerSub['$i'] = st.text.trim();
                         Store.I.putBanners();
+                        setState(() {});
+                        if (context.mounted) await showDone(context, 'Successfully updated title');
                       }
                     },
                   ),

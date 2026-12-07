@@ -126,7 +126,10 @@ class _PlayerPageState extends State<PlayerPage> {
     PlayerPage._active = this;
     _subs.add(_ap.onPositionChanged.listen((p) => mounted ? setState(() => _pos = p) : null));
     _subs.add(_ap.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null));
-    _subs.add(_ap.onPlayerComplete.listen((_) => _loop ? _play(_idx) : _step(1)));
+    _subs.add(_ap.onPlayerComplete.listen((_) {
+      _flushTime();
+      _loop ? _play(_idx) : _step(1);
+    }));
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _play(_idx);
       if (widget.startMs > 0 && _cur.song.hasAudio) await _ap.seek(Duration(milliseconds: widget.startMs));
@@ -163,6 +166,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   void dispose() {
+    _flushTime();
     if (PlayerPage._active == this) PlayerPage._active = null;
     for (final s in _subs) {
       s.cancel();
@@ -187,6 +191,7 @@ class _PlayerPageState extends State<PlayerPage> {
       _auto = true;
       fc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
     }
+    _flushTime();
     await _ap.stop();
     setState(() {
       _idx = i;
@@ -202,6 +207,9 @@ class _PlayerPageState extends State<PlayerPage> {
       Store.I.played(_cur.ref);
       await _ap.play(Song.isUrl(s.media) ? UrlSource(s.media!) : DeviceFileSource(s.media!));
       if (mounted) setState(() => _playing = true);
+      Cloud.logPlay(id: s.id, title: s.title, cls: _cur.cls, sec: _cur.sec);
+      _since = DateTime.now();
+      _timing = _cur;
     } else {
       if (mounted) setState(() => _playing = false);
     }
@@ -225,11 +233,24 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     if (_playing) {
       await _ap.pause();
+      _flushTime();
     } else {
       await _ap.resume();
+      _since = DateTime.now();
+      _timing = _cur;
     }
     setState(() => _playing = !_playing);
     _pub();
+  }
+
+  // ఎంత సేపు విన్నారు — Admin Stats కోసం
+  DateTime? _since;
+  Pick? _timing;
+  void _flushTime() {
+    final s = _since, p = _timing;
+    _since = null;
+    if (s == null || p == null) return;
+    Cloud.logTime(id: p.song.id, cls: p.cls, secs: DateTime.now().difference(s).inSeconds);
   }
 
   Future<void> _seek(int sec) async {
@@ -339,7 +360,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final liked = Store.I.liked(_items[i].ref);
     final frac = (!isCur || _dur.inMilliseconds == 0) ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     // Upload చేసిన thumbnail — అసలు ఆకారంలోనే, వెనుక అదే బొమ్మ మసకగా
-    final img = s.image ?? s.coverImage;
+    final img = s.reelImage; // admin లో పెట్టిన reels బొమ్మ (లేకపోతే thumbnail)
     final art = img != null ? pathImage(img) : SongArt(s, emojiSize: 120, radius: 0, cover: true);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

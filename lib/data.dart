@@ -51,13 +51,14 @@ class Song {
   String subtitle; // చిన్న వివరణ (banner, player లో)
   String? media; // MP3 path (యాప్ ఫోల్డర్‌లో)
   String? thumb; // 700 × 1000 బొమ్మ path
-  String? cover; // player పైన 5 × 3.3 cover బొమ్మ
+  String? cover; // player పైన cover బొమ్మ
+  String? reel; // Music Flow (reels) బొమ్మ — 1080 × 1920
   String color;
   double order; // server లో వరుస (-1 = మామూలు వరుస)
-  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.color = 'teal', this.order = -1});
+  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.reel, this.color = 'teal', this.order = -1});
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'color': color, 'order': order};
+      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'reel': reel, 'color': color, 'order': order};
 
   /// server కి పంపే వివరాలు (phone లోని file paths పంపం)
   Map<String, dynamic> toCloud(int c, String sec) => {
@@ -70,6 +71,7 @@ class Song {
         'media': isUrl(media) ? media : null,
         'thumb': isUrl(thumb) ? thumb : null,
         'cover': isUrl(cover) ? cover : null,
+        'reel': isUrl(reel) ? reel : null,
         'deleted': false,
       };
 
@@ -82,6 +84,7 @@ class Song {
         media: m['media'] as String?,
         thumb: m['thumb'] as String?,
         cover: m['cover'] as String?,
+        reel: m['reel'] as String?,
         color: (m['color'] as String?) ?? 'teal',
         order: (m['order'] as num?)?.toDouble() ?? -1,
       );
@@ -89,6 +92,8 @@ class Song {
   bool get hasAudio => ok(media);
   String? get image => ok(thumb) ? thumb : null;
   String? get coverImage => ok(cover) ? cover : image;
+  /// Music Flow: reels బొమ్మ ఉంటే అది, లేకపోతే thumbnail
+  String? get reelImage => ok(reel) ? reel : (image ?? coverImage);
   String get emoji => kEmoji[title] ?? '';
   String get glyph {
     final s = title.trim();
@@ -420,7 +425,7 @@ class Store extends ChangeNotifier {
     likes.remove(ref);
     recent.remove(ref);
     save();
-    Cloud.setSong(s.id, {'cls': c, 'sec': sec, 'deleted': true});
+    Cloud.setSong(s.id, {'cls': c, 'sec': sec, 'deleted': true}).catchError((_) {});
   }
 
   void move(int c, String sec, int from, int to) {
@@ -434,7 +439,7 @@ class Store extends ChangeNotifier {
     save();
     // మొదటిసారి server కి వెళ్లని పాటలు కూడా పూర్తిగా పంపుతాం
     for (final x in l) {
-      Cloud.setSong(x.id, x.toCloud(c, sec));
+      Cloud.setSong(x.id, x.toCloud(c, sec)).catchError((_) {});
     }
   }
 
@@ -476,6 +481,7 @@ class Store extends ChangeNotifier {
       if (d.containsKey('media')) s.media = (d['media'] as String?) ?? (Song.isUrl(s.media) ? null : s.media);
       if (d.containsKey('thumb')) s.thumb = (d['thumb'] as String?) ?? (Song.isUrl(s.thumb) ? null : s.thumb);
       if (d.containsKey('cover')) s.cover = (d['cover'] as String?) ?? (Song.isUrl(s.cover) ? null : s.cover);
+      if (d.containsKey('reel')) s.reel = (d['reel'] as String?) ?? (Song.isUrl(s.reel) ? null : s.reel);
       songs(c, sec).add(s);
     });
     for (final l in lib.values) {
