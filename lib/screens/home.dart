@@ -8,6 +8,7 @@ import '../data.dart';
 import '../ui.dart';
 import 'extras.dart';
 import 'lists.dart';
+import 'together.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -102,10 +103,11 @@ class _HomeTabState extends State<HomeTab> {
         child: child,
       ),
       child: Row(children: [
-        const Text('Chinnari', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: .2)),
+        const Text('Chinnari', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: .2)),
         const Spacer(),
         _round(Icons.history_rounded, () => Navigator.push(context, slideRoute(const HistoryPage()))),
         _round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
+        _round(Icons.groups_rounded, () => Navigator.push(context, slideRoute(const TogetherPage()))),
         _round(Icons.share_rounded, () => Share.share('Chinnari — Telugu songs, rhymes and padyalu for kids, Class 1 to 5.')),
         const SizedBox(width: 2),
         Pressable(
@@ -131,11 +133,11 @@ class _HomeTabState extends State<HomeTab> {
     return Pressable(
       onTap: onTap,
       child: Container(
-        width: 36,
-        height: 36,
-        margin: const EdgeInsets.only(left: 6),
+        width: 34,
+        height: 34,
+        margin: const EdgeInsets.only(left: 5),
         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1AFFFFFF)),
-        child: Icon(ic, size: 19, color: const Color(0xFFE4E9F2)),
+        child: Icon(ic, size: 18, color: const Color(0xFFE4E9F2)),
       ),
     );
   }

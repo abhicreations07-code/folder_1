@@ -147,6 +147,12 @@ class Store extends ChangeNotifier {
   List<String> recent = []; // 'c1|te#id'
   List<String> downloads = []; // download చేసిన పాటలు
   List<String> searches = []; // search history
+  String? userName; // Listen Together పేరు
+  bool autoApprove = false;
+  // Listen Together room (యాప్ తెరిచి ఉన్నంత వరకే)
+  String? room;
+  bool roomHost = false;
+  List<String> roomMembers = [];
   String? pin;
   Map<String, dynamic> bannerImg = {}; // index -> path
   List<bool> bannerOn = List.filled(kBanners.length, true);
@@ -210,6 +216,8 @@ class Store extends ChangeNotifier {
       recent = List<String>.from(m['recent'] ?? []);
       downloads = List<String>.from(m['downloads'] ?? []);
       searches = List<String>.from(m['searches'] ?? []);
+      userName = m['userName'] as String?;
+      autoApprove = m['autoApprove'] == true;
       pin = m['pin'] as String?;
       bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
       bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
@@ -234,6 +242,8 @@ class Store extends ChangeNotifier {
         'recent': recent,
         'downloads': downloads,
         'searches': searches,
+        'userName': userName,
+        'autoApprove': autoApprove,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
@@ -275,6 +285,31 @@ class Store extends ChangeNotifier {
 
   void removeSearch(String q) {
     searches.remove(q);
+    save();
+  }
+
+  void startRoom(String name, String code, {required bool host}) {
+    userName = name;
+    room = code;
+    roomHost = host;
+    roomMembers = [name];
+    save();
+  }
+
+  void leaveRoom() {
+    room = null;
+    roomHost = false;
+    roomMembers = [];
+    notifyListeners();
+  }
+
+  void removeMember(String name) {
+    roomMembers.remove(name);
+    notifyListeners();
+  }
+
+  void toggleAutoApprove() {
+    autoApprove = !autoApprove;
     save();
   }
 
