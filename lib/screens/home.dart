@@ -89,7 +89,7 @@ class _HomeTabState extends State<HomeTab> {
     return ValueListenableBuilder<double>(
       valueListenable: _shade,
       builder: (_, v, child) => Container(
-        padding: EdgeInsets.fromLTRB(16, top + 8, 12, 10),
+        padding: EdgeInsets.fromLTRB(16, top + 4, 12, 8),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
