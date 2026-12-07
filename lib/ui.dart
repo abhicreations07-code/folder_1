@@ -402,3 +402,25 @@ void toast(BuildContext context, String msg) {
 
 /// పేజీ transition: swipe లాగా పక్కకి జరుగుతుంది (వెనక్కి swipe కూడా)
 Route<T> slideRoute<T>(Widget page) => CupertinoPageRoute<T>(builder: (_) => page);
+
+/// కింద చివర మెత్తని bounce, పైన లాగితే కిందికి రాదు
+class SoftBounce extends BouncingScrollPhysics {
+  const SoftBounce({super.parent});
+
+  @override
+  SoftBounce applyTo(ScrollPhysics? ancestor) => SoftBounce(parent: buildParent(ancestor));
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    if (value < position.pixels && position.pixels <= position.minScrollExtent) return value - position.pixels;
+    if (value < position.minScrollExtent && position.minScrollExtent < position.pixels) return value - position.minScrollExtent;
+    return 0.0;
+  }
+}
+
+/// Android stretch / glow effect వద్దు
+class NoStretchBehavior extends MaterialScrollBehavior {
+  const NoStretchBehavior();
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+}

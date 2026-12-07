@@ -48,7 +48,7 @@ class _HomeTabState extends State<HomeTab> {
       child: Stack(children: [
       ListView(
         controller: _sc,
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.only(top: top + 58),
         children: [
           const BannerCarousel(),

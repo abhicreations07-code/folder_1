@@ -72,7 +72,7 @@ class _TogetherPageState extends State<TogetherPage> {
         const SizedBox(width: 4),
       ]),
       body: ListView(
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        physics: const SoftBounce(parent: AlwaysScrollableScrollPhysics()),
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
         children: [
           const Padding(
