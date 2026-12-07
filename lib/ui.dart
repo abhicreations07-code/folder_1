@@ -39,7 +39,7 @@ class C {
   static const green = Color(0xFF3FD48F);
 }
 
-const kRadius = 10.0;
+const kRadius = 7.0; // బాక్సుల మూలలు — కొంచెం తక్కువ curve
 
 /// బొమ్మల సైజు: 700 × 1000 (అన్ని thumbnails)
 const kThumbAspect = 700 / 1000;
@@ -232,7 +232,7 @@ class RowHeader extends StatelessWidget {
             child: SizedBox(
               width: 36,
               height: 32,
-              child: Icon(Icons.chevron_right_rounded, size: 28, color: C.head),
+              child: Icon(Icons.chevron_right, size: 22, color: C.sub, weight: 300),
             ),
           ),
       ]),
@@ -397,7 +397,7 @@ class ClassPicker extends StatelessWidget {
         height: 56,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(color: on ? C.sel : C.soft2, width: 1.2),
           boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4))],
         ),
