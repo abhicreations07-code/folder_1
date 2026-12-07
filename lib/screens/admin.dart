@@ -648,7 +648,6 @@ class _BannerAdmin extends StatelessWidget {
                         Store.I.bannerTitle['$i'] = t.text.trim();
                         Store.I.bannerSub['$i'] = st.text.trim();
                         Store.I.putBanners();
-                        setState(() {});
                         if (context.mounted) await showDone(context, 'Successfully updated title');
                       }
                     },
