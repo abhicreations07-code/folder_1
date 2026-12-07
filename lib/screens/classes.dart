@@ -18,6 +18,7 @@ class ClassesTab extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 24),
           children: [
             for (var c = 1; c <= 5; c++) _ClassCard(c),
+            const _SpecialCard(),
           ],
         ),
       ),
@@ -83,6 +84,65 @@ class _ClassCard extends StatelessWidget {
           ],
         ]),
       ]),
+    );
+  }
+}
+
+/// ప్రత్యేక పాటలు — Classes లో చివర విడిగా
+class _SpecialCard extends StatelessWidget {
+  const _SpecialCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final all = classPicks(0);
+    void open() => Navigator.push(context, slideRoute(PicksGridPage(title: 'ప్రత్యేక పాటలు', picks: classPicks(0))));
+    return Pressable(
+      onTap: open,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        decoration: BoxDecoration(
+          color: C.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: C.soft2),
+          boxShadow: [BoxShadow(color: C.light ? const Color(0x1F0F1E3C) : const Color(0x66000000), blurRadius: 18, offset: const Offset(0, 10), spreadRadius: -10)],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF3B23A), Color(0xFF9A4A10)]),
+              ),
+              child: const Text('★', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('ప్రత్యేక పాటలు', style: TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
+                Text('${all.length} songs', style: TextStyle(color: C.sub, fontSize: 12.5)),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: C.sub),
+          ]),
+          if (all.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(children: [
+              for (var i = 0; i < 4; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: i < all.length
+                      ? SongTile(all[i].song, emojiSize: 26, onTap: () => openPlayer(context, 'ప్రత్యేక పాటలు', all, i))
+                      : const SizedBox(),
+                ),
+              ],
+            ]),
+          ],
+        ]),
+      ),
     );
   }
 }
