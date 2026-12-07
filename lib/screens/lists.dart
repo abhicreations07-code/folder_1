@@ -43,13 +43,11 @@ class SongListPage extends StatelessWidget {
           final list = picksOf(cls, sec);
           if (list.isEmpty) return const EmptyNote('No songs yet.\nAdd songs in Admin.');
           return LayoutBuilder(builder: (context, cons) {
-            const gap = 8.0;
-            final tw = (cons.maxWidth - 28 - gap * 2) / 3;
-            final th = tw / kThumbAspect + 44; // బొమ్మ + కింద పేరు
+            const gap = 5.0;
             return GridView.builder(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: gap, childAspectRatio: tw / th),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
               itemCount: list.length,
               itemBuilder: (_, i) => SongCard(list[i], onTap: () => openPlayer(context, s.name, list, i)),
             );
@@ -75,13 +73,11 @@ class PicksGridPage extends StatelessWidget {
       body: picks.isEmpty
           ? const EmptyNote('No songs yet.\nAdd songs in Admin.')
           : LayoutBuilder(builder: (context, cons) {
-              const gap = 8.0;
-              final tw = (cons.maxWidth - 28 - gap * 2) / 3;
-              final th = tw / kThumbAspect + 44;
+              const gap = 5.0;
               return GridView.builder(
                 physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: gap, childAspectRatio: tw / th),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: gap, crossAxisSpacing: gap, childAspectRatio: kThumbAspect),
                 itemCount: picks.length,
                 itemBuilder: (_, i) => SongCard(picks[i], onTap: () => openPlayer(context, title, picks, i)),
               );
@@ -90,32 +86,14 @@ class PicksGridPage extends StatelessWidget {
   }
 }
 
-/// బొమ్మ + కింద పేరు (See all పేజీ)
+/// See all పేజీలో ఒక బాక్సు
 class SongCard extends StatelessWidget {
   final Pick pick;
   final VoidCallback onTap;
   const SongCard(this.pick, {super.key, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    final t = pick.song.title;
-    final te = t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SongTile(pick.song, liked: Store.I.liked(pick.ref), inTitle: false, onTap: onTap),
-      const SizedBox(height: 5),
-      Text(t,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: te ? kRam : null,
-            color: C.text,
-            fontSize: te ? 13 : 12.5,
-            fontWeight: te ? FontWeight.w400 : FontWeight.w600,
-            height: 1.25,
-          )),
-    ]);
-  }
+  Widget build(BuildContext context) => SongTile(pick.song, liked: Store.I.liked(pick.ref), onTap: onTap);
 }
 
 class EmptyNote extends StatelessWidget {
