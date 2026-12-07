@@ -42,7 +42,7 @@ Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.
 const kClassNames = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'];
 
 /// 0 = Special songs, 1–5 = తరగతులు
-String clsName(int c) => c == 0 ? 'ప్రత్యేక పాటలు' : 'Class $c';
+String clsName(int c) => c == 0 ? 'Special Songs' : 'Class $c';
 
 /// ఒక పాట
 class Song {
@@ -213,7 +213,7 @@ class Store extends ChangeNotifier {
     return null;
   }
 
-  /// ప్రత్యేక పాటలు — 18 బాక్సులు (MP3 / బొమ్మలు Admin లో)
+  /// Special Songs — 18 బాక్సులు (MP3 / బొమ్మలు Admin లో)
   static const _special = [
     'వందేమాతరం', 'జనగణమన', 'మా తెలుగు తల్లికి', 'బతుకమ్మ పాట', 'సంక్రాంతి పాట', 'దీపావళి పాట',
     'వినాయక చవితి పాట', 'ఉగాది పాట', 'బాలల దినోత్సవం పాట', 'గురువు పాట', 'అమ్మ పాట', 'నాన్న పాట',

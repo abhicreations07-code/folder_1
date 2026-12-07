@@ -60,7 +60,7 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   List<_Cat> get _cats => [
-        _Cat('ప్రత్యేక పాటలు', const [Color(0xFFF3B23A), Color(0xFF9A4A10)], () => classPicks(0), big: '★'),
+        _Cat('Special Songs', const [Color(0xFFF3B23A), Color(0xFF9A4A10)], () => classPicks(0), big: '★'),
         _Cat('తెలుగు పాటలు', const [Color(0xFFE0457B), Color(0xFF7B1F7A)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'te')],
             asset: 'assets/icons/songs.png'),
         _Cat('Rhymes', const [Color(0xFF2F8BFF), Color(0xFF3B2DB8)], () => [for (var c = 1; c <= 5; c++) ...picksOf(c, 'en')],

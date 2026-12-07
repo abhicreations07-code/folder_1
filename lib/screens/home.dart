@@ -78,11 +78,11 @@ class _HomeTabState extends State<HomeTab> {
                     ],
             ),
           ),
-          // ప్రత్యేక పాటలు — తరగతులతో సంబంధం లేకుండా, విడిగా ఒక వరుస
+          // Special Songs — తరగతులతో సంబంధం లేకుండా, విడిగా ఒక వరుస
           if (cls != 0) ...[
-            RowHeader('ప్రత్యేక పాటలు',
-                onAll: () => Navigator.push(context, slideRoute(PicksGridPage(title: 'ప్రత్యేక పాటలు', picks: classPicks(0))))),
-            _row(context, 'ప్రత్యేక పాటలు', special, tileW),
+            RowHeader('Special Songs',
+                onAll: () => Navigator.push(context, slideRoute(PicksGridPage(title: 'Special Songs', picks: classPicks(0))))),
+            _row(context, 'Special Songs', special, tileW),
           ],
           if (recent.isNotEmpty) ...[
             RowHeader('Recently played', onAll: () => Navigator.push(context, slideRoute(const HistoryPage()))),
@@ -200,7 +200,7 @@ class _HomeTabState extends State<HomeTab> {
   /// ★ ప్రత్యేక box నొక్కితే — అన్ని పాటలు, వరుసకు 3, అదే బాక్సులు
   List<Widget> _specialGrid(BuildContext context, List<Pick> all) {
     return [
-      const RowHeader('ప్రత్యేక పాటలు'),
+      const RowHeader('Special Songs'),
       if (all.isEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
@@ -217,7 +217,7 @@ class _HomeTabState extends State<HomeTab> {
           childAspectRatio: kThumbAspect,
           children: [
             for (var i = 0; i < all.length; i++)
-              SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'ప్రత్యేక పాటలు', all, i)),
+              SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'Special Songs', all, i)),
           ],
         ),
     ];

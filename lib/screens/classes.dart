@@ -88,14 +88,14 @@ class _ClassCard extends StatelessWidget {
   }
 }
 
-/// ప్రత్యేక పాటలు — Classes లో చివర విడిగా
+/// Special Songs — Classes లో చివర విడిగా
 class _SpecialCard extends StatelessWidget {
   const _SpecialCard();
 
   @override
   Widget build(BuildContext context) {
     final all = classPicks(0);
-    void open() => Navigator.push(context, slideRoute(PicksGridPage(title: 'ప్రత్యేక పాటలు', picks: classPicks(0))));
+    void open() => Navigator.push(context, slideRoute(PicksGridPage(title: 'Special Songs', picks: classPicks(0))));
     return Pressable(
       onTap: open,
       child: Container(
@@ -122,7 +122,7 @@ class _SpecialCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('ప్రత్యేక పాటలు', style: TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
+                Text('Special Songs', style: TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
                 Text('${all.length} songs', style: TextStyle(color: C.sub, fontSize: 12.5)),
               ]),
             ),
@@ -135,7 +135,7 @@ class _SpecialCard extends StatelessWidget {
                 if (i > 0) const SizedBox(width: 8),
                 Expanded(
                   child: i < all.length
-                      ? SongTile(all[i].song, emojiSize: 26, onTap: () => openPlayer(context, 'ప్రత్యేక పాటలు', all, i))
+                      ? SongTile(all[i].song, emojiSize: 26, onTap: () => openPlayer(context, 'Special Songs', all, i))
                       : const SizedBox(),
                 ),
               ],

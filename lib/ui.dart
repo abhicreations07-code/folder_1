@@ -376,7 +376,7 @@ class DiamondDivider extends StatelessWidget {
 class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-  final bool special; // Admin లో మాత్రమే: చివర ★ ప్రత్యేక పాటలు
+  final bool special; // Admin లో మాత్రమే: చివర ★ Special Songs
   const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false});
 
   // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా
@@ -417,7 +417,7 @@ class ClassPicker extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(c == 0 ? 'ప్రత్యేక' : 'తరగతి',
+              child: Text(c == 0 ? 'Special' : 'తరగతి',
                   maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.2)),
             ),
           ),
