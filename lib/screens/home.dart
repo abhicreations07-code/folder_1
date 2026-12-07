@@ -345,6 +345,11 @@ class _BannerCarouselState extends State<BannerCarousel> {
       width: bigW,
       child: Stack(fit: StackFit.expand, children: [
         img,
+        // మధ్యలో play గుర్తు
+        const Align(
+          alignment: Alignment(0, .62),
+          child: Icon(Icons.play_arrow_rounded, size: 54, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 14)]),
+        ),
         // కింద మెత్తని fade — title చక్కగా కనిపించడానికి
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -383,11 +388,13 @@ class _BannerCarouselState extends State<BannerCarousel> {
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final on = _on;
-    const pad = 8.0, gap = 6.0;
+    // Echo Music లాంటి banner: మధ్యలో పెద్ద card (~77%), రెండు వైపులా ~9% పక్క cards, మధ్య ~2% gap
+    const pad = 0.0;
     final W = w - pad * 2;
-    final small = W * .085;
+    final small = W * .093;
+    final gap = W * .022;
     final big = W - small * 2 - gap * 2;
-    final h = big; // చతురస్ర banner — మొదటి screen లోనే Class 1 Rhymes వరకు కనిపించేలా
+    final h = big * 1.10; // కొంచెం పొడవైన card
 
     // t = item - page.  t:-2..-1 బయటి నుంచి ఎడమ ముక్కకి, -1..0 ఎడమ→పెద్ద, 0..1 పెద్ద→కుడి, 1..2 కుడి→బయటికి
     final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
@@ -427,7 +434,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                       top: 0,
                       bottom: 0,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(cw < 40 ? 10 : 16),
+                        borderRadius: BorderRadius.circular(cw < 40 ? 12 : 18),
                         child: Stack(fit: StackFit.expand, children: [
                           OverflowBox(
                             minWidth: big,
@@ -436,7 +443,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                             child: _content(idx, big),
                           ),
                           // పక్క banners కొంచెం dull గా
-                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .42 * t.abs().clamp(0.0, 1.0)))),
+                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .12 * t.abs().clamp(0.0, 1.0)))),
                         ]),
                       ),
                     ));

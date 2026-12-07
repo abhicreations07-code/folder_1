@@ -221,19 +221,18 @@ class RowHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      padding: const EdgeInsets.fromLTRB(16, 18, 14, 10),
       child: Row(children: [
-        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: .2))),
+        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: .1))),
         if (onAll != null)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          // Echo Music లాగా కుడి వైపు గుండ్రని button
+          Pressable(
             onTap: onAll,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('See all', style: TextStyle(color: C.sub, fontSize: 13, fontWeight: FontWeight.w600)),
-                Icon(Icons.chevron_right_rounded, size: 18, color: C.sub),
-              ]),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: C.card),
+              child: Icon(Icons.chevron_right_rounded, size: 24, color: C.head),
             ),
           ),
       ]),
