@@ -43,7 +43,7 @@ class _HomeTabState extends State<HomeTab> {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
     // వరుసకు 3 పూర్తిగా + 4వది కొంచెం కనిపించేలా (కొంచెం పెద్ద బాక్సులు)
-    final tileW = (w - 14 - 3 * 5) / 3.25;
+    final tileW = (w - 14 - 3 * 5) / 3.1; // 3 పూర్తిగా + 4వది ~10% మాత్రమే
     final recent = [for (final r in Store.I.recent.take(12)) _pickFromRef(r)].whereType<Pick>().toList();
     final cls = Store.I.cls; // 0 = Special Songs
     final special = classPicks(0);
@@ -53,10 +53,10 @@ class _HomeTabState extends State<HomeTab> {
       ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58),
+        padding: EdgeInsets.only(top: top + 58 + 12), // banner కొంచెం కిందకి
         children: [
           const BannerCarousel(),
-          const SizedBox(height: 14),
+          const SizedBox(height: 22), // 1 2 3 4 5 కూడా కొంచెం కిందకి
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
           ClassPicker(value: cls, onChanged: Store.I.setClass, special: true),
           const DiamondDivider(),
