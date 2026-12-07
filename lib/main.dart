@@ -27,6 +27,15 @@ Future<void> main() async {
 
 final shellKey = GlobalKey<ShellState>();
 
+/// పైన time / battery అక్షరాలు — ఎప్పుడూ తెల్లగా
+const kLightBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: C.nav,
+  systemNavigationBarIconBrightness: Brightness.light,
+);
+
 class ChinnariApp extends StatelessWidget {
   const ChinnariApp({super.key});
 
@@ -43,9 +52,11 @@ class ChinnariApp extends StatelessWidget {
         fontFamilyFallback: const ['Noto Sans Telugu', 'Noto Color Emoji'],
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
+        appBarTheme: const AppBarTheme(systemOverlayStyle: kLightBars),
         pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: CupertinoPageTransitionsBuilder()}),
       ),
       home: const SplashGate(),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: kLightBars, child: child ?? const SizedBox()),
     );
   }
 }
