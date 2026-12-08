@@ -188,6 +188,7 @@ class Store extends ChangeNotifier {
   List<bool> bannerOn = List.filled(kBanners.length, true);
   Map<String, dynamic> bannerTitle = {}; // index -> title (Admin లో మార్చింది)
   Map<String, dynamic> bannerSub = {}; // index -> subtitle
+  Map<String, dynamic> bannerSong = {}; // index -> song id (banner నొక్కితే ఈ పాట play)
   bool subscribed = false;
   String? phone; // login అయిన mobile number
 
@@ -273,6 +274,7 @@ class Store extends ChangeNotifier {
       bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
       bannerTitle = Map<String, dynamic>.from(m['bannerTitle'] ?? {});
       bannerSub = Map<String, dynamic>.from(m['bannerSub'] ?? {});
+      bannerSong = Map<String, dynamic>.from(m['bannerSong'] ?? {});
       subscribed = (m['subscribed'] as bool?) ?? false;
       phone = m['phone'] as String?;
       final on = (m['bannerOn'] as List?)?.cast<bool>();
@@ -305,6 +307,7 @@ class Store extends ChangeNotifier {
         'bannerOn': bannerOn,
         'bannerTitle': bannerTitle,
         'bannerSub': bannerSub,
+        'bannerSong': bannerSong,
         'subscribed': subscribed,
         'phone': phone,
       }),
@@ -450,8 +453,9 @@ class Store extends ChangeNotifier {
       'img': {for (final e in bannerImg.entries) if (Song.isUrl(e.value as String?)) e.key: e.value},
       'title': bannerTitle,
       'sub': bannerSub,
+      'song': bannerSong,
       'on': bannerOn,
-    });
+    }).catchError((_) {});
   }
 
   /// Server నుంచి వచ్చిన catalog ని phone లోని జాబితాలో కలుపుతుంది
@@ -492,6 +496,7 @@ class Store extends ChangeNotifier {
       if (banners['img'] is Map) bannerImg = Map<String, dynamic>.from(banners['img'] as Map);
       if (banners['title'] is Map) bannerTitle = Map<String, dynamic>.from(banners['title'] as Map);
       if (banners['sub'] is Map) bannerSub = Map<String, dynamic>.from(banners['sub'] as Map);
+      if (banners['song'] is Map) bannerSong = Map<String, dynamic>.from(banners['song'] as Map);
       final on = (banners['on'] as List?)?.cast<bool>();
       if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
     }

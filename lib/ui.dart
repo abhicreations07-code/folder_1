@@ -161,16 +161,6 @@ class SongTile extends StatelessWidget {
                         style: const TextStyle(
                             color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
                   ),
-                Positioned(
-                  right: 6,
-                  top: 6,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.26), border: Border.all(color: Colors.white.withOpacity(.35))),
-                    child: Icon(active ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, size: 15, color: Colors.white),
-                  ),
-                ),
               ]),
             ),
           ),

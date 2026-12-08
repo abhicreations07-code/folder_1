@@ -189,7 +189,7 @@ class Cloud {
 
   static Future<void> setBanners(Map<String, dynamic> data) async {
     if (!ready || !admin) return;
-    await _catalog.set({'banners': data}, SetOptions(merge: true));
+    await _catalog.set({'banners': data, 'at': FieldValue.serverTimestamp()}, SetOptions(mergeFields: ['banners', 'at']));
   }
 
   /// ఫైల్‌ని server కి ఎక్కించి, play / చూపించే link ఇస్తుంది

@@ -310,25 +310,34 @@ class _BannerCarouselState extends State<BannerCarousel> {
     super.dispose();
   }
 
-  void _open(BannerData b) {
-    for (var c = 1; c <= 5; c++) {
-      final all = classPicks(c);
-      final i = all.indexWhere((p) => p.song.title == b.title);
-      if (i >= 0) {
-        openPlayer(context, 'Class $c', all, i);
-        return;
+  /// banner కి కలిపిన పాట: Admin లో ఎంచుకున్నది, లేకపోతే అదే title ఉన్న పాట
+  Pick? _songOf(int idx) {
+    final id = Store.I.bannerSong['$idx'] as String?;
+    final names = {Store.I.bTitle(idx).trim(), kBanners[idx].title.trim()};
+    Pick? byName;
+    for (final c in [1, 2, 3, 4, 5, 0]) {
+      for (final p in classPicks(c)) {
+        if (id != null && p.song.id == id) return p;
+        if (byName == null && names.contains(p.song.title.trim())) byName = p;
       }
     }
+    return byName;
+  }
+
+  /// banner నొక్కితే — ఆ పాటే వెంటనే play
+  void _open(int idx) {
+    final p = _songOf(idx);
+    if (p != null) {
+      final all = picksOf(p.cls, p.sec);
+      openPlayer(context, clsName(p.cls), all, all.indexWhere((x) => x.song.id == p.song.id).clamp(0, all.length - 1).toInt());
+      return;
+    }
+    final b = kBanners[idx];
     final all = classPicks(Store.I.cls);
     if (all.isNotEmpty) openPlayer(context, clsName(Store.I.cls), all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
   }
 
-  int _clsOf(BannerData b) {
-    for (var c = 1; c <= 5; c++) {
-      if (classPicks(c).any((p) => p.song.title == b.title)) return c;
-    }
-    return Store.I.cls;
-  }
+  int _clsOf(int idx) => _songOf(idx)?.cls ?? Store.I.cls;
 
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
 
@@ -339,7 +348,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
     final img = Song.ok(custom) ? pathImage(custom!, cacheWidth: 1000) : Image.asset(b.asset, fit: BoxFit.cover, gaplessPlayback: true);
     final title = Store.I.bTitle(idx);
     final te = _isTelugu(title);
-    final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : 'Class ${_clsOf(b)}  •  ${kSecShort[b.sec]}';
+    final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : '${clsName(_clsOf(idx))}  •  ${kSecShort[_songOf(idx)?.sec ?? b.sec]}';
     return SizedBox(
       width: bigW,
       child: Stack(fit: StackFit.expand, children: [
@@ -472,7 +481,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                         _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
                         _startTimer();
                       } else {
-                        _open(kBanners[on[((p % on.length) + on.length) % on.length]]);
+                        _open(on[((p % on.length) + on.length) % on.length]);
                       }
                     },
                     child: const SizedBox.expand(),

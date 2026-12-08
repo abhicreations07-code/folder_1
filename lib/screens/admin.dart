@@ -320,7 +320,8 @@ class _AdminPanelState extends State<_AdminPanel> {
               icon: const Icon(Icons.add_rounded),
               label: const Text('Add song', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
-      body: ListenableBuilder(listenable: Store.I, builder: (context, _) => _banners ? const _BannerAdmin() : _songs()),
+      // const వద్దు — Store మారగానే banner list కూడా వెంటనే మారాలి
+      body: ListenableBuilder(listenable: Store.I, builder: (context, _) => _banners ? _BannerAdmin() : _songs()),
     );
   }
 
@@ -580,7 +581,64 @@ class _AdminPanelState extends State<_AdminPanel> {
 }
 
 class _BannerAdmin extends StatelessWidget {
-  const _BannerAdmin();
+  // ignore: prefer_const_constructors_in_immutables
+  _BannerAdmin({super.key});
+
+  static String? _linkedName(int i) {
+    final id = Store.I.bannerSong['$i'] as String?;
+    if (id == null) return null;
+    for (final c in [1, 2, 3, 4, 5, 0]) {
+      for (final s in kSecs) {
+        for (final x in Store.I.songs(c, s.id)) {
+          if (x.id == id) return '${x.title}  •  ${clsName(c)}';
+        }
+      }
+    }
+    return null;
+  }
+
+  /// banner నొక్కితే ఏ పాట play అవ్వాలి — అన్ని పాటల list
+  static Future<String?> _pickSong(BuildContext context, String? cur) {
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (d) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .75,
+        maxChildSize: .95,
+        builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(8, 14, 8, 24), children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+            child: Text('Banner — song to play', style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w700)),
+          ),
+          for (final c in [1, 2, 3, 4, 5, 0])
+            for (final s in kSecs)
+              if (Store.I.songs(c, s.id).isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 4),
+                  child: Text('${clsName(c)}  •  ${kSecShort[s.id] ?? s.name}', style: const TextStyle(color: C.gold, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                ),
+                for (final x in Store.I.songs(c, s.id))
+                  ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    selected: x.id == cur,
+                    selectedTileColor: C.soft,
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(width: 40, height: 40, child: x.image != null ? pathImage(x.image!, fit: BoxFit.cover, cacheWidth: 120) : ColoredBox(color: C.card2)),
+                    ),
+                    title: Text(x.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontFamily: kRam, fontSize: 15.5)),
+                    trailing: x.id == cur ? const Icon(Icons.check_circle_rounded, color: C.gold) : null,
+                    onTap: () => Navigator.pop(d, x.id),
+                  ),
+              ],
+        ]),
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -619,7 +677,20 @@ class _BannerAdmin extends StatelessWidget {
                       Text('${i + 1}. ${Store.I.bTitle(i)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontWeight: FontWeight.w600)),
                       if (Store.I.bSub(i).isNotEmpty)
                         Text(Store.I.bSub(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.sub, fontSize: 12)),
+                      Text('▶ ${_linkedName(i) ?? 'Tap ♪ to choose the song'}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _linkedName(i) == null ? C.dim : C.gold, fontSize: 12)),
                     ]),
+                  ),
+                  IconButton(
+                    tooltip: 'Song to play',
+                    icon: Icon(Icons.music_note_rounded, color: C.text),
+                    onPressed: () async {
+                      final id = await _pickSong(context, Store.I.bannerSong['$i'] as String?);
+                      if (id == null) return;
+                      Store.I.bannerSong['$i'] = id;
+                      Store.I.putBanners();
+                      if (context.mounted) await showDone(context, 'Successfully linked song');
+                    },
                   ),
                   IconButton(
                     tooltip: 'Title / Subtitle',
