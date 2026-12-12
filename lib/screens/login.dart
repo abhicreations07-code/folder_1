@@ -135,7 +135,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                 ),
                 const SizedBox(height: 6),
                 const Text('CHINNARI',
-                    style: TextStyle(color: Color(0xFF111111), fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 5, height: 1.1)),
+                    style: TextStyle(color: Color(0xFF14203F), fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: 4.5, height: 1.1)),
                 const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
