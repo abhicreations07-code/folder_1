@@ -76,6 +76,17 @@ jobs:
               '    </style>' '</resources>' > $R/$v/styles.xml
           done
 
+      - name: Inter font (JioHotstar-like English letters)
+        run: |
+          set -e
+          curl -fsSL -o /tmp/inter.zip https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+          mkdir -p /tmp/inter && unzip -q -o /tmp/inter.zip -d /tmp/inter
+          for w in Regular Medium SemiBold Bold; do
+            f=$(find /tmp/inter -name "Inter-$w.ttf" -path "*ttf*" | head -1)
+            test -n "$f" && cp "$f" assets/fonts/Inter-$w.ttf
+          done
+          ls -la assets/fonts | grep Inter
+
       - name: Get packages
         run: flutter pub get
 

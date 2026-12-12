@@ -230,7 +230,7 @@ class RowHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 22, 14, 7), // పై వరుస నుంచి కొంచెం కిందికి
       child: Row(children: [
-        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19.5, fontWeight: FontWeight.w700, letterSpacing: 0))),
+        Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2))),
         if (onAll != null)
           // See all › — box లేకుండా, neat గా
           Pressable(

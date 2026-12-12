@@ -60,7 +60,7 @@ class ChinnariApp extends StatelessWidget {
         colorScheme: C.light
             ? ColorScheme.light(primary: C.blue, secondary: C.gold, surface: C.card)
             : ColorScheme.dark(primary: C.blue, secondary: C.gold, surface: C.card),
-        fontFamily: 'Poppins', // English — neat, clear font
+        fontFamily: 'Inter', // English — JioHotstar లాంటి అక్షరాలు
         fontFamilyFallback: const ['Noto Sans Telugu', 'Noto Color Emoji'],
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
