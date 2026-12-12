@@ -486,7 +486,24 @@ void toast(BuildContext context, String msg, {bool? ok}) {
 }
 
 /// పేజీ transition: swipe లాగా పక్కకి జరుగుతుంది (వెనక్కి swipe కూడా)
-Route<T> slideRoute<T>(Widget page) => CupertinoPageRoute<T>(builder: (_) => page);
+Route<T> slideRoute<T>(Widget page) => MaterialPageRoute<T>(builder: (_) => page);
+
+/// అన్ని pages — కుడి నుంచి మెత్తగా వస్తాయి, back నొక్కితే ఒక్కసారికే పూర్తిగా వెనక్కి (మధ్యలో ఆగదు)
+class SmoothSlideTransitions extends PageTransitionsBuilder {
+  const SmoothSlideTransitions();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final inC = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final outC = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return SlideTransition(
+      position: Tween(begin: Offset.zero, end: const Offset(-.25, 0)).animate(outC),
+      child: SlideTransition(
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(inC),
+        child: ClipRect(child: child),
+      ),
+    );
+  }
+}
 
 /// కింద చివర మెత్తని bounce, పైన లాగితే కిందికి రాదు
 class SoftBounce extends BouncingScrollPhysics {
