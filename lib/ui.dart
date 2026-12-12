@@ -134,7 +134,8 @@ class SongTile extends StatelessWidget {
   final bool active;
   final bool liked;
   final bool inTitle; // బొమ్మ లేకపోతే పేరు లోపల
-  const SongTile(this.song, {super.key, required this.onTap, this.emojiSize = 42, this.active = false, this.liked = false, this.inTitle = true});
+  final double aspect; // బాల గేయాలు: 700 × 1000
+  const SongTile(this.song, {super.key, required this.onTap, this.emojiSize = 42, this.active = false, this.liked = false, this.inTitle = true, this.aspect = kThumbAspect});
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +143,7 @@ class SongTile extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: AspectRatio(
-        aspectRatio: kThumbAspect,
+        aspectRatio: aspect,
         child: Stack(children: [
           Positioned.fill(
             child: SongArt(
@@ -394,7 +395,7 @@ class ClassPicker extends StatelessWidget {
     }
     // 7 boxes — పక్కకి swipe: 6 కనిపిస్తాయి, 7వది కొంచెం
     return LayoutBuilder(builder: (_, c) {
-      final bw = (c.maxWidth - 14 - 8 * 5) / 6.35;
+      final bw = (c.maxWidth - 14 - 8 * 5) / 6.3;
       return SizedBox(
         height: 64,
         child: ListView.separated(
@@ -402,7 +403,7 @@ class ClassPicker extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
           itemCount: items.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, k) => SizedBox(width: k == items.length - 1 ? bw * 1.25 : bw, child: _box(items[k])),
+          itemBuilder: (_, k) => SizedBox(width: bw, child: _box(items[k])), // పద్యాలు box కూడా Special అంతే
         ),
       );
     });

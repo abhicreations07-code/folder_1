@@ -30,12 +30,13 @@ class Sec {
 }
 
 const kSecs = [
+  Sec('bg', 'బాల గేయాలు', 'బాల గేయాలు', 'assets/icons/songs.png', [Color(0xFF5CC27F), Color(0xFF1A5F41)]),
   Sec('te', 'తెలుగు పాటలు', 'తెలుగు పాటలు', 'assets/icons/songs.png', [Color(0xFFD9619F), Color(0xFF8E1F5C)]),
   Sec('en', 'English Rhymes', 'Rhymes', 'assets/icons/rhymes.png', [Color(0xFF4E9FE0), Color(0xFF1A4E9A)]),
   Sec('pa', 'పద్యాలు', 'పద్యాలు', 'assets/icons/padyalu.png', [Color(0xFFE0904A), Color(0xFF93421A)]),
 ];
 
-const kSecShort = {'te': 'Patalu', 'en': 'Rhymes', 'pa': 'Padyalu'};
+const kSecShort = {'bg': 'Bala Geyalu', 'te': 'Patalu', 'en': 'Rhymes', 'pa': 'Padyalu'};
 
 Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.first);
 
@@ -241,7 +242,7 @@ class Store extends ChangeNotifier {
   void _seed() {
     for (var c = 1; c <= 5; c++) {
       for (final s in kSecs) {
-        final names = kSeed[s.id]![c - 1];
+        final names = kSeed[s.id]?[c - 1] ?? const <String>[];
         lib[libKey(c, s.id)] = [
           for (var i = 0; i < names.length; i++)
             Song(id: 's${c}_${s.id}_$i', title: names[i], color: kPalOrder[(i + c) % kPalOrder.length]),

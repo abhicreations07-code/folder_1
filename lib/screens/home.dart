@@ -82,9 +82,10 @@ class _HomeTabState extends State<HomeTab> {
                           ],
                         ]
                       : [
-                          // బాల గేయాలు — దాని కింద Class N Patalu, Rhymes
-                          const SectionTitle('బాల గేయాలు'),
-                          for (final s in kSecs.where((x) => x.id != 'pa')) ...[
+                          // పైన బాల గేయాలు వరుస (700 × 1000 బాక్సులు), దాని కింద Class N Patalu, Rhymes
+                          RowHeader('Class $cls - ${kSecShort['bg']}', onAll: () => openSec(context, cls, 'bg')),
+                          _classRow(context, cls, 'bg', tileW, aspect: 700 / 1000),
+                          for (final s in kSecs.where((x) => x.id != 'pa' && x.id != 'bg')) ...[
                             RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
                             _classRow(context, cls, s.id, tileW),
                           ],
@@ -228,13 +229,13 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ
-  Widget _classRow(BuildContext context, int c, String sec, double w) {
+  Widget _classRow(BuildContext context, int c, String sec, double w, {double aspect = kThumbAspect}) {
     final own = picksOf(c, sec);
     if (own.isEmpty) return _row(context, '', own, w);
     final all = classPicks(c);
     final offset = all.indexWhere((p) => p.sec == sec);
     return SizedBox(
-      height: w / kThumbAspect,
+      height: w / aspect,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const ClampingScrollPhysics(),
@@ -243,7 +244,7 @@ class _HomeTabState extends State<HomeTab> {
         separatorBuilder: (_, __) => const SizedBox(width: 5),
         itemBuilder: (_, i) => SizedBox(
           width: w,
-          child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
+          child: SongTile(own[i].song, aspect: aspect, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
         ),
       ),
     );
