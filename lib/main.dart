@@ -175,13 +175,14 @@ class BottomBar extends StatelessWidget {
     final current = this.current >= 0 ? this.current : (shellKey.currentState?.tab ?? 0);
     final hi = C.light ? C.deepBlue : const Color(0xFF6E96EB);
     // Hotstar లాగా — పైన మధ్యలో మెరిసే సన్నని గీత, ఎంచుకున్న దానికి మాత్రమే పేరు, మిగతావి icons మాత్రమే
-    return Container(
+    // పైన అంచు straight కాదు — మధ్యలో పైకి వంగిన అర్ధ వృత్తం లాగా; రెండు పక్కల వెనుక పేజీ కనిపిస్తుంది
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(left: 0, right: 0, top: -16, height: 17, child: CustomPaint(painter: _ArcLine(hi, C.nav))),
+      Container(
       color: C.nav,
       child: SafeArea(
         top: false,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          // Hotstar లాగా — మధ్యలో కొంచెం పైకి వంగిన, light గా మెరిసే గీత
-          SizedBox(height: 8, width: double.infinity, child: CustomPaint(painter: _ArcLine(hi))),
           SizedBox(
             height: 62,
             child: Row(children: [
@@ -213,26 +214,31 @@ class BottomBar extends StatelessWidget {
           ),
         ]),
       ),
-    );
+      ),
+    ]);
   }
 }
 
 class _ArcLine extends CustomPainter {
-  final Color c;
-  _ArcLine(this.c);
+  final Color c, fill;
+  _ArcLine(this.c, this.fill);
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height - .5)
-      ..quadraticBezierTo(size.width / 2, -size.height + 2, size.width, size.height - .5);
+    final w = size.width, h = size.height;
+    // మధ్యలో పైకి (y = 0), అంచుల్లో కిందకి (y = h) — మెత్తని వంపు
+    final arc = Path()
+      ..moveTo(0, h)
+      ..quadraticBezierTo(w / 2, -h + 2, w, h);
+    canvas.drawPath(Path.from(arc)..lineTo(w, h + 1)..lineTo(0, h + 1)..close(), Paint()..color = fill);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3
+      ..isAntiAlias = true
       ..shader = LinearGradient(colors: [c.withOpacity(0), c.withOpacity(.7), c.withOpacity(.7), c.withOpacity(0)], stops: const [0, .3, .7, 1])
           .createShader(Offset.zero & size);
-    canvas.drawPath(path, paint);
+    canvas.drawPath(arc, paint);
   }
 
   @override
-  bool shouldRepaint(_ArcLine o) => o.c != c;
+  bool shouldRepaint(_ArcLine o) => o.c != c || o.fill != fill;
 }
