@@ -396,24 +396,25 @@ class ClassPicker extends StatelessWidget {
     // 7 boxes — పక్కకి swipe: 6 కనిపిస్తాయి, 7వది కొంచెం
     return LayoutBuilder(builder: (_, c) {
       // Home: గీత తీసేసి — ఆ చోటు వరకు boxes పెద్దవి
-      final bw = (c.maxWidth - 14 - 9 * 5) / 5.9;
+      // ముందులాగే దాదాపు చతురస్రం — కొంచెం పెద్దగా
+      final bw = (c.maxWidth - 14 - 9 * 5) / 5.6;
       return SizedBox(
-        height: 88,
+        height: bw + 10,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           itemCount: items.length,
           separatorBuilder: (_, __) => const SizedBox(width: 9),
-          itemBuilder: (_, k) => SizedBox(width: bw, child: _box(items[k], big: true)), // పద్యాలు box కూడా Special అంతే
+          itemBuilder: (_, k) => SizedBox(width: bw, child: _box(items[k], big: true, bh: bw)), // పద్యాలు box కూడా Special అంతే
         ),
       );
     });
   }
 
-  Widget _box(int c, {bool big = false}) {
+  Widget _box(int c, {bool big = false, double? bh}) {
     final on = c == value;
-    final h = big ? 78.0 : 56.0;
-    final numSize = big ? 26.0 : 21.0;
+    final h = bh ?? 56.0;
+    final numSize = big ? 24.0 : 21.0;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(c),
@@ -426,7 +427,7 @@ class ClassPicker extends StatelessWidget {
           gradient: big && !on
               ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.chip, Color.lerp(C.chip, Colors.black, .18)!])
               : null,
-          borderRadius: BorderRadius.circular(big ? 15 : 11),
+          borderRadius: BorderRadius.circular(big ? 13 : 11),
           border: Border.all(color: on ? C.gold.withOpacity(big ? .9 : 0) : C.soft2, width: on && big ? 1.6 : 1.2),
           boxShadow: [
             BoxShadow(color: on ? (big ? C.gold.withOpacity(.28) : const Color(0x33000000)) : C.shadow, blurRadius: on && big ? 16 : 12, offset: const Offset(0, 4)),
@@ -436,13 +437,13 @@ class ClassPicker extends StatelessWidget {
           c == -1
               ? Icon(Icons.menu_book_rounded, size: numSize, color: on ? C.onSel : C.text)
               : Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: numSize, fontWeight: FontWeight.w800, height: 1.0)),
-          SizedBox(height: big ? 7 : 4),
+          SizedBox(height: big ? 5 : 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : 'తరగతి'),
-                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 12 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
+                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 11.5 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
             ),
           ),
         ]),
