@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -298,7 +297,7 @@ class Grid3 extends StatelessWidget {
   final List<Widget> children;
   final int cols;
   final double gap;
-  const Grid3({super.key, required this.children, this.cols = 3, this.gap = 8});
+  const Grid3({super.key, required this.children, this.cols = 3, this.gap = 5}); // Home లాగా దగ్గరగా
   @override
   Widget build(BuildContext context) {
     return GridView.count(
@@ -486,7 +485,34 @@ void toast(BuildContext context, String msg, {bool? ok}) {
 }
 
 /// పేజీ transition: swipe లాగా పక్కకి జరుగుతుంది (వెనక్కి swipe కూడా)
-Route<T> slideRoute<T>(Widget page) => CupertinoPageRoute<T>(builder: (_) => page);
+Route<T> slideRoute<T>(Widget page) => MaterialPageRoute<T>(builder: (_) => page);
+
+/// Hotstar లాగా — కొత్త page పైన మెల్లగా fade + కొంచెం zoom (slide లేదు); back నొక్కితే అలాగే మాయం
+class FadeScaleTransitions extends PageTransitionsBuilder {
+  const FadeScaleTransitions();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: a,
+      child: ScaleTransition(scale: Tween(begin: .965, end: 1.0).animate(a), child: child),
+    );
+  }
+}
+
+/// Player — Hotstar లాగా కింద నుంచి పైకి వస్తుంది, back కి కిందకి దిగుతుంది
+Route<T> playerRoute<T>(Widget page) => PageRouteBuilder<T>(
+      transitionDuration: const Duration(milliseconds: 380),
+      reverseTransitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (_, __, ___) => page,
+      transitionsBuilder: (_, animation, __, child) {
+        final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+        return SlideTransition(
+          position: Tween(begin: const Offset(0, .12), end: Offset.zero).animate(a),
+          child: FadeTransition(opacity: a, child: child),
+        );
+      },
+    );
 
 
 /// కింద చివర మెత్తని bounce, పైన లాగితే కిందికి రాదు

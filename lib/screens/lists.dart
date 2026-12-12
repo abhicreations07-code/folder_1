@@ -22,7 +22,7 @@ List<Pick> classPicks(int cls) => [for (final s in kSecs) ...picksOf(cls, s.id)]
 void openSec(BuildContext context, int cls, String sec) => Navigator.push(context, slideRoute(SongListPage(cls: cls, sec: sec)));
 
 void openPlayer(BuildContext context, String title, List<Pick> list, int start) =>
-    Navigator.push(context, slideRoute(PlayerPage(title: title, list: list, start: start)));
+    Navigator.push(context, playerRoute(PlayerPage(title: title, list: list, start: start)));
 
 /// ఒక విభాగం లోపల అన్ని పాటలు (700 × 1000 బాక్సులు)
 class SongListPage extends StatelessWidget {

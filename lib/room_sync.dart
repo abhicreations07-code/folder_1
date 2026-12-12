@@ -76,6 +76,6 @@ class RoomSync {
     final nav = navKey.currentState;
     if (i < 0 || nav == null) return;
     _openedRef = ref;
-    nav.push(slideRoute(PlayerPage(title: 'Listen Together', list: list, start: i, startMs: pos, startPlaying: playing)));
+    nav.push(playerRoute(PlayerPage(title: 'Listen Together', list: list, start: i, startMs: pos, startPlaying: playing)));
   }
 }
