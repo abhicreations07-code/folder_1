@@ -60,7 +60,6 @@ class _HomeTabState extends State<HomeTab> {
           const SizedBox(height: 18), // banner కింద neat gap
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
           ClassPicker(value: cls, onChanged: Store.I.setClass, special: true, padyalu: true),
-          const DiamondDivider(),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),

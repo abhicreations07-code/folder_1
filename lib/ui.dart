@@ -395,46 +395,54 @@ class ClassPicker extends StatelessWidget {
     }
     // 7 boxes — పక్కకి swipe: 6 కనిపిస్తాయి, 7వది కొంచెం
     return LayoutBuilder(builder: (_, c) {
-      final bw = (c.maxWidth - 14 - 8 * 5) / 6.3;
+      // Home: గీత తీసేసి — ఆ చోటు వరకు boxes పెద్దవి
+      final bw = (c.maxWidth - 14 - 9 * 5) / 5.9;
       return SizedBox(
-        height: 64,
+        height: 88,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, k) => SizedBox(width: bw, child: _box(items[k])), // పద్యాలు box కూడా Special అంతే
+          separatorBuilder: (_, __) => const SizedBox(width: 9),
+          itemBuilder: (_, k) => SizedBox(width: bw, child: _box(items[k], big: true)), // పద్యాలు box కూడా Special అంతే
         ),
       );
     });
   }
 
-  Widget _box(int c) {
+  Widget _box(int c, {bool big = false}) {
     final on = c == value;
+    final h = big ? 78.0 : 56.0;
+    final numSize = big ? 26.0 : 21.0;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(c),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOut,
-        height: 56,
+        height: h,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: on ? C.sel : C.soft2, width: 1.2),
-          boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4))],
+          gradient: big && !on
+              ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.chip, Color.lerp(C.chip, Colors.black, .18)!])
+              : null,
+          borderRadius: BorderRadius.circular(big ? 15 : 11),
+          border: Border.all(color: on ? C.gold.withOpacity(big ? .9 : 0) : C.soft2, width: on && big ? 1.6 : 1.2),
+          boxShadow: [
+            BoxShadow(color: on ? (big ? C.gold.withOpacity(.28) : const Color(0x33000000)) : C.shadow, blurRadius: on && big ? 16 : 12, offset: const Offset(0, 4)),
+          ],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
           c == -1
-              ? Icon(Icons.menu_book_rounded, size: 21, color: on ? C.onSel : C.text)
-              : Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 21, fontWeight: FontWeight.w800, height: 1.0)),
-          const SizedBox(height: 4),
+              ? Icon(Icons.menu_book_rounded, size: numSize, color: on ? C.onSel : C.text)
+              : Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: numSize, fontWeight: FontWeight.w800, height: 1.0)),
+          SizedBox(height: big ? 7 : 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : 'తరగతి'),
-                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.0)),
+                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 12 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
             ),
           ),
         ]),
