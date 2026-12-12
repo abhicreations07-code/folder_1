@@ -58,11 +58,11 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   }
 
   // splash లాంటి తెల్లని theme రంగులు
-  static const _ink = Color(0xFF1D2B4F);
+  static const _ink = Color(0xFF14203F);
   static const _sub = Color(0xFF6B7690);
-  static const _fill = Color(0xFFF3F5FA);
-  static const _line = Color(0xFFE0E5EE);
-  static const _blue = Color(0xFF2B55C4);
+  static const _fill = Color(0xFFF6F8FC);
+  static const _line = Color(0xFFDCE2EC);
+  static const _blue = Color(0xFF1E3A8A);
 
   @override
   Widget build(BuildContext context) {
@@ -138,13 +138,14 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                     style: TextStyle(color: Color(0xFF111111), fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 5, height: 1.1)),
                 const SizedBox(height: 20),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
                   decoration: BoxDecoration(
-                    color: const Color(0xF7FFFFFF),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFFFFFFF)),
+                    color: const Color(0xF5FFFFFF),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: const Color(0xFFFFFFFF), width: 1.2),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x332B3F6E), blurRadius: 40, offset: Offset(0, 18), spreadRadius: -10),
+                      BoxShadow(color: Color(0x2914203F), blurRadius: 48, offset: Offset(0, 22), spreadRadius: -12),
+                      BoxShadow(color: Color(0x0F14203F), blurRadius: 6, offset: Offset(0, 2)),
                     ],
                   ),
                   child: AnimatedSwitcher(
@@ -167,9 +168,9 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
 
   Widget _phoneView() {
     return Column(key: const ValueKey('phone'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Login', style: TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 4),
-      const Text('Enter your mobile number to get an OTP', style: TextStyle(color: _sub, fontSize: 13.5)),
+      const Text('Login', style: TextStyle(color: _ink, fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -.3)),
+      const SizedBox(height: 6),
+      const Text('Enter your mobile number to get an OTP', style: TextStyle(color: _sub, fontSize: 13.5, height: 1.35)),
       const SizedBox(height: 20),
       Container(
         height: 56,
@@ -215,7 +216,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           child: const SizedBox(width: 36, height: 36, child: Icon(Icons.arrow_back_rounded, size: 22, color: _ink)),
         ),
         const SizedBox(width: 12),
-        const Text('Verify OTP', style: TextStyle(color: _ink, fontSize: 22, fontWeight: FontWeight.w800)),
+        const Text('Verify OTP', style: TextStyle(color: _ink, fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -.3)),
       ]),
       const SizedBox(height: 8),
       Text('Sent to +91 ${p.substring(0, 5)} ${p.substring(5)}', style: const TextStyle(color: _sub, fontSize: 13.5)),
@@ -249,9 +250,10 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                   decoration: BoxDecoration(
                     color: _otp.text.length == i ? Colors.white : _fill,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _otp.text.length == i ? _blue : _line, width: _otp.text.length == i ? 1.8 : 1),
+                    border: Border.all(color: _otp.text.length == i ? _blue : _line, width: _otp.text.length == i ? 1.6 : 1),
+                    boxShadow: _otp.text.length == i ? const [BoxShadow(color: Color(0x221E3A8A), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -4)] : null,
                   ),
-                  child: Text(_otp.text.length > i ? _otp.text[i] : '', style: const TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w800)),
+                  child: Text(_otp.text.length > i ? _otp.text[i] : '', style: const TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w700)),
                 ),
               ),
             ],
@@ -264,11 +266,11 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: const Color(0xFFFFF3DC), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF6DDA8))),
+        decoration: BoxDecoration(color: const Color(0xFFEEF2FB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFDCE3F3))),
         child: Row(children: [
-          const Icon(Icons.sms_rounded, size: 18, color: Color(0xFFB8740E)),
+          const Icon(Icons.sms_rounded, size: 18, color: _blue),
           const SizedBox(width: 8),
-          Expanded(child: Text('Your OTP is $_code', style: const TextStyle(color: Color(0xFF9A5F08), fontSize: 13.5, fontWeight: FontWeight.w700))),
+          Expanded(child: Text('Your OTP is $_code', style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w600))),
           GestureDetector(
             onTap: _send,
             child: const Text('Resend', style: TextStyle(color: _blue, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -288,15 +290,17 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     return Pressable(
       onTap: onTap,
       child: Container(
-        height: 52,
+        height: 54,
         width: double.infinity,
         alignment: Alignment.center,
+        // కొంచెం ముదురు navy — premium
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(colors: [Color(0xFF4C7BEA), Color(0xFF2B55C4)]),
-          boxShadow: const [BoxShadow(color: Color(0x662B55C4), blurRadius: 18, offset: Offset(0, 8), spreadRadius: -8)],
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF27449A), Color(0xFF14286A)]),
+          border: Border.all(color: const Color(0x33FFFFFF)),
+          boxShadow: const [BoxShadow(color: Color(0x5514286A), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -8)],
         ),
-        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: .3)),
       ),
     );
   }
