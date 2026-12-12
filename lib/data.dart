@@ -43,7 +43,7 @@ Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.
 const kClassNames = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'];
 
 /// 0 = Special songs, 1–5 = తరగతులు
-String clsName(int c) => c == 0 ? 'Special Songs' : (c == -1 ? 'Padyalu' : 'Class $c');
+String clsName(int c) => c == 0 ? 'Special Songs' : (c == -1 ? 'Padyalu' : (c == -2 ? 'Bala Geyalu' : 'Class $c'));
 
 /// ఒక పాట
 class Song {
@@ -387,7 +387,7 @@ class Store extends ChangeNotifier {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       final l = (m['lib'] as Map?) ?? {};
       lib = {for (final e in l.entries) e.key as String: [for (final s in (e.value as List)) Song.fromJson(s as Map)]};
-      cls = ((m['cls'] as num?) ?? 1).clamp(-1, 5).toInt(); // -1 = పద్యాలు box
+      cls = ((m['cls'] as num?) ?? 1).clamp(-2, 5).toInt(); // -1 = పద్యాలు box, -2 = బాల గేయాలు box
       likes = Set<String>.from(m['likes'] ?? []);
       recent = List<String>.from(m['recent'] ?? []);
       downloads = List<String>.from(m['downloads'] ?? []);

@@ -71,6 +71,10 @@ class _HomeTabState extends State<HomeTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: cls == 0
                   ? _specialGrid(context, special, (w - 28 - 10) / 3)
+                  : cls == -2
+                      // బాల గేయాలు box — 1–5 తరగతుల బాల గేయాలు అన్నీ, Special లాగే వరుసకు 3
+                      ? _specialGrid(context, [for (var c = 1; c <= 5; c++) ...picksOf(c, 'bg')], (w - 28 - 10) / 3,
+                          title: 'Bala Geyalu', empty: 'No Bala Geyalu yet.\nAdd them in Admin → Bala Geyalu')
                   : cls == -1
                       // పద్యాలు box — అన్ని తరగతుల పద్యాలు
                       ? [
@@ -205,13 +209,13 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   /// ★ ప్రత్యేక box నొక్కితే — అన్ని పాటలు, వరుసకు 3, అదే బాక్సులు
-  List<Widget> _specialGrid(BuildContext context, List<Pick> all, double w) {
+  List<Widget> _specialGrid(BuildContext context, List<Pick> all, double w, {String title = 'Special Songs', String empty = 'No songs yet.\nAdd them in Admin → ★'}) {
     return [
-      const RowHeader('Special Songs'),
+      RowHeader(title),
       if (all.isEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-          child: Text('No songs yet.\nAdd them in Admin → ★', textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
+          child: Text(empty, textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 13.5, height: 1.4)),
         )
       else
         // వరుసకు 3 — రెండు వైపులా సమాన margin, కుడి వైపు ఖాళీ లేదు
@@ -222,7 +226,7 @@ class _HomeTabState extends State<HomeTab> {
               SizedBox(
                 width: w,
                 height: w / kThumbAspect,
-                child: SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, 'Special Songs', all, i)),
+                child: SongTile(all[i].song, liked: Store.I.liked(all[i].ref), onTap: () => openPlayer(context, title, all, i)),
               ),
           ]),
         ),

@@ -380,7 +380,8 @@ class ClassPicker extends StatelessWidget {
   // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా
   @override
   Widget build(BuildContext context) {
-    final items = [1, 2, 3, 4, 5, if (special) 0, if (padyalu) -1];
+    // Home: మొదట బాల గేయాలు box, తర్వాత 1–5, ★ Special, పద్యాలు
+    final items = [if (padyalu) -2, 1, 2, 3, 4, 5, if (special) 0, if (padyalu) -1];
     if (items.length <= 6) {
       // స్క్రీన్ వెడల్పుకి సరిగ్గా — రెండు వైపులా సమాన margin, మధ్యలో సమాన gap
       return Padding(
@@ -435,15 +436,15 @@ class ClassPicker extends StatelessWidget {
           ],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-          c == -1
-              ? Icon(Icons.menu_book_rounded, size: numSize, color: on ? C.onSel : C.text)
+          c == -1 || c == -2
+              ? Icon(c == -1 ? Icons.menu_book_rounded : Icons.music_note_rounded, size: numSize, color: on ? C.onSel : C.text)
               : Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: numSize, fontWeight: FontWeight.w800, height: 1.0)),
           SizedBox(height: big ? 5 : 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : 'తరగతి'),
+              child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : (c == -2 ? 'బాల గేయాలు' : 'తరగతి')),
                   maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 11.5 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
             ),
           ),
