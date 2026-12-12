@@ -81,17 +81,17 @@ class _PlayerPageState extends State<PlayerPage> {
   Color _tone2 = const Color(0xFF1F6B6B);
 
   /// thumbnail లో ఎక్కువగా కనిపించే రెండు రంగులు (అంచుల్లో ఉండే background కి ఎక్కువ బరువు)
-  static List<Color> _dominant(ByteData bd, int w, int h) {
+  static List<Color> _dominant(ByteData bd, int w, int h, {int y0 = 0, int? y1}) {
     const bins = 24;
     final sum = List.generate(bins, (_) => [0.0, 0.0, 0.0, 0.0]); // r, g, b, weight
-    for (var y = 0; y < h; y++) {
+    for (var y = y0; y < (y1 ?? h); y++) {
       for (var x = 0; x < w; x++) {
         final i = (y * w + x) * 4;
         final c = Color.fromARGB(255, bd.getUint8(i), bd.getUint8(i + 1), bd.getUint8(i + 2));
         final hsl = HSLColor.fromColor(c);
         if (hsl.saturation < .18 || hsl.lightness < .08 || hsl.lightness > .93) continue; // నలుపు / తెలుపు / బూడిద వదిలేయి
-        final edge = x < w * .2 || x >= w * .8 || y < h * .2 || y >= h * .8;
-        final wgt = hsl.saturation * (1 - (hsl.lightness - .5).abs()) * (edge ? 2.2 : 1.0);
+        // ఎక్కువ కనిపించే రంగు — ఎన్ని pixels ఉన్నాయో దానికే ఎక్కువ బరువు
+        final wgt = .55 + .45 * hsl.saturation;
         final b = (hsl.hue / 360 * bins).floor() % bins;
         sum[b][0] += c.red * wgt;
         sum[b][1] += c.green * wgt;
@@ -139,8 +139,11 @@ class _PlayerPageState extends State<PlayerPage> {
           final fr = await codec.getNextFrame();
           final bd = await fr.image.toByteData(format: ui.ImageByteFormat.rawRgba);
           if (bd != null) {
-            final d = _dominant(bd, fr.image.width, fr.image.height);
-            if (d.isNotEmpty) cs = d;
+            // బొమ్మను పైన / కింద రెండు భాగాలుగా — పై భాగం రంగు పైన, కింది భాగం రంగు కింద
+            final iw = fr.image.width, ih = fr.image.height;
+            final t = _dominant(bd, iw, ih, y1: ih ~/ 2);
+            final b = _dominant(bd, iw, ih, y0: ih ~/ 2);
+            if (t.isNotEmpty || b.isNotEmpty) cs = [t.isNotEmpty ? t[0] : b[0], b.isNotEmpty ? b[0] : t[0]];
           }
         } catch (_) {}
         _toneCache[p] = cs;
@@ -487,9 +490,9 @@ class _PlayerPageState extends State<PlayerPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            // thumbnail లోని రంగులు — పైన మొదటి రంగు, మధ్యలో రెండో రంగు కలిసి, కింద deep
-            colors: [_shade(.30, maxSat: .82), _shade(.20, maxSat: .8, second: true), _shade(.075, maxSat: .7)],
-            stops: const [0, .5, 1],
+            // పైన — బొమ్మ పై భాగపు రంగు; కిందకి — బొమ్మ కింది భాగపు రంగు, ఇంకా deep గా
+            colors: [_shade(.34, maxSat: .85), _shade(.26, maxSat: .82), _shade(.18, maxSat: .8, second: true), _shade(.08, maxSat: .72, second: true)],
+            stops: const [0, .38, .62, 1],
           ),
         ),
         child: ListView(

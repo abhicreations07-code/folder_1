@@ -180,12 +180,8 @@ class BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            height: 1.4,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [hi.withOpacity(0), hi.withOpacity(.85), hi.withOpacity(.85), hi.withOpacity(0)], stops: const [0, .3, .7, 1]),
-            ),
-          ),
+          // Hotstar లాగా — మధ్యలో కొంచెం పైకి వంగిన, light గా మెరిసే గీత
+          SizedBox(height: 8, width: double.infinity, child: CustomPaint(painter: _ArcLine(hi))),
           SizedBox(
             height: 62,
             child: Row(children: [
@@ -219,4 +215,24 @@ class BottomBar extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ArcLine extends CustomPainter {
+  final Color c;
+  _ArcLine(this.c);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height - .5)
+      ..quadraticBezierTo(size.width / 2, -size.height + 2, size.width, size.height - .5);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..shader = LinearGradient(colors: [c.withOpacity(0), c.withOpacity(.7), c.withOpacity(.7), c.withOpacity(0)], stops: const [0, .3, .7, 1])
+          .createShader(Offset.zero & size);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_ArcLine o) => o.c != c;
 }

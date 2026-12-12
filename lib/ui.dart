@@ -238,7 +238,7 @@ class RowHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 0, 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('See all', style: TextStyle(color: C.sub, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                Text('See all', style: TextStyle(color: C.sub, fontSize: 13.5, fontWeight: FontWeight.w400)),
                 const SizedBox(width: 2),
                 Icon(Icons.chevron_right_rounded, size: 20, color: C.sub),
               ]),
