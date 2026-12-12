@@ -177,7 +177,7 @@ class BottomBar extends StatelessWidget {
     // Hotstar లాగా — పైన మధ్యలో మెరిసే సన్నని గీత, ఎంచుకున్న దానికి మాత్రమే పేరు, మిగతావి icons మాత్రమే
     // పైన అంచు straight కాదు — మధ్యలో పైకి వంగిన అర్ధ వృత్తం లాగా; రెండు పక్కల వెనుక పేజీ కనిపిస్తుంది
     return Stack(clipBehavior: Clip.none, children: [
-      Positioned(left: 0, right: 0, top: -4, height: 5, child: CustomPaint(painter: _ArcLine(hi, C.nav))),
+      Positioned(left: 0, right: 0, top: -4, height: 5, child: CustomPaint(painter: _ArcLine(C.light ? C.deepBlue : const Color(0xFF2F7BFF), C.nav))),
       Container(
       color: C.nav,
       child: SafeArea(
@@ -235,9 +235,9 @@ class _ArcLine extends CustomPainter {
     canvas.drawPath(Path.from(arc)..lineTo(w, h + 1)..lineTo(0, h + 1)..close(), Paint()..color = fill);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
+      ..strokeWidth = 1.6
       ..isAntiAlias = true
-      ..shader = LinearGradient(colors: [c.withOpacity(.15), c.withOpacity(.6), c.withOpacity(.6), c.withOpacity(.15)], stops: const [0, .3, .7, 1])
+      ..shader = LinearGradient(colors: [c, c.withOpacity(.55), c.withOpacity(.35), c.withOpacity(.55), c], stops: const [0, .25, .5, .75, 1])
           .createShader(Offset.zero & size);
     canvas.drawPath(arc, paint);
   }
