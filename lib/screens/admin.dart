@@ -346,7 +346,16 @@ class _AdminPanelState extends State<_AdminPanel> {
         const SizedBox(width: 6),
       ]),
       floatingActionButton: _banners
-          ? null
+          ? FloatingActionButton.extended(
+              backgroundColor: C.gold,
+              foregroundColor: const Color(0xFF2A1604),
+              onPressed: () {
+                Store.I.addBanner();
+                showDone(context, 'Banner added', message: 'Scroll down — add its image and song.');
+              },
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add banner', style: TextStyle(fontWeight: FontWeight.w700)),
+            )
           : FloatingActionButton.extended(
               backgroundColor: C.gold,
               foregroundColor: const Color(0xFF2A1604),
@@ -865,7 +874,7 @@ class _BannerAdmin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 90),
       children: [
         const SizeGuide(items: [
           GuideItem('Banner', '1000 × 1080', 'Home top banner (centre card)', 1000 / 1080),
@@ -875,7 +884,7 @@ class _BannerAdmin extends StatelessWidget {
           child: Text('Change image, title, subtitle, or turn on / off. Keep faces and text in the middle — the sides peek in the carousel.',
               style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.35)),
         ),
-        for (var i = 0; i < kBanners.length; i++)
+        for (var i = 0; i < Store.I.bannerCount; i++)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.soft2)),
@@ -886,16 +895,28 @@ class _BannerAdmin extends StatelessWidget {
                   aspectRatio: 1000 / 1080,
                   child: () {
                     final c = Store.I.bannerImg['$i'] as String?;
+                    final a = Store.I.bData(i)?.asset;
                     return Song.ok(c)
                         ? pathImage(c!, alignment: Alignment.topCenter)
-                        : Image.asset(kBanners[i].asset, fit: BoxFit.cover, alignment: Alignment.topCenter);
+                        : a != null
+                            ? Image.asset(a, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                            : Container(
+                                color: C.soft,
+                                alignment: Alignment.center,
+                                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                  Icon(Icons.add_photo_alternate_outlined, size: 40, color: C.sub),
+                                  const SizedBox(height: 6),
+                                  Text('Tap the image icon below to add', style: TextStyle(color: C.sub, fontSize: 12.5)),
+                                ]),
+                              );
                   }(),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                child: Row(children: [
-                  Expanded(
+                padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${i + 1}. ${Store.I.bTitle(i)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontWeight: FontWeight.w600)),
                       if (Store.I.bSub(i).isNotEmpty)
@@ -904,6 +925,7 @@ class _BannerAdmin extends StatelessWidget {
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _linkedName(i) == null ? C.dim : C.gold, fontSize: 12)),
                     ]),
                   ),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   IconButton(
                     tooltip: 'Song to play',
                     icon: Icon(Icons.music_note_rounded, color: C.text),
@@ -979,7 +1001,7 @@ class _BannerAdmin extends StatelessWidget {
                       if (context.mounted) await showDone(context, 'Successfully updated banner');
                     },
                   ),
-                  if (Store.I.bannerImg['$i'] != null)
+                  if (Store.I.bannerImg['$i'] != null && Store.I.bData(i) != null)
                     IconButton(
                       tooltip: 'Original image',
                       icon: Icon(Icons.restore_rounded, color: C.sub),
@@ -988,6 +1010,27 @@ class _BannerAdmin extends StatelessWidget {
                         Store.I.putBanners();
                       },
                     ),
+                  IconButton(
+                    tooltip: 'Delete banner',
+                    icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE5534B)),
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (d) => AlertDialog(
+                          backgroundColor: C.card,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          title: Text('Delete this banner?', style: TextStyle(color: C.text, fontSize: 17)),
+                          content: Text(Store.I.bTitle(i), style: TextStyle(color: C.sub)),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                            TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFE5534B)))),
+                          ],
+                        ),
+                      );
+                      if (ok == true) Store.I.removeBanner(i);
+                    },
+                  ),
+                  ]),
                 ]),
               ),
             ]),

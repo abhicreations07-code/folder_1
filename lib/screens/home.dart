@@ -296,7 +296,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   final _pc = PageController(initialPage: _base);
   Timer? _t;
 
-  List<int> get _on => [for (var i = 0; i < kBanners.length; i++) if (Store.I.bannerOn[i]) i];
+  List<int> get _on => [for (var i = 0; i < Store.I.bannerCount; i++) if (Store.I.bannerOn[i]) i];
 
   void _rb() => mounted ? setState(() {}) : null;
 
@@ -326,7 +326,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   /// banner కి కలిపిన పాట: Admin లో ఎంచుకున్నది, లేకపోతే అదే title ఉన్న పాట
   Pick? _songOf(int idx) {
     final id = Store.I.bannerSong['$idx'] as String?;
-    final names = {Store.I.bTitle(idx).trim(), kBanners[idx].title.trim()};
+    final names = {Store.I.bTitle(idx).trim(), Store.I.bData(idx)?.title.trim() ?? ''}..remove('');
     Pick? byName;
     for (final c in [1, 2, 3, 4, 5, 0]) {
       for (final p in classPicks(c)) {
@@ -345,10 +345,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
       openPlayer(context, clsName(p.cls), all, all.indexWhere((x) => x.song.id == p.song.id).clamp(0, all.length - 1).toInt());
       return;
     }
-    final b = kBanners[idx];
     final cc = Store.I.cls < 0 ? 1 : Store.I.cls;
     final all = classPicks(cc);
-    if (all.isNotEmpty) openPlayer(context, clsName(cc), all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
+    if (all.isNotEmpty) openPlayer(context, clsName(cc), all, all.indexWhere((p) => p.sec == Store.I.bSec(idx)).clamp(0, all.length - 1).toInt());
   }
 
   int _clsOf(int idx) => _songOf(idx)?.cls ?? (Store.I.cls < 0 ? 1 : Store.I.cls);
@@ -357,12 +356,20 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   /// card లోపలి భాగం — ఎప్పుడూ పెద్ద card సైజులోనే గీస్తాం, బయట mask మాత్రమే మారుతుంది
   Widget _content(int idx, double bigW) {
-    final b = kBanners[idx];
     final custom = Store.I.bannerImg['$idx'] as String?;
-    final img = Song.ok(custom) ? pathImage(custom!, cacheWidth: 1000) : Image.asset(b.asset, fit: BoxFit.cover, gaplessPlayback: true);
-    final title = Store.I.bTitle(idx);
+    final asset = Store.I.bData(idx)?.asset;
+    final linked = _songOf(idx)?.song;
+    final art = linked == null ? null : (Song.ok(linked.cover) ? linked.cover : (Song.ok(linked.thumb) ? linked.thumb : null));
+    final Widget img = Song.ok(custom)
+        ? pathImage(custom!, cacheWidth: 1000)
+        : asset != null
+            ? Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true)
+            : art != null
+                ? pathImage(art, cacheWidth: 1000)
+                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF233A6B), Color(0xFF0E1630)], begin: Alignment.topLeft, end: Alignment.bottomRight)));
+    final title = Store.I.bTitle(idx).isNotEmpty ? Store.I.bTitle(idx) : (linked?.title ?? '');
     final te = _isTelugu(title);
-    final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : '${clsName(_clsOf(idx))}  •  ${kSecShort[_songOf(idx)?.sec ?? b.sec]}';
+    final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : '${clsName(_clsOf(idx))}  •  ${kSecShort[_songOf(idx)?.sec ?? Store.I.bSec(idx)]}';
     return SizedBox(
       width: bigW,
       child: Stack(fit: StackFit.expand, children: [

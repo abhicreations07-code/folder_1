@@ -187,6 +187,58 @@ class Store extends ChangeNotifier {
   String? pin;
   Map<String, dynamic> bannerImg = {}; // index -> path
   List<bool> bannerOn = List.filled(kBanners.length, true);
+  // ఒక్కో banner కి app లోని బొమ్మ (కొత్తగా add చేసినవాటికి null) — ఎన్నైనా add / delete
+  List<String?> bannerAsset = [for (final b in kBanners) b.asset];
+  int get bannerCount => bannerAsset.length;
+  BannerData? bData(int i) {
+    final a = i < bannerAsset.length ? bannerAsset[i] : null;
+    for (final b in kBanners) {
+      if (b.asset == a) return b;
+    }
+    return null;
+  }
+
+  String bSec(int i) => bData(i)?.sec ?? 'te';
+
+  /// కొత్త banner — చివర
+  void addBanner() {
+    bannerAsset.add(null);
+    bannerOn.add(true);
+    putBanners();
+    notifyListeners();
+  }
+
+  /// banner తీసేయడం — తర్వాతి వాటి నంబర్లు ఒకటి తగ్గుతాయి
+  void removeBanner(int i) {
+    if (i < 0 || i >= bannerAsset.length) return;
+    Map<String, dynamic> shift(Map<String, dynamic> m) {
+      final r = <String, dynamic>{};
+      m.forEach((k, v) {
+        final n = int.tryParse(k);
+        if (n == null || n == i) return;
+        r['${n > i ? n - 1 : n}'] = v;
+      });
+      return r;
+    }
+    bannerImg = shift(bannerImg);
+    bannerTitle = shift(bannerTitle);
+    bannerSub = shift(bannerSub);
+    bannerSong = shift(bannerSong);
+    bannerAsset.removeAt(i);
+    bannerOn.removeAt(i);
+    putBanners();
+    notifyListeners();
+  }
+
+  void _readBannerList(dynamic assets, dynamic on) {
+    if (assets is List) bannerAsset = [for (final a in assets) a is String && a.isNotEmpty ? a : null];
+    final o = (on as List?)?.map((e) => e == true).toList();
+    if (o != null && o.length == bannerAsset.length) {
+      bannerOn = o;
+    } else {
+      bannerOn = [for (var k = 0; k < bannerAsset.length; k++) (o != null && k < o.length) ? o[k] : true];
+    }
+  }
   Map<String, dynamic> bannerTitle = {}; // index -> title (Admin లో మార్చింది)
   Map<String, dynamic> bannerSub = {}; // index -> subtitle
   Map<String, dynamic> bannerSong = {}; // index -> song id (banner నొక్కితే ఈ పాట play)
@@ -195,7 +247,7 @@ class Store extends ChangeNotifier {
 
   String bTitle(int i) {
     final t = bannerTitle['$i'] as String?;
-    return (t != null && t.trim().isNotEmpty) ? t : kBanners[i].title;
+    return (t != null && t.trim().isNotEmpty) ? t : (bData(i)?.title ?? '');
   }
 
   String bSub(int i) => (bannerSub['$i'] as String?) ?? '';
@@ -350,8 +402,7 @@ class Store extends ChangeNotifier {
       bannerSong = Map<String, dynamic>.from(m['bannerSong'] ?? {});
       subscribed = (m['subscribed'] as bool?) ?? false;
       phone = m['phone'] as String?;
-      final on = (m['bannerOn'] as List?)?.cast<bool>();
-      if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
+      _readBannerList(m['bannerAsset'] ?? [for (final b in kBanners) b.asset], m['bannerOn']);
       if (lib.isEmpty) _seed();
       spSeeded = m['spSeeded'] == true;
       bgSeeded = m['bgSeeded'] == true;
@@ -385,6 +436,7 @@ class Store extends ChangeNotifier {
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
+        'bannerAsset': bannerAsset,
         'bannerTitle': bannerTitle,
         'bannerSub': bannerSub,
         'bannerSong': bannerSong,
@@ -549,6 +601,7 @@ class Store extends ChangeNotifier {
       'sub': bannerSub,
       'song': bannerSong,
       'on': bannerOn,
+      'assets': [for (final a in bannerAsset) a ?? ''],
     }).catchError((_) {});
   }
 
@@ -591,8 +644,11 @@ class Store extends ChangeNotifier {
       if (banners['title'] is Map) bannerTitle = Map<String, dynamic>.from(banners['title'] as Map);
       if (banners['sub'] is Map) bannerSub = Map<String, dynamic>.from(banners['sub'] as Map);
       if (banners['song'] is Map) bannerSong = Map<String, dynamic>.from(banners['song'] as Map);
-      final on = (banners['on'] as List?)?.cast<bool>();
-      if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
+      if (banners['assets'] is List) {
+        _readBannerList(banners['assets'], banners['on']);
+      } else {
+        _readBannerList([for (final b in kBanners) b.asset], banners['on']);
+      }
     }
     _moveBala();
     save();
