@@ -349,9 +349,17 @@ class _AdminPanelState extends State<_AdminPanel> {
           ? FloatingActionButton.extended(
               backgroundColor: C.gold,
               foregroundColor: const Color(0xFF2A1604),
-              onPressed: () {
+              // ఉన్న పాటల్లోంచి ఒకటి ఎంచుకుంటే — ఆ పాట బొమ్మ, పేరుతో కొత్త banner
+              onPressed: () async {
+                final id = await _BannerAdmin._pickSong(context, null, title: 'Add banner — choose a song');
+                if (id == null) return;
                 Store.I.addBanner();
-                showDone(context, 'Banner added', message: 'Scroll down — add its image and song.');
+                final n = Store.I.bannerCount - 1;
+                Store.I.bannerSong['$n'] = id;
+                final ls = _BannerAdmin._linkedSong(n);
+                if (ls != null) Store.I.bannerTitle['$n'] = ls.title;
+                Store.I.putBanners();
+                if (context.mounted) showDone(context, 'Banner added', message: 'It shows that song\'s image and plays it.');
               },
               icon: const Icon(Icons.add_rounded),
               label: const Text('Add banner', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -844,10 +852,23 @@ class _BannerAdmin extends StatelessWidget {
   // ignore: prefer_const_constructors_in_immutables
   _BannerAdmin({super.key});
 
+  static Song? _linkedSong(int i) {
+    final id = Store.I.bannerSong['$i'] as String?;
+    if (id == null) return null;
+    for (final c in [-2, 1, 2, 3, 4, 5, 0]) {
+      for (final s in kSecs) {
+        for (final x in Store.I.songs(c, s.id)) {
+          if (x.id == id) return x;
+        }
+      }
+    }
+    return null;
+  }
+
   static String? _linkedName(int i) {
     final id = Store.I.bannerSong['$i'] as String?;
     if (id == null) return null;
-    for (final c in [1, 2, 3, 4, 5, 0]) {
+    for (final c in [-2, 1, 2, 3, 4, 5, 0]) {
       for (final s in kSecs) {
         for (final x in Store.I.songs(c, s.id)) {
           if (x.id == id) return '${x.title}  •  ${clsName(c)}';
@@ -858,7 +879,7 @@ class _BannerAdmin extends StatelessWidget {
   }
 
   /// banner నొక్కితే ఏ పాట play అవ్వాలి — అన్ని పాటల list
-  static Future<String?> _pickSong(BuildContext context, String? cur) {
+  static Future<String?> _pickSong(BuildContext context, String? cur, {String title = 'Banner — song to play'}) {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -871,9 +892,9 @@ class _BannerAdmin extends StatelessWidget {
         builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(8, 14, 8, 24), children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-            child: Text('Banner — song to play', style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w700)),
+            child: Text(title, style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w700)),
           ),
-          for (final c in [1, 2, 3, 4, 5, 0])
+          for (final c in [-2, 1, 2, 3, 4, 5, 0])
             for (final s in kSecs)
               if (Store.I.songs(c, s.id).isNotEmpty) ...[
                 Padding(
@@ -924,10 +945,14 @@ class _BannerAdmin extends StatelessWidget {
                   child: () {
                     final c = Store.I.bannerImg['$i'] as String?;
                     final a = Store.I.bData(i)?.asset;
+                    final ls = _linkedSong(i);
+                    final art = ls == null ? null : (Song.ok(ls.cover) ? ls.cover : (Song.ok(ls.thumb) ? ls.thumb : null));
                     return Song.ok(c)
                         ? pathImage(c!, alignment: Alignment.topCenter)
                         : a != null
                             ? Image.asset(a, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                            : art != null
+                            ? pathImage(art, alignment: Alignment.topCenter)
                             : Container(
                                 color: C.soft,
                                 alignment: Alignment.center,
