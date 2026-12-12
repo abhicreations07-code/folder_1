@@ -531,7 +531,6 @@ class _AdminPanelState extends State<_AdminPanel> {
           ),
         );
 
-    final sec = secOf(_sec);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
@@ -543,21 +542,8 @@ class _AdminPanelState extends State<_AdminPanel> {
       ),
       child: Column(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // వరుస సంఖ్య + బొమ్మ
-          Stack(clipBehavior: Clip.none, children: [
-            SizedBox(width: 62, child: AspectRatio(aspectRatio: 700 / 1000, child: SongArt(s, emojiSize: 26, radius: 10))),
-            Positioned(
-              left: -4,
-              top: -4,
-              child: Container(
-                width: 22,
-                height: 22,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: sec.grad), border: Border.all(color: C.card, width: 2)),
-                child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
-              ),
-            ),
-          ]),
+          // బొమ్మ మాత్రమే — పైన సంఖ్య లేదు
+          SizedBox(width: 62, child: AspectRatio(aspectRatio: 700 / 1000, child: SongArt(s, emojiSize: 26, radius: 10))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
