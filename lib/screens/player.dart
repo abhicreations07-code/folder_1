@@ -505,11 +505,16 @@ class _PlayerPageState extends State<PlayerPage> {
         ),
         // వెనుక — పాట బొమ్మే, బాగా blur చేసి; కిందకి మెల్లగా నలుపు (brown కాదు)
         child: Stack(children: [
+          // blur బయటకి పాకకుండా ClipRect — వెనక్కి వెళ్తున్నప్పుడు పక్కన రంగు ముక్క రాదు
           Positioned.fill(
             child: IgnorePointer(
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.clamp),
-                child: Opacity(opacity: .75, child: SongArt(s, emojiSize: 80, radius: 0, cover: true)),
+              child: ClipRect(
+                child: RepaintBoundary(
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.decal),
+                    child: Transform.scale(scale: 1.25, child: Opacity(opacity: .75, child: SongArt(s, emojiSize: 80, radius: 0, cover: true))),
+                  ),
+                ),
               ),
             ),
           ),
