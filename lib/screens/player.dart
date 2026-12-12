@@ -481,7 +481,15 @@ class _PlayerPageState extends State<PlayerPage> {
     final s = _cur.song;
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     final liked = Store.I.liked(_cur.ref);
-    return Scaffold(
+    // కింద phone navigation bar కూడా player కింది రంగే — నల్లగా కాదు
+    final navCol = Color.alphaBlend(const Color(0xF2000000), _tone2);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: kWhiteBars.copyWith(
+        systemNavigationBarColor: navCol,
+        systemNavigationBarDividerColor: navCol,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
       key: const ValueKey('song'),
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 600),
@@ -495,7 +503,31 @@ class _PlayerPageState extends State<PlayerPage> {
             stops: const [0, .38, .62, 1],
           ),
         ),
-        child: ListView(
+        // వెనుక — పాట బొమ్మే, బాగా blur చేసి; కిందకి మెల్లగా నలుపు (brown కాదు)
+        child: Stack(children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.clamp),
+                child: Opacity(opacity: .75, child: SongArt(s, emojiSize: 80, radius: 0, cover: true)),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x40000000), Color(0x59000000), Color(0xB3000000), Color(0xF2000000)],
+                    stops: [0, .4, .72, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ListView(
           padding: EdgeInsets.only(top: top + 4, bottom: 28),
           children: [
             // పై వరుస: వెనక్కి + పేరు
@@ -627,7 +659,9 @@ class _PlayerPageState extends State<PlayerPage> {
               ),
           ],
         ),
+        ]),
       ),
+    ),
     );
   }
 
