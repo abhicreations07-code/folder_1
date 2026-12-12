@@ -482,7 +482,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final frac = _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     final liked = Store.I.liked(_cur.ref);
     // కింద phone navigation bar కూడా player కింది రంగే — నల్లగా కాదు
-    final navCol = Color.alphaBlend(const Color(0xF2000000), _tone2);
+    final navCol = C.bg;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kWhiteBars.copyWith(
         systemNavigationBarColor: navCol,
@@ -498,39 +498,18 @@ class _PlayerPageState extends State<PlayerPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            // పైన — బొమ్మ పై భాగపు రంగు; కిందకి — బొమ్మ కింది భాగపు రంగు, ఇంకా deep గా
-            colors: [_shade(.34, maxSat: .85), _shade(.26, maxSat: .82), _shade(.18, maxSat: .8, second: true), _shade(.08, maxSat: .72, second: true)],
-            stops: const [0, .38, .62, 1],
+            // బొమ్మ పై భాగపు రంగు పైన → కింది భాగపు రంగు మధ్యలో → కింద app రంగులో కలిసిపోతుంది (brown / నలుపు కాదు)
+            colors: [
+              Color.lerp(_shade(.34, maxSat: .72), C.bg, .15)!,
+              Color.lerp(_shade(.28, maxSat: .7, second: true), C.bg, .35)!,
+              Color.lerp(_shade(.24, maxSat: .65, second: true), C.bg, .7)!,
+              C.bg,
+            ],
+            stops: const [0, .42, .74, 1],
           ),
         ),
         // వెనుక — పాట బొమ్మే, బాగా blur చేసి; కిందకి మెల్లగా నలుపు (brown కాదు)
         child: Stack(children: [
-          // వెనుక పాట బొమ్మ — చాలా చిన్నగా (32px) చదివి పెద్దగా చూపిస్తే సహజంగా blur; GPU blur లేదు, transitions smooth
-          if ((s.coverImage ?? s.image) != null)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ClipRect(
-                  child: Opacity(
-                    opacity: .8,
-                    child: RepaintBoundary(child: pathImage((s.coverImage ?? s.image)!, cacheWidth: 24, fit: BoxFit.cover, filterQuality: FilterQuality.medium)),
-                  ),
-                ),
-              ),
-            ),
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x40000000), Color(0x59000000), Color(0xB3000000), Color(0xF2000000)],
-                    stops: [0, .4, .72, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
           ListView(
           padding: EdgeInsets.only(top: top + 4, bottom: 28),
           children: [
