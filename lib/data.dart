@@ -232,6 +232,40 @@ class Store extends ChangeNotifier {
   /// Class 1 బాల గేయాలు — మొదటి పేర్లు (Admin లో MP3 / బొమ్మ జోడించవచ్చు)
   static const _bala1 = ['కొయ్యగుర్రం', 'ఆనందం', 'నా కాళ్ల గజ్జెలు', 'ఏనుగమ్మ', 'చిట్టి చిలకమ్మ', 'తారంగం', 'దాగుడు మూతలు'];
 
+  /// మీరు చెప్పిన బాల గేయాలు ఇప్పటికే Class 1 లో వేరే విభాగంలో (Patalu లాంటివి) ఉంటే — అవే పాటలు (MP3 తో సహా) బాల గేయాల్లోకి
+  void _moveBala() {
+    String n(String t) => t.replaceAll(RegExp(r'[\s\-–.,]'), '');
+    final bg = songs(1, 'bg');
+    for (var i = 0; i < _bala1.length; i++) {
+      final key = n(_bala1[i]);
+      Song? found;
+      String? from;
+      for (final sec in ['te', 'en', 'pa']) {
+        for (final x in songs(1, sec)) {
+          final t = n(x.title);
+          if (t.isNotEmpty && (t == key || t.contains(key) || key.contains(t))) {
+            found = x;
+            from = sec;
+            break;
+          }
+        }
+        if (found != null) break;
+      }
+      if (found == null) continue;
+      songs(1, from!).remove(found);
+      // అదే పేరుతో ఉన్న ఖాళీ (MP3 లేని) placeholder ని దీనితో మార్చుతాం
+      final ph = bg.indexWhere((x) => x.id == 'bg1_$i');
+      found.order = i.toDouble();
+      if (ph >= 0) {
+        bg[ph] = found;
+      } else if (!bg.contains(found)) {
+        bg.add(found);
+      }
+      if (Cloud.ready && Cloud.admin) Cloud.setSong(found.id, found.toCloud(1, 'bg')).catchError((_) {});
+    }
+    bg.sort((a, b) => a.order.compareTo(b.order));
+  }
+
   void _seedBala() {
     if (bgSeeded) return;
     bgSeeded = true;
@@ -300,6 +334,7 @@ class Store extends ChangeNotifier {
       bgSeeded = m['bgSeeded'] == true;
       _seedSpecial();
       _seedBala();
+      _moveBala();
     } catch (_) {
       _seed();
       _seedSpecial();
@@ -534,6 +569,7 @@ class Store extends ChangeNotifier {
       final on = (banners['on'] as List?)?.cast<bool>();
       if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
     }
+    _moveBala();
     save();
   }
 

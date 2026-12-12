@@ -75,7 +75,6 @@ class _HomeTabState extends State<HomeTab> {
                   : cls == -1
                       // పద్యాలు box — అన్ని తరగతుల పద్యాలు
                       ? [
-                          const SectionTitle('పద్యాలు'),
                           for (var c = 1; c <= 5; c++) ...[
                             RowHeader('Class $c - ${kSecShort['pa']}', onAll: () => openSec(context, c, 'pa')),
                             _classRow(context, c, 'pa', tileW),
