@@ -444,14 +444,12 @@ class ClassPicker extends StatelessWidget {
               ? Icon(c == -1 ? Icons.menu_book_rounded : Icons.music_note_rounded, size: numSize, color: on ? C.onSel : C.text)
               : Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: numSize, fontWeight: FontWeight.w800, height: 1.0)),
           SizedBox(height: big ? 5 : 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : (c == -2 ? 'పాటలు' : 'తరగతి')),
-                  maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 11.5 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
-            ),
-          ),
+          // పాటలు / పద్యాలు కూడా తరగతి అంతే సైజు — చిన్నగా కుదించం
+          Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : (c == -2 ? 'పాటలు' : 'తరగతి')),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 11.5 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
         ]),
       ),
     );
