@@ -331,28 +331,41 @@ class _AdminPanelState extends State<_AdminPanel> {
       const SizedBox(height: 6),
       ClassPicker(value: _cls, special: true, onChanged: (c) => setState(() => _cls = c)),
       const SizedBox(height: 10),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(children: [
-          for (var i = 0; i < kSecs.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-              child: Pressable(
-                onTap: () => setState(() => _sec = kSecs[i].id),
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(11),
-                    gradient: LinearGradient(colors: _sec == kSecs[i].id ? kSecs[i].grad : [C.card2, C.card]),
-                    border: Border.all(color: _sec == kSecs[i].id ? const Color(0x40FFFFFF) : C.soft2),
-                  ),
-                  child: Text(kSecs[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _sec == kSecs[i].id ? Colors.white : C.text, fontSize: 13, fontWeight: FontWeight.w600)),
+      // విభాగాలు — పూర్తి పేర్లు, పక్కకి swipe; అక్షరాలు కట్ కావు
+      SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          itemCount: kSecs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final on = _sec == kSecs[i].id;
+            return Pressable(
+              onTap: () => setState(() => _sec = kSecs[i].id),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: LinearGradient(colors: on ? kSecs[i].grad : [C.card2, C.card]),
+                  border: Border.all(color: on ? const Color(0x40FFFFFF) : C.soft2),
+                  boxShadow: on ? [BoxShadow(color: kSecs[i].grad.last.withOpacity(.45), blurRadius: 12, offset: const Offset(0, 4))] : null,
                 ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(kSecs[i].name, maxLines: 1, style: TextStyle(color: on ? Colors.white : C.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                    decoration: BoxDecoration(color: on ? const Color(0x33FFFFFF) : C.soft, borderRadius: BorderRadius.circular(10)),
+                    child: Text('${Store.I.songs(_cls, kSecs[i].id).length}', style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
               ),
-            ),
-          ],
-        ]),
+            );
+          },
+        ),
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(14, 12, 14, 0),
@@ -466,100 +479,171 @@ class _AdminPanelState extends State<_AdminPanel> {
   }
 
   Widget _rowBody(Song s, int i) {
+    Future<void> upMp3() async {
+      final had = s.hasAudio;
+      final p = await _send(await _pickAudio(), 'audio');
+      if (p == null) return;
+      s.media = p;
+      await _save(s, had ? 'Successfully replaced MP3' : 'Successfully uploaded MP3');
+    }
+
+    Future<void> upThumb() async {
+      final had = s.thumb != null;
+      final p = await _send(await _pickImage(), 'thumbs');
+      if (p == null) return;
+      s.thumb = p;
+      await _save(s, had ? 'Successfully replaced thumbnail' : 'Successfully uploaded thumbnail');
+    }
+
+    Future<void> upCover() async {
+      final had = s.cover != null;
+      final p = await _send(await _pickImage(), 'covers');
+      if (p == null) return;
+      s.cover = p;
+      await _save(s, had ? 'Successfully replaced cover' : 'Successfully uploaded cover');
+    }
+
+    Future<void> upReel() async {
+      final had = s.reel != null;
+      final p = await _send(await _pickImage(), 'reels');
+      if (p == null) return;
+      s.reel = p;
+      await _save(s, had ? 'Successfully replaced reels image' : 'Successfully uploaded reels image');
+    }
+
+    // ఒక్కో పని — icon + పేరు, ఉంటే ఆకుపచ్చ ✓
+    Widget act(IconData ic, String label, bool done, VoidCallback f) => Expanded(
+          child: Pressable(
+            onTap: f,
+            child: Container(
+              height: 50,
+              decoration: BoxDecoration(
+                color: done ? C.green.withOpacity(.10) : C.soft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: done ? C.green.withOpacity(.55) : C.soft2),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(done ? Icons.check_circle_rounded : ic, size: 18, color: done ? C.green : C.text),
+                const SizedBox(height: 3),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(color: done ? C.green : C.sub, fontSize: 11, fontWeight: FontWeight.w700))),
+              ]),
+            ),
+          ),
+        );
+
+    final sec = secOf(_sec);
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.soft2)),
-      child: Row(children: [
-        SizedBox(width: 49, child: AspectRatio(aspectRatio: kThumbAspect, child: SongArt(s, emojiSize: 22, radius: 6))),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
-            if (s.subtitle.isNotEmpty)
-              Text(s.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.sub, fontSize: 12)),
-            const SizedBox(height: 3),
-            Row(children: [
-              Icon(s.hasAudio ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 14, color: s.hasAudio ? C.green : C.gold),
-              const SizedBox(width: 4),
-              Text(s.hasAudio ? 'MP3 added' : 'No MP3', style: TextStyle(color: s.hasAudio ? C.green : C.gold, fontSize: 12)),
-            ]),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: C.soft2),
+        boxShadow: [BoxShadow(color: C.shadow, blurRadius: 14, offset: const Offset(0, 5))],
+      ),
+      child: Column(children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // వరుస సంఖ్య + బొమ్మ
+          Stack(clipBehavior: Clip.none, children: [
+            SizedBox(width: 62, child: AspectRatio(aspectRatio: 700 / 1000, child: SongArt(s, emojiSize: 26, radius: 10))),
+            Positioned(
+              left: -4,
+              top: -4,
+              child: Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: sec.grad), border: Border.all(color: C.card, width: 2)),
+                child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+              ),
+            ),
           ]),
-        ),
-        _ic(Icons.library_music_rounded, s.hasAudio ? 'Change MP3' : 'Add MP3', () async {
-          final had = s.hasAudio;
-          final p = await _send(await _pickAudio(), 'audio');
-          if (p == null) return;
-          s.media = p;
-          await _save(s, had ? 'Successfully replaced MP3' : 'Successfully uploaded MP3');
-        }),
-        _ic(Icons.image_outlined, 'Thumbnail (700 × 1000)', () async {
-          final had = s.thumb != null;
-          final p = await _send(await _pickImage(), 'thumbs');
-          if (p == null) return;
-          s.thumb = p;
-          await _save(s, had ? 'Successfully replaced thumbnail' : 'Successfully uploaded thumbnail');
-        }),
-        _ic(Icons.crop_square_rounded, 'Cover (1000 × 1000)', () async {
-          final had = s.cover != null;
-          final p = await _send(await _pickImage(), 'covers');
-          if (p == null) return;
-          s.cover = p;
-          await _save(s, had ? 'Successfully replaced cover' : 'Successfully uploaded cover');
-        }),
-        _ic(Icons.smartphone_rounded, 'Reels image (1080 × 1920)', () async {
-          final had = s.reel != null;
-          final p = await _send(await _pickImage(), 'reels');
-          if (p == null) return;
-          s.reel = p;
-          await _save(s, had ? 'Successfully replaced reels image' : 'Successfully uploaded reels image');
-        }),
-        PopupMenuButton<String>(
-          color: C.card2,
-          icon: Icon(Icons.more_vert_rounded, color: C.sub),
-          onSelected: (v) async {
-            if (v == 'name') {
-              final r = await _askTwo('Title & Subtitle', s.title, s.subtitle);
-              if (r != null && r[0].isNotEmpty) {
-                setState(() {
-                  s.title = r[0];
-                  s.subtitle = r[1];
-                });
-                await _save(s, 'Successfully updated title');
-              }
-            } else if (v == 'cover') {
-              s.cover = null;
-              Store.I.putSong(_cls, _sec, s);
-            } else if (v == 'img') {
-              s.thumb = null;
-              Store.I.putSong(_cls, _sec, s);
-            } else if (v == 'del') {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  backgroundColor: C.card,
-                  title: Text('Delete this song?', style: TextStyle(color: C.text)),
-                  content: Text('"${s.title}" will be removed.', style: TextStyle(color: C.sub)),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: C.red))),
-                  ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SizedBox(height: 2),
+              // పూర్తి పేరు — కట్ కాకుండా 2 lines వరకు
+              Text(s.title, maxLines: 2, softWrap: true, style: TextStyle(color: C.text, fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.3)),
+              if (s.subtitle.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(s.subtitle, maxLines: 2, style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.3)),
                 ),
-              );
-              if (ok == true) Store.I.removeSong(_cls, _sec, s);
-            }
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'name', child: Text('Edit title / subtitle')),
-            if (s.cover != null) const PopupMenuItem(value: 'cover', child: Text('Remove cover')),
-            if (s.thumb != null) const PopupMenuItem(value: 'img', child: Text('Remove thumbnail')),
-            const PopupMenuItem(value: 'del', child: Text('Delete song', style: TextStyle(color: C.red))),
-          ],
-        ),
-        ReorderableDragStartListener(index: i, child: Padding(padding: EdgeInsets.all(4), child: Icon(Icons.drag_handle_rounded, color: C.dim))),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (s.hasAudio ? C.green : C.gold).withOpacity(.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(s.hasAudio ? Icons.graphic_eq_rounded : Icons.error_outline_rounded, size: 13, color: s.hasAudio ? C.green : C.gold),
+                  const SizedBox(width: 4),
+                  Text(s.hasAudio ? 'MP3 ready' : 'No MP3 yet', style: TextStyle(color: s.hasAudio ? C.green : C.gold, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ]),
+          ),
+          Column(children: [
+            PopupMenuButton<String>(
+              color: C.card2,
+              icon: Icon(Icons.more_vert_rounded, color: C.sub),
+              onSelected: (v) async {
+                if (v == 'name') {
+                  final r = await _askTwo('Title & Subtitle', s.title, s.subtitle);
+                  if (r != null && r[0].isNotEmpty) {
+                    setState(() {
+                      s.title = r[0];
+                      s.subtitle = r[1];
+                    });
+                    await _save(s, 'Successfully updated title');
+                  }
+                } else if (v == 'cover') {
+                  s.cover = null;
+                  Store.I.putSong(_cls, _sec, s);
+                } else if (v == 'img') {
+                  s.thumb = null;
+                  Store.I.putSong(_cls, _sec, s);
+                } else if (v == 'del') {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      backgroundColor: C.card,
+                      title: Text('Delete this song?', style: TextStyle(color: C.text)),
+                      content: Text('"${s.title}" will be removed.', style: TextStyle(color: C.sub)),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: C.red))),
+                      ],
+                    ),
+                  );
+                  if (ok == true) Store.I.removeSong(_cls, _sec, s);
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'name', child: Text('Edit title / subtitle')),
+                if (s.cover != null) const PopupMenuItem(value: 'cover', child: Text('Remove cover')),
+                if (s.thumb != null) const PopupMenuItem(value: 'img', child: Text('Remove thumbnail')),
+                const PopupMenuItem(value: 'del', child: Text('Delete song', style: TextStyle(color: C.red))),
+              ],
+            ),
+            ReorderableDragStartListener(index: i, child: Padding(padding: const EdgeInsets.all(8), child: Icon(Icons.drag_indicator_rounded, color: C.dim))),
+          ]),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          act(Icons.library_music_rounded, 'MP3', s.hasAudio, upMp3),
+          const SizedBox(width: 6),
+          act(Icons.image_outlined, 'Thumbnail', s.thumb != null, upThumb),
+          const SizedBox(width: 6),
+          act(Icons.crop_square_rounded, 'Cover', s.cover != null, upCover),
+          const SizedBox(width: 6),
+          act(Icons.smartphone_rounded, 'Reels', s.reel != null, upReel),
+        ]),
       ]),
     );
   }
+
 
   Widget _ic(IconData ic, String tip, VoidCallback onTap) =>
       IconButton(tooltip: tip, visualDensity: VisualDensity.compact, icon: Icon(ic, color: C.text, size: 22), onPressed: onTap);
@@ -889,8 +973,8 @@ class SizeGuide extends StatelessWidget {
   }
 
   Widget _one(GuideItem g) {
-    const h = 54.0;
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const h = 46.0;
+    return Column(children: [
       Container(
         width: h * g.aspect,
         height: h,
@@ -899,17 +983,13 @@ class SizeGuide extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4C7BEA), Color(0xFF6A3FC8)]),
         ),
-        child: const Icon(Icons.image_rounded, size: 16, color: Color(0xCCFFFFFF)),
+        child: const Icon(Icons.image_rounded, size: 15, color: Color(0xCCFFFFFF)),
       ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(g.name, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
-          Text(g.size, style: const TextStyle(color: C.gold, fontSize: 13.5, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(g.where, style: TextStyle(color: C.sub, fontSize: 11, height: 1.25)),
-        ]),
-      ),
+      const SizedBox(height: 8),
+      FittedBox(fit: BoxFit.scaleDown, child: Text(g.name, maxLines: 1, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w700))),
+      FittedBox(fit: BoxFit.scaleDown, child: Text(g.size, maxLines: 1, style: const TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w800))),
+      const SizedBox(height: 2),
+      Text(g.where, textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 10.5, height: 1.25)),
     ]);
   }
 }

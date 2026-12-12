@@ -228,22 +228,28 @@ class Store extends ChangeNotifier {
   ];
   bool spSeeded = false;
   bool bgSeeded = false;
+  bool bgOrdered = false; // ఒక్కసారి మాత్రమే వరుస — తర్వాత Admin ఇష్టం
 
   /// Class 1 బాల గేయాలు — మొదటి పేర్లు (Admin లో MP3 / బొమ్మ జోడించవచ్చు)
-  static const _bala1 = ['కొయ్యగుర్రం', 'ఆనందం', 'నా కాళ్ల గజ్జెలు', 'ఏనుగమ్మ', 'చిట్టి చిలకమ్మ', 'తారంగం', 'దాగుడు మూతలు'];
+  static const _bala1 = ['నా కాళ్ల గజ్జెలు', 'కొయ్యగుర్రం', 'ఆనందం', 'ఏనుగమ్మ', 'చిట్టి చిలకమ్మ', 'తారంగం', 'దాగుడు మూతలు'];
 
   /// మీరు చెప్పిన బాల గేయాలు ఇప్పటికే Class 1 లో వేరే విభాగంలో (Patalu లాంటివి) ఉంటే — అవే పాటలు (MP3 తో సహా) బాల గేయాల్లోకి
   void _moveBala() {
-    String n(String t) => t.replaceAll(RegExp(r'[\s\-–.,]'), '');
+    // ళ్ళ / ళ్ల, ఖాళీలు, గుర్తులు — అన్నీ ఒకేలా చూసి పోల్చుతాం
+    String n(String t) => t.replaceAll('ళ్ళ', 'ళ్ల').replaceAll(RegExp(r'[\s\-–.,!\u200c\u200d]'), '');
+    bool same(String a, String b) {
+      final x = n(a), y = n(b);
+      return x.isNotEmpty && y.isNotEmpty && (x == y || x.contains(y) || y.contains(x));
+    }
+
     final bg = songs(1, 'bg');
+    var moved = 0;
     for (var i = 0; i < _bala1.length; i++) {
-      final key = n(_bala1[i]);
       Song? found;
       String? from;
       for (final sec in ['te', 'en', 'pa']) {
         for (final x in songs(1, sec)) {
-          final t = n(x.title);
-          if (t.isNotEmpty && (t == key || t.contains(key) || key.contains(t))) {
+          if (same(x.title, _bala1[i])) {
             found = x;
             from = sec;
             break;
@@ -253,9 +259,9 @@ class Store extends ChangeNotifier {
       }
       if (found == null) continue;
       songs(1, from!).remove(found);
+      moved++;
       // అదే పేరుతో ఉన్న ఖాళీ (MP3 లేని) placeholder ని దీనితో మార్చుతాం
-      final ph = bg.indexWhere((x) => x.id == 'bg1_$i');
-      found.order = i.toDouble();
+      final ph = bg.indexWhere((x) => x.id.startsWith('bg1_') && !x.hasAudio && same(x.title, _bala1[i]));
       if (ph >= 0) {
         bg[ph] = found;
       } else if (!bg.contains(found)) {
@@ -263,7 +269,24 @@ class Store extends ChangeNotifier {
       }
       if (Cloud.ready && Cloud.admin) Cloud.setSong(found.id, found.toCloud(1, 'bg')).catchError((_) {});
     }
-    bg.sort((a, b) => a.order.compareTo(b.order));
+    if (moved == 0 && bgOrdered) return;
+    bgOrdered = true;
+    // మీరు చెప్పిన వరుసలోనే — నా కాళ్ల గజ్జెలు మొదట
+    int rank(Song x) {
+      final k = _bala1.indexWhere((t) => same(x.title, t));
+      return k < 0 ? 100 + bg.indexOf(x) : k;
+    }
+
+    final ranked = [...bg]..sort((a, b) => rank(a).compareTo(rank(b)));
+    bg
+      ..clear()
+      ..addAll(ranked);
+    for (var i = 0; i < bg.length; i++) {
+      if (bg[i].order != i.toDouble()) {
+        bg[i].order = i.toDouble();
+        if (Cloud.ready && Cloud.admin) Cloud.setSong(bg[i].id, bg[i].toCloud(1, 'bg')).catchError((_) {});
+      }
+    }
   }
 
   void _seedBala() {
@@ -332,6 +355,7 @@ class Store extends ChangeNotifier {
       if (lib.isEmpty) _seed();
       spSeeded = m['spSeeded'] == true;
       bgSeeded = m['bgSeeded'] == true;
+      bgOrdered = m['bgOrdered'] == true;
       _seedSpecial();
       _seedBala();
       _moveBala();
@@ -357,6 +381,7 @@ class Store extends ChangeNotifier {
         'light': light,
         'spSeeded': spSeeded,
         'bgSeeded': bgSeeded,
+        'bgOrdered': bgOrdered,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
