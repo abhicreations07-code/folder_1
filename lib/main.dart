@@ -173,35 +173,49 @@ class BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = this.current >= 0 ? this.current : (shellKey.currentState?.tab ?? 0);
+    final hi = C.light ? C.deepBlue : const Color(0xFF6E96EB);
+    // Hotstar లాగా — పైన మధ్యలో మెరిసే సన్నని గీత, ఎంచుకున్న దానికి మాత్రమే పేరు, మిగతావి icons మాత్రమే
     return Container(
-      decoration: BoxDecoration(color: C.nav, border: Border(top: BorderSide(color: C.soft2))),
+      color: C.nav,
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 62,
-          child: Row(children: [
-            for (var i = 0; i < _items.length; i++)
-              // server ఉన్నప్పుడు Admin — admin కి మాత్రమే కనిపిస్తుంది
-              if (i != 4 || !Cloud.ready || Cloud.admin || kAdminPhones.contains(Store.I.phone))
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => shellKey.currentState?.goTab(context, i),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOut,
-                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 2),
-                      decoration: BoxDecoration(color: i == current ? const Color(0x296E96EB) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(i == current ? _on[i] : _off[i], size: 24, color: i == current ? (C.light ? C.deepBlue : const Color(0xFFCFE0FF)) : C.dim),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            height: 1.4,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [hi.withOpacity(0), hi.withOpacity(.85), hi.withOpacity(.85), hi.withOpacity(0)], stops: const [0, .3, .7, 1]),
+            ),
+          ),
+          SizedBox(
+            height: 62,
+            child: Row(children: [
+              for (var i = 0; i < _items.length; i++)
+                // server ఉన్నప్పుడు Admin — admin కి మాత్రమే కనిపిస్తుంది
+                if (i != 4 || !Cloud.ready || Cloud.admin || kAdminPhones.contains(Store.I.phone))
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => shellKey.currentState?.goTab(context, i),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Container(
+                          width: 44,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: i == current
+                              ? BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: hi.withOpacity(C.light ? .18 : .35), blurRadius: 18, spreadRadius: 1)])
+                              : null,
+                          child: Icon(i == current ? _on[i] : _off[i], size: i == current ? 26 : 25, color: i == current ? (C.light ? C.deepBlue : Colors.white) : C.dim),
+                        ),
+                        if (i == current) ...[
+                          const SizedBox(height: 2),
+                          Text(_items[i], style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: C.text)),
+                        ],
+                      ]),
                     ),
-                    const SizedBox(height: 3),
-                    Text(_items[i], style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w400, color: i == current ? C.text : C.dim)),
-                  ]),
-                ),
-              ),
-          ]),
-        ),
+                  ),
+            ]),
+          ),
+        ]),
       ),
     );
   }

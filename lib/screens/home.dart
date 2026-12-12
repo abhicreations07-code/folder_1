@@ -228,35 +228,38 @@ class _HomeTabState extends State<HomeTab> {
     ];
   }
 
-  /// రెండు వరుసలు — ఒక్కో వరుస తనంతట తానే పక్కకి swipe (రెండూ కలిసి కదలవు)
+  /// రెండు వరుసలు — రెండూ కలిసి ఒకేసారి పక్కకి swipe
   Widget _classGrid2(BuildContext context, int c, String sec, double w) {
     final own = picksOf(c, sec);
     if (own.length < 2) return _classRow(context, c, sec, w);
     final all = classPicks(c);
     final offset = all.indexWhere((p) => p.sec == sec);
-    final half = (own.length + 1) ~/ 2;
-    Widget line(int from, int to) => SizedBox(
-          height: w / kThumbAspect,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            itemCount: to - from,
-            separatorBuilder: (_, __) => const SizedBox(width: 5),
-            itemBuilder: (_, k) {
-              final i = from + k;
-              return SizedBox(
+    final h = w / kThumbAspect;
+    final cols = (own.length + 1) ~/ 2;
+    return SizedBox(
+      height: h * 2 + 5,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: cols,
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
+        // ఒక్కో నిలువు వరుసలో పైన ఒకటి, కింద ఒకటి — పైన 1 2 3…, కింద తర్వాతివి
+        itemBuilder: (_, k) {
+          Widget tile(int i) => SizedBox(
                 width: w,
+                height: h,
                 child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
               );
-            },
-          ),
-        );
-    return Column(children: [
-      line(0, half),
-      const SizedBox(height: 5),
-      line(half, own.length),
-    ]);
+          final bottom = k + cols;
+          return Column(children: [
+            tile(k),
+            const SizedBox(height: 5),
+            bottom < own.length ? tile(bottom) : SizedBox(width: w, height: h),
+          ]);
+        },
+      ),
+    );
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ
