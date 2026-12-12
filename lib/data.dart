@@ -227,6 +227,20 @@ class Store extends ChangeNotifier {
     'స్వాతంత్ర్య దినోత్సవం', 'గణతంత్ర దినోత్సవం', 'పుట్టినరోజు పాట', 'జెండా పండుగ', 'ప్రకృతి పాట', 'స్నేహం పాట',
   ];
   bool spSeeded = false;
+  bool bgSeeded = false;
+
+  /// Class 1 బాల గేయాలు — మొదటి పేర్లు (Admin లో MP3 / బొమ్మ జోడించవచ్చు)
+  static const _bala1 = ['కొయ్యగుర్రం', 'ఆనందం', 'నా కాళ్ల గజ్జెలు', 'ఏనుగమ్మ', 'చిట్టి చిలకమ్మ', 'తారంగం', 'దాగుడు మూతలు'];
+
+  void _seedBala() {
+    if (bgSeeded) return;
+    bgSeeded = true;
+    final l = songs(1, 'bg');
+    if (l.isNotEmpty) return;
+    for (var i = 0; i < _bala1.length; i++) {
+      l.add(Song(id: 'bg1_$i', title: _bala1[i], color: kPalOrder[i % kPalOrder.length], order: i.toDouble()));
+    }
+  }
 
   void _seedSpecial() {
     if (spSeeded) return;
@@ -258,6 +272,7 @@ class Store extends ChangeNotifier {
       if (raw == null) {
         _seed();
         _seedSpecial();
+        _seedBala();
         return;
       }
       final m = jsonDecode(raw) as Map<String, dynamic>;
@@ -282,10 +297,13 @@ class Store extends ChangeNotifier {
       if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
       if (lib.isEmpty) _seed();
       spSeeded = m['spSeeded'] == true;
+      bgSeeded = m['bgSeeded'] == true;
       _seedSpecial();
+      _seedBala();
     } catch (_) {
       _seed();
       _seedSpecial();
+      _seedBala();
     }
   }
 
@@ -303,6 +321,7 @@ class Store extends ChangeNotifier {
         'autoApprove': autoApprove,
         'light': light,
         'spSeeded': spSeeded,
+        'bgSeeded': bgSeeded,
         'pin': pin,
         'bannerImg': bannerImg,
         'bannerOn': bannerOn,
