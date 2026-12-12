@@ -427,7 +427,7 @@ class ClassPicker extends StatelessWidget {
           gradient: big && !on
               ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.chip, Color.lerp(C.chip, Colors.black, .18)!])
               : null,
-          borderRadius: BorderRadius.circular(big ? 13 : 11),
+          borderRadius: BorderRadius.circular(big ? 8 : 11),
           border: Border.all(color: on ? C.gold.withOpacity(big ? .9 : 0) : C.soft2, width: on && big ? 1.6 : 1.2),
           boxShadow: [
             BoxShadow(color: on ? (big ? C.gold.withOpacity(.28) : const Color(0x33000000)) : C.shadow, blurRadius: on && big ? 16 : 12, offset: const Offset(0, 4)),
