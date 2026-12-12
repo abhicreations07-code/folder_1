@@ -418,8 +418,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0x00000000), Color(0x2E000000), Color(0x73000000)],
-              stops: [0, .55, .80, 1],
+              // కింది భాగం బాగా ముదురు — తెల్లని పేరు స్పష్టంగా కనిపించాలి
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xB3000000), Color(0xE0000000)],
+              stops: [0, .5, .70, .86, 1],
             ),
           ),
         ),
