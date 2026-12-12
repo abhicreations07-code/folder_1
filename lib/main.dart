@@ -235,10 +235,13 @@ class _ArcLine extends CustomPainter {
     canvas.drawPath(Path.from(arc)..lineTo(w, h + 1)..lineTo(0, h + 1)..close(), Paint()..color = fill);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
+      ..strokeWidth = 1.8
       ..isAntiAlias = true
-      ..shader = LinearGradient(colors: [c, c.withOpacity(.55), c.withOpacity(.35), c.withOpacity(.55), c], stops: const [0, .25, .5, .75, 1])
-          .createShader(Offset.zero & size);
+      // reference లాగా — ఎడమ వైపు ప్రకాశవంతమైన నీలం, మధ్యకి fade, కుడి వైపు ముదురు navy
+      ..shader = const LinearGradient(
+        colors: [Color(0xFF105A99), Color(0xFF1372C6), Color(0xFF1262A8), Color(0xFF12365A), Color(0xFF101D2D), Color(0xFF101D2D)],
+        stops: [0, .06, .22, .32, .42, 1],
+      ).createShader(Offset.zero & size);
     canvas.drawPath(arc, paint);
   }
 
