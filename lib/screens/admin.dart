@@ -419,7 +419,7 @@ class _AdminPanelState extends State<_AdminPanel> {
               ),
             ),
             const Padding(
-              padding: EdgeInsets.fromLTRB(14, 12, 14, 0),
+              padding: EdgeInsets.fromLTRB(14, 10, 14, 0),
               child: SizeGuide(items: [
                 GuideItem('Thumbnail', '700 × 1000', 'Home rows, See all, Search', 700 / 1000),
                 GuideItem('Cover', '1000 × 1000', 'Audio player', 1),
@@ -1051,46 +1051,34 @@ class SizeGuide extends StatelessWidget {
   final List<GuideItem> items;
   const SizeGuide({super.key, required this.items});
 
+  // ఒక్క చిన్న వరుస — పేరు + సైజు మాత్రమే (పెద్ద box లేదు)
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.soft2)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.photo_size_select_large_rounded, size: 17, color: C.gold),
-          const SizedBox(width: 6),
-          Text('Image sizes', style: TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
-        ]),
-        const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 12),
-            Expanded(child: _one(items[i])),
-          ],
-        ]),
-      ]),
-    );
-  }
-
-  Widget _one(GuideItem g) {
-    const h = 46.0;
-    return Column(children: [
-      Container(
-        width: h * g.aspect,
-        height: h,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4C7BEA), Color(0xFF6A3FC8)]),
-        ),
-        child: const Icon(Icons.image_rounded, size: 15, color: Color(0xCCFFFFFF)),
+    return SizedBox(
+      height: 32,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final g = items[i];
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(8), border: Border.all(color: C.soft2)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 10 * (g.aspect > 1 ? 1 : g.aspect),
+                height: 10 / (g.aspect > 1 ? g.aspect : 1),
+                decoration: BoxDecoration(color: C.gold.withOpacity(.85), borderRadius: BorderRadius.circular(1.5)),
+              ),
+              const SizedBox(width: 6),
+              Text('${g.name} ', style: TextStyle(color: C.sub, fontSize: 11.5, fontWeight: FontWeight.w600)),
+              Text(g.size, style: const TextStyle(color: C.gold, fontSize: 11.5, fontWeight: FontWeight.w800)),
+            ]),
+          );
+        },
       ),
-      const SizedBox(height: 8),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(g.name, maxLines: 1, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w700))),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(g.size, maxLines: 1, style: const TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w800))),
-      const SizedBox(height: 2),
-      Text(g.where, textAlign: TextAlign.center, style: TextStyle(color: C.sub, fontSize: 10.5, height: 1.25)),
-    ]);
+    );
   }
 }
