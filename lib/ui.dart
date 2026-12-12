@@ -232,13 +232,16 @@ class RowHeader extends StatelessWidget {
       child: Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19.5, fontWeight: FontWeight.w700, letterSpacing: 0))),
         if (onAll != null)
-          // See all — box లేకుండా arrow మాత్రమే
+          // See all › — box లేకుండా, neat గా
           Pressable(
             onTap: onAll,
-            child: SizedBox(
-              width: 36,
-              height: 32,
-              child: Icon(Icons.chevron_right, size: 22, color: C.sub, weight: 300),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 0, 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('See all', style: TextStyle(color: C.sub, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right_rounded, size: 20, color: C.sub),
+              ]),
             ),
           ),
       ]),

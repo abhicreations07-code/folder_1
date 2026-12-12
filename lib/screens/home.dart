@@ -228,24 +228,35 @@ class _HomeTabState extends State<HomeTab> {
     ];
   }
 
-  /// రెండు వరుసల grid — పక్కకి swipe
+  /// రెండు వరుసలు — ఒక్కో వరుస తనంతట తానే పక్కకి swipe (రెండూ కలిసి కదలవు)
   Widget _classGrid2(BuildContext context, int c, String sec, double w) {
     final own = picksOf(c, sec);
-    if (own.length < 4) return _classRow(context, c, sec, w); // కొన్నే ఉంటే ఒక్క వరుస
+    if (own.length < 2) return _classRow(context, c, sec, w);
     final all = classPicks(c);
     final offset = all.indexWhere((p) => p.sec == sec);
-    final h = w / kThumbAspect;
-    return SizedBox(
-      height: h * 2 + 5,
-      child: GridView.builder(
-        scrollDirection: Axis.horizontal,
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: h / w),
-        itemCount: own.length,
-        itemBuilder: (_, i) => SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
-      ),
-    );
+    final half = (own.length + 1) ~/ 2;
+    Widget line(int from, int to) => SizedBox(
+          height: w / kThumbAspect,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            itemCount: to - from,
+            separatorBuilder: (_, __) => const SizedBox(width: 5),
+            itemBuilder: (_, k) {
+              final i = from + k;
+              return SizedBox(
+                width: w,
+                child: SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
+              );
+            },
+          ),
+        );
+    return Column(children: [
+      line(0, half),
+      const SizedBox(height: 5),
+      line(half, own.length),
+    ]);
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ
