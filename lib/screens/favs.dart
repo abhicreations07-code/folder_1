@@ -17,7 +17,7 @@ class FavsTab extends StatelessWidget {
         builder: (context, _) {
           final list = <Pick>[];
           for (final r in Store.I.likes) {
-            final m = RegExp(r'^c(\d)\|(\w+)#').firstMatch(r);
+            final m = RegExp(r'^c(-?\d)\|(\w+)#').firstMatch(r);
             final s = Store.I.find(r);
             if (m != null && s != null) list.add(Pick(int.parse(m.group(1)!), m.group(2)!, s));
           }

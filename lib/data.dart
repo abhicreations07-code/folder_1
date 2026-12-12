@@ -296,12 +296,21 @@ class Store extends ChangeNotifier {
 
     // బాల గేయాలు అన్నీ "పాటలు" box (-2) లోనే — 1–5 తరగతుల్లో ఉన్నవి ఇక్కడికి
     final bg = songs(-2, 'bg');
+    for (final r in likes.toList()) {
+      final m = RegExp(r'^c[1-5]\|bg#(.+)$').firstMatch(r);
+      if (m != null && bg.any((y) => y.id == m.group(1))) {
+        likes.remove(r);
+        likes.add('${libKey(-2, 'bg')}#${m.group(1)}');
+      }
+    }
     var moved = 0;
     for (var c = 1; c <= 5; c++) {
       final l = songs(c, 'bg');
       for (final x in [...l]) {
         l.remove(x);
         if (!bg.any((y) => y.id == x.id)) bg.add(x);
+        // ఇష్టమైనవి (♥) కూడా కొత్త చోటుకి
+        if (likes.remove('${libKey(c, 'bg')}#${x.id}')) likes.add('${libKey(-2, 'bg')}#${x.id}');
         moved++;
         if (Cloud.ready && Cloud.admin) Cloud.setSong(x.id, x.toCloud(-2, 'bg')).catchError((_) {});
       }
