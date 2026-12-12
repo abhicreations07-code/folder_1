@@ -397,7 +397,7 @@ class ClassPicker extends StatelessWidget {
     return LayoutBuilder(builder: (_, c) {
       // Home: గీత తీసేసి — ఆ చోటు వరకు boxes పెద్దవి
       // ముందులాగే దాదాపు చతురస్రం — కొంచెం పెద్దగా
-      final bw = (c.maxWidth - 14 - 9 * 5) / 5.6;
+      final bw = (c.maxWidth - 14 - 9 * 5) / 5.35;
       return SizedBox(
         height: bw + 10,
         child: ListView.separated(
@@ -418,19 +418,20 @@ class ClassPicker extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(c),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOut,
+      // నొక్కగానే వెంటనే తెల్లగా — blink / animation లేదు
+      child: Container(
         height: h,
         decoration: BoxDecoration(
           color: on ? C.sel : C.chip,
-          gradient: big && !on
-              ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.chip, Color.lerp(C.chip, Colors.black, .18)!])
-              : null,
-          borderRadius: BorderRadius.circular(big ? 8 : 11),
-          border: Border.all(color: on ? C.gold.withOpacity(big ? .9 : 0) : C.soft2, width: on && big ? 1.6 : 1.2),
+          gradient: on
+              ? null
+              : big
+                  ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.chip, Color.lerp(C.chip, Colors.black, .18)!])
+                  : null,
+          borderRadius: BorderRadius.circular(big ? 11 : 11),
+          border: Border.all(color: on ? C.sel : C.soft2, width: 1.2),
           boxShadow: [
-            BoxShadow(color: on ? (big ? C.gold.withOpacity(.28) : const Color(0x33000000)) : C.shadow, blurRadius: on && big ? 16 : 12, offset: const Offset(0, 4)),
+            BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4)),
           ],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [

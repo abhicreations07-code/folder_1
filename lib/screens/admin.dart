@@ -427,8 +427,8 @@ class _AdminPanelState extends State<_AdminPanel> {
               ]),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text('Tap a song to open it.  Long-press and drag to reorder.  Swipe sideways to move.', style: TextStyle(color: C.dim, fontSize: 11.5)),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+              child: Text('Tap to open · Hold & drag to reorder · Swipe to move', maxLines: 1, style: TextStyle(color: C.dim, fontSize: 10)),
             ),
               if (list.isEmpty)
                 Padding(
