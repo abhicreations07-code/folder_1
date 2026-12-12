@@ -202,6 +202,23 @@ class _PressableState extends State<Pressable> {
   }
 }
 
+/// పెద్ద విభాగం పేరు — "బాల గేయాలు", "పద్యాలు"
+class SectionTitle extends StatelessWidget {
+  final String title;
+  const SectionTitle(this.title, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+      child: Row(children: [
+        Container(width: 4, height: 22, decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(2))),
+        const SizedBox(width: 9),
+        Text(title, style: TextStyle(color: C.head, fontSize: 21, fontWeight: FontWeight.w700, fontFamily: kRam)),
+      ]),
+    );
+  }
+}
+
 /// వరుస పేరు + view all
 class RowHeader extends StatelessWidget {
   final String title;
@@ -356,22 +373,39 @@ class ClassPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
   final bool special; // చివర ★ Special Songs — అదే బాక్సు సైజు
-  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false});
+  final bool padyalu; // Special పక్కన పద్యాలు box (Home లో మాత్రమే)
+  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false, this.padyalu = false});
 
   // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా
   @override
   Widget build(BuildContext context) {
-    final items = [1, 2, 3, 4, 5, if (special) 0];
-    // స్క్రీన్ వెడల్పుకి సరిగ్గా — రెండు వైపులా సమాన margin, మధ్యలో సమాన gap
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(children: [
-        for (var k = 0; k < items.length; k++) ...[
-          if (k > 0) const SizedBox(width: 8),
-          Expanded(child: _box(items[k])),
-        ],
-      ]),
-    );
+    final items = [1, 2, 3, 4, 5, if (special) 0, if (padyalu) -1];
+    if (items.length <= 6) {
+      // స్క్రీన్ వెడల్పుకి సరిగ్గా — రెండు వైపులా సమాన margin, మధ్యలో సమాన gap
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(children: [
+          for (var k = 0; k < items.length; k++) ...[
+            if (k > 0) const SizedBox(width: 8),
+            Expanded(child: _box(items[k])),
+          ],
+        ]),
+      );
+    }
+    // 7 boxes — పక్కకి swipe: 6 కనిపిస్తాయి, 7వది కొంచెం
+    return LayoutBuilder(builder: (_, c) {
+      final bw = (c.maxWidth - 14 - 8 * 5) / 6.35;
+      return SizedBox(
+        height: 64,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, k) => SizedBox(width: k == items.length - 1 ? bw * 1.25 : bw, child: _box(items[k])),
+        ),
+      );
+    });
   }
 
   Widget _box(int c) {
@@ -390,13 +424,15 @@ class ClassPicker extends StatelessWidget {
           boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : C.shadow, blurRadius: 12, offset: const Offset(0, 4))],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-          Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 21, fontWeight: FontWeight.w800, height: 1.0)),
+          c == -1
+              ? Icon(Icons.menu_book_rounded, size: 21, color: on ? C.onSel : C.text)
+              : Text(c == 0 ? '★' : '$c', style: TextStyle(color: on ? C.onSel : C.text, fontSize: 21, fontWeight: FontWeight.w800, height: 1.0)),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(c == 0 ? 'Special' : 'తరగతి',
+              child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : 'తరగతి'),
                   maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.0)),
             ),
           ),

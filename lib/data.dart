@@ -42,7 +42,7 @@ Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.
 const kClassNames = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'];
 
 /// 0 = Special songs, 1–5 = తరగతులు
-String clsName(int c) => c == 0 ? 'Special Songs' : 'Class $c';
+String clsName(int c) => c == 0 ? 'Special Songs' : (c == -1 ? 'Padyalu' : 'Class $c');
 
 /// ఒక పాట
 class Song {
@@ -262,7 +262,7 @@ class Store extends ChangeNotifier {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       final l = (m['lib'] as Map?) ?? {};
       lib = {for (final e in l.entries) e.key as String: [for (final s in (e.value as List)) Song.fromJson(s as Map)]};
-      cls = ((m['cls'] as num?) ?? 1).clamp(0, 5).toInt();
+      cls = ((m['cls'] as num?) ?? 1).clamp(-1, 5).toInt(); // -1 = పద్యాలు box
       likes = Set<String>.from(m['likes'] ?? []);
       recent = List<String>.from(m['recent'] ?? []);
       downloads = List<String>.from(m['downloads'] ?? []);
@@ -429,6 +429,20 @@ class Store extends ChangeNotifier {
     recent.remove(ref);
     save();
     Cloud.setSong(s.id, {'cls': c, 'sec': sec, 'deleted': true}).catchError((_) {});
+  }
+
+  /// Admin లో swipe — పాటను వేరే తరగతి / విభాగంలోకి మార్చడం
+  void transfer(int c, String sec, Song s, int toC, String toSec) {
+    if (c == toC && sec == toSec) return;
+    songs(c, sec).remove(s);
+    final l2 = songs(toC, toSec);
+    s.order = l2.length.toDouble();
+    l2.add(s);
+    final oldRef = '${libKey(c, sec)}#${s.id}', newRef = '${libKey(toC, toSec)}#${s.id}';
+    if (likes.remove(oldRef)) likes.add(newRef);
+    recent.remove(oldRef);
+    save();
+    Cloud.setSong(s.id, s.toCloud(toC, toSec)).catchError((_) {});
   }
 
   void move(int c, String sec, int from, int to) {

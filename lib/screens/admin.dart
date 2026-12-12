@@ -364,7 +364,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Text('Hold ☰ and drag to reorder.', style: TextStyle(color: C.dim, fontSize: 11.5)),
+        child: Text('Long-press a song and drag up / down to reorder.  Swipe sideways to move it to another class.', style: TextStyle(color: C.dim, fontSize: 11.5)),
       ),
       Expanded(
         child: list.isEmpty
@@ -384,8 +384,89 @@ class _AdminPanelState extends State<_AdminPanel> {
   }
 
   Widget _row(Song s, int i) {
-    return Container(
+    // పట్టుకుని (long-press) పైకి / కిందకి జరపవచ్చు; పక్కకి swipe చేస్తే వేరే తరగతి / విభాగంలోకి మార్చవచ్చు
+    return ReorderableDelayedDragStartListener(
       key: ValueKey(s.id),
+      index: i,
+      child: Dismissible(
+        key: ValueKey('sw_${s.id}'),
+        direction: DismissDirection.horizontal,
+        background: _swipeBg(Alignment.centerLeft),
+        secondaryBackground: _swipeBg(Alignment.centerRight),
+        confirmDismiss: (_) async {
+          await _moveSheet(s);
+          return false;
+        },
+        child: _rowBody(s, i),
+      ),
+    );
+  }
+
+  Widget _swipeBg(Alignment a) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        alignment: a,
+        decoration: BoxDecoration(color: C.gold.withOpacity(.25), borderRadius: BorderRadius.circular(12)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.swap_horiz_rounded, color: C.gold),
+          const SizedBox(width: 6),
+          Text('Move', style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  /// వేరే తరగతి / విభాగం ఎంచుకుని మార్చడం
+  Future<void> _moveSheet(Song s) async {
+    var toC = _cls < 0 ? 1 : _cls;
+    var toS = _sec;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        Widget chip(String t, bool on, VoidCallback f) => Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 8),
+              child: ChoiceChip(label: Text(t), selected: on, onSelected: (_) => set(f)),
+            );
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Move "${s.title}"', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            Text('Class', style: TextStyle(color: C.sub, fontSize: 12.5)),
+            const SizedBox(height: 6),
+            Wrap(children: [
+              for (var c = 1; c <= 5; c++) chip('Class $c', toC == c, () => toC = c),
+              chip('★ Special', toC == 0, () => toC = 0),
+            ]),
+            const SizedBox(height: 8),
+            Text('Section', style: TextStyle(color: C.sub, fontSize: 12.5)),
+            const SizedBox(height: 6),
+            Wrap(children: [for (final x in kSecs) chip(kSecShort[x.id]!, toS == x.id, () => toS = x.id)]),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: C.gold, foregroundColor: const Color(0xFF2A1604)),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Move here', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ]),
+        );
+      }),
+    );
+    if (ok == true) {
+      Store.I.transfer(_cls, _sec, s, toC, toS);
+      if (mounted) {
+        setState(() {});
+        toast(context, 'Moved to ${clsName(toC)} - ${kSecShort[toS]}');
+      }
+    }
+  }
+
+  Widget _rowBody(Song s, int i) {
+    return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.soft2)),

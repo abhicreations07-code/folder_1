@@ -59,7 +59,7 @@ class _HomeTabState extends State<HomeTab> {
           const BannerCarousel(),
           const SizedBox(height: 18), // banner కింద neat gap
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
-          ClassPicker(value: cls, onChanged: Store.I.setClass, special: true),
+          ClassPicker(value: cls, onChanged: Store.I.setClass, special: true, padyalu: true),
           const DiamondDivider(),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
@@ -72,12 +72,23 @@ class _HomeTabState extends State<HomeTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: cls == 0
                   ? _specialGrid(context, special, (w - 28 - 10) / 3)
-                  : [
-                      for (final s in kSecs) ...[
-                        RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
-                        _classRow(context, cls, s.id, tileW),
-                      ],
-                    ],
+                  : cls == -1
+                      // పద్యాలు box — అన్ని తరగతుల పద్యాలు
+                      ? [
+                          const SectionTitle('పద్యాలు'),
+                          for (var c = 1; c <= 5; c++) ...[
+                            RowHeader('Class $c - ${kSecShort['pa']}', onAll: () => openSec(context, c, 'pa')),
+                            _classRow(context, c, 'pa', tileW),
+                          ],
+                        ]
+                      : [
+                          // బాల గేయాలు — దాని కింద Class N Patalu, Rhymes
+                          const SectionTitle('బాల గేయాలు'),
+                          for (final s in kSecs.where((x) => x.id != 'pa')) ...[
+                            RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
+                            _classRow(context, cls, s.id, tileW),
+                          ],
+                        ],
             ),
           ),
           // Recently played వరుస తీసేశాం — పైన History icon చాలు
@@ -333,11 +344,12 @@ class _BannerCarouselState extends State<BannerCarousel> {
       return;
     }
     final b = kBanners[idx];
-    final all = classPicks(Store.I.cls);
-    if (all.isNotEmpty) openPlayer(context, clsName(Store.I.cls), all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
+    final cc = Store.I.cls < 0 ? 1 : Store.I.cls;
+    final all = classPicks(cc);
+    if (all.isNotEmpty) openPlayer(context, clsName(cc), all, all.indexWhere((p) => p.sec == b.sec).clamp(0, all.length - 1).toInt());
   }
 
-  int _clsOf(int idx) => _songOf(idx)?.cls ?? Store.I.cls;
+  int _clsOf(int idx) => _songOf(idx)?.cls ?? (Store.I.cls < 0 ? 1 : Store.I.cls);
 
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
 
@@ -364,8 +376,8 @@ class _BannerCarouselState extends State<BannerCarousel> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xA6000000)],
-              stops: [0, .58, .84, 1],
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x2E000000), Color(0x73000000)],
+              stops: [0, .55, .80, 1],
             ),
           ),
         ),
