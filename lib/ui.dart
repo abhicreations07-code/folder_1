@@ -224,11 +224,12 @@ class SectionTitle extends StatelessWidget {
 class RowHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onAll;
-  const RowHeader(this.title, {super.key, this.onAll});
+  final double top;
+  const RowHeader(this.title, {super.key, this.onAll, this.top = 22});
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 22, 14, 7), // పై వరుస నుంచి కొంచెం కిందికి
+      padding: EdgeInsets.fromLTRB(14, top, 14, 7), // పై వరుస నుంచి కొంచెం కిందికి
       child: Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2))),
         if (onAll != null)
