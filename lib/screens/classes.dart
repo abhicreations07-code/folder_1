@@ -81,7 +81,8 @@ class _ClassCard extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (var i = 0; i < kSecs.length; i++) ...[
+          // ప్రతి class కింద పద్యాలు వద్దు — పద్యాలు విడిగా Home లోని 📖 box లో
+          for (var i = 0; i < kSecs.length; i++) if (kSecs[i].id != 'pa') ...[
             if (i > 0) const SizedBox(width: 12),
             Expanded(child: SecTile(kSecs[i], count: Store.I.songs(c, kSecs[i].id).length, onTap: () => openSec(context, c, kSecs[i].id))),
           ],
