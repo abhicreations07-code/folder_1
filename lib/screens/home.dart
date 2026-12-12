@@ -82,7 +82,7 @@ class _HomeTabState extends State<HomeTab> {
                         ]
                       : [
                           // పైన బాల గేయాలు వరుస (700 × 1000 బాక్సులు), దాని కింద Class N Patalu, Rhymes
-                          RowHeader('బాల గేయాలు', onAll: () => openSec(context, cls, 'bg')),
+                          RowHeader('Bala Geyalu', onAll: () => openSec(context, cls, 'bg')),
                           _classRow(context, cls, 'bg', tileW, aspect: 700 / 1000),
                           for (final s in kSecs.where((x) => x.id != 'pa' && x.id != 'bg')) ...[
                             RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
