@@ -497,7 +497,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                       top: 0,
                       bottom: 0,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(cw < 40 ? 12 : 18),
+                        borderRadius: BorderRadius.circular(cw < 40 ? 8 : 12),
                         child: Stack(fit: StackFit.expand, children: [
                           OverflowBox(
                             minWidth: big,

@@ -39,7 +39,7 @@ class C {
   static const green = Color(0xFF3FD48F);
 }
 
-const kRadius = 7.0; // బాక్సుల మూలలు — కొంచెం తక్కువ curve
+const kRadius = 4.0; // బాక్సుల మూలలు — Hotstar లాగా చిన్న curve
 
 /// బొమ్మల సైజు: 700 × 1000 (అన్ని thumbnails)
 const kThumbAspect = 700 / 1000;
