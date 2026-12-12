@@ -84,15 +84,10 @@ class _HomeTabState extends State<HomeTab> {
                           ],
                         ]
                       : [
-                          // పైన బాల గేయాలు వరుస (700 × 1000 బాక్సులు), దాని కింద Class N Patalu, Rhymes
-                          // Bala Geyalu — పాటలు ఉన్న class లో మాత్రమే (ఖాళీ class లో heading కూడా రాదు)
-                          if (Store.I.songs(cls, 'bg').isNotEmpty) ...[
-                            RowHeader('Bala Geyalu', onAll: () => openSec(context, cls, 'bg')),
-                            _classRow(context, cls, 'bg', tileW, aspect: 700 / 1000),
-                          ],
+                          // Class N - Geyalu, Class N - Rhymes — ఒక్కోటి 2 వరుసలు, పక్కకి swipe (బాల గేయాలు "పాటలు" box లో మాత్రమే)
                           for (final s in kSecs.where((x) => x.id != 'pa' && x.id != 'bg')) ...[
                             RowHeader('Class $cls - ${kSecShort[s.id]}', onAll: () => openSec(context, cls, s.id)),
-                            _classRow(context, cls, s.id, tileW),
+                            _classGrid2(context, cls, s.id, tileW),
                           ],
                         ],
             ),
@@ -231,6 +226,26 @@ class _HomeTabState extends State<HomeTab> {
           ]),
         ),
     ];
+  }
+
+  /// రెండు వరుసల grid — పక్కకి swipe
+  Widget _classGrid2(BuildContext context, int c, String sec, double w) {
+    final own = picksOf(c, sec);
+    if (own.length < 4) return _classRow(context, c, sec, w); // కొన్నే ఉంటే ఒక్క వరుస
+    final all = classPicks(c);
+    final offset = all.indexWhere((p) => p.sec == sec);
+    final h = w / kThumbAspect;
+    return SizedBox(
+      height: h * 2 + 5,
+      child: GridView.builder(
+        scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: h / w),
+        itemCount: own.length,
+        itemBuilder: (_, i) => SongTile(own[i].song, liked: Store.I.liked(own[i].ref), onTap: () => openPlayer(context, 'Class $c', all, offset + i)),
+      ),
+    );
   }
 
   /// ఒక తరగతి వరుస: నొక్కితే నేరుగా player — Suggestions లో అదే తరగతి పాటలన్నీ

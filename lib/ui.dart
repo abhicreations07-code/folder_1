@@ -444,7 +444,7 @@ class ClassPicker extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : (c == -2 ? 'బాల గేయాలు' : 'తరగతి')),
+              child: Text(c == 0 ? 'Special' : (c == -1 ? 'పద్యాలు' : (c == -2 ? 'పాటలు' : 'తరగతి')),
                   maxLines: 1, style: TextStyle(color: on ? C.onSel.withOpacity(.75) : C.sub, fontSize: big ? 11.5 : 10.5, fontWeight: FontWeight.w600, height: 1.0)),
             ),
           ),
