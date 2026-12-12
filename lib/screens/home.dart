@@ -59,7 +59,7 @@ class _HomeTabState extends State<HomeTab> {
           const BannerCarousel(),
           const SizedBox(height: 18), // banner కింద neat gap
           // పైన 1 2 3 4 5 — నొక్కిన తరగతి పాటలే కింద
-          ClassPicker(value: cls, onChanged: Store.I.setClass, special: true, padyalu: true),
+          ClassPicker(value: cls, onChanged: Store.I.setClass, special: true, padyalu: true, patalu: true),
           // తరగతి మారితే మెత్తగా fade మాత్రమే — కదలిక లేదు
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
@@ -73,7 +73,7 @@ class _HomeTabState extends State<HomeTab> {
                   ? _specialGrid(context, special, (w - 28 - 10) / 3)
                   : cls == -2
                       // బాల గేయాలు box — 1–5 తరగతుల బాల గేయాలు అన్నీ, Special లాగే వరుసకు 3
-                      ? _specialGrid(context, [for (var c = 1; c <= 5; c++) ...picksOf(c, 'bg')], (w - 28 - 10) / 3,
+                      ? _specialGrid(context, [...picksOf(-2, 'bg'), for (var c = 1; c <= 5; c++) ...picksOf(c, 'bg')], (w - 28 - 10) / 3,
                           title: 'Bala Geyalu', empty: 'No Bala Geyalu yet.\nAdd them in Admin → Bala Geyalu')
                   : cls == -1
                       // పద్యాలు box — అన్ని తరగతుల పద్యాలు
@@ -347,7 +347,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
     final id = Store.I.bannerSong['$idx'] as String?;
     final names = {Store.I.bTitle(idx).trim(), Store.I.bData(idx)?.title.trim() ?? ''}..remove('');
     Pick? byName;
-    for (final c in [1, 2, 3, 4, 5, 0]) {
+    for (final c in [-2, 1, 2, 3, 4, 5, 0]) {
       for (final p in classPicks(c)) {
         if (id != null && p.song.id == id) return p;
         if (byName == null && names.contains(p.song.title.trim())) byName = p;

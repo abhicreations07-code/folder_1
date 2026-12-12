@@ -368,12 +368,27 @@ class _AdminPanelState extends State<_AdminPanel> {
     );
   }
 
+  // పాటలు box కాకపోతే — బాల గేయాలు విభాగం చూపించం
+  List<Sec> get _secsHere => [for (final x in kSecs) if (x.id != 'bg') x];
+
   Widget _songs() {
     final list = Store.I.songs(_cls, _sec);
     // పైన 1 2 3 4 5 మాత్రమే ఆగి ఉంటాయి — కింద అంతా (విభాగాలు, sizes, పాటలు) కలిసి scroll
     return Column(children: [
       const SizedBox(height: 6),
-      ClassPicker(value: _cls, special: true, onChanged: (c) => setState(() => _cls = c)),
+      ClassPicker(
+        value: _cls,
+        special: true,
+        patalu: true,
+        onChanged: (c) => setState(() {
+          _cls = c;
+          if (c == -2) {
+            _sec = 'bg'; // పాటలు box = బాల గేయాలు మాత్రమే
+          } else if (_sec == 'bg') {
+            _sec = 'te';
+          }
+        }),
+      ),
       const SizedBox(height: 10),
       Expanded(
         child: PullRefresh(
@@ -383,34 +398,34 @@ class _AdminPanelState extends State<_AdminPanel> {
             padding: const EdgeInsets.fromLTRB(0, 0, 0, 90),
             header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // విభాగాలు — పూర్తి పేర్లు, పక్కకి swipe; అక్షరాలు కట్ కావు
-            SizedBox(
+            if (_cls != -2) SizedBox(
               height: 44,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: kSecs.length,
+                itemCount: _secsHere.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
-                  final on = _sec == kSecs[i].id;
+                  final on = _sec == _secsHere[i].id;
                   return Pressable(
-                    onTap: () => setState(() => _sec = kSecs[i].id),
+                    onTap: () => setState(() => _sec = _secsHere[i].id),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(22),
-                        gradient: LinearGradient(colors: on ? kSecs[i].grad : [C.card2, C.card]),
+                        gradient: LinearGradient(colors: on ? _secsHere[i].grad : [C.card2, C.card]),
                         border: Border.all(color: on ? const Color(0x40FFFFFF) : C.soft2),
-                        boxShadow: on ? [BoxShadow(color: kSecs[i].grad.last.withOpacity(.45), blurRadius: 12, offset: const Offset(0, 4))] : null,
+                        boxShadow: on ? [BoxShadow(color: _secsHere[i].grad.last.withOpacity(.45), blurRadius: 12, offset: const Offset(0, 4))] : null,
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(kSecs[i].name, maxLines: 1, style: TextStyle(color: on ? Colors.white : C.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                        Text(_secsHere[i].name, maxLines: 1, style: TextStyle(color: on ? Colors.white : C.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                           decoration: BoxDecoration(color: on ? const Color(0x33FFFFFF) : C.soft, borderRadius: BorderRadius.circular(10)),
-                          child: Text('${Store.I.songs(_cls, kSecs[i].id).length}', style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          child: Text('${Store.I.songs(_cls, _secsHere[i].id).length}', style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 11.5, fontWeight: FontWeight.w700)),
                         ),
                       ]),
                     ),
@@ -482,7 +497,7 @@ class _AdminPanelState extends State<_AdminPanel> {
 
   /// వేరే తరగతి / విభాగం ఎంచుకుని మార్చడం
   Future<void> _moveSheet(Song s) async {
-    var toC = _cls < 0 ? 1 : _cls;
+    var toC = _cls == -1 ? 1 : _cls;
     var toS = _sec;
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -501,13 +516,26 @@ class _AdminPanelState extends State<_AdminPanel> {
             Text('Class', style: TextStyle(color: C.sub, fontSize: 12.5)),
             const SizedBox(height: 6),
             Wrap(children: [
-              for (var c = 1; c <= 5; c++) chip('Class $c', toC == c, () => toC = c),
-              chip('★ Special', toC == 0, () => toC = 0),
+              chip('♪ Patalu', toC == -2, () {
+                toC = -2;
+                toS = 'bg';
+              }),
+              for (var c = 1; c <= 5; c++)
+                chip('Class $c', toC == c, () {
+                  toC = c;
+                  if (toS == 'bg') toS = 'te';
+                }),
+              chip('★ Special', toC == 0, () {
+                toC = 0;
+                if (toS == 'bg') toS = 'te';
+              }),
             ]),
-            const SizedBox(height: 8),
-            Text('Section', style: TextStyle(color: C.sub, fontSize: 12.5)),
-            const SizedBox(height: 6),
-            Wrap(children: [for (final x in kSecs) chip(kSecShort[x.id]!, toS == x.id, () => toS = x.id)]),
+            if (toC != -2) ...[
+              const SizedBox(height: 8),
+              Text('Section', style: TextStyle(color: C.sub, fontSize: 12.5)),
+              const SizedBox(height: 6),
+              Wrap(children: [for (final x in kSecs) if (x.id != 'bg') chip(kSecShort[x.id]!, toS == x.id, () => toS = x.id)]),
+            ],
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
@@ -526,7 +554,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       Store.I.transfer(_cls, _sec, s, toC, toS);
       if (mounted) {
         setState(() {});
-        toast(context, 'Moved to ${clsName(toC)} - ${kSecShort[toS]}');
+        toast(context, toC == -2 ? 'Moved to Patalu' : 'Moved to ${clsName(toC)} - ${kSecShort[toS]}');
       }
     }
   }

@@ -45,7 +45,7 @@ class _SearchTabState extends State<SearchTab> {
     super.dispose();
   }
 
-  List<Pick> get _all => [for (var c = 0; c <= 5; c++) ...classPicks(c)];
+  List<Pick> get _all => [...picksOf(-2, 'bg'), for (var c = 0; c <= 5; c++) ...classPicks(c)];
 
   List<Pick> _find(String q) {
     final t = q.trim().toLowerCase();

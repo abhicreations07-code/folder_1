@@ -375,13 +375,14 @@ class ClassPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final bool special; // చివర ★ Special Songs — అదే బాక్సు సైజు
   final bool padyalu; // Special పక్కన పద్యాలు box (Home లో మాత్రమే)
-  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false, this.padyalu = false});
+  final bool patalu; // మొదట పాటలు box (బాల గేయాలు)
+  const ClassPicker({super.key, required this.value, required this.onChanged, this.special = false, this.padyalu = false, this.patalu = false});
 
   // పెద్ద అంకె, కింద "తరగతి" — అన్ని బాక్సులు సమానంగా
   @override
   Widget build(BuildContext context) {
     // Home: మొదట బాల గేయాలు box, తర్వాత 1–5, ★ Special, పద్యాలు
-    final items = [if (padyalu) -2, 1, 2, 3, 4, 5, if (special) 0, if (padyalu) -1];
+    final items = [if (patalu) -2, 1, 2, 3, 4, 5, if (special) 0, if (padyalu) -1];
     if (items.length <= 6) {
       // స్క్రీన్ వెడల్పుకి సరిగ్గా — రెండు వైపులా సమాన margin, మధ్యలో సమాన gap
       return Padding(

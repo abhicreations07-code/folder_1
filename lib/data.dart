@@ -43,7 +43,7 @@ Sec secOf(String id) => kSecs.firstWhere((s) => s.id == id, orElse: () => kSecs.
 const kClassNames = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'];
 
 /// 0 = Special songs, 1–5 = తరగతులు
-String clsName(int c) => c == 0 ? 'Special Songs' : (c == -1 ? 'Padyalu' : (c == -2 ? 'Bala Geyalu' : 'Class $c'));
+String clsName(int c) => c == 0 ? 'Special Songs' : (c == -1 ? 'Padyalu' : (c == -2 ? 'Patalu' : 'Class $c'));
 
 /// ఒక పాట
 class Song {
@@ -294,8 +294,18 @@ class Store extends ChangeNotifier {
       return x.isNotEmpty && y.isNotEmpty && (x == y || x.contains(y) || y.contains(x));
     }
 
-    final bg = songs(1, 'bg');
+    // బాల గేయాలు అన్నీ "పాటలు" box (-2) లోనే — 1–5 తరగతుల్లో ఉన్నవి ఇక్కడికి
+    final bg = songs(-2, 'bg');
     var moved = 0;
+    for (var c = 1; c <= 5; c++) {
+      final l = songs(c, 'bg');
+      for (final x in [...l]) {
+        l.remove(x);
+        if (!bg.any((y) => y.id == x.id)) bg.add(x);
+        moved++;
+        if (Cloud.ready && Cloud.admin) Cloud.setSong(x.id, x.toCloud(-2, 'bg')).catchError((_) {});
+      }
+    }
     for (var i = 0; i < _bala1.length; i++) {
       Song? found;
       String? from;
@@ -319,7 +329,7 @@ class Store extends ChangeNotifier {
       } else if (!bg.contains(found)) {
         bg.add(found);
       }
-      if (Cloud.ready && Cloud.admin) Cloud.setSong(found.id, found.toCloud(1, 'bg')).catchError((_) {});
+      if (Cloud.ready && Cloud.admin) Cloud.setSong(found.id, found.toCloud(-2, 'bg')).catchError((_) {});
     }
     if (moved == 0 && bgOrdered) return;
     bgOrdered = true;
@@ -336,7 +346,7 @@ class Store extends ChangeNotifier {
     for (var i = 0; i < bg.length; i++) {
       if (bg[i].order != i.toDouble()) {
         bg[i].order = i.toDouble();
-        if (Cloud.ready && Cloud.admin) Cloud.setSong(bg[i].id, bg[i].toCloud(1, 'bg')).catchError((_) {});
+        if (Cloud.ready && Cloud.admin) Cloud.setSong(bg[i].id, bg[i].toCloud(-2, 'bg')).catchError((_) {});
       }
     }
   }
@@ -344,8 +354,8 @@ class Store extends ChangeNotifier {
   void _seedBala() {
     if (bgSeeded) return;
     bgSeeded = true;
-    final l = songs(1, 'bg');
-    if (l.isNotEmpty) return;
+    final l = songs(-2, 'bg');
+    if (l.isNotEmpty || songs(1, 'bg').isNotEmpty) return;
     for (var i = 0; i < _bala1.length; i++) {
       l.add(Song(id: 'bg1_$i', title: _bala1[i], color: kPalOrder[i % kPalOrder.length], order: i.toDouble()));
     }

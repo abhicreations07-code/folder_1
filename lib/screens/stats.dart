@@ -95,7 +95,7 @@ class _StatsPageState extends State<StatsPage> {
     ]..sort((a, b) => ((b.value['secs'] as num?) ?? 0).compareTo((a.value['secs'] as num?) ?? 0));
     final classes = (d['classes'] as Map?) ?? {};
     final clsRows = [
-      for (final c in [1, 2, 3, 4, 5, 0])
+      for (final c in [-2, 1, 2, 3, 4, 5, 0])
         (c: c, plays: ((classes['c$c'] as Map?)?['plays'] as num?) ?? 0, secs: ((classes['c$c'] as Map?)?['secs'] as num?) ?? 0),
     ]..sort((a, b) => b.secs.compareTo(a.secs));
     final maxSecs = clsRows.isEmpty ? 0 : clsRows.first.secs;
