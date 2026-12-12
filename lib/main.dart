@@ -177,7 +177,7 @@ class BottomBar extends StatelessWidget {
     // Hotstar లాగా — పైన మధ్యలో మెరిసే సన్నని గీత, ఎంచుకున్న దానికి మాత్రమే పేరు, మిగతావి icons మాత్రమే
     // పైన అంచు straight కాదు — మధ్యలో పైకి వంగిన అర్ధ వృత్తం లాగా; రెండు పక్కల వెనుక పేజీ కనిపిస్తుంది
     return Stack(clipBehavior: Clip.none, children: [
-      Positioned(left: 0, right: 0, top: -16, height: 17, child: CustomPaint(painter: _ArcLine(hi, C.nav))),
+      Positioned(left: 0, right: 0, top: -7, height: 8, child: CustomPaint(painter: _ArcLine(hi, C.nav))),
       Container(
       color: C.nav,
       child: SafeArea(
@@ -228,7 +228,7 @@ class _ArcLine extends CustomPainter {
     // మధ్యలో పైకి (y = 0), అంచుల్లో కిందకి (y = h) — మెత్తని వంపు
     final arc = Path()
       ..moveTo(0, h)
-      ..quadraticBezierTo(w / 2, -h + 2, w, h);
+      ..quadraticBezierTo(w / 2, -h + 1, w, h);
     canvas.drawPath(Path.from(arc)..lineTo(w, h + 1)..lineTo(0, h + 1)..close(), Paint()..color = fill);
     final paint = Paint()
       ..style = PaintingStyle.stroke
