@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -64,7 +65,7 @@ class ChinnariApp extends StatelessWidget {
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
         appBarTheme: AppBarTheme(systemOverlayStyle: kBars),
-        pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: SmoothSlideTransitions()}),
+        pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: CupertinoPageTransitionsBuilder()}),
       ),
       home: const SplashGate(),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: kBars, child: child ?? const SizedBox()),

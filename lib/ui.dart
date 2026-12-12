@@ -486,24 +486,8 @@ void toast(BuildContext context, String msg, {bool? ok}) {
 }
 
 /// పేజీ transition: swipe లాగా పక్కకి జరుగుతుంది (వెనక్కి swipe కూడా)
-Route<T> slideRoute<T>(Widget page) => MaterialPageRoute<T>(builder: (_) => page);
+Route<T> slideRoute<T>(Widget page) => CupertinoPageRoute<T>(builder: (_) => page);
 
-/// అన్ని pages — కుడి నుంచి మెత్తగా వస్తాయి, back నొక్కితే ఒక్కసారికే పూర్తిగా వెనక్కి (మధ్యలో ఆగదు)
-class SmoothSlideTransitions extends PageTransitionsBuilder {
-  const SmoothSlideTransitions();
-  @override
-  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    final inC = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    final outC = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    return SlideTransition(
-      position: Tween(begin: Offset.zero, end: const Offset(-.25, 0)).animate(outC),
-      child: SlideTransition(
-        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(inC),
-        child: ClipRect(child: child),
-      ),
-    );
-  }
-}
 
 /// కింద చివర మెత్తని bounce, పైన లాగితే కిందికి రాదు
 class SoftBounce extends BouncingScrollPhysics {
@@ -622,19 +606,20 @@ void repaintAll() {
 }
 
 /// phone లోని file అయినా, server link అయినా — ఒకే బొమ్మ widget (server బొమ్మలు phone cache లో, మళ్లీ download కావు)
-Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignment alignment = Alignment.center}) {
+Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignment alignment = Alignment.center, FilterQuality? filterQuality}) {
   if (Song.isUrl(p)) {
     return CachedNetworkImage(
       imageUrl: p,
       fit: fit,
       alignment: alignment,
       memCacheWidth: cacheWidth,
+      filterQuality: filterQuality ?? FilterQuality.low,
       fadeInDuration: const Duration(milliseconds: 180),
       placeholder: (_, __) => const ColoredBox(color: Color(0x14FFFFFF)),
       errorWidget: (_, __, ___) => const ColoredBox(color: Color(0x14FFFFFF)),
     );
   }
-  return Image.file(File(p), fit: fit, alignment: alignment, cacheWidth: cacheWidth, gaplessPlayback: true);
+  return Image.file(File(p), fit: fit, alignment: alignment, cacheWidth: cacheWidth, gaplessPlayback: true, filterQuality: filterQuality ?? FilterQuality.medium);
 }
 
 /// Upload జరుగుతున్నప్పుడు — శాతం (%) తో popup. పని అయిపోగానే మూసేస్తుంది.
