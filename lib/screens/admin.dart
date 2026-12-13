@@ -114,8 +114,35 @@ class _AdminPageState extends State<AdminPage> {
     final _groups = video ? _videoGroups : _audioGroups;
     final _g = (video ? _gv : _ga).clamp(0, _groups.length - 1);
     final g = _groups[_g];
-    final items = g.s.items.take(9).toList();
-    return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+    final items = Store.I.itemsOf(g.s);
+    // పైన అన్నీ (chips, sizes) కలిసి scroll; కింద బాక్సులు — పట్టుకుని పైకి/కిందకి, పక్కకి swipe చేస్తే వేరే విభాగానికి
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
+      padding: const EdgeInsets.only(bottom: 40),
+      itemCount: items.length,
+      onReorder: (a, b) => Store.I.reorder(g.s, a, b),
+      itemBuilder: (_, i) {
+        final it = items[i];
+        return Padding(
+          key: ValueKey(it.key),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: ReorderableDelayedDragStartListener(
+            index: i,
+            child: Dismissible(
+              key: ValueKey('sw${it.key}'),
+              direction: DismissDirection.horizontal,
+              confirmDismiss: (_) async {
+                await _moveSheet(it, g);
+                return false;
+              },
+              background: _swipeBg(Alignment.centerLeft),
+              secondaryBackground: _swipeBg(Alignment.centerRight),
+              child: _row(it, g.kind, dragIndex: i),
+            ),
+          ),
+        );
+      },
+      header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
         height: 44,
         child: ListView.separated(
@@ -126,7 +153,7 @@ class _AdminPageState extends State<AdminPage> {
           itemBuilder: (_, i) {
             final on = i == _g;
             final x = _groups[i];
-            final n = x.s.items.take(9).where((it) => Store.I.media(it.key) != null).length;
+            final n = Store.I.itemsOf(x.s).where((it) => Store.I.media(it.key) != null).length;
             return GestureDetector(
               onTap: () => setState(() => video ? _gv = i : _ga = i),
               child: Container(
@@ -172,15 +199,62 @@ class _AdminPageState extends State<AdminPage> {
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 6),
-        child: Text('Tap to open · ▶ to check', style: TextStyle(color: C.dim, fontSize: 10.5)),
+        child: Text('Tap to open · ▶ to check · Hold & drag to reorder · Swipe to move', maxLines: 1, style: TextStyle(color: C.dim, fontSize: 10)),
       ),
       // విభాగం బయటి బాక్సు బొమ్మ
       Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _row(Item(key: g.s.key, title: '${g.s.name} — బయటి బాక్సు', color: g.s.color, emoji: g.s.emoji), g.kind, outer: true)),
-      for (final it in items) Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _row(it, g.kind)),
-    ]);
+      ]),
+    );
   }
 
-  Widget _row(Item it, Kind kind, {bool outer = false}) {
+  Widget _swipeBg(Alignment a) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        alignment: a,
+        decoration: BoxDecoration(color: C.gold.withOpacity(.18), borderRadius: BorderRadius.circular(14)),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.drive_file_move_outline, color: C.gold, size: 20),
+          SizedBox(width: 6),
+          Text('Move', style: TextStyle(color: C.gold, fontWeight: FontWeight.w600, fontSize: 12.5)),
+        ]),
+      );
+
+  /// పక్కకి swipe చేస్తే — ఏ విభాగానికి మార్చాలో ఎంచుకోవడం (audio → audio, video → video)
+  Future<void> _moveSheet(Item it, _Grp from) async {
+    final list = from.kind == Kind.audio ? _audioGroups : _videoGroups;
+    final to = await showModalBottomSheet<_Grp>(
+      context: context,
+      backgroundColor: C.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Move "${it.title}"', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final x in list)
+                if (x.s.key != from.s.key)
+                  ActionChip(
+                    label: Text(x.label),
+                    labelStyle: const TextStyle(color: C.text, fontSize: 12.5),
+                    backgroundColor: C.bg,
+                    side: const BorderSide(color: Colors.white24),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    onPressed: () => Navigator.pop(c, x),
+                  ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (to == null) return;
+    Store.I.moveTo(it, to.s);
+    if (mounted) toast(context, 'Moved to ${to.label}');
+  }
+
+  Widget _row(Item it, Kind kind, {bool outer = false, int? dragIndex}) {
     final open = _open.contains(it.key);
     final has = Store.I.media(it.key) != null;
     final playing = _playing == it.key;
@@ -228,7 +302,10 @@ class _AdminPageState extends State<AdminPage> {
                   ),
                 ),
               AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 220), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 26, color: C.sub)),
-              const SizedBox(width: 4),
+              if (dragIndex != null)
+                ReorderableDragStartListener(index: dragIndex, child: const Padding(padding: EdgeInsets.fromLTRB(6, 8, 6, 8), child: Icon(Icons.drag_indicator_rounded, color: C.dim)))
+              else
+                const SizedBox(width: 4),
             ]),
           ),
         ),
@@ -297,66 +374,142 @@ class _AdminPageState extends State<AdminPage> {
 
   // ───────── Banners ─────────
   Widget _banners() {
-    return ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 40), children: [
-      const Padding(
-        padding: EdgeInsets.only(bottom: 10),
-        child: Text('Banner size 1080 × 1080 · switch తో ఆన్ / ఆఫ్', style: TextStyle(color: C.dim, fontSize: 11.5)),
+    return Stack(children: [
+      ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 100), children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: Text('Banner size 1080 × 1080 · switch తో ఆన్ / ఆఫ్ · 🗑 తో తీసేయండి', style: TextStyle(color: C.dim, fontSize: 11)),
+        ),
+        for (var i = 0; i < Store.I.bannerCount; i++) _bannerCard(i),
+      ]),
+      Positioned(
+        right: 16,
+        bottom: 16 + MediaQuery.of(context).padding.bottom,
+        child: FloatingActionButton.extended(
+          backgroundColor: C.gold,
+          foregroundColor: const Color(0xFF2A1604),
+          onPressed: _addBanner,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add banner', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
       ),
-      for (var i = 0; i < Catalog.banners.length; i++)
-        Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
-          child: Column(children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-              child: AspectRatio(
-                aspectRatio: 1000 / 1080,
-                child: () {
-                  final c = Store.I.bannerImg['$i'] as String?;
-                  return (c != null && File(c).existsSync())
-                      ? Image.file(File(c), fit: BoxFit.cover, alignment: Alignment.topCenter)
-                      : Image.asset(Catalog.banners[i].asset, fit: BoxFit.cover, alignment: Alignment.topCenter);
-                }(),
-              ),
-            ),
+    ]);
+  }
+
+  /// ఉన్న పాటలు / videos లోంచి ఒకటి ఎంచుకుంటే — దానితో కొత్త banner
+  Future<void> _addBanner() async {
+    final it = await showModalBottomSheet<Item>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .75,
+        maxChildSize: .95,
+        builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(8, 14, 8, 24), children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(10, 0, 10, 8),
+            child: Text('Add banner — choose a song / video', style: TextStyle(color: C.text, fontSize: 16, fontWeight: FontWeight.w600)),
+          ),
+          for (final g in [..._audioGroups, ..._videoGroups]) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${i + 1}. ${Catalog.banners[i].title}', style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500)),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  IconButton(
-                    tooltip: 'బొమ్మ మార్చండి',
-                    icon: const Icon(Icons.image_outlined, color: C.text),
-                    onPressed: () async {
-                      final p = await _pickImage(1440);
-                      if (p == null) return;
-                      Store.I.bannerImg['$i'] = p;
-                      Store.I.save();
-                    },
-                  ),
-                  if (Store.I.bannerImg['$i'] != null)
-                    IconButton(
-                      tooltip: 'అసలు బొమ్మ',
-                      icon: const Icon(Icons.restore_rounded, color: C.sub),
-                      onPressed: () {
-                        Store.I.bannerImg.remove('$i');
-                        Store.I.save();
-                      },
-                    ),
-                  Switch(
-                    value: Store.I.bannerOn[i],
-                    activeColor: C.gold,
-                    onChanged: (v) {
-                      Store.I.bannerOn[i] = v;
-                      Store.I.save();
-                    },
-                  ),
-                ]),
-              ]),
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 4),
+              child: Text(g.label, style: const TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
+            for (final x in Store.I.itemsOf(g.s))
+              ListTile(
+                dense: true,
+                leading: SizedBox(width: 30, height: 42, child: ThumbBox(itemKey: x.key, color: x.color, emoji: x.emoji, glyph: x.glyph, emojiSize: 14, radius: 4)),
+                title: Text(x.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 13.5)),
+                onTap: () => Navigator.pop(c, x),
+              ),
+          ],
+        ]),
+      ),
+    );
+    if (it == null) return;
+    Store.I.addBanner(it);
+    if (mounted) toast(context, 'Banner added ✓');
+  }
+
+  Widget _bannerCard(int i) {
+    final b = Store.I.banners[i];
+    final asset = b['asset'] as String?;
+    final it = b['item'] == null ? null : Store.I.itemByKey(b['item'] as String);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
+      child: Column(children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+          child: AspectRatio(
+            aspectRatio: 1000 / 1080,
+            child: () {
+              final c = Store.I.bannerImg['$i'] as String?;
+              if (c != null && File(c).existsSync()) return Image.file(File(c), fit: BoxFit.cover, alignment: Alignment.topCenter);
+              if (asset != null) return Image.asset(asset, fit: BoxFit.cover, alignment: Alignment.topCenter);
+              if (it != null) return ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 90, radius: 0);
+              return const ColoredBox(color: C.bg);
+            }(),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${i + 1}. ${b['title'] ?? ''}', style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500)),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              IconButton(
+                tooltip: 'బొమ్మ మార్చండి',
+                icon: const Icon(Icons.image_outlined, color: C.text),
+                onPressed: () async {
+                  final p = await _pickImage(1440);
+                  if (p == null) return;
+                  Store.I.bannerImg['$i'] = p;
+                  Store.I.save();
+                },
+              ),
+              if (Store.I.bannerImg['$i'] != null)
+                IconButton(
+                  tooltip: 'అసలు బొమ్మ',
+                  icon: const Icon(Icons.restore_rounded, color: C.sub),
+                  onPressed: () {
+                    Store.I.bannerImg.remove('$i');
+                    Store.I.save();
+                  },
+                ),
+              IconButton(
+                tooltip: 'Delete',
+                icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE5534B)),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (d) => AlertDialog(
+                      backgroundColor: C.card,
+                      title: const Text('Delete this banner?', style: TextStyle(color: C.text, fontSize: 16)),
+                      content: Text('${b['title'] ?? ''}', style: const TextStyle(color: C.sub)),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFE5534B)))),
+                      ],
+                    ),
+                  );
+                  if (ok == true) Store.I.removeBanner(i);
+                },
+              ),
+              Switch(
+                value: Store.I.bannerOn[i],
+                activeColor: C.gold,
+                onChanged: (v) {
+                  Store.I.bannerOn[i] = v;
+                  Store.I.save();
+                },
+              ),
+            ]),
           ]),
         ),
-    ]);
+      ]),
+    );
   }
 }
 

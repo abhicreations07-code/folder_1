@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../ui.dart';
 import 'lists.dart';
+import 'player.dart';
+import 'reels.dart';
 import 'premium.dart';
 import 'search.dart';
 import 'downloads.dart';
@@ -165,7 +167,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   final _pc = PageController(initialPage: _base);
   Timer? _t;
 
-  List<int> get _on => [for (var i = 0; i < Catalog.banners.length; i++) if (Store.I.bannerOn[i]) i];
+  List<int> get _on => [for (var i = 0; i < Store.I.bannerCount; i++) if (Store.I.bannerOn[i]) i];
 
   @override
   void initState() {
@@ -188,34 +190,63 @@ class _BannerCarouselState extends State<BannerCarousel> {
     super.dispose();
   }
 
-  void _open(BannerData b) {
-    final p = b.go.split(':');
-    final n = int.tryParse(p.length > 1 ? p[1] : '0') ?? 0;
-    if (p[0] == 'audio') openAudioList(context, n);
-    if (p[0] == 'story') openSection(context, Catalog.stories[n]);
+  /// banner నొక్కితే: పాత banners — వాటి విభాగం; కొత్తగా add చేసినవి — ఆ పాట / video నేరుగా
+  void _open(int idx) {
+    final b = Store.I.banners[idx];
+    final go = b['go'] as String?;
+    if (go != null) {
+      final p = go.split(':');
+      final n = int.tryParse(p.length > 1 ? p[1] : '0') ?? 0;
+      if (p[0] == 'audio') openAudioList(context, n);
+      if (p[0] == 'story') openSection(context, Catalog.stories[n]);
+      return;
+    }
+    final key = b['item'] as String?;
+    final sec = key == null ? null : Store.I.sectionOf(key);
+    if (key == null || sec == null) return;
+    final items = Store.I.itemsOf(sec);
+    final i = items.indexWhere((x) => x.key == key).clamp(0, items.length - 1);
+    if (Catalog.isAudio(sec)) {
+      Navigator.push(context, playerRoute(PlayerPage(section: sec, start: i)));
+    } else {
+      Navigator.push(context, slideRoute(ReelsViewer(title: sec.name, items: items, start: i)));
+    }
   }
 
   /// బ్యానర్ పేరు కింద చిన్న వివరం (ఏ విభాగం)
-  String _subOf(BannerData b) {
-    final p = b.go.split(':');
-    final n = int.tryParse(p.length > 1 ? p[1] : '0') ?? 0;
-    if (p[0] == 'audio' && n < Catalog.audio.length) {
-      final a = Catalog.audio[n];
-      return '${a.name}  •  ${a.label}';
+  String _subOf(int idx) {
+    final b = Store.I.banners[idx];
+    final go = b['go'] as String?;
+    if (go != null) {
+      final p = go.split(':');
+      final n = int.tryParse(p.length > 1 ? p[1] : '0') ?? 0;
+      if (p[0] == 'audio' && n < Catalog.audio.length) {
+        final a = Catalog.audio[n];
+        return '${a.name}  •  ${a.label}';
+      }
+      if (p[0] == 'story' && n < Catalog.stories.length) return '${Catalog.stories[n].name}  •  కథ';
     }
-    if (p[0] == 'story' && n < Catalog.stories.length) return '${Catalog.stories[n].name}  •  కథ';
-    return 'బుజ్జి బడి';
+    final key = b['item'] as String?;
+    final sec = key == null ? null : Store.I.sectionOf(key);
+    return sec?.name ?? 'బుజ్జి బడి';
   }
 
   static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
 
   Widget _content(int idx, double bigW) {
-    final b = Catalog.banners[idx];
+    final b = Store.I.banners[idx];
+    final title = (b['title'] as String?) ?? '';
     final custom = Store.I.bannerImg['$idx'] as String?;
-    final img = (custom != null && File(custom).existsSync())
+    final asset = b['asset'] as String?;
+    final it = b['item'] == null ? null : Store.I.itemByKey(b['item'] as String);
+    final Widget img = (custom != null && File(custom).existsSync())
         ? Image.file(File(custom), fit: BoxFit.cover, gaplessPlayback: true)
-        : Image.asset(b.asset, fit: BoxFit.cover, gaplessPlayback: true);
-    final te = _isTelugu(b.title);
+        : asset != null
+            ? Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true)
+            : it != null
+                ? ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 110, radius: 0)
+                : const ColoredBox(color: C.card);
+    final te = _isTelugu(title);
     return SizedBox(
       width: bigW,
       child: Stack(fit: StackFit.expand, children: [
@@ -240,12 +271,12 @@ class _BannerCarouselState extends State<BannerCarousel> {
           right: 14,
           bottom: 13,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(b.title,
+            Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: Colors.white, fontSize: te ? 19 : 17, fontWeight: te ? FontWeight.w600 : FontWeight.w700, height: 1.25)),
             const SizedBox(height: 1),
-            Text(_subOf(b), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
+            Text(_subOf(idx), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
           ]),
         ),
       ]),
@@ -330,7 +361,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                         _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
                         _startTimer();
                       } else {
-                        _open(Catalog.banners[on[((p % on.length) + on.length) % on.length]]);
+                        _open(on[((p % on.length) + on.length) % on.length]);
                       }
                     },
                     child: const SizedBox.expand(),

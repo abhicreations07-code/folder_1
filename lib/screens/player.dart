@@ -35,7 +35,7 @@ class _PlayerPageState extends State<PlayerPage> {
   Color _tone = const Color(0xFF2B3A6B);
   Color _tone2 = const Color(0xFF1F6B6B);
 
-  List<Item> get _items => widget.section.items.take(9).toList();
+  List<Item> get _items => Store.I.itemsOf(widget.section);
   Item get _cur => _items[_idx];
 
   @override

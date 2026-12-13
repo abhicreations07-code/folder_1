@@ -208,7 +208,11 @@ class Catalog {
       ),
   ];
 
-  static List<Item> get reelsFeed => [for (final s in pp1) ...s.items, for (final s in stories) ...s.items];
+  static List<Item> get reelsFeed => [for (final s in pp1) ...Store.I.itemsOf(s), for (final s in stories) ...Store.I.itemsOf(s)];
+
+  /// అన్ని విభాగాలు (Admin లో జరపడం / మార్చడం కోసం)
+  static List<Section> get allSections => [...audio, ...videos, ...pp1, ...pp2, ...stories];
+  static bool isAudio(Section s) => audio.any((a) => a.key == s.key);
 }
 
 class Plan {
@@ -236,6 +240,86 @@ class Store extends ChangeNotifier {
   Map<String, dynamic>? plan; // {id, start, until}
   Map<String, dynamic> bannerImg = {}; // index -> path
   List<bool> bannerOn = List.filled(Catalog.banners.length, true);
+
+  /// banners — ఎన్నైనా add / delete. ఒక్కోటి: {asset?, title, go?, item?}
+  List<Map<String, dynamic>> banners = [for (final b in Catalog.banners) {'asset': b.asset, 'title': b.title, 'go': b.go}];
+
+  /// Admin లో జరిపిన వరుస (విభాగం key -> item keys) మరియు వేరే విభాగానికి మార్చినవి (item key -> విభాగం key)
+  Map<String, List<String>> order = {};
+  Map<String, String> moved = {};
+
+  Map<String, Item>? _all;
+  Map<String, Item> get _allItems => _all ??= {for (final sec in Catalog.allSections) for (final it in sec.items.take(9)) it.key: it};
+
+  /// ఒక విభాగంలో ఇప్పుడు ఉన్న బాక్సులు — Admin లో జరిపిన వరుసలో
+  List<Item> itemsOf(Section sec) {
+    final out = <Item>[
+      for (final it in sec.items.take(9))
+        if (moved[it.key] == null || moved[it.key] == sec.key) it,
+      for (final e in moved.entries)
+        if (e.value == sec.key && !sec.items.take(9).any((x) => x.key == e.key) && _allItems[e.key] != null) _allItems[e.key]!,
+    ];
+    final o = order[sec.key];
+    if (o != null && o.isNotEmpty) {
+      int rank(Item it) {
+        final i = o.indexOf(it.key);
+        return i < 0 ? 1 << 20 : i;
+      }
+      final base = {for (var i = 0; i < out.length; i++) out[i].key: i};
+      out.sort((a, b) {
+        final c = rank(a).compareTo(rank(b));
+        return c != 0 ? c : base[a.key]!.compareTo(base[b.key]!);
+      });
+    }
+    return out;
+  }
+
+  void reorder(Section sec, int from, int to) {
+    final l = itemsOf(sec);
+    if (to > from) to -= 1;
+    final it = l.removeAt(from);
+    l.insert(to.clamp(0, l.length), it);
+    order[sec.key] = [for (final x in l) x.key];
+    save();
+  }
+
+  void moveTo(Item it, Section to) {
+    moved[it.key] = to.key;
+    order[to.key] = [...itemsOf(to).map((x) => x.key).where((k) => k != it.key), it.key];
+    save();
+  }
+
+  int get bannerCount => banners.length;
+
+  void addBanner(Item it) {
+    banners.add({'title': it.title, 'item': it.key});
+    bannerOn.add(true);
+    save();
+  }
+
+  void removeBanner(int i) {
+    if (i < 0 || i >= banners.length) return;
+    final r = <String, dynamic>{};
+    bannerImg.forEach((k, v) {
+      final n = int.tryParse(k);
+      if (n == null || n == i) return;
+      r['${n > i ? n - 1 : n}'] = v;
+    });
+    bannerImg = r;
+    banners.removeAt(i);
+    bannerOn.removeAt(i);
+    save();
+  }
+
+  Item? itemByKey(String k) => _allItems[k];
+
+  /// ఈ బాక్సు ఇప్పుడు ఏ విభాగంలో ఉంది
+  Section? sectionOf(String key) {
+    for (final sec in Catalog.allSections) {
+      if (itemsOf(sec).any((x) => x.key == key)) return sec;
+    }
+    return null;
+  }
 
   /// Notifications: {id, title, body, kind, time}
   List<Map<String, dynamic>> notes = _defaultNotes();
@@ -298,8 +382,12 @@ class Store extends ChangeNotifier {
         profile = Map<String, dynamic>.from(m['profile'] ?? {});
         plan = m['plan'] == null ? null : Map<String, dynamic>.from(m['plan']);
         bannerImg = Map<String, dynamic>.from(m['bannerImg'] ?? {});
+        final bl = m['banners'] as List?;
+        if (bl != null) banners = [for (final b in bl) Map<String, dynamic>.from(b as Map)];
         final on = (m['bannerOn'] as List?)?.cast<bool>();
-        if (on != null && on.length == bannerOn.length) bannerOn = List<bool>.from(on);
+        bannerOn = [for (var k = 0; k < banners.length; k++) (on != null && k < on.length) ? on[k] : true];
+        order = {for (final e in Map<String, dynamic>.from(m['order'] ?? {}).entries) e.key: List<String>.from(e.value as List)};
+        moved = Map<String, String>.from(m['moved'] ?? {});
         final ns = m['notes'] as List?;
         if (ns != null) notes = [for (final n in ns) Map<String, dynamic>.from(n as Map)];
         readNotes = Set<String>.from(m['readNotes'] ?? []);
@@ -311,7 +399,7 @@ class Store extends ChangeNotifier {
   void save() {
     _sp.setString(
       'bb_state',
-      jsonEncode({'meta': meta, 'likes': likes.toList(), 'views': views, 'profile': profile, 'plan': plan, 'bannerImg': bannerImg, 'bannerOn': bannerOn, 'notes': notes, 'readNotes': readNotes.toList(), 'downloads': downloads.toList()}),
+      jsonEncode({'meta': meta, 'likes': likes.toList(), 'views': views, 'profile': profile, 'plan': plan, 'bannerImg': bannerImg, 'bannerOn': bannerOn, 'banners': banners, 'order': order, 'moved': moved, 'notes': notes, 'readNotes': readNotes.toList(), 'downloads': downloads.toList()}),
     );
     notifyListeners();
   }

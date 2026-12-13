@@ -80,7 +80,7 @@ class _SearchPageState extends State<SearchPage> {
     if (h.audio) {
       Navigator.push(context, playerRoute(PlayerPage(section: s, start: h.index)));
     } else {
-      Navigator.push(context, slideRoute(ReelsViewer(title: s.name, items: s.items.take(9).toList(), start: h.index)));
+      Navigator.push(context, slideRoute(ReelsViewer(title: s.name, items: Store.I.itemsOf(s), start: Store.I.itemsOf(s).indexWhere((x) => x.key == h.item?.key).clamp(0, 99))));
     }
   }
 
