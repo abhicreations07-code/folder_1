@@ -28,7 +28,7 @@ exports.push = onDocumentWritten({ document: 'config/catalog', region: REGION },
       const where = [clsName(Number(s.cls)), secName[s.sec] || ''].filter(Boolean).join(' • ');
       await admin.messaging().send({
         topic: 'all',
-        notification: { title: `🎵 ${s.title}`, body: `${where} — కొత్త పాట, ఇప్పుడే వినండి`, ...(sq(s) ? { imageUrl: sq(s) } : {}) },
+        notification: { title: `🎵 ${s.title}`, body: `${where} • కొత్త పాట, ఇప్పుడే వినండి`, ...(sq(s) ? { imageUrl: sq(s) } : {}) },
         android: android(sq(s)),
         data: { songId: String(s.id) },
       });
