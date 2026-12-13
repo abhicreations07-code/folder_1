@@ -236,11 +236,12 @@ class _PressableState extends State<Pressable> {
 class RowHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onAll;
-  const RowHeader(this.title, {super.key, this.onAll});
+  final double top;
+  const RowHeader(this.title, {super.key, this.onAll, this.top = 22});
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 22, 14, 7),
+      padding: EdgeInsets.fromLTRB(14, top, 14, 7),
       // చిన్నారి లాగా — heading 19 semibold, కుడివైపు "See all ›"
       child: Row(children: [
         Expanded(child: Text(title, style: const TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2))),
@@ -380,7 +381,7 @@ class DiamondDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: 12),
       child: Center(
         child: Container(
           width: 72,

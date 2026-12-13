@@ -82,7 +82,7 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
               ),
               const DiamondDivider(),
-              RowHeader('Pre Primary 1'), // 3 subjects మాత్రమే — See all అక్కర్లేదు
+              RowHeader('Pre Primary 1', top: 12), // boxes తో పాటు కొంచెం పైకి; See all అక్కర్లేదు
               _row3(context, Catalog.pp1, rowW, (i) => openSection(context, Catalog.pp1[i])),
             ]),
             RowHeader('Pre Primary 2'),
