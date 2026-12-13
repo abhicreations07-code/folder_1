@@ -103,7 +103,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-analyze.log
 
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }} 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$((3000 + ${{ github.run_number }})) 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
 
       - name: Rename APK
         run: |
