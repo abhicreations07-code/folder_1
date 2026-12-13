@@ -20,15 +20,15 @@ exports.push = onDocumentWritten({ document: 'config/catalog', region: REGION },
   }
   if (!fresh.length) return;
 
-  const android = (img) => ({ priority: 'high', notification: { sound: 'default', ...(img ? { imageUrl: img } : {}) } });
+  // చిన్న, neat box — పెద్ద బొమ్మ లేదు; నొక్కితే నేరుగా app లో ఆ పాట
+  const android = () => ({ priority: 'high', notification: { sound: 'default', tag: 'new-song' } });
   if (fresh.length <= 3) {
     for (const s of fresh) {
-      const img = (s.thumb || s.cover || '').startsWith('http') ? s.thumb || s.cover : '';
       const where = [clsName(Number(s.cls)), secName[s.sec] || ''].filter(Boolean).join(' • ');
       await admin.messaging().send({
         topic: 'all',
-        notification: { title: `🎵 కొత్త పాట: ${s.title}`, body: `${where} — ఇప్పుడే వినండి`, ...(img ? { imageUrl: img } : {}) },
-        android: android(img),
+        notification: { title: `🎵 ${s.title}`, body: `${where} — కొత్త పాట, ఇప్పుడే వినండి` },
+        android: android(),
         data: { songId: String(s.id) },
       });
     }
@@ -37,7 +37,7 @@ exports.push = onDocumentWritten({ document: 'config/catalog', region: REGION },
     await admin.messaging().send({
       topic: 'all',
       notification: { title: `🎵 ${fresh.length} కొత్త పాటలు వచ్చాయి`, body: `${names}… ఇప్పుడే వినండి` },
-      android: android(''),
+      android: android(),
       data: { songId: String(fresh[0].id) },
     });
   }
