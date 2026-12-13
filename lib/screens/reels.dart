@@ -87,9 +87,12 @@ class _ReelsFeedState extends State<ReelsFeed> {
 
   @override
   Widget build(BuildContext context) {
+    // YouTube Shorts / Instagram లాగా: పక్క video ముందే సిద్ధం (allowImplicitScrolling), swipe మెత్తగా
     return PageView.builder(
       controller: _pc,
       scrollDirection: Axis.vertical,
+      allowImplicitScrolling: true,
+      physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
       itemCount: widget.items.length,
       onPageChanged: (i) => setState(() => _cur = i),
       itemBuilder: (_, i) => ReelPage(
@@ -173,10 +176,16 @@ class _ReelPageState extends State<ReelPage> {
         v.value.isPlaying ? v.pause() : v.play();
       },
       child: Stack(fit: StackFit.expand, children: [
-        if (v != null && v.value.isInitialized)
-          FittedBox(fit: BoxFit.cover, child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)))
-        else
-          ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 130, radius: 0),
+        // ముందు బొమ్మ; video నడవడం మొదలయ్యాకే దాని మీదకి — నల్లగా కనిపించదు
+        ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 130, radius: 0),
+        if (v != null && v.value.isInitialized && (v.value.isPlaying || v.value.position > Duration.zero))
+          ColoredBox(
+            color: Colors.black,
+            // నిలువు video (reels) పూర్తి screen; అడ్డం video పూర్తిగా కనిపించేలా (కత్తిరించకుండా) — YouTube లాగా
+            child: v.value.aspectRatio < .8
+                ? FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)))
+                : Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v))),
+          ),
         if (_locked) Container(color: Colors.black.withOpacity(.45)),
         // చిన్నారి లాగా — పైన, కింద మెత్తని నీడ
         const IgnorePointer(
