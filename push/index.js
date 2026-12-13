@@ -25,10 +25,10 @@ exports.push = onDocumentWritten({ document: 'config/catalog', region: REGION },
   const sq = (s) => [s.cover, s.thumb].find((u) => typeof u === 'string' && u.startsWith('http')) || '';
   if (fresh.length <= 3) {
     for (const s of fresh) {
-      const where = [clsName(Number(s.cls)), secName[s.sec] || ''].filter(Boolean).join(' • ');
+      const where = [clsName(Number(s.cls)), secName[s.sec] || ''].filter(Boolean).join(' · ');
       await admin.messaging().send({
         topic: 'all',
-        notification: { title: `🎵 ${s.title}`, body: `${where} • కొత్త పాట, ఇప్పుడే వినండి`, ...(sq(s) ? { imageUrl: sq(s) } : {}) },
+        notification: { title: s.title, body: `${where}  ·  కొత్త పాట వచ్చింది`, ...(sq(s) ? { imageUrl: sq(s) } : {}) },
         android: android(sq(s)),
         data: { songId: String(s.id) },
       });
@@ -37,7 +37,7 @@ exports.push = onDocumentWritten({ document: 'config/catalog', region: REGION },
     const names = fresh.slice(0, 3).map((s) => s.title).join(', ');
     await admin.messaging().send({
       topic: 'all',
-      notification: { title: `🎵 ${fresh.length} కొత్త పాటలు వచ్చాయి`, body: `${names}… ఇప్పుడే వినండి`, ...(sq(fresh[0]) ? { imageUrl: sq(fresh[0]) } : {}) },
+      notification: { title: `${fresh.length} కొత్త పాటలు వచ్చాయి`, body: `${names}…`, ...(sq(fresh[0]) ? { imageUrl: sq(fresh[0]) } : {}) },
       android: android(sq(fresh[0])),
       data: { songId: String(fresh[0].id) },
     });
