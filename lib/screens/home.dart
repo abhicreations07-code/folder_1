@@ -259,7 +259,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
     final small = w * .093;
     final gap = w * .022;
     final big = w - small * 2 - gap * 2;
-    final h = big * 1.10;
+    // తెరవగానే Pre Primary 1 boxes పూర్తిగా కనిపించేలా — banner ఎత్తు మిగిలిన చోటుకి సరిపోతుంది
+    var h = big * 1.10;
+    if (widget.height != null) h = (widget.height! - widget.top - 50).clamp(big * .8, big * 1.10).toDouble();
     final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, w + gap];
     final rights = [-gap, small, small + gap + big, w, w + gap + small];
     double lerpAt(List<double> xs, double t) {
