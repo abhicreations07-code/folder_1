@@ -22,7 +22,11 @@ class Audio {
   );
   // MP3 లో ముందుకు / వెనక్కి జరిపినప్పుడు మొదటి నుంచి చదవకుండా నేరుగా ఆ చోటికి
   static const _opts = ProgressiveAudioSourceOptions(
-    mp3ExtractorOptions: Mp3ExtractorOptions(enableConstantBitrateSeeking: true, enableIndexSeeking: true),
+    androidExtractorOptions: AndroidExtractorOptions(
+      constantBitrateSeekingEnabled: true,
+      constantBitrateSeekingAlwaysEnabled: true,
+      mp3Flags: AndroidExtractorOptions.flagMp3EnableIndexSeeking,
+    ),
   );
   Timer? _dog;
   final _b = ap.AudioPlayer();
