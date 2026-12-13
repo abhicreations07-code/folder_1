@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cloud_config.dart';
 import 'data.dart';
+import 'push.dart';
 
 /// Server (Firebase): పాటలు, బొమ్మలు, banners, Listen Together rooms.
 /// మొత్తం catalog ఒకే document లో — యాప్ తెరిస్తే 1 read మాత్రమే (bill తక్కువ).
@@ -48,6 +49,7 @@ class Cloud {
         Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
       }, onError: (_) {});
       await checkAdmin();
+      Push.init(); // కొత్త పాట notifications
     } catch (_) {
       ready = false;
     }

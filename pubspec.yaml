@@ -20,6 +20,7 @@ dependencies:
   cloud_firestore: any
   firebase_storage: any
   firebase_auth: any
+  firebase_messaging: any
   cached_network_image: any
   flutter_cache_manager: any
 
