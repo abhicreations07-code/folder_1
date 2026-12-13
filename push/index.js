@@ -7,8 +7,8 @@ const admin = require('firebase-admin');
 admin.initializeApp();
 
 const REGION = process.env.DB_REGION || 'asia-south1';
-const secName = { bg: 'బాల గేయాలు', te: 'గేయాలు', en: 'Rhymes', pa: 'పద్యాలు' };
-const clsName = (c) => (c === 0 ? 'Special' : c === -1 ? 'పద్యాలు' : c === -2 ? 'పాటలు' : `${c}వ తరగతి`);
+const secName = { bg: 'Bala Geyalu', te: 'Geyalu', en: 'Rhymes', pa: 'Padyalu' };
+const clsName = (c) => (c === 0 ? 'Special' : c === -1 ? 'Padyalu' : c === -2 ? '' : `Class ${c}`);
 const ready = (s) => s && !s.deleted && typeof s.media === 'string' && s.media.startsWith('http');
 
 exports.push = onDocumentWritten({ document: 'config/catalog', region: REGION }, async (ev) => {
