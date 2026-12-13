@@ -1,0 +1,286 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:video_player/video_player.dart';
+
+import '../data.dart';
+import '../main.dart';
+import '../ui.dart';
+import 'premium.dart';
+
+/// కింద Reels tab
+class ReelsTab extends StatefulWidget {
+  const ReelsTab({super.key});
+  @override
+  State<ReelsTab> createState() => ReelsTabState();
+}
+
+class ReelsTabState extends State<ReelsTab> {
+  bool _active = false;
+  void setActive(bool v) => setState(() => _active = v);
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return Stack(children: [
+      ReelsFeed(items: Catalog.reelsFeed, start: 0, active: _active),
+      Positioned(left: 0, right: 0, top: 0, height: top, child: const ColoredBox(color: Colors.black)),
+      Positioned(
+        top: top + 10,
+        left: 14,
+        child: const Text('Reels', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+      ),
+    ]);
+  }
+}
+
+/// బాక్సు నొక్కినప్పుడు వచ్చే Reels పేజీ
+class ReelsViewer extends StatelessWidget {
+  final String title;
+  final List<Item> items;
+  final int start;
+  const ReelsViewer({super.key, required this.title, required this.items, required this.start});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      bottomNavigationBar: const BottomBar(),
+      body: Stack(children: [
+        ReelsFeed(items: items, start: start, active: true),
+        Positioned(left: 0, right: 0, top: 0, height: top, child: const ColoredBox(color: Colors.black)),
+        Positioned(
+          top: top + 4,
+          left: 4,
+          right: 14,
+          child: Row(children: [
+            IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 23), onPressed: () => Navigator.maybePop(context)),
+            Expanded(
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class ReelsFeed extends StatefulWidget {
+  final List<Item> items;
+  final int start;
+  final bool active;
+  const ReelsFeed({super.key, required this.items, required this.start, required this.active});
+  @override
+  State<ReelsFeed> createState() => _ReelsFeedState();
+}
+
+class _ReelsFeedState extends State<ReelsFeed> {
+  late final PageController _pc = PageController(initialPage: widget.start);
+  late int _cur = widget.start;
+  bool _muted = false;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView.builder(
+      controller: _pc,
+      scrollDirection: Axis.vertical,
+      itemCount: widget.items.length,
+      onPageChanged: (i) => setState(() => _cur = i),
+      itemBuilder: (_, i) => ReelPage(
+        item: widget.items[i],
+        playing: widget.active && i == _cur,
+        muted: _muted,
+        onMute: () => setState(() => _muted = !_muted),
+      ),
+    );
+  }
+}
+
+class ReelPage extends StatefulWidget {
+  final Item item;
+  final bool playing;
+  final bool muted;
+  final VoidCallback onMute;
+  const ReelPage({super.key, required this.item, required this.playing, required this.muted, required this.onMute});
+  @override
+  State<ReelPage> createState() => _ReelPageState();
+}
+
+class _ReelPageState extends State<ReelPage> {
+  VideoPlayerController? _vc;
+  bool _counted = false;
+
+  bool get _locked => widget.item.lock && !Store.I.premium;
+
+  @override
+  void initState() {
+    super.initState();
+    final f = Store.I.media(widget.item.key);
+    if (f != null && !_locked) {
+      _vc = VideoPlayerController.file(File(f))
+        ..setLooping(true)
+        ..initialize().then((_) {
+          if (!mounted) return;
+          _sync();
+          setState(() {});
+        });
+      _vc!.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant ReelPage old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.playing && !_counted) {
+      _counted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => Store.I.addView(widget.item.key));
+    }
+    final v = _vc;
+    if (v == null || !v.value.isInitialized) return;
+    v.setVolume(widget.muted ? 0 : 1);
+    if (widget.playing && !v.value.isPlaying) v.play();
+    if (!widget.playing && v.value.isPlaying) v.pause();
+  }
+
+  @override
+  void dispose() {
+    _vc?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final it = widget.item;
+    final v = _vc;
+    final liked = Store.I.liked(it.key);
+    final bottomPad = 18.0;
+    return GestureDetector(
+      onTap: () {
+        if (v == null || !v.value.isInitialized) return;
+        v.value.isPlaying ? v.pause() : v.play();
+      },
+      child: Stack(fit: StackFit.expand, children: [
+        if (v != null && v.value.isInitialized)
+          FittedBox(fit: BoxFit.cover, child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)))
+        else
+          ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 130, radius: 0),
+        if (_locked) Container(color: Colors.black.withOpacity(.45)),
+        // కింద నీడ
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 220,
+          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xCC000000)]))),
+        ),
+        if (v == null && !_locked)
+          Align(
+            alignment: const Alignment(0, .45),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(color: Colors.black.withOpacity(.45), borderRadius: BorderRadius.circular(8)),
+              child: const Text('వీడియో త్వరలో వస్తుంది', style: TextStyle(color: Colors.white, fontSize: 12)),
+            ),
+          ),
+        if (_locked)
+          Center(
+            child: Pressable(
+              onTap: () => Navigator.push(context, slideRoute(const PremiumPage())),
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(colors: [C.deepBlue, C.deepBlue2]),
+                  boxShadow: const [BoxShadow(color: Color(0xD92B55C4), blurRadius: 28, offset: Offset(0, 12), spreadRadius: -10)],
+                ),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.lock_outline_rounded, color: Colors.white, size: 16),
+                  SizedBox(width: 8),
+                  Text('Get Premium', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+          ),
+        // కుడివైపు గుర్తులు
+        Positioned(
+          right: 10,
+          bottom: bottomPad + 6,
+          child: Column(children: [
+            _side(Icons.remove_red_eye_outlined, '${Store.I.viewsOf(it.key)} views', null),
+            _side(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', () => setState(() => Store.I.toggleLike(it.key)),
+                color: liked ? const Color(0xFFFF4D6D) : Colors.white),
+            _side(Icons.reply_rounded, 'Share', () => Share.share('${it.title} — బుజ్జి బడి యాప్‌లో చూడండి'), flip: true),
+            DownloadButton(key: ValueKey('dl${it.key}'), itemKey: it.key),
+            _side(widget.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', widget.onMute),
+          ]),
+        ),
+        // ఎడమవైపు పేరు
+        Positioned(
+          left: 14,
+          right: 80,
+          bottom: bottomPad + 8,
+          child: Row(children: [
+            Container(
+              width: 42,
+              height: 42,
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFF5B54A), Color(0xFFE4677A), Color(0xFF7C6BF0), Color(0xFF2EC4B6), Color(0xFFF5B54A)])),
+              child: Container(
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF141B33)),
+                alignment: Alignment.center,
+                child: Text(it.glyph, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(it.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+              ]),
+            ),
+          ]),
+        ),
+        // ఎరుపు progress line
+        if (v != null && v.value.isInitialized)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: VideoProgressIndicator(v, allowScrubbing: true, padding: EdgeInsets.zero, colors: const VideoProgressColors(playedColor: Color(0xFFFF2D2D), bufferedColor: Colors.white24, backgroundColor: Colors.white12)),
+          ),
+        if (v != null && v.value.isInitialized && !v.value.isPlaying)
+          const Center(child: Icon(Icons.play_arrow_rounded, size: 72, color: Colors.white70)),
+      ]),
+    );
+  }
+
+  Widget _side(IconData ic, String label, VoidCallback? onTap, {Color color = Colors.white, bool flip = false}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(children: [
+          Transform.flip(flipX: flip, child: Icon(ic, size: 25, color: color, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)])),
+          const SizedBox(height: 3),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+        ]),
+      ),
+    );
+  }
+}

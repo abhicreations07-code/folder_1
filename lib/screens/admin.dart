@@ -1,0 +1,447 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../data.dart';
+import '../ui.dart';
+
+/// Admin Panel — చిన్నారి లాగా: పైన విభాగాల chips, చిన్న sizes వరుస, ఒక్కో పాట చిన్న వరుస (▶ విని చూడడం, ▼ తెరిస్తే buttons)
+class AdminPage extends StatefulWidget {
+  const AdminPage({super.key});
+  @override
+  State<AdminPage> createState() => _AdminPageState();
+}
+
+class _Grp {
+  final String label;
+  final Section s;
+  final Kind kind;
+  const _Grp(this.label, this.s, this.kind);
+}
+
+class _AdminPageState extends State<AdminPage> {
+  int _mode = 0; // 0 పాటలు, 1 banners, 2 notifications
+  int _g = 0;
+  final Set<String> _open = {};
+  final _ap = AudioPlayer();
+  String? _playing;
+
+  static final List<_Grp> _groups = [
+    for (final s in Catalog.audio) _Grp(s.name, s, Kind.audio),
+    for (final s in Catalog.videos) _Grp('🎬 ${s.name}', s, Kind.video),
+    for (final s in Catalog.pp1) _Grp('PP1 ${s.name}', s, Kind.video),
+    for (final s in Catalog.pp2) _Grp('PP2 ${s.name}', s, Kind.video),
+    for (final s in Catalog.stories) _Grp(s.name, s, Kind.video),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _ap.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ap.dispose();
+    super.dispose();
+  }
+
+  Future<void> _preview(Item it) async {
+    final f = Store.I.media(it.key);
+    if (f == null) return;
+    if (_playing == it.key) {
+      await _ap.stop();
+      setState(() => _playing = null);
+      return;
+    }
+    await _ap.stop();
+    setState(() => _playing = it.key);
+    try {
+      await _ap.play(DeviceFileSource(f));
+    } catch (_) {
+      if (mounted) setState(() => _playing = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return Scaffold(
+      backgroundColor: C.bg,
+      body: ListenableBuilder(
+        listenable: Store.I,
+        builder: (context, _) => Column(children: [
+          SizedBox(height: top),
+          // పై వరుస: వెనక్కి + Admin Panel + మోడ్ pills
+          SizedBox(
+            height: 56,
+            child: Row(children: [
+              IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), onPressed: () => Navigator.maybePop(context)),
+              const Expanded(child: Text('Admin Panel', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -.3))),
+              for (final (i, t) in [(0, 'Songs'), (1, 'Banners'), (2, 'Notes')])
+                GestureDetector(
+                  onTap: () => setState(() => _mode = i),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _mode == i ? C.gold.withOpacity(.16) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _mode == i ? C.gold.withOpacity(.6) : Colors.white12),
+                    ),
+                    child: Text(t, style: TextStyle(color: _mode == i ? C.gold : C.sub, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              const SizedBox(width: 6),
+            ]),
+          ),
+          Expanded(child: _mode == 0 ? _songs() : (_mode == 1 ? _banners() : const _Notes())),
+        ]),
+      ),
+    );
+  }
+
+  // ───────── పాటలు / వీడియోలు ─────────
+  Widget _songs() {
+    final g = _groups[_g.clamp(0, _groups.length - 1)];
+    final items = g.s.items.take(9).toList();
+    return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+      SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          itemCount: _groups.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final on = i == _g;
+            final x = _groups[i];
+            final n = x.s.items.take(9).where((it) => Store.I.media(it.key) != null).length;
+            return GestureDetector(
+              onTap: () => setState(() => _g = i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? const Color(0xFF1F7A4D) : C.card,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: on ? const Color(0xFF34C77B) : Colors.white12),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(x.label, style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 7),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10)),
+                    child: Text('$n', style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 10),
+      SizedBox(
+        height: 32,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+          for (final (n, sz, a) in [('Thumbnail', '700 × 1000', .7), ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
+            Container(
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white12)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 10 * a, height: 10, decoration: BoxDecoration(color: C.gold.withOpacity(.85), borderRadius: BorderRadius.circular(1.5))),
+                const SizedBox(width: 6),
+                Text('$n ', style: const TextStyle(color: C.sub, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                Text(sz, style: const TextStyle(color: C.gold, fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+        ]),
+      ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: Text('Tap to open · ▶ to listen', style: TextStyle(color: C.dim, fontSize: 10.5)),
+      ),
+      // విభాగం బయటి బాక్సు బొమ్మ
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _row(Item(key: g.s.key, title: '${g.s.name} — బయటి బాక్సు', color: g.s.color, emoji: g.s.emoji), g.kind, outer: true)),
+      for (final it in items) Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _row(it, g.kind)),
+    ]);
+  }
+
+  Widget _row(Item it, Kind kind, {bool outer = false}) {
+    final open = _open.contains(it.key);
+    final has = Store.I.media(it.key) != null;
+    final playing = _playing == it.key;
+    final thumb = Store.I.thumb(it.key) != null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: open ? C.gold.withOpacity(.5) : Colors.white10),
+      ),
+      child: Column(children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => setState(() => open ? _open.remove(it.key) : _open.add(it.key)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+            child: Row(children: [
+              SizedBox(width: 40, child: AspectRatio(aspectRatio: 7 / 10, child: ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 16, radius: 6))),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(it.title, maxLines: 2, style: const TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3)),
+                  const SizedBox(height: 3),
+                  if (!outer)
+                    Row(children: [
+                      Icon(has ? Icons.graphic_eq_rounded : Icons.error_outline_rounded, size: 13, color: has ? const Color(0xFF3FD48F) : C.gold),
+                      const SizedBox(width: 4),
+                      Text(has ? (kind == Kind.audio ? 'MP3 ready' : 'Video ready') : (kind == Kind.audio ? 'No MP3 yet' : 'No video yet'),
+                          style: TextStyle(color: has ? const Color(0xFF3FD48F) : C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                    ])
+                  else
+                    Text(thumb ? 'Thumbnail ready' : 'No thumbnail', style: TextStyle(color: thumb ? const Color(0xFF3FD48F) : C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+              if (has && kind == Kind.audio)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _preview(it),
+                  icon: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: playing ? C.gold : Colors.white10),
+                    child: Icon(playing ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 21, color: playing ? const Color(0xFF2A1604) : C.text),
+                  ),
+                ),
+              AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 220), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 26, color: C.sub)),
+              const SizedBox(width: 4),
+            ]),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                  child: Row(children: [
+                    _act(Icons.image_outlined, 'Thumbnail', thumb, () async {
+                      final p = await _pickImage(1100);
+                      if (p != null) Store.I.setMeta(it.key, 'thumb', p);
+                    }, onClear: thumb ? () => Store.I.setMeta(it.key, 'thumb', null) : null),
+                    if (!outer) ...[
+                      const SizedBox(width: 8),
+                      _act(kind == Kind.audio ? Icons.library_music_rounded : Icons.movie_rounded, kind == Kind.audio ? 'MP3' : 'Video', has, () async {
+                        toast(context, 'ఫైల్ ఎంచుకోండి…');
+                        final p = await _pickFile(kind);
+                        if (p != null) {
+                          Store.I.setMeta(it.key, 'media', p);
+                          if (mounted) toast(context, 'సేవ్ అయింది ✓');
+                        }
+                      }, onClear: has ? () => Store.I.setMeta(it.key, 'media', null) : null),
+                    ],
+                  ]),
+                ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _act(IconData ic, String label, bool done, VoidCallback onTap, {VoidCallback? onClear}) {
+    return Expanded(
+      child: Pressable(
+        onTap: onTap,
+        onLongPress: onClear,
+        child: Container(
+          height: 54,
+          decoration: BoxDecoration(
+            color: done ? const Color(0x1F3FD48F) : C.bg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: done ? const Color(0x663FD48F) : Colors.white12),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(done ? Icons.check_circle_rounded : ic, size: 19, color: done ? const Color(0xFF3FD48F) : C.text),
+            const SizedBox(height: 3),
+            Text(label, style: TextStyle(color: done ? const Color(0xFF3FD48F) : C.sub, fontSize: 11.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  // ───────── Banners ─────────
+  Widget _banners() {
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 40), children: [
+      const Padding(
+        padding: EdgeInsets.only(bottom: 10),
+        child: Text('Banner size 1080 × 1080 · switch తో ఆన్ / ఆఫ్', style: TextStyle(color: C.dim, fontSize: 11.5)),
+      ),
+      for (var i = 0; i < Catalog.banners.length; i++)
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
+          child: Column(children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              child: AspectRatio(
+                aspectRatio: 1000 / 1080,
+                child: () {
+                  final c = Store.I.bannerImg['$i'] as String?;
+                  return (c != null && File(c).existsSync())
+                      ? Image.file(File(c), fit: BoxFit.cover, alignment: Alignment.topCenter)
+                      : Image.asset(Catalog.banners[i].asset, fit: BoxFit.cover, alignment: Alignment.topCenter);
+                }(),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${i + 1}. ${Catalog.banners[i].title}', style: const TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  IconButton(
+                    tooltip: 'బొమ్మ మార్చండి',
+                    icon: const Icon(Icons.image_outlined, color: C.text),
+                    onPressed: () async {
+                      final p = await _pickImage(1440);
+                      if (p == null) return;
+                      Store.I.bannerImg['$i'] = p;
+                      Store.I.save();
+                    },
+                  ),
+                  if (Store.I.bannerImg['$i'] != null)
+                    IconButton(
+                      tooltip: 'అసలు బొమ్మ',
+                      icon: const Icon(Icons.restore_rounded, color: C.sub),
+                      onPressed: () {
+                        Store.I.bannerImg.remove('$i');
+                        Store.I.save();
+                      },
+                    ),
+                  Switch(
+                    value: Store.I.bannerOn[i],
+                    activeColor: C.gold,
+                    onChanged: (v) {
+                      Store.I.bannerOn[i] = v;
+                      Store.I.save();
+                    },
+                  ),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+Future<String?> _pickImage(int maxW) async {
+  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: maxW.toDouble(), imageQuality: 92);
+  if (x == null) return null;
+  return Store.I.keepFile(x.path);
+}
+
+enum Kind { audio, video }
+
+Future<String?> _pickFile(Kind kind) async {
+  final group = kind == Kind.audio
+      ? const XTypeGroup(label: 'audio', mimeTypes: ['audio/*'], extensions: ['mp3', 'm4a', 'aac', 'wav', 'ogg'])
+      : const XTypeGroup(label: 'video', mimeTypes: ['video/*'], extensions: ['mp4', 'mkv', 'webm', '3gp', 'mov']);
+  final XFile? x = await openFile(acceptedTypeGroups: [group]);
+  if (x == null) return null;
+  return Store.I.keepXFile(x);
+}
+
+class _Hint extends StatelessWidget {
+  final String t;
+  const _Hint(this.t);
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0x1A4C7BEA), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x334C7BEA))),
+      child: Text(t, style: const TextStyle(color: Color(0xFFCFE0FF), fontSize: 12.5, height: 1.4)),
+    );
+  }
+}
+
+
+/// Admin: Notifications పంపడం / తీసేయడం
+class _Notes extends StatefulWidget {
+  const _Notes();
+  @override
+  State<_Notes> createState() => _NotesState();
+}
+
+class _NotesState extends State<_Notes> {
+  final _t = TextEditingController();
+  final _b = TextEditingController();
+
+  @override
+  void dispose() {
+    _t.dispose();
+    _b.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _dec(String h) => InputDecoration(
+        hintText: h,
+        hintStyle: const TextStyle(color: C.dim),
+        filled: true,
+        fillColor: C.card,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.white12)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.white12)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        const _Hint('ఇక్కడ రాసినది యాప్ పైన గంట (🔔) లో కనిపిస్తుంది.'),
+        TextField(controller: _t, style: const TextStyle(color: C.text), decoration: _dec('శీర్షిక (Title)')),
+        const SizedBox(height: 10),
+        TextField(controller: _b, minLines: 2, maxLines: 4, style: const TextStyle(color: C.text), decoration: _dec('వివరం')),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: C.blue, minimumSize: const Size.fromHeight(46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          icon: const Icon(Icons.send_rounded, size: 18),
+          label: const Text('Notification పెట్టండి'),
+          onPressed: () {
+            if (_t.text.trim().isEmpty) return;
+            Store.I.addNote(_t.text.trim(), _b.text.trim());
+            _t.clear();
+            _b.clear();
+            FocusScope.of(context).unfocus();
+            toast(context, 'Notification పెట్టబడింది');
+          },
+        ),
+        const SizedBox(height: 18),
+        for (final n in Store.I.notes)
+          Card(
+            color: C.card,
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              title: Text(n['title'] as String? ?? '', style: const TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+              subtitle: Text(n['body'] as String? ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12.5)),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, color: C.sub),
+                onPressed: () => Store.I.removeNote(n['id'] as String),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
