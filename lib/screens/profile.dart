@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data.dart';
 import '../ui.dart';
+import '../plan_card.dart';
 import 'admin.dart';
 import 'premium.dart';
 
@@ -58,6 +59,16 @@ class ProfileTab extends StatelessWidget {
                     style: const TextStyle(color: C.sub, fontSize: 12.5)),
               ),
               const SizedBox(height: 22),
+              // Plan తీసుకుంటే — Subscription box (round %, రోజులు, validity)
+              if (st.premium) ...[
+                PlanCard(
+                  planName: kPlans.firstWhere((x) => x.id == st.plan!['id'], orElse: () => kPlans.last).name,
+                  start: (st.plan!['start'] as num).toInt(),
+                  until: (st.plan!['until'] as num).toInt(),
+                  onTap: () => Navigator.push(context, slideRoute(const PremiumPage())),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(children: [
                 _stat('$seen', 'Watched', Icons.history_rounded),
                 const SizedBox(width: 10),
@@ -81,7 +92,7 @@ class ProfileTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              _link(context, Icons.workspace_premium_rounded, st.premium ? 'Premium — Active' : 'Get Premium', 'PP2 పాఠాలు అన్నీ తెరుచుకుంటాయి', () => Navigator.push(context, slideRoute(const PremiumPage())), gold: true),
+              if (!st.premium) _link(context, Icons.workspace_premium_rounded, 'Get Premium', 'PP2 పాఠాలు అన్నీ తెరుచుకుంటాయి', () => Navigator.push(context, slideRoute(const PremiumPage())), gold: true),
               _link(context, Icons.edit_rounded, 'Edit profile', 'పేరు, photo, తరగతి', () => showEditProfile(context)),
               _link(context, Icons.tune_rounded, 'Admin Panel', 'Banners, songs, videos', () => Navigator.push(context, slideRoute(const AdminPage()))),
             ],
