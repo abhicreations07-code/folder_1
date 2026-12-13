@@ -79,14 +79,15 @@ class _HomeTabState extends State<HomeTab> {
                       // పద్యాలు box — అన్ని తరగతుల పద్యాలు
                       ? [
                           for (var c = 1; c <= 5; c++) ...[
-                            RowHeader('Class $c - ${kSecShort['pa']}', top: 22, onAll: () => openSec(context, c, 'pa')),
+                            RowHeader('Class $c - ${kSecShort['pa']}', top: c == 1 ? 12 : 22, onAll: () => openSec(context, c, 'pa')),
                             _classRow(context, c, 'pa', tileW),
                           ],
                         ]
                       : [
                           // Class N - Geyalu, Class N - Rhymes — ఒక్కోటి 2 వరుసలు, పక్కకి swipe (బాల గేయాలు "పాటలు" box లో మాత్రమే)
-                          for (final s in kSecs.where((x) => x.id != 'pa' && x.id != 'bg')) ...[
-                            RowHeader('Class $cls - ${kSecShort[s.id]}', top: 22, onAll: () => openSec(context, cls, s.id)),
+                          for (final (i, s) in kSecs.where((x) => x.id != 'pa' && x.id != 'bg').indexed) ...[
+                            // మొదటి heading (Class N - Geyalu) — 1 2 3 4 5 boxes కి కొంచెం దగ్గరగా
+                            RowHeader('Class $cls - ${kSecShort[s.id]}', top: i == 0 ? 12 : 22, onAll: () => openSec(context, cls, s.id)),
                             _classGrid2(context, cls, s.id, tileW),
                           ],
                         ],
@@ -206,7 +207,7 @@ class _HomeTabState extends State<HomeTab> {
   /// ★ ప్రత్యేక box నొక్కితే — అన్ని పాటలు, వరుసకు 3, అదే బాక్సులు
   List<Widget> _specialGrid(BuildContext context, List<Pick> all, double w, {String title = 'Special Songs', String empty = 'No songs yet.\nAdd them in Admin → ★'}) {
     return [
-      RowHeader(title), // Bujji Badi లాగా — boxes కింద అదే gap
+      RowHeader(title, top: 12), // 1 2 3 4 5 boxes కింద కొంచెం తక్కువ gap
       if (all.isEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
