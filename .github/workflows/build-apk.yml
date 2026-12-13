@@ -35,6 +35,9 @@ jobs:
           sed -i 's/android:label="[^"]*"/android:label="చిన్నారి"/' $M
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           for d in android/app/src/main/res/mipmap-*; do cp assets/icons/launcher.png "$d/ic_launcher.png"; done
+          # గుండ్రటి logo (మధ్యలో) — round icons చూపించే phones / notifications కోసం
+          for d in android/app/src/main/res/mipmap-*; do cp assets/icons/app_icon_round.png "$d/ic_launcher_round.png"; done
+          grep -q 'android:roundIcon' $M || sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"#' $M
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
           # notification పైన చిన్న ♪ icon (పేరు చిన్నారి Android తానే చూపిస్తుంది — రెండుసార్లు రాకుండా)
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values
