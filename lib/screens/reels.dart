@@ -48,7 +48,7 @@ class ReelsViewer extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.black,
       // Reels tab లాగానే కింద navigation bar
-      bottomNavigationBar: const BottomBar(current: 1),
+      bottomNavigationBar: const BottomBar(),
       body: Stack(children: [
         ReelsFeed(items: items, start: start, active: true),
         Positioned(left: 0, right: 0, top: 0, height: top, child: const ColoredBox(color: Colors.black)),
