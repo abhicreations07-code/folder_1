@@ -446,7 +446,7 @@ class _AdminPanelState extends State<_AdminPanel> {
               child: SizeGuide(items: [
                 GuideItem('Thumbnail', '700 × 1000', 'Home rows, See all, Search', 700 / 1000),
                 GuideItem('Cover', '1000 × 1000', 'Audio player', 1),
-                GuideItem('Reels', '1080 × 1920', 'Music Flow', 1080 / 1920),
+                GuideItem('Reels', '1080 × 2340', 'Music Flow (9:19.5)', 1080 / 2340),
               ]),
             ),
             Padding(
@@ -740,6 +740,11 @@ class _AdminPanelState extends State<_AdminPanel> {
                           ],
                         ),
                     ]),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 2),
+                      child: Text('Thumbnail 700×1000  ·  Cover 1000×1000  ·  Reels 1080×2340', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: C.dim, fontSize: 10.5)),
+                    ),
                   ]),
                 ),
         ),

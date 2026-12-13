@@ -53,7 +53,7 @@ class Song {
   String? media; // MP3 path (యాప్ ఫోల్డర్‌లో)
   String? thumb; // 700 × 1000 బొమ్మ path
   String? cover; // player పైన cover బొమ్మ
-  String? reel; // Music Flow (reels) బొమ్మ — 1080 × 1920
+  String? reel; // Music Flow (reels) బొమ్మ — 1080 × 2340
   String color;
   double order; // server లో వరుస (-1 = మామూలు వరుస)
   Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.reel, this.color = 'teal', this.order = -1});
