@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../data.dart';
+import '../main.dart';
 import '../ui.dart';
 import 'premium.dart';
 
@@ -46,6 +47,8 @@ class ReelsViewer extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: Colors.black,
+      // Reels tab లాగానే కింద navigation bar
+      bottomNavigationBar: const BottomBar(current: 1),
       body: Stack(children: [
         ReelsFeed(items: items, start: start, active: true),
         Positioned(left: 0, right: 0, top: 0, height: top, child: const ColoredBox(color: Colors.black)),
@@ -169,7 +172,7 @@ class _ReelPageState extends State<ReelPage> {
     final it = widget.item;
     final v = _vc;
     final liked = Store.I.liked(it.key);
-    final bottomPad = 22.0 + MediaQuery.of(context).padding.bottom;
+    final bottomPad = 22.0;
     return GestureDetector(
       onTap: () {
         if (v == null || !v.value.isInitialized) return;
