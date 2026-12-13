@@ -36,9 +36,9 @@ jobs:
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           for d in android/app/src/main/res/mipmap-*; do cp assets/icons/launcher.png "$d/ic_launcher.png"; done
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
-          # notification లో చిన్న icon (♪, తెలుపు) + బంగారు రంగు
+          # notification పైన చిన్నారి logo (Android నియమం: ఒకే రంగు) + బంగారు రంగు
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values
-          printf '%s\n' '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">' '<path android:fillColor="#FFFFFFFF" android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"/>' '</vector>' > android/app/src/main/res/drawable/ic_notify.xml
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p android/app/src/main/res/drawable-$d && cp ci/notify/ic_notify_$d.png android/app/src/main/res/drawable-$d/ic_notify.png; done
           printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="notify_gold">#E9A23B</color></resources>' > android/app/src/main/res/values/notify_colors.xml
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notify"/>\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notify_gold"/>\n    </application>#' $M
           grep -n "firebase.messaging" $M
