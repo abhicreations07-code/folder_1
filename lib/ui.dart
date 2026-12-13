@@ -632,7 +632,7 @@ void repaintAll() {
 }
 
 /// phone లోని file అయినా, server link అయినా — ఒకే బొమ్మ widget (server బొమ్మలు phone cache లో, మళ్లీ download కావు)
-Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignment alignment = Alignment.center, FilterQuality? filterQuality}) {
+Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignment alignment = Alignment.center, FilterQuality? filterQuality, bool fade = true}) {
   if (Song.isUrl(p)) {
     return CachedNetworkImage(
       imageUrl: p,
@@ -640,7 +640,8 @@ Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignmen
       alignment: alignment,
       memCacheWidth: cacheWidth,
       filterQuality: filterQuality ?? FilterQuality.low,
-      fadeInDuration: const Duration(milliseconds: 180),
+      fadeInDuration: fade ? const Duration(milliseconds: 180) : Duration.zero,
+      fadeOutDuration: fade ? const Duration(milliseconds: 1000) : Duration.zero,
       placeholder: (_, __) => const ColoredBox(color: Color(0x14FFFFFF)),
       errorWidget: (_, __, ___) => const ColoredBox(color: Color(0x14FFFFFF)),
     );
@@ -767,4 +768,13 @@ class PullRefresh extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// బొమ్మను ముందే load చేసి ఉంచు — screen తెరవగానే వెంటనే కనిపిస్తుంది
+void warmImage(BuildContext context, String? p) {
+  if (p == null || p.isEmpty) return;
+  try {
+    final ImageProvider img = Song.isUrl(p) ? CachedNetworkImageProvider(p) : FileImage(File(p)) as ImageProvider;
+    precacheImage(img, context).catchError((_) {});
+  } catch (_) {}
 }

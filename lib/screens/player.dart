@@ -4,13 +4,13 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../audio.dart';
 import '../cloud.dart';
 import '../data.dart';
 import '../main.dart';
@@ -39,7 +39,7 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  final _ap = AudioPlayer();
+  final _ap = Audio();
   final _sug = ScrollController();
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
   late PageController _pc = PageController(initialPage: _idx);
@@ -48,6 +48,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final List<PageController> _old = [];
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
+  bool _buf = false; // పాట load అవుతోంది
   bool _loop = false;
   Duration _pos = Duration.zero;
   Duration _dur = Duration.zero;
@@ -171,6 +172,7 @@ class _PlayerPageState extends State<PlayerPage> {
     PlayerPage._active = this;
     _subs.add(_ap.onPositionChanged.listen((p) => mounted ? setState(() => _pos = p) : null));
     _subs.add(_ap.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null));
+    _subs.add(_ap.onBuffering.listen((b) => mounted ? setState(() => _buf = b) : null));
     _subs.add(_ap.onPlayerComplete.listen((_) {
       _flushTime();
       _loop ? _play(_idx) : _step(1);
@@ -245,12 +247,19 @@ class _PlayerPageState extends State<PlayerPage> {
     });
     final s = _cur.song;
     _loadTone(s);
-    for (final j in [i, i - 1, i + 1]) {
-      if (j >= 0 && j < _items.length) _loadAspect(_items[j].song);
+    for (final j in [i, i - 1, i + 1, i + 2]) {
+      if (j >= 0 && j < _items.length) {
+        _loadAspect(_items[j].song);
+        // పక్క పాటల బొమ్మలు ముందే — swipe చేయగానే బొమ్మ వెంటనే
+        warmImage(context, _items[j].song.reelImage);
+        warmImage(context, _items[j].song.coverImage);
+      }
     }
+    // తర్వాతి పాట ముందే phone లోకి — next / swipe చేయగానే వెంటనే play
+    if (i + 1 < _items.length) Audio.prefetch(_items[i + 1].song.media);
     if (s.hasAudio) {
       Store.I.played(_cur.ref);
-      await _ap.play(Song.isUrl(s.media) ? UrlSource(s.media!) : DeviceFileSource(s.media!));
+      await _ap.playSrc(s.media!);
       if (mounted) setState(() => _playing = true);
       Cloud.logPlay(id: s.id, title: s.title, cls: _cur.cls, sec: _cur.sec);
       _since = DateTime.now();
@@ -413,26 +422,28 @@ class _PlayerPageState extends State<PlayerPage> {
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
         // బొమ్మ పెద్దది (zoom) చేయకుండా, కత్తిరించకుండా అలాగే — 1080 × 2340 (9:19.5) బొమ్మ screen మొత్తం నిండుతుంది
-        img != null ? Center(child: pathImage(img, fit: BoxFit.contain)) : art,
+        img != null ? Center(child: pathImage(img, fit: BoxFit.contain, fade: false)) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x8C000000), Color(0x00000000), Color(0x00000000), Color(0xA6000000), Color(0xF0000000)],
-              stops: [0, .16, .52, .80, 1],
+              colors: [Color(0xC7000000), Color(0x59000000), Color(0x00000000), Color(0x00000000), Color(0xA6000000), Color(0xF0000000)],
+              stops: [0, .07, .17, .52, .80, 1],
             ),
           ),
         ),
         Center(
           child: AnimatedOpacity(
-            opacity: isCur && _playing ? 0 : 1,
+            opacity: isCur && _playing && !_buf ? 0 : 1,
             duration: const Duration(milliseconds: 250),
             child: Container(
               width: 68,
               height: 68,
               decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle),
-              child: const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
+              child: isCur && _buf
+                  ? const Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                  : const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
             ),
           ),
         ),
@@ -446,16 +457,29 @@ class _PlayerPageState extends State<PlayerPage> {
             Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  •  ${kSecShort[_items[i].sec]}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
             const SizedBox(height: 14),
-            Container(
-              height: 4,
-              decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(3)),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: frac,
-                child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
-              ),
-            ),
-            const SizedBox(height: 10),
+            // Time line — స్పష్టంగా: పూర్తి గీత + తెల్లని భాగం + చుక్క, రెండు వైపులా సమయం
+            LayoutBuilder(builder: (_, c) {
+              final cw = c.maxWidth;
+              return SizedBox(
+                height: 14,
+                child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+                  Container(height: 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
+                  Container(width: cw * frac, height: 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                  if (isCur)
+                    Positioned(
+                      left: (cw * frac - 6).clamp(0.0, cw - 12),
+                      child: Container(width: 12, height: 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
+                    ),
+                ]),
+              );
+            }),
+            const SizedBox(height: 4),
+            Row(children: [
+              Text(isCur ? _mmss(_pos) : '0:00', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+              const Spacer(),
+              Text(isCur && _dur > Duration.zero ? _mmss(_dur) : '', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+            ]),
+            const SizedBox(height: 4),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               _flowBtn(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF4D6A) : Colors.white,
                   () => setState(() => Store.I.toggleLike(_items[i].ref))),
@@ -469,6 +493,8 @@ class _PlayerPageState extends State<PlayerPage> {
       ]),
     );
   }
+
+  String _mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) {
     return IconButton(onPressed: onTap, icon: Icon(ic, size: 26, color: c), splashRadius: 24);

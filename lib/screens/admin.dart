@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../audio.dart';
 import '../cloud.dart';
 import '../cloud_config.dart';
 import '../data.dart';
@@ -280,7 +280,7 @@ class _AdminPanelState extends State<_AdminPanel> {
   String _sec = 'te';
   bool _banners = false;
   final Set<String> _openRows = {}; // ▼ నొక్కి తెరిచిన పాటలు
-  final _ap = AudioPlayer(); // Admin లోనే పాట విని చూడడానికి
+  final _ap = Audio(); // Admin లోనే పాట విని చూడడానికి
   String? _playingId;
 
   @override
@@ -307,7 +307,7 @@ class _AdminPanelState extends State<_AdminPanel> {
     await _ap.stop();
     setState(() => _playingId = s.id);
     try {
-      await _ap.play(Song.isUrl(s.media) ? UrlSource(s.media!) : DeviceFileSource(s.media!));
+      await _ap.playSrc(s.media!);
     } catch (_) {
       if (mounted) setState(() => _playingId = null);
     }
