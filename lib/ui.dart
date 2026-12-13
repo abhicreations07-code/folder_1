@@ -359,7 +359,7 @@ class Mp3Tile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(11),
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: g),
               border: Border.all(color: Colors.white.withOpacity(.25)),
               boxShadow: [BoxShadow(color: g[1].withOpacity(.55), blurRadius: 10, offset: const Offset(0, 5), spreadRadius: -6)],

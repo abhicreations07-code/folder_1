@@ -76,7 +76,7 @@ class _HomeTabState extends State<HomeTab> {
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                 child: Row(children: [
                   for (var i = 0; i < Catalog.audio.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 5),
+                    if (i > 0) const SizedBox(width: 9), // చిన్నారి class boxes లాగా
                     Expanded(child: Mp3Tile(Catalog.audio[i], onTap: () => openAudioList(context, i))),
                   ],
                 ]),
