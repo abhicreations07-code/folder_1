@@ -25,7 +25,7 @@ class ProfileTab extends StatelessWidget {
           final seen = Store.I.views.values.fold<int>(0, (a, b) => a + b);
           final songs = Catalog.audio.fold<int>(0, (a, s) => a + s.items.length);
           final st = Store.I;
-          final name = (pf['name'] as String?)?.isNotEmpty == true ? pf['name'] as String : 'పిల్లల పేరు';
+          final name = (pf['name'] as String?)?.isNotEmpty == true ? pf['name'] as String : 'Your name';
           final mob = (pf['mobile'] as String?) ?? '';
           // చిన్నారి Profile లాగా: మధ్యలో గుండ్రటి photo, పేరు, 3 లెక్కల boxes, Subscribe, links
           return ListView(
@@ -93,7 +93,7 @@ class ProfileTab extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               if (!st.premium) _link(context, Icons.workspace_premium_rounded, 'Get Premium', 'PP2 పాఠాలు అన్నీ తెరుచుకుంటాయి', () => Navigator.push(context, slideRoute(const PremiumPage())), gold: true),
-              _link(context, Icons.edit_rounded, 'Edit profile', 'పేరు, photo, తరగతి', () => showEditProfile(context)),
+              _link(context, Icons.edit_rounded, 'Edit profile', 'Name, photo, class', () => showEditProfile(context)),
               _link(context, Icons.tune_rounded, 'Admin Panel', 'Banners, songs, videos', () => Navigator.push(context, slideRoute(const AdminPage()))),
             ],
           );
@@ -157,86 +157,164 @@ void showEditProfile(BuildContext context) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: C.card,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, set) => Padding(
-        padding: EdgeInsets.fromLTRB(18, 10, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
-          const SizedBox(height: 14),
-          const Text('Profile మార్చండి', style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 16),
-          Center(
-            child: GestureDetector(
-              onTap: () async {
-                final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 90);
-                if (x == null) return;
-                final kept = await Store.I.keepFile(x.path);
-                set(() => photo = kept);
-              },
-              child: Stack(clipBehavior: Clip.none, children: [
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: const Color(0xFF141B33),
-                  backgroundImage: (photo != null && File(photo!).existsSync()) ? FileImage(File(photo!)) : null,
-                  child: (photo != null && File(photo!).existsSync()) ? null : const Text('🧒', style: TextStyle(fontSize: 42)),
-                ),
-                const Positioned(right: -2, bottom: -2, child: CircleAvatar(radius: 15, backgroundColor: C.gold, child: Icon(Icons.photo_camera, size: 15, color: Colors.white))),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 16),
-          _field('పిల్లల పేరు', name, TextInputType.name),
-          const SizedBox(height: 12),
-          _field('మొబైల్ నంబర్', mob, TextInputType.phone),
-          const SizedBox(height: 14),
-          const Text('తరగతి', style: TextStyle(color: C.sub, fontSize: 12.5)),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final c in ['Pre Primary 1', 'Pre Primary 2']) ...[
-              ChoiceChip(
-                label: Text(c),
-                selected: cls == c,
-                onSelected: (_) => set(() => cls = c),
-                selectedColor: C.deepBlue,
-                backgroundColor: Colors.white10,
-                showCheckmark: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black54,
+    builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+      final hasPhoto = photo != null && File(photo!).existsSync();
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          border: Border.all(color: const Color(0x334C7BEA)),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16224A), Color(0xFF0E1530), Color(0xFF0A0F1E)], stops: [0, .45, 1]),
+        ),
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).padding.bottom),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+            Row(children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Edit Profile', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2)),
+                  SizedBox(height: 3),
+                  Text('Update your name, photo and class', style: TextStyle(color: Color(0xFF8C96AA), fontSize: 12.5)),
+                ]),
               ),
-              const SizedBox(width: 8),
-            ],
-          ]),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 50,
-            child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: C.deepBlue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              onPressed: () {
+              GestureDetector(
+                onTap: () => Navigator.pop(ctx),
+                child: Container(width: 34, height: 34, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x14FFFFFF)), child: const Icon(Icons.close_rounded, size: 19, color: Colors.white70)),
+              ),
+            ]),
+            const SizedBox(height: 22),
+            Center(
+              child: GestureDetector(
+                onTap: () async {
+                  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 90);
+                  if (x == null) return;
+                  final kept = await Store.I.keepFile(x.path);
+                  set(() => photo = kept);
+                },
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Container(
+                    width: 104,
+                    height: 104,
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: [Color(0xFF8FB0FF), Color(0xFF2B55C4)]),
+                      boxShadow: [BoxShadow(color: Color(0x554C7BEA), blurRadius: 22)],
+                    ),
+                    child: Container(
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0E1530)),
+                      padding: const EdgeInsets.all(3),
+                      child: CircleAvatar(
+                        backgroundColor: const Color(0xFF16204A),
+                        backgroundImage: hasPhoto ? FileImage(File(photo!)) : null,
+                        child: hasPhoto ? null : const Icon(Icons.person_rounded, size: 46, color: Color(0xFF8C96AA)),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 2,
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(colors: [Color(0xFF5B8AF5), Color(0xFF2B55C4)]),
+                        border: Border.all(color: const Color(0xFF0E1530), width: 3),
+                      ),
+                      child: const Icon(Icons.photo_camera_rounded, size: 15, color: Colors.white),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Center(child: Text('Change photo', style: TextStyle(color: Color(0xFF8FB0FF), fontSize: 12.5, fontWeight: FontWeight.w500))),
+            const SizedBox(height: 22),
+            _label('NAME'),
+            _field('Enter name', name, TextInputType.name, Icons.person_outline_rounded),
+            const SizedBox(height: 14),
+            _label('MOBILE NUMBER'),
+            _field('Enter mobile number', mob, TextInputType.phone, Icons.phone_iphone_rounded),
+            const SizedBox(height: 16),
+            _label('CLASS'),
+            Row(children: [
+              for (final c in ['Pre Primary 1', 'Pre Primary 2']) ...[
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => set(() => cls = c),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: cls == c ? const LinearGradient(colors: [Color(0xFF3D6BE0), Color(0xFF2B55C4)]) : null,
+                        color: cls == c ? null : const Color(0x0DFFFFFF),
+                        border: Border.all(color: cls == c ? const Color(0x668FB0FF) : const Color(0x1AFFFFFF)),
+                        boxShadow: cls == c ? const [BoxShadow(color: Color(0x404C7BEA), blurRadius: 14, offset: Offset(0, 4))] : null,
+                      ),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(cls == c ? Icons.check_circle_rounded : Icons.circle_outlined, size: 17, color: cls == c ? Colors.white : const Color(0xFF8C96AA)),
+                        const SizedBox(width: 7),
+                        Text(c, style: TextStyle(color: cls == c ? Colors.white : const Color(0xFFC9CFDA), fontSize: 14, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ),
+                ),
+                if (c == 'Pre Primary 1') const SizedBox(width: 10),
+              ],
+            ]),
+            const SizedBox(height: 26),
+            GestureDetector(
+              onTap: () {
                 Store.I.profile = {'name': name.text.trim(), 'mobile': mob.text.trim(), 'cls': cls, 'photo': photo};
                 Store.I.save();
                 Navigator.pop(ctx);
-                toast(context, 'Profile సేవ్ అయింది ✓');
+                toast(context, 'Profile saved ✓');
               },
-              child: const Text('సేవ్ చేయండి', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(colors: [Color(0xFF4C7BEA), Color(0xFF2B55C4)]),
+                  boxShadow: const [BoxShadow(color: Color(0x554C7BEA), blurRadius: 18, offset: Offset(0, 6))],
+                ),
+                child: const Text('Save Changes', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: .2)),
+              ),
             ),
-          ),
-        ]),
-      ),
-    ),
+          ]),
+        ),
+      );
+    }),
   );
 }
 
-Widget _field(String label, TextEditingController c, TextInputType type) {
+Widget _label(String t) => Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(t, style: const TextStyle(color: Color(0xFF8C96AA), fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
+    );
+
+Widget _field(String hint, TextEditingController c, TextInputType type, IconData icon) {
+  OutlineInputBorder b(Color col, [double w = 1]) => OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: col, width: w));
   return TextField(
     controller: c,
     keyboardType: type,
-    style: const TextStyle(color: C.text),
+    cursorColor: const Color(0xFF8FB0FF),
+    style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w500),
     decoration: InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: C.sub),
+      hintText: hint,
+      hintStyle: const TextStyle(color: Color(0xFF5E6880)),
+      prefixIcon: Icon(icon, size: 20, color: const Color(0xFF8FB0FF)),
       filled: true,
-      fillColor: Colors.white.withOpacity(.05),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      fillColor: const Color(0x0DFFFFFF),
+      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+      enabledBorder: b(const Color(0x1AFFFFFF)),
+      focusedBorder: b(const Color(0xFF4C7BEA), 1.4),
+      border: b(const Color(0x1AFFFFFF)),
     ),
   );
 }
