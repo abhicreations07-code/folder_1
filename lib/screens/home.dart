@@ -82,10 +82,10 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
               ),
               const DiamondDivider(),
-              RowHeader('Pre Primary 1', onAll: () => openSections(context, 'Pre Primary 1', Catalog.pp1)),
+              RowHeader('Pre Primary 1'), // 3 subjects మాత్రమే — See all అక్కర్లేదు
               _row3(context, Catalog.pp1, rowW, (i) => openSection(context, Catalog.pp1[i])),
             ]),
-            RowHeader('Pre Primary 2', onAll: () => openSections(context, 'Pre Primary 2', Catalog.pp2)),
+            RowHeader('Pre Primary 2'),
             _row3(context, Catalog.pp2, rowW, (i) => openSection(context, Catalog.pp2[i])),
             RowHeader('Entertainment', onAll: () => openSections(context, 'Entertainment', Catalog.videos)),
             _scrollRow(context, Catalog.videos, (w - 14 - 15) / 3.1, 'వీడియో'),

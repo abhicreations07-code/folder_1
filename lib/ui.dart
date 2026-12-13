@@ -293,7 +293,7 @@ class PageHead extends StatelessWidget implements PreferredSizeWidget {
               child: SizedBox(height: MediaQuery.of(context).padding.top, width: double.infinity, child: const ColoredBox(color: Colors.black)),
             )
           : null,
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: .1)),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w500, letterSpacing: .1)),
       actions: actions,
       bottom: groove ? const PreferredSize(preferredSize: Size.fromHeight(6), child: Groove()) : null,
     );
@@ -376,25 +376,21 @@ class Mp3Tile extends StatelessWidget {
 /// గీత మధ్య వజ్రం
 class DiamondDivider extends StatelessWidget {
   const DiamondDivider({super.key});
+  /// మధ్యలో చిన్న, సన్నని గీత మాత్రమే
   @override
   Widget build(BuildContext context) {
-    Widget line(bool left) => Expanded(
-          child: Container(
-            height: 1,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: left ? [const Color(0x008FB4FF), const Color(0x738FB4FF)] : [const Color(0x738FB4FF), const Color(0x008FB4FF)]),
-            ),
-          ),
-        );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-      child: Row(children: [
-        line(true),
-        const SizedBox(width: 10),
-        Transform.rotate(angle: .785, child: Container(width: 6, height: 6, decoration: BoxDecoration(color: const Color(0xCC5F739C), borderRadius: BorderRadius.circular(1.5)))),
-        const SizedBox(width: 10),
-        line(false),
-      ]),
+      padding: const EdgeInsets.only(top: 16),
+      child: Center(
+        child: Container(
+          width: 72,
+          height: 1.4,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(2),
+            gradient: const LinearGradient(colors: [Color(0x008FB4FF), Color(0x998FB4FF), Color(0x008FB4FF)]),
+          ),
+        ),
+      ),
     );
   }
 }

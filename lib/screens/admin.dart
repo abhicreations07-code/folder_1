@@ -82,7 +82,7 @@ class _AdminPageState extends State<AdminPage> {
             height: 56,
             child: Row(children: [
               IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), onPressed: () => Navigator.maybePop(context)),
-              const Expanded(child: Text('Admin Panel', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -.3))),
+              const Expanded(child: Text('Admin Panel', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -.2))),
               for (final (i, t) in [(0, 'Songs'), (1, 'Banners'), (2, 'Notes')])
                 GestureDetector(
                   onTap: () => setState(() => _mode = i),
@@ -94,7 +94,7 @@ class _AdminPageState extends State<AdminPage> {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: _mode == i ? C.gold.withOpacity(.6) : Colors.white12),
                     ),
-                    child: Text(t, style: TextStyle(color: _mode == i ? C.gold : C.sub, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    child: Text(t, style: TextStyle(color: _mode == i ? C.gold : C.sub, fontSize: 11.5, fontWeight: FontWeight.w600)),
                   ),
                 ),
               const SizedBox(width: 6),
@@ -133,7 +133,7 @@ class _AdminPageState extends State<AdminPage> {
                   border: Border.all(color: on ? const Color(0xFF34C77B) : Colors.white12),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(x.label, style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text(x.label, style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 12.5, fontWeight: FontWeight.w500)),
                   const SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -198,14 +198,14 @@ class _AdminPageState extends State<AdminPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.title, maxLines: 2, style: const TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3)),
+                  Text(it.title, maxLines: 2, style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.3)),
                   const SizedBox(height: 3),
                   if (!outer)
                     Row(children: [
                       Icon(has ? Icons.graphic_eq_rounded : Icons.error_outline_rounded, size: 13, color: has ? const Color(0xFF3FD48F) : C.gold),
                       const SizedBox(width: 4),
                       Text(has ? (kind == Kind.audio ? 'MP3 ready' : 'Video ready') : (kind == Kind.audio ? 'No MP3 yet' : 'No video yet'),
-                          style: TextStyle(color: has ? const Color(0xFF3FD48F) : C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: has ? const Color(0xFF3FD48F) : C.gold, fontSize: 10.5, fontWeight: FontWeight.w500)),
                     ])
                   else
                     Text(thumb ? 'Thumbnail ready' : 'No thumbnail', style: TextStyle(color: thumb ? const Color(0xFF3FD48F) : C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
@@ -273,7 +273,7 @@ class _AdminPageState extends State<AdminPage> {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(done ? Icons.check_circle_rounded : ic, size: 19, color: done ? const Color(0xFF3FD48F) : C.text),
             const SizedBox(height: 3),
-            Text(label, style: TextStyle(color: done ? const Color(0xFF3FD48F) : C.sub, fontSize: 11.5, fontWeight: FontWeight.w600)),
+            Text(label, style: TextStyle(color: done ? const Color(0xFF3FD48F) : C.sub, fontSize: 10.5, fontWeight: FontWeight.w500)),
           ]),
         ),
       ),
@@ -307,7 +307,7 @@ class _AdminPageState extends State<AdminPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${i + 1}. ${Catalog.banners[i].title}', style: const TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
+                Text('${i + 1}. ${Catalog.banners[i].title}', style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500)),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   IconButton(
                     tooltip: 'బొమ్మ మార్చండి',
@@ -433,7 +433,7 @@ class _NotesState extends State<_Notes> {
             color: C.card,
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              title: Text(n['title'] as String? ?? '', style: const TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+              title: Text(n['title'] as String? ?? '', style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500)),
               subtitle: Text(n['body'] as String? ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12.5)),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, color: C.sub),
