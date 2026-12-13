@@ -5,7 +5,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../data.dart';
-import '../main.dart';
 import '../ui.dart';
 import 'premium.dart';
 
@@ -47,7 +46,6 @@ class ReelsViewer extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: Colors.black,
-      bottomNavigationBar: const BottomBar(),
       body: Stack(children: [
         ReelsFeed(items: items, start: start, active: true),
         Positioned(left: 0, right: 0, top: 0, height: top, child: const ColoredBox(color: Colors.black)),
@@ -168,7 +166,7 @@ class _ReelPageState extends State<ReelPage> {
     final it = widget.item;
     final v = _vc;
     final liked = Store.I.liked(it.key);
-    final bottomPad = 18.0;
+    final bottomPad = 22.0 + MediaQuery.of(context).padding.bottom;
     return GestureDetector(
       onTap: () {
         if (v == null || !v.value.isInitialized) return;
@@ -180,13 +178,18 @@ class _ReelPageState extends State<ReelPage> {
         else
           ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 130, radius: 0),
         if (_locked) Container(color: Colors.black.withOpacity(.45)),
-        // కింద నీడ
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 220,
-          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xCC000000)]))),
+        // చిన్నారి లాగా — పైన, కింద మెత్తని నీడ
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x8C000000), Color(0x00000000), Color(0x00000000), Color(0xA6000000), Color(0xF0000000)],
+                stops: [0, .16, .52, .80, 1],
+              ),
+            ),
+          ),
         ),
         if (v == null && !_locked)
           Align(
@@ -250,8 +253,9 @@ class _ReelPageState extends State<ReelPage> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(it.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
-                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                const SizedBox(height: 1),
+                Text(it.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12.5, fontWeight: FontWeight.w400)),
               ]),
             ),
           ]),
@@ -262,10 +266,17 @@ class _ReelPageState extends State<ReelPage> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: VideoProgressIndicator(v, allowScrubbing: true, padding: EdgeInsets.zero, colors: const VideoProgressColors(playedColor: Color(0xFFFF2D2D), bufferedColor: Colors.white24, backgroundColor: Colors.white12)),
+            child: VideoProgressIndicator(v, allowScrubbing: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 8), colors: const VideoProgressColors(playedColor: Colors.white, bufferedColor: Color(0x55FFFFFF), backgroundColor: Color(0x33FFFFFF))),
           ),
         if (v != null && v.value.isInitialized && !v.value.isPlaying)
-          const Center(child: Icon(Icons.play_arrow_rounded, size: 72, color: Colors.white70)),
+          Center(
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle),
+              child: const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
+            ),
+          ),
       ]),
     );
   }
@@ -276,9 +287,14 @@ class _ReelPageState extends State<ReelPage> {
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(children: [
-          Transform.flip(flipX: flip, child: Icon(ic, size: 25, color: color, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)])),
-          const SizedBox(height: 3),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.14), border: Border.all(color: Colors.white.withOpacity(.18))),
+            child: Transform.flip(flipX: flip, child: Icon(ic, size: 23, color: color)),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
         ]),
       ),
     );

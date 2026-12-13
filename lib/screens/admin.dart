@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 
 import '../data.dart';
 import '../ui.dart';
@@ -23,18 +24,20 @@ class _Grp {
 }
 
 class _AdminPageState extends State<AdminPage> {
-  int _mode = 0; // 0 పాటలు, 1 banners, 2 notifications
-  int _g = 0;
+  int _mode = 0; // 0 Audio, 1 Videos, 2 Banners, 3 Notes
+  int _ga = 0, _gv = 0;
   final Set<String> _open = {};
   final _ap = AudioPlayer();
   String? _playing;
 
-  static final List<_Grp> _groups = [
+  static final List<_Grp> _audioGroups = [
     for (final s in Catalog.audio) _Grp(s.name, s, Kind.audio),
-    for (final s in Catalog.videos) _Grp('🎬 ${s.name}', s, Kind.video),
+  ];
+  static final List<_Grp> _videoGroups = [
+    for (final s in Catalog.videos) _Grp('Entertainment · ${s.name}', s, Kind.video),
     for (final s in Catalog.pp1) _Grp('PP1 ${s.name}', s, Kind.video),
     for (final s in Catalog.pp2) _Grp('PP2 ${s.name}', s, Kind.video),
-    for (final s in Catalog.stories) _Grp(s.name, s, Kind.video),
+    for (final s in Catalog.stories) _Grp('Story · ${s.name}', s, Kind.video),
   ];
 
   @override
@@ -83,7 +86,7 @@ class _AdminPageState extends State<AdminPage> {
             child: Row(children: [
               IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), onPressed: () => Navigator.maybePop(context)),
               const Expanded(child: Text('Admin Panel', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -.2))),
-              for (final (i, t) in [(0, 'Songs'), (1, 'Banners'), (2, 'Notes')])
+              for (final (i, t) in [(0, 'Audio'), (1, 'Videos'), (2, 'Banners'), (3, 'Notes')])
                 GestureDetector(
                   onTap: () => setState(() => _mode = i),
                   child: Container(
@@ -100,15 +103,17 @@ class _AdminPageState extends State<AdminPage> {
               const SizedBox(width: 6),
             ]),
           ),
-          Expanded(child: _mode == 0 ? _songs() : (_mode == 1 ? _banners() : const _Notes())),
+          Expanded(child: _mode <= 1 ? _songs(_mode == 1) : (_mode == 2 ? _banners() : const _Notes())),
         ]),
       ),
     );
   }
 
   // ───────── పాటలు / వీడియోలు ─────────
-  Widget _songs() {
-    final g = _groups[_g.clamp(0, _groups.length - 1)];
+  Widget _songs(bool video) {
+    final _groups = video ? _videoGroups : _audioGroups;
+    final _g = (video ? _gv : _ga).clamp(0, _groups.length - 1);
+    final g = _groups[_g];
     final items = g.s.items.take(9).toList();
     return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
       SizedBox(
@@ -123,7 +128,7 @@ class _AdminPageState extends State<AdminPage> {
             final x = _groups[i];
             final n = x.s.items.take(9).where((it) => Store.I.media(it.key) != null).length;
             return GestureDetector(
-              onTap: () => setState(() => _g = i),
+              onTap: () => setState(() => video ? _gv = i : _ga = i),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
@@ -167,7 +172,7 @@ class _AdminPageState extends State<AdminPage> {
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 6),
-        child: Text('Tap to open · ▶ to listen', style: TextStyle(color: C.dim, fontSize: 10.5)),
+        child: Text('Tap to open · ▶ to check', style: TextStyle(color: C.dim, fontSize: 10.5)),
       ),
       // విభాగం బయటి బాక్సు బొమ్మ
       Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _row(Item(key: g.s.key, title: '${g.s.name} — బయటి బాక్సు', color: g.s.color, emoji: g.s.emoji), g.kind, outer: true)),
@@ -211,10 +216,10 @@ class _AdminPageState extends State<AdminPage> {
                     Text(thumb ? 'Thumbnail ready' : 'No thumbnail', style: TextStyle(color: thumb ? const Color(0xFF3FD48F) : C.gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
                 ]),
               ),
-              if (has && kind == Kind.audio)
+              if (has)
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => _preview(it),
+                  onPressed: () => kind == Kind.audio ? _preview(it) : _videoPreview(it),
                   icon: Container(
                     width: 34,
                     height: 34,
@@ -256,6 +261,16 @@ class _AdminPageState extends State<AdminPage> {
         ),
       ]),
     );
+  }
+
+  /// video ని అక్కడే చూసి check చేయడం
+  Future<void> _videoPreview(Item it) async {
+    final f = Store.I.media(it.key);
+    if (f == null) return;
+    await _ap.stop();
+    if (mounted) setState(() => _playing = null);
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (_) => _VideoPreview(path: f, title: it.title));
   }
 
   Widget _act(IconData ic, String label, bool done, VoidCallback onTap, {VoidCallback? onClear}) {
@@ -442,6 +457,72 @@ class _NotesState extends State<_Notes> {
             ),
           ),
       ],
+    );
+  }
+}
+
+
+class _VideoPreview extends StatefulWidget {
+  final String path, title;
+  const _VideoPreview({required this.path, required this.title});
+  @override
+  State<_VideoPreview> createState() => _VideoPreviewState();
+}
+
+class _VideoPreviewState extends State<_VideoPreview> {
+  late final VideoPlayerController _vc = VideoPlayerController.file(File(widget.path));
+
+  @override
+  void initState() {
+    super.initState();
+    _vc.initialize().then((_) {
+      if (!mounted) return;
+      _vc.play();
+      setState(() {});
+    });
+    _vc.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _vc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: C.card,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 40),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Expanded(child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w500))),
+            IconButton(visualDensity: VisualDensity.compact, onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: C.sub)),
+          ]),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: _vc.value.isInitialized
+                ? GestureDetector(
+                    onTap: () => _vc.value.isPlaying ? _vc.pause() : _vc.play(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .6),
+                      child: AspectRatio(aspectRatio: _vc.value.aspectRatio, child: VideoPlayer(_vc)),
+                    ),
+                  )
+                : const SizedBox(height: 200, child: Center(child: CircularProgressIndicator(color: C.gold))),
+          ),
+          if (_vc.value.isInitialized) ...[
+            const SizedBox(height: 8),
+            VideoProgressIndicator(_vc, allowScrubbing: true, padding: EdgeInsets.zero, colors: const VideoProgressColors(playedColor: C.gold, bufferedColor: Colors.white24, backgroundColor: Colors.white12)),
+          ],
+        ]),
+      ),
     );
   }
 }
