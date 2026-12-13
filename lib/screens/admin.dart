@@ -182,7 +182,7 @@ class _AdminPageState extends State<AdminPage> {
       SizedBox(
         height: 32,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-          for (final (n, sz, a) in [('Thumbnail', '700 × 1000', .7), ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
+          for (final (n, sz, a) in [('Thumbnail', '700 × 1000', .7), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
             Container(
               margin: const EdgeInsets.only(right: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -322,6 +322,13 @@ class _AdminPageState extends State<AdminPage> {
                       final p = await _pickImage(1100);
                       if (p != null) Store.I.setMeta(it.key, 'thumb', p);
                     }, onClear: thumb ? () => Store.I.setMeta(it.key, 'thumb', null) : null),
+                    if (!outer && kind == Kind.audio) ...[
+                      const SizedBox(width: 8),
+                      _act(Icons.smartphone_rounded, 'Reels', Store.I.reel(it.key) != null, () async {
+                        final p = await _pickImage(1440);
+                        if (p != null) Store.I.setMeta(it.key, 'reel', p);
+                      }, onClear: Store.I.reel(it.key) != null ? () => Store.I.setMeta(it.key, 'reel', null) : null),
+                    ],
                     if (!outer) ...[
                       const SizedBox(width: 8),
                       _act(kind == Kind.audio ? Icons.library_music_rounded : Icons.movie_rounded, kind == Kind.audio ? 'MP3' : 'Video', has, () async {

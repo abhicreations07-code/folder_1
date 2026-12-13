@@ -418,6 +418,12 @@ class Store extends ChangeNotifier {
     return (p != null && File(p).existsSync()) ? p : null;
   }
 
+  /// Music Flow (reels) బొమ్మ — 1080 × 2340
+  String? reel(String key) {
+    final p = (meta[key] as Map?)?['reel'] as String?;
+    return (p != null && File(p).existsSync()) ? p : null;
+  }
+
   String? media(String key) {
     final p = (meta[key] as Map?)?['media'] as String?;
     return (p != null && File(p).existsSync()) ? p : null;

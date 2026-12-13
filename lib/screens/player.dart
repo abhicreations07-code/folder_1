@@ -23,7 +23,10 @@ class PlayerPage extends StatefulWidget {
 class _PlayerPageState extends State<PlayerPage> {
   final _ap = Audio();
   late int _idx = widget.start;
-  late final PageController _pc = PageController(initialPage: widget.start);
+  late PageController _pc = PageController(initialPage: widget.start);
+  PageController? _fc; // Music Flow (reels) కోసం
+  bool _flow = false;
+  final List<PageController> _old = [];
   bool _auto = false; // code తో page మారుస్తున్నప్పుడు
   bool _playing = false;
   Duration _pos = Duration.zero;
@@ -55,6 +58,10 @@ class _PlayerPageState extends State<PlayerPage> {
     _sim?.cancel();
     _ap.dispose();
     _pc.dispose();
+    _fc?.dispose();
+    for (final c in _old) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -68,14 +75,19 @@ class _PlayerPageState extends State<PlayerPage> {
       _dur = const Duration(seconds: 48);
       _playing = true;
     });
-    if (!fromSwipe && _pc.hasClients && (_pc.page?.round() ?? i) != i) {
+    final pc = _flow ? _fc : _pc;
+    if (!fromSwipe && pc != null && pc.hasClients && (pc.page?.round() ?? i) != i) {
       _auto = true;
-      _pc.animateToPage(i, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
+      pc.animateToPage(i, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
     }
     _loadTone(_cur);
     // పక్క పాటల బొమ్మలు ముందే — swipe చేయగానే వెంటనే కనిపిస్తాయి
     for (final j in [i - 1, i + 1, i + 2]) {
-      if (j >= 0 && j < _items.length) warmThumb(context, _items[j].key);
+      if (j >= 0 && j < _items.length) {
+        warmThumb(context, _items[j].key);
+        final r = Store.I.reel(_items[j].key);
+        if (r != null) precacheImage(FileImage(File(r)), context).catchError((_) {});
+      }
     }
     Store.I.addView(_cur.key);
     final f = Store.I.media(_cur.key);
@@ -200,8 +212,190 @@ class _PlayerPageState extends State<PlayerPage> {
     toast(context, ok ? 'Downloaded ✓' : 'MP3 ఫైల్ ఇంకా లేదు');
   }
 
+  void _setFlow(bool on) {
+    if (on == _flow) return;
+    setState(() {
+      if (on) {
+        if (_fc != null) _old.add(_fc!);
+        _fc = PageController(initialPage: _idx);
+      } else {
+        _old.add(_pc);
+        _pc = PageController(initialPage: _idx);
+      }
+      _flow = on;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_flow,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _flow) _setFlow(false);
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 320),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: _flow ? _flowView(context) : KeyedSubtree(key: const ValueKey('song'), child: _songView(context)),
+      ),
+    );
+  }
+
+  /// పైన Song | Music Flow — చిన్నారి లాగా
+  Widget _modePill() {
+    Widget seg(String t, IconData ic, bool on, VoidCallback f) => GestureDetector(
+          onTap: f,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+            decoration: BoxDecoration(color: on ? const Color(0x40FFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(ic, size: 15, color: Colors.white),
+              const SizedBox(width: 5),
+              Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg('Song', Icons.music_note_rounded, !_flow, () => _setFlow(false)),
+        seg('Music Flow', Icons.slideshow_rounded, _flow, () => _setFlow(true)),
+      ]),
+    );
+  }
+
+  /// Music Flow — reels లాగా పైకి swipe చేస్తే తర్వాతి పాట
+  Widget _flowView(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      key: const ValueKey('flow'),
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Colors.black),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(children: [
+          PageView.builder(
+            controller: _fc,
+            scrollDirection: Axis.vertical,
+            physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+            allowImplicitScrolling: true,
+            itemCount: _items.length,
+            onPageChanged: (i) {
+              if (!_auto && i != _idx) _play(i, fromSwipe: true);
+            },
+            itemBuilder: (_, i) => _reel(i, bottom),
+          ),
+          Positioned(
+            top: top + 4,
+            left: 4,
+            right: 4,
+            child: Row(children: [
+              IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26), onPressed: () => _setFlow(false)),
+              const Text('Music Flow', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _reel(int i, double bottom) {
+    final it = _items[i];
+    final isCur = i == _idx;
+    final liked = Store.I.liked(it.key);
+    final frac = (!isCur || _dur.inMilliseconds == 0) ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
+    final img = Store.I.reel(it.key);
+    final thumb = ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 120);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: isCur ? _toggle : null,
+      child: Stack(fit: StackFit.expand, children: [
+        // వెనుక అదే బొమ్మ మసకగా
+        ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: img != null ? Image.file(File(img), fit: BoxFit.cover) : thumb)),
+        // బొమ్మ zoom / crop లేకుండా — 1080 × 2340 బొమ్మ screen మొత్తం నిండుతుంది
+        Center(child: img != null ? Image.file(File(img), fit: BoxFit.contain, gaplessPlayback: true) : AspectRatio(aspectRatio: .7, child: thumb)),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xC7000000), Color(0x59000000), Color(0x00000000), Color(0x00000000), Color(0xA6000000), Color(0xF0000000)],
+              stops: [0, .07, .17, .52, .80, 1],
+            ),
+          ),
+        ),
+        Center(
+          child: AnimatedOpacity(
+            opacity: isCur && _playing ? 0 : 1,
+            duration: const Duration(milliseconds: 250),
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle),
+              child: const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 18,
+          right: 18,
+          bottom: bottom + 16,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600, height: 1.25)),
+            const SizedBox(height: 2),
+            Text(widget.section.label.isNotEmpty ? '${widget.section.name}  •  ${widget.section.label}' : widget.section.name,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
+            const SizedBox(height: 14),
+            LayoutBuilder(builder: (_, c) {
+              final cw = c.maxWidth;
+              void seekAt(double x) {
+                if (!isCur || _dur == Duration.zero) return;
+                final p = Duration(milliseconds: (_dur.inMilliseconds * (x / cw).clamp(0.0, 1.0)).round());
+                if (Store.I.media(it.key) != null) _ap.seek(p);
+                setState(() => _pos = p);
+              }
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) => seekAt(d.localPosition.dx),
+                onHorizontalDragUpdate: (d) => seekAt(d.localPosition.dx),
+                child: SizedBox(
+                  height: 18,
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+                    Container(height: 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
+                    Container(width: cw * frac, height: 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                    if (isCur)
+                      Positioned(
+                        left: (cw * frac - 6).clamp(0.0, cw - 12),
+                        child: Container(width: 12, height: 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
+                      ),
+                  ]),
+                ),
+              );
+            }),
+            Row(children: [
+              Text(isCur ? _t(_pos) : '0:00', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+              const Spacer(),
+              Text(isCur ? _t(_dur) : '', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+            ]),
+            const SizedBox(height: 4),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              _flowBtn(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike(it.key))),
+              _flowBtn(Icons.replay_10_rounded, Colors.white, isCur ? () => _seek(-10) : null),
+              _flowBtn(Icons.forward_10_rounded, Colors.white, isCur ? () => _seek(10) : null),
+              _flowBtn(Icons.download_rounded, Colors.white, isCur ? _download : null),
+              _flowBtn(Icons.share_rounded, Colors.white, isCur ? _share : null),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) => IconButton(onPressed: onTap, icon: Icon(ic, size: 26, color: c), splashRadius: 24);
+
+  Widget _songView(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final top = MediaQuery.of(context).padding.top;
     final artW = (w * .85).roundToDouble();
@@ -247,11 +441,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       child: const SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_back_rounded, size: 26, color: Colors.white)),
                     ),
                   ),
-                  Expanded(
-                    child: Center(
-                      child: Text(widget.section.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
+                  Expanded(child: Center(child: _modePill())),
                   const SizedBox(width: 50),
                 ]),
               ),
