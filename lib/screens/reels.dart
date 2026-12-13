@@ -97,7 +97,12 @@ class _ReelsFeedState extends State<ReelsFeed> {
       allowImplicitScrolling: true,
       physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
       itemCount: widget.items.length,
-      onPageChanged: (i) => setState(() => _cur = i),
+      onPageChanged: (i) {
+        setState(() => _cur = i);
+        for (final j in [i + 1, i + 2, i - 1]) {
+          if (j >= 0 && j < widget.items.length) warmThumb(context, widget.items[j].key);
+        }
+      },
       itemBuilder: (_, i) => ReelPage(
         item: widget.items[i],
         playing: widget.active && i == _cur,
@@ -172,7 +177,7 @@ class _ReelPageState extends State<ReelPage> {
     final it = widget.item;
     final v = _vc;
     final liked = Store.I.liked(it.key);
-    final bottomPad = 22.0;
+    final bottomPad = 46.0; // కింద time line కి చోటు
     return GestureDetector(
       onTap: () {
         if (v == null || !v.value.isInitialized) return;
@@ -272,13 +277,13 @@ class _ReelPageState extends State<ReelPage> {
             ),
           ]),
         ),
-        // ఎరుపు progress line
+        // Time line — చిన్నారి లాగా స్పష్టంగా: గీత + చుక్క + సమయం
         if (v != null && v.value.isInitialized)
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: VideoProgressIndicator(v, allowScrubbing: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 8), colors: const VideoProgressColors(playedColor: Colors.white, bufferedColor: Color(0x55FFFFFF), backgroundColor: Color(0x33FFFFFF))),
+            child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 6), child: _Timeline(v)),
           ),
         if (v != null && v.value.isInitialized && !v.value.isPlaying)
           Center(
@@ -305,6 +310,51 @@ class _ReelPageState extends State<ReelPage> {
           Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
         ]),
       ),
+    );
+  }
+}
+
+/// చిన్నారి Music Flow లాగా time line — పూర్తి గీత, తెల్లని భాగం, చుక్క, రెండు వైపులా సమయం; తాకి జరపొచ్చు
+class _Timeline extends StatelessWidget {
+  final VideoPlayerController v;
+  const _Timeline(this.v);
+  static String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: v,
+      builder: (_, val, __) {
+        final total = val.duration.inMilliseconds;
+        final frac = total == 0 ? 0.0 : (val.position.inMilliseconds / total).clamp(0.0, 1.0);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          LayoutBuilder(builder: (_, c) {
+            final w = c.maxWidth;
+            void seekAt(double x) => v.seekTo(Duration(milliseconds: (total * (x / w).clamp(0.0, 1.0)).round()));
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => seekAt(d.localPosition.dx),
+              onHorizontalDragUpdate: (d) => seekAt(d.localPosition.dx),
+              child: SizedBox(
+                height: 18,
+                child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+                  Container(height: 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
+                  Container(width: w * frac, height: 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                  Positioned(
+                    left: (w * frac - 6).clamp(0.0, w - 12),
+                    child: Container(width: 12, height: 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
+                  ),
+                ]),
+              ),
+            );
+          }),
+          Row(children: [
+            Text(_t(val.position), style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+            const Spacer(),
+            Text(_t(val.duration), style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+          ]),
+        ]);
+      },
     );
   }
 }

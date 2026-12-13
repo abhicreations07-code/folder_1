@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../audio.dart';
 import '../data.dart';
 import '../ui.dart';
 
@@ -21,7 +21,7 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  final _ap = AudioPlayer();
+  final _ap = Audio();
   late int _idx = widget.start;
   late final PageController _pc = PageController(initialPage: widget.start);
   bool _auto = false; // code తో page మారుస్తున్నప్పుడు
@@ -73,10 +73,14 @@ class _PlayerPageState extends State<PlayerPage> {
       _pc.animateToPage(i, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
     }
     _loadTone(_cur);
+    // పక్క పాటల బొమ్మలు ముందే — swipe చేయగానే వెంటనే కనిపిస్తాయి
+    for (final j in [i - 1, i + 1, i + 2]) {
+      if (j >= 0 && j < _items.length) warmThumb(context, _items[j].key);
+    }
     Store.I.addView(_cur.key);
     final f = Store.I.media(_cur.key);
     if (f != null) {
-      await _ap.play(DeviceFileSource(f));
+      await _ap.playSrc(f);
     } else {
       _sim = Timer.periodic(const Duration(milliseconds: 250), (_) {
         if (!_playing || !mounted) return;

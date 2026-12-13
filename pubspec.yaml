@@ -16,6 +16,8 @@ dependencies:
   cross_file: ^0.3.4
   video_player: ^2.9.1
   audioplayers: ^6.0.0
+  just_audio: ^0.9.42
+  flutter_cache_manager: any
   share_plus: ^10.0.0
 
 dev_dependencies:

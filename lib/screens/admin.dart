@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
+import '../audio.dart';
 import '../data.dart';
 import '../ui.dart';
 
@@ -27,7 +27,7 @@ class _AdminPageState extends State<AdminPage> {
   int _mode = 0; // 0 Audio, 1 Videos, 2 Banners, 3 Notes
   int _ga = 0, _gv = 0;
   final Set<String> _open = {};
-  final _ap = AudioPlayer();
+  final _ap = Audio();
   String? _playing;
 
   static final List<_Grp> _audioGroups = [
@@ -65,7 +65,7 @@ class _AdminPageState extends State<AdminPage> {
     await _ap.stop();
     setState(() => _playing = it.key);
     try {
-      await _ap.play(DeviceFileSource(f));
+      await _ap.playSrc(f);
     } catch (_) {
       if (mounted) setState(() => _playing = null);
     }

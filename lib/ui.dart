@@ -537,3 +537,10 @@ class _DownloadButtonState extends State<DownloadButton> {
     );
   }
 }
+
+/// బొమ్మను ముందే load చేసి ఉంచు — screen తెరవగానే వెంటనే కనిపిస్తుంది
+void warmThumb(BuildContext context, String key) {
+  final t = Store.I.thumb(key);
+  if (t == null) return;
+  precacheImage(ResizeImage(FileImage(File(t)), width: 600), context).catchError((_) {});
+}
