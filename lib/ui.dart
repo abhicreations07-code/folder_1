@@ -70,10 +70,6 @@ class _StarGlow extends CustomPainter {
       ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withOpacity(0), Colors.black.withOpacity(.28)], stops: const [.55, 1])
           .createShader(Offset.zero & s);
     canvas.drawRect(Offset.zero & s, shade);
-    final dot = Paint()..color = Colors.white.withOpacity(.6);
-    for (final o in const [Offset(.18, .22), Offset(.82, .14), Offset(.70, .38), Offset(.30, .48), Offset(.90, .56)]) {
-      canvas.drawCircle(Offset(o.dx * s.width, o.dy * s.height), 1.2, dot);
-    }
   }
 
   @override
@@ -237,7 +233,7 @@ class RowHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onAll;
   final double top;
-  const RowHeader(this.title, {super.key, this.onAll, this.top = 22});
+  const RowHeader(this.title, {super.key, this.onAll, this.top = 14}); // container కింద heading కి తక్కువ gap
   @override
   Widget build(BuildContext context) {
     return Padding(
