@@ -297,16 +297,12 @@ class _ReelPageState extends State<ReelPage> {
     return GestureDetector(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(top: 16),
         child: Column(children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.14), border: Border.all(color: Colors.white.withOpacity(.18))),
-            child: Transform.flip(flipX: flip, child: Icon(ic, size: 23, color: color)),
-          ),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+          // చిన్నారి లాగా — గుండ్రం లేకుండా చిన్న icon మాత్రమే
+          Transform.flip(flipX: flip, child: Icon(ic, size: 25, color: color, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)])),
+          const SizedBox(height: 3),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
         ]),
       ),
     );

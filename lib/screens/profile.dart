@@ -6,7 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import '../data.dart';
 import '../ui.dart';
 import 'admin.dart';
-import 'downloads.dart';
 import 'premium.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -63,8 +62,7 @@ class ProfileTab extends StatelessWidget {
                 _stat('$seen', 'Watched', Icons.history_rounded),
                 const SizedBox(width: 10),
                 _stat('$likes', 'Liked', Icons.favorite_rounded),
-                const SizedBox(width: 10),
-                _stat('${st.downloads.length}', 'Downloads', Icons.download_rounded),
+
               ]),
               const SizedBox(height: 18),
               // YouTube లాగా Subscribe — కొత్త పాటలు, పాఠాల notifications
@@ -85,7 +83,6 @@ class ProfileTab extends StatelessWidget {
               const SizedBox(height: 10),
               _link(context, Icons.workspace_premium_rounded, st.premium ? 'Premium — Active' : 'Get Premium', 'PP2 పాఠాలు అన్నీ తెరుచుకుంటాయి', () => Navigator.push(context, slideRoute(const PremiumPage())), gold: true),
               _link(context, Icons.edit_rounded, 'Edit profile', 'పేరు, photo, తరగతి', () => showEditProfile(context)),
-              _link(context, Icons.download_rounded, 'Downloads', 'Saved songs & videos', () => Navigator.push(context, slideRoute(const DownloadsPage()))),
               _link(context, Icons.tune_rounded, 'Admin Panel', 'Banners, songs, videos', () => Navigator.push(context, slideRoute(const AdminPage()))),
             ],
           );

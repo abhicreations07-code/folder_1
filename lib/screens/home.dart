@@ -84,7 +84,7 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
               ),
               const DiamondDivider(),
-              RowHeader('Pre Primary 1', top: 10), // boxes తో పాటు కొంచెం పైకి; See all అక్కర్లేదు
+              RowHeader('Pre Primary 1'), // boxes తో పాటు కొంచెం పైకి; See all అక్కర్లేదు
               _row3(context, Catalog.pp1, rowW, (i) => openSection(context, Catalog.pp1[i])),
             ]),
             RowHeader('Pre Primary 2'),
@@ -274,7 +274,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
             Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white, fontSize: te ? 19 : 17, fontWeight: te ? FontWeight.w600 : FontWeight.w700, height: 1.25)),
+                style: TextStyle(fontFamily: te ? 'Ramabhadra' : null, color: Colors.white, fontSize: te ? 19 : 17, fontWeight: te ? FontWeight.w400 : FontWeight.w700, height: 1.25)),
             const SizedBox(height: 1),
             Text(_subOf(idx), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
           ]),
@@ -291,8 +291,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
     final gap = w * .022;
     final big = w - small * 2 - gap * 2;
     // తెరవగానే Pre Primary 1 boxes పూర్తిగా కనిపించేలా — banner ఎత్తు మిగిలిన చోటుకి సరిపోతుంది
-    var h = big * 1.10;
-    if (widget.height != null) h = (widget.height! - widget.top - 50).clamp(big * .8, big * 1.10).toDouble();
+    final h = big * 1.10;
     final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, w + gap];
     final rights = [-gap, small, small + gap + big, w, w + gap + small];
     double lerpAt(List<double> xs, double t) {

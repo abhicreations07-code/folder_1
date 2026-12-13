@@ -165,7 +165,7 @@ class _AdminPageState extends State<AdminPage> {
                   border: Border.all(color: on ? const Color(0xFF34C77B) : Colors.white12),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(x.label, style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                  Text(x.label, maxLines: 1, style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 11.5, fontWeight: FontWeight.w500)),
                   const SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -277,7 +277,7 @@ class _AdminPageState extends State<AdminPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.title, maxLines: 2, style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.3)),
+                  Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 3),
                   if (!outer)
                     Row(children: [
@@ -457,7 +457,7 @@ class _AdminPageState extends State<AdminPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${i + 1}. ${b['title'] ?? ''}', style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500)),
+            Text('${i + 1}. ${b['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               IconButton(
                 tooltip: 'బొమ్మ మార్చండి',
@@ -601,7 +601,7 @@ class _NotesState extends State<_Notes> {
             color: C.card,
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              title: Text(n['title'] as String? ?? '', style: const TextStyle(color: C.text, fontSize: 13.5, fontWeight: FontWeight.w500)),
+              title: Text(n['title'] as String? ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
               subtitle: Text(n['body'] as String? ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.sub, fontSize: 12.5)),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, color: C.sub),

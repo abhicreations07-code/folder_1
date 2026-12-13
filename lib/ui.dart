@@ -233,7 +233,7 @@ class RowHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onAll;
   final double top;
-  const RowHeader(this.title, {super.key, this.onAll, this.top = 14}); // container కింద heading కి తక్కువ gap
+  const RowHeader(this.title, {super.key, this.onAll, this.top = 22});
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -377,7 +377,7 @@ class DiamondDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 16),
       child: Center(
         child: Container(
           width: 72,

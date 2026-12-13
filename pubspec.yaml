@@ -27,6 +27,9 @@ flutter:
     - assets/banners/
     - assets/icons/
   fonts:
+    - family: Ramabhadra
+      fonts:
+        - asset: assets/fonts/Ramabhadra-Regular.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf
