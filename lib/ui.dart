@@ -380,7 +380,7 @@ class DiamondDivider extends StatelessWidget {
       padding: const EdgeInsets.only(top: 16),
       child: Center(
         child: Container(
-          width: 72,
+          width: 150, // Pre Primary 1 పైన గీత — పొడవుగా
           height: 1.4,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(2),
