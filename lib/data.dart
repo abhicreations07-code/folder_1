@@ -235,6 +235,12 @@ class Store extends ChangeNotifier {
   late SharedPreferences _sp;
   Map<String, dynamic> meta = {}; // key -> {thumb, media, type}
   Set<String> likes = {};
+  bool subscribed = false; // Profile లో Subscribe (కొత్త పాటలు / పాఠాల notifications)
+  void toggleSub() {
+    subscribed = !subscribed;
+    save();
+  }
+
   Map<String, int> views = {};
   Map<String, dynamic> profile = {};
   Map<String, dynamic>? plan; // {id, start, until}
@@ -378,6 +384,7 @@ class Store extends ChangeNotifier {
         final m = jsonDecode(raw) as Map<String, dynamic>;
         meta = Map<String, dynamic>.from(m['meta'] ?? {});
         likes = Set<String>.from(m['likes'] ?? []);
+        subscribed = m['subscribed'] == true;
         views = Map<String, int>.from((m['views'] ?? {}).map((k, v) => MapEntry(k as String, (v as num).toInt())));
         profile = Map<String, dynamic>.from(m['profile'] ?? {});
         plan = m['plan'] == null ? null : Map<String, dynamic>.from(m['plan']);
@@ -399,7 +406,7 @@ class Store extends ChangeNotifier {
   void save() {
     _sp.setString(
       'bb_state',
-      jsonEncode({'meta': meta, 'likes': likes.toList(), 'views': views, 'profile': profile, 'plan': plan, 'bannerImg': bannerImg, 'bannerOn': bannerOn, 'banners': banners, 'order': order, 'moved': moved, 'notes': notes, 'readNotes': readNotes.toList(), 'downloads': downloads.toList()}),
+      jsonEncode({'meta': meta, 'likes': likes.toList(), 'subscribed': subscribed, 'views': views, 'profile': profile, 'plan': plan, 'bannerImg': bannerImg, 'bannerOn': bannerOn, 'banners': banners, 'order': order, 'moved': moved, 'notes': notes, 'readNotes': readNotes.toList(), 'downloads': downloads.toList()}),
     );
     notifyListeners();
   }

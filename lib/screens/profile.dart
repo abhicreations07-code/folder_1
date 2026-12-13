@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data.dart';
 import '../ui.dart';
 import 'admin.dart';
+import 'downloads.dart';
 import 'premium.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -23,81 +24,69 @@ class ProfileTab extends StatelessWidget {
           final likes = Store.I.likes.length;
           final seen = Store.I.views.values.fold<int>(0, (a, b) => a + b);
           final songs = Catalog.audio.fold<int>(0, (a, s) => a + s.items.length);
+          final st = Store.I;
+          final name = (pf['name'] as String?)?.isNotEmpty == true ? pf['name'] as String : 'పిల్లల పేరు';
+          final mob = (pf['mobile'] as String?) ?? '';
+          // చిన్నారి Profile లాగా: మధ్యలో గుండ్రటి photo, పేరు, 3 లెక్కల boxes, Subscribe, links
           return ListView(
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white10),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B2A5E), Color(0xFF121A36), Color(0xFF0E1428)]),
-                ),
-                child: Column(children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      width: 66,
-                      height: 66,
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFF5B54A), Color(0xFFE4677A), Color(0xFF7C6BF0), Color(0xFF2EC4B6), Color(0xFFF5B54A)])),
-                      child: ClipOval(
-                        child: Container(
-                          color: const Color(0xFF141B33),
-                          alignment: Alignment.center,
-                          child: (photo != null && File(photo).existsSync())
-                              ? Image.file(File(photo), fit: BoxFit.cover, width: 60, height: 60)
-                              : const Text('🧒', style: TextStyle(fontSize: 32)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text((pf['name'] as String?)?.isNotEmpty == true ? pf['name'] : 'పిల్లల పేరు',
-                            style: const TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 3),
-                        Text((pf['mobile'] as String?)?.isNotEmpty == true ? '📱 ${pf['mobile']}' : 'మొబైల్ నంబర్ జోడించండి',
-                            style: const TextStyle(color: Color(0xFFAEB7C7), fontSize: 12.5)),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(color: const Color(0x24E8A33D), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x4DE8A33D))),
-                          child: Text('${pf['cls'] ?? 'Pre Primary 1'} · ${Store.I.premium ? 'Premium' : 'Free plan'}',
-                              style: const TextStyle(color: Color(0xFFFFD48A), fontSize: 11, fontWeight: FontWeight.w600)),
-                        ),
-                      ]),
-                    ),
-                    Pressable(
-                      onTap: () => showEditProfile(context),
+              Center(
+                child: Pressable(
+                  onTap: () => showEditProfile(context),
+                  child: Container(
+                    width: 92,
+                    height: 92,
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8A33D), Color(0xFFE53958)])),
+                    child: ClipOval(
                       child: Container(
-                        height: 30,
-                        padding: const EdgeInsets.symmetric(horizontal: 11),
-                        decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(9)),
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.edit_outlined, size: 15, color: C.text),
-                          SizedBox(width: 5),
-                          Text('Edit', style: TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
-                        ]),
+                        color: C.card,
+                        alignment: Alignment.center,
+                        child: (photo != null && File(photo).existsSync())
+                            ? Image.file(File(photo), fit: BoxFit.cover, width: 86, height: 86)
+                            : const Icon(Icons.person_rounded, size: 48, color: C.sub),
                       ),
                     ),
-                  ]),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(.06), borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      _stat('$likes', '❤️ Likes'),
-                      _vl(),
-                      _stat('$seen', '👀 చూసినవి'),
-                      _vl(),
-                      _stat('$songs', '🎵 పాటలు'),
-                    ]),
                   ),
-                ]),
+                ),
               ),
-              const SizedBox(height: 16),
-              _item(context, '👑', 'Get Premium', 'PP2 పాఠాలు అన్నీ తెరుచుకుంటాయి', const [C.blue, Color(0xFF1E3F9E)], () => Navigator.push(context, slideRoute(const PremiumPage()))),
-              _item(context, '⚙️', 'Admin Panel', 'బ్యానర్లు, బొమ్మలు, ఫైల్స్', null, () => Navigator.push(context, slideRoute(const AdminPage()))),
+              const SizedBox(height: 14),
+              Center(child: Text(name, style: const TextStyle(color: C.text, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: .2))),
+              const SizedBox(height: 4),
+              Center(
+                child: Text('${mob.isEmpty ? 'Bujji Badi' : '+91 $mob'}  ·  ${pf['cls'] ?? 'Pre Primary 1'}  ·  ${st.premium ? 'Premium' : 'Free plan'}',
+                    style: const TextStyle(color: C.sub, fontSize: 12.5)),
+              ),
+              const SizedBox(height: 22),
+              Row(children: [
+                _stat('$seen', 'Watched', Icons.history_rounded),
+                const SizedBox(width: 10),
+                _stat('$likes', 'Liked', Icons.favorite_rounded),
+                const SizedBox(width: 10),
+                _stat('${st.downloads.length}', 'Downloads', Icons.download_rounded),
+              ]),
+              const SizedBox(height: 18),
+              // YouTube లాగా Subscribe — కొత్త పాటలు, పాఠాల notifications
+              Pressable(
+                onTap: st.toggleSub,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: st.subscribed ? C.card : C.red, borderRadius: BorderRadius.circular(14)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(st.subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, color: st.subscribed ? C.text : Colors.white, size: 20),
+                    const SizedBox(width: 8),
+                    Text(st.subscribed ? 'Subscribed' : 'Subscribe', style: TextStyle(color: st.subscribed ? C.text : Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _link(context, Icons.workspace_premium_rounded, st.premium ? 'Premium — Active' : 'Get Premium', 'PP2 పాఠాలు అన్నీ తెరుచుకుంటాయి', () => Navigator.push(context, slideRoute(const PremiumPage())), gold: true),
+              _link(context, Icons.edit_rounded, 'Edit profile', 'పేరు, photo, తరగతి', () => showEditProfile(context)),
+              _link(context, Icons.download_rounded, 'Downloads', 'Saved songs & videos', () => Navigator.push(context, slideRoute(const DownloadsPage()))),
+              _link(context, Icons.tune_rounded, 'Admin Panel', 'Banners, songs, videos', () => Navigator.push(context, slideRoute(const AdminPage()))),
             ],
           );
         },
@@ -105,45 +94,45 @@ class ProfileTab extends StatelessWidget {
     );
   }
 
-  Widget _stat(String n, String l) => Expanded(
+  Widget _stat(String n, String label, IconData ic) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4))]),
         child: Column(children: [
-          Text(n, style: const TextStyle(color: C.text, fontSize: 18, fontWeight: FontWeight.w700)),
+          Icon(ic, size: 20, color: C.sub),
+          const SizedBox(height: 8),
+          Text(n, style: const TextStyle(color: C.text, fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Text(l, style: const TextStyle(color: C.sub, fontSize: 11)),
+          Text(label, style: const TextStyle(color: C.sub, fontSize: 11.5)),
         ]),
-      );
+      ),
+    );
+  }
 
-  Widget _vl() => Container(width: 1, height: 30, color: Colors.white12);
-
-  Widget _item(BuildContext context, String ic, String t, String s, List<Color>? g, VoidCallback onTap) {
+  Widget _link(BuildContext context, IconData ic, String t, String sub, VoidCallback onTap, {bool gold = false}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(top: 10),
       child: Pressable(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            color: C.card,
+            borderRadius: BorderRadius.circular(14),
+            border: gold ? Border.all(color: C.gold.withOpacity(.45)) : null,
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4))],
+          ),
           child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                color: g == null ? Colors.white10 : null,
-                gradient: g == null ? null : LinearGradient(colors: g),
-              ),
-              child: Text(ic, style: const TextStyle(fontSize: 20)),
-            ),
-            const SizedBox(width: 12),
+            Icon(ic, color: gold ? C.gold : C.sub, size: 22),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: const TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(s, style: const TextStyle(color: C.sub, fontSize: 12)),
+                Text(t, style: TextStyle(color: gold ? C.gold : C.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                Text(sub, style: const TextStyle(color: C.sub, fontSize: 12)),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF5E6880)),
+            const Icon(Icons.chevron_right_rounded, color: C.sub),
           ]),
         ),
       ),
