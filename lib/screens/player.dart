@@ -412,8 +412,8 @@ class _PlayerPageState extends State<PlayerPage> {
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
-        // Reels లాగా పైనుంచి కిందవరకు పూర్తి screen — 1080 × 2340 (9:19.5) బొమ్మ ఏ phone లో అయినా సరిగ్గా నిండుతుంది
-        img != null ? pathImage(img, fit: BoxFit.cover) : art,
+        // బొమ్మ పెద్దది (zoom) చేయకుండా, కత్తిరించకుండా అలాగే — 1080 × 2340 (9:19.5) బొమ్మ screen మొత్తం నిండుతుంది
+        img != null ? Center(child: pathImage(img, fit: BoxFit.contain)) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
