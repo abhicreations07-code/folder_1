@@ -353,7 +353,7 @@ class Store extends ChangeNotifier {
     return [
       {'id': 'n_welcome', 'title': 'బుజ్జి బడికి స్వాగతం! 🎉', 'body': 'పాటలు, రైమ్స్, కథలు, PP1 పాఠాలు — అన్నీ ఒకే చోట. పిల్లలతో కలిసి ఆనందంగా నేర్చుకోండి.', 'kind': 'hello', 'time': now},
       {'id': 'n_songs', 'title': 'కొత్త అభినయ గేయాలు', 'body': 'చందమామ రావే, చిట్టి చిలకమ్మ లాంటి పాటలు MP3 లో వినండి.', 'kind': 'audio', 'time': now - 3600000},
-      {'id': 'n_stories', 'title': 'Story World', 'body': 'తెలుగు కథలు, English Stories, GK, మంచి మాటలు — రోజుకో కథ చూపించండి.', 'kind': 'story', 'time': now - 86400000},
+      {'id': 'n_stories', 'title': 'Story Time', 'body': 'తెలుగు కథలు, English Stories, GK, మంచి మాటలు — రోజుకో కథ చూపించండి.', 'kind': 'story', 'time': now - 86400000},
       {'id': 'n_premium', 'title': 'Pre Primary 2 — Premium', 'body': 'గుణింతాలు, కూడికలు, English words — PP2 పాఠాలన్నీ Premium తో తెరుచుకుంటాయి.', 'kind': 'premium', 'time': now - 2 * 86400000},
     ];
   }
