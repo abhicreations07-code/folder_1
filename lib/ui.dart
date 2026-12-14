@@ -233,7 +233,7 @@ class RowHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onAll;
   final double top;
-  const RowHeader(this.title, {super.key, this.onAll, this.top = 22});
+  const RowHeader(this.title, {super.key, this.onAll, this.top = 10}); // boxes కింద heading కి తక్కువ gap
   @override
   Widget build(BuildContext context) {
     return Padding(
