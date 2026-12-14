@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
 
 import '../data.dart';
+import '../main.dart';
 import '../ui.dart';
 
 /// PDF ని reels లాగా — full screen, ఒక్కో page పక్కకి slide
@@ -66,6 +67,7 @@ class _PdfViewerState extends State<PdfViewer> {
       value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Colors.black),
       child: Scaffold(
         backgroundColor: Colors.black,
+        bottomNavigationBar: const BottomBar(), // reels లాగా కింద navigation bar
         body: Stack(children: [
           if (_err != null)
             Center(child: Text(_err!, style: const TextStyle(color: Colors.white70)))
