@@ -140,7 +140,7 @@ class Tile extends StatelessWidget {
     this.lock = false,
     this.play = true,
     this.tag,
-    this.aspect = 7 / 10,
+    this.aspect = 7 / 9, // అన్ని containers 700 × 900
     this.emojiSize = 42,
     this.showTitle = true,
   });
@@ -334,7 +334,7 @@ class Grid3 extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       mainAxisSpacing: gap,
       crossAxisSpacing: gap,
-      childAspectRatio: 7 / 10,
+      childAspectRatio: 7 / 9,
       children: children,
     );
   }

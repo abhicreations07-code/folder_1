@@ -188,7 +188,7 @@ class _AdminPageState extends State<AdminPage> {
       SizedBox(
         height: 32,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-          for (final (n, sz, a) in [('Thumbnail', '700 × 1000', .7), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), if (g.kind == Kind.pdf) ('PDF', 'file', .7), if (g.kind != Kind.pdf) ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
+          for (final (n, sz, a) in [('Thumbnail', '700 × 900', .78), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), if (g.kind == Kind.pdf) ('PDF', 'file', .7), if (g.kind != Kind.pdf) ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
             Container(
               margin: const EdgeInsets.only(right: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -280,7 +280,7 @@ class _AdminPageState extends State<AdminPage> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
             child: Row(children: [
-              SizedBox(width: 40, child: AspectRatio(aspectRatio: 7 / 10, child: ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 16, radius: 6))),
+              SizedBox(width: 40, child: AspectRatio(aspectRatio: 7 / 9, child: ThumbBox(itemKey: it.key, color: it.color, emoji: it.emoji, glyph: it.glyph, emojiSize: 16, radius: 6))),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
