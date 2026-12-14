@@ -22,7 +22,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
     for (final s in Catalog.audio) {
       for (var i = 0; i < s.items.length; i++) m[s.items[i].key] = (s, i, true);
     }
-    for (final s in [...Catalog.videos, ...Catalog.pp1, ...Catalog.pp2, ...Catalog.stories]) {
+    for (final s in [...Catalog.videos, ...Catalog.pp1, ...Catalog.pp2, ...Catalog.library]) {
       for (var i = 0; i < s.items.length; i++) m[s.items[i].key] = (s, i, false);
     }
     return m;

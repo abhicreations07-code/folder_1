@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../audio.dart';
 import '../data.dart';
+import 'pdf_view.dart';
 import '../ui.dart';
 
 /// Admin Panel — చిన్నారి లాగా: పైన విభాగాల chips, చిన్న sizes వరుస, ఒక్కో పాట చిన్న వరుస (▶ విని చూడడం, ▼ తెరిస్తే buttons)
@@ -25,7 +26,7 @@ class _Grp {
 
 class _AdminPageState extends State<AdminPage> {
   int _mode = 0; // 0 Audio, 1 Videos, 2 Banners, 3 Notes
-  int _ga = 0, _gv = 0;
+  int _ga = 0, _gv = 0, _gp = 0;
   final Set<String> _open = {};
   final _ap = Audio();
   String? _playing;
@@ -37,7 +38,11 @@ class _AdminPageState extends State<AdminPage> {
     for (final s in Catalog.videos) _Grp('Sing & Dance · ${s.name}', s, Kind.video),
     for (final s in Catalog.pp1) _Grp('PP1 ${s.name}', s, Kind.video),
     for (final s in Catalog.pp2) _Grp('PP2 ${s.name}', s, Kind.video),
-    for (final s in Catalog.stories) _Grp('Story · ${s.name}', s, Kind.video),
+  ];
+  static final List<_Grp> _pdfGroups = [
+    for (final s in Catalog.stories) _Grp('కథలు · ${s.name}', s, Kind.pdf),
+    for (final s in Catalog.dict) _Grp('Dictionary · ${s.name}', s, Kind.pdf),
+    for (final s in Catalog.spoken) _Grp(s.name, s, Kind.pdf),
   ];
 
   @override
@@ -86,7 +91,7 @@ class _AdminPageState extends State<AdminPage> {
             child: Row(children: [
               IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), onPressed: () => Navigator.maybePop(context)),
               const Expanded(child: Text('Admin Panel', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -.2))),
-              for (final (i, t) in [(0, 'Audio'), (1, 'Videos'), (2, 'Banners'), (3, 'Notes')])
+              for (final (i, t) in [(0, 'Audio'), (1, 'Videos'), (4, 'PDF'), (2, 'Banners'), (3, 'Notes')])
                 GestureDetector(
                   onTap: () => setState(() => _mode = i),
                   child: Container(
@@ -103,16 +108,16 @@ class _AdminPageState extends State<AdminPage> {
               const SizedBox(width: 6),
             ]),
           ),
-          Expanded(child: _mode <= 1 ? _songs(_mode == 1) : (_mode == 2 ? _banners() : const _Notes())),
+          Expanded(child: (_mode <= 1 || _mode == 4) ? _songs(_mode) : (_mode == 2 ? _banners() : const _Notes())),
         ]),
       ),
     );
   }
 
   // ───────── పాటలు / వీడియోలు ─────────
-  Widget _songs(bool video) {
-    final _groups = video ? _videoGroups : _audioGroups;
-    final _g = (video ? _gv : _ga).clamp(0, _groups.length - 1);
+  Widget _songs(int m) {
+    final _groups = m == 1 ? _videoGroups : (m == 4 ? _pdfGroups : _audioGroups);
+    final _g = (m == 1 ? _gv : (m == 4 ? _gp : _ga)).clamp(0, _groups.length - 1);
     final g = _groups[_g];
     final items = Store.I.itemsOf(g.s);
     // పైన అన్నీ (chips, sizes) కలిసి scroll; కింద బాక్సులు — పట్టుకుని పైకి/కిందకి, పక్కకి swipe చేస్తే వేరే విభాగానికి
@@ -153,9 +158,9 @@ class _AdminPageState extends State<AdminPage> {
           itemBuilder: (_, i) {
             final on = i == _g;
             final x = _groups[i];
-            final n = Store.I.itemsOf(x.s).where((it) => Store.I.media(it.key) != null).length;
+            final n = Store.I.itemsOf(x.s).where((it) => Store.I.media(it.key) != null || Store.I.pdf(it.key) != null).length;
             return GestureDetector(
-              onTap: () => setState(() => video ? _gv = i : _ga = i),
+              onTap: () => setState(() => m == 1 ? _gv = i : (m == 4 ? _gp = i : _ga = i)),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
@@ -182,7 +187,7 @@ class _AdminPageState extends State<AdminPage> {
       SizedBox(
         height: 32,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-          for (final (n, sz, a) in [('Thumbnail', '700 × 1000', .7), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
+          for (final (n, sz, a) in [('Thumbnail', '700 × 1000', .7), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), if (g.kind == Kind.pdf) ('PDF', 'file', .7), if (g.kind != Kind.pdf) ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
             Container(
               margin: const EdgeInsets.only(right: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -221,7 +226,7 @@ class _AdminPageState extends State<AdminPage> {
 
   /// పక్కకి swipe చేస్తే — ఏ విభాగానికి మార్చాలో ఎంచుకోవడం (audio → audio, video → video)
   Future<void> _moveSheet(Item it, _Grp from) async {
-    final list = from.kind == Kind.audio ? _audioGroups : _videoGroups;
+    final list = from.kind == Kind.audio ? _audioGroups : (from.kind == Kind.pdf ? _pdfGroups : _videoGroups);
     final to = await showModalBottomSheet<_Grp>(
       context: context,
       backgroundColor: C.card,
@@ -256,7 +261,8 @@ class _AdminPageState extends State<AdminPage> {
 
   Widget _row(Item it, Kind kind, {bool outer = false, int? dragIndex}) {
     final open = _open.contains(it.key);
-    final has = Store.I.media(it.key) != null;
+    final hasPdf = Store.I.pdf(it.key) != null;
+    final has = Store.I.media(it.key) != null || (kind == Kind.pdf && hasPdf);
     final playing = _playing == it.key;
     final thumb = Store.I.thumb(it.key) != null;
     return Container(
@@ -277,13 +283,13 @@ class _AdminPageState extends State<AdminPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                  Text(Store.I.titleOf(it), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 3),
                   if (!outer)
                     Row(children: [
                       Icon(has ? Icons.graphic_eq_rounded : Icons.error_outline_rounded, size: 13, color: has ? const Color(0xFF3FD48F) : C.gold),
                       const SizedBox(width: 4),
-                      Text(has ? (kind == Kind.audio ? 'MP3 ready' : 'Video ready') : (kind == Kind.audio ? 'No MP3 yet' : 'No video yet'),
+                      Text(kind == Kind.pdf ? (has ? [if (hasPdf) 'PDF ${Store.I.pages(it.key)}p', if (Store.I.media(it.key) != null) 'Video'].join(' · ') + ' ready' : 'No PDF / video yet') : has ? (kind == Kind.audio ? 'MP3 ready' : 'Video ready') : (kind == Kind.audio ? 'No MP3 yet' : 'No video yet'),
                           style: TextStyle(color: has ? const Color(0xFF3FD48F) : C.gold, fontSize: 10.5, fontWeight: FontWeight.w500)),
                     ])
                   else
@@ -293,7 +299,7 @@ class _AdminPageState extends State<AdminPage> {
               if (has)
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => kind == Kind.audio ? _preview(it) : _videoPreview(it),
+                  onPressed: () => kind == Kind.audio ? _preview(it) : (kind == Kind.pdf && hasPdf ? Navigator.push(context, slideRoute(PdfViewer(title: Store.I.titleOf(it), path: Store.I.pdf(it.key)!))) : _videoPreview(it)),
                   icon: Container(
                     width: 34,
                     height: 34,
@@ -322,6 +328,22 @@ class _AdminPageState extends State<AdminPage> {
                       final p = await _pickImage(1100);
                       if (p != null) Store.I.setMeta(it.key, 'thumb', p);
                     }, onClear: thumb ? () => Store.I.setMeta(it.key, 'thumb', null) : null),
+                    if (!outer && kind == Kind.pdf) ...[
+                      const SizedBox(width: 8),
+                      _act(Icons.picture_as_pdf_rounded, 'PDF', hasPdf, () async {
+                        final x = await openFile(acceptedTypeGroups: [const XTypeGroup(label: 'pdf', mimeTypes: ['application/pdf'], extensions: ['pdf'])]);
+                        if (x == null) return;
+                        if (mounted) toast(context, 'PDF సేవ్ అవుతోంది…');
+                        final p = await Store.I.keepXFile(x);
+                        final (cover, n) = await pdfCover(p);
+                        Store.I.setMeta(it.key, 'pages', '$n');
+                        if (cover != null && Store.I.thumb(it.key) == null) Store.I.setMeta(it.key, 'thumb', cover);
+                        Store.I.setMeta(it.key, 'pdf', p);
+                        if (mounted) toast(context, 'PDF సేవ్ అయింది ✓  ($n pages)');
+                      }, onClear: hasPdf ? () => Store.I.setMeta(it.key, 'pdf', null) : null),
+                      const SizedBox(width: 8),
+                      _act(Icons.edit_rounded, 'Name', false, () => _rename(it)),
+                    ],
                     if (!outer && kind == Kind.audio) ...[
                       const SizedBox(width: 8),
                       _act(Icons.smartphone_rounded, 'Reels', Store.I.reel(it.key) != null, () async {
@@ -331,20 +353,37 @@ class _AdminPageState extends State<AdminPage> {
                     ],
                     if (!outer) ...[
                       const SizedBox(width: 8),
-                      _act(kind == Kind.audio ? Icons.library_music_rounded : Icons.movie_rounded, kind == Kind.audio ? 'MP3' : 'Video', has, () async {
+                      _act(kind == Kind.audio ? Icons.library_music_rounded : Icons.movie_rounded, kind == Kind.audio ? 'MP3' : 'Video', Store.I.media(it.key) != null, () async {
                         toast(context, 'ఫైల్ ఎంచుకోండి…');
-                        final p = await _pickFile(kind);
+                        final p = await _pickFile(kind == Kind.pdf ? Kind.video : kind);
                         if (p != null) {
                           Store.I.setMeta(it.key, 'media', p);
                           if (mounted) toast(context, 'సేవ్ అయింది ✓');
                         }
-                      }, onClear: has ? () => Store.I.setMeta(it.key, 'media', null) : null),
+                      }, onClear: Store.I.media(it.key) != null ? () => Store.I.setMeta(it.key, 'media', null) : null),
                     ],
                   ]),
                 ),
         ),
       ]),
     );
+  }
+
+  Future<void> _rename(Item it) async {
+    final c = TextEditingController(text: Store.I.titleOf(it));
+    final t = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.card,
+        title: const Text('Name', style: TextStyle(color: C.text, fontSize: 16)),
+        content: TextField(controller: c, autofocus: true, style: const TextStyle(color: C.text), decoration: const InputDecoration(hintText: 'Title')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (t != null) Store.I.setMeta(it.key, 'title', t.isEmpty ? null : t);
   }
 
   /// video ని అక్కడే చూసి check చేయడం
@@ -526,7 +565,7 @@ Future<String?> _pickImage(int maxW) async {
   return Store.I.keepFile(x.path);
 }
 
-enum Kind { audio, video }
+enum Kind { audio, video, pdf }
 
 Future<String?> _pickFile(Kind kind) async {
   final group = kind == Kind.audio

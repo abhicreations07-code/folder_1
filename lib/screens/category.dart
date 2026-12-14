@@ -34,7 +34,7 @@ class CategoryTab extends StatelessWidget {
               _sec(context, 'Pre Primary 1', Catalog.pp1, null),
               _sec(context, 'Pre Primary 2', Catalog.pp2, null),
               _sec(context, 'Sing & Dance', Catalog.videos, 'వీడియో'),
-              _sec(context, 'Story Time', Catalog.stories, null),
+              _sec(context, 'Library', Catalog.library, 'PDF'),
             ],
           ),
         ),

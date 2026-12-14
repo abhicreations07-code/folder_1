@@ -186,12 +186,30 @@ class Catalog {
     Section(key: 'S2|గణితం', name: 'గణితం', emoji: '🧮', color: 'orange', lock: true, items: _plain('R2|గణితం', 'Pre Primary 2 · గణితం', ['కూడికలు 1–10', 'తీసివేతలు 1–10', 'అంకెలు 1–50', 'అంకెలు 1–100', 'ఎక్కువ – తక్కువ', 'ఆకారాలు', 'డబ్బు', 'సమయం', 'పద లెక్కలు'], lock: true)),
   ];
 
+  // ───────── Library (PDF + వీడియో) ─────────
+  /// కథలు tab
   static final List<Section> stories = [
-    Section(key: 'ST|తెలుగు కథలు', name: 'తెలుగు కథలు', emoji: '📖', color: 'green', items: _plain('SI|తెలుగు కథలు', 'తెలుగు కథలు', ['దాహం వేసిన కాకి', 'కుందేలు – తాబేలు', 'సింహం – ఎలుక', 'నక్క – ద్రాక్షపళ్ళు', 'బంగారు గుడ్డు బాతు', 'చీమ – మిడత', 'తెలివైన కుందేలు', 'ఏనుగు – ఎలుక', 'నిజాయితీ కట్టెలవాడు'])),
-    Section(key: 'ST|English Stories', name: 'English Stories', emoji: '📚', color: 'blue', items: _plain('SI|English Stories', 'English Stories', ['The Thirsty Crow', 'The Hare and the Tortoise', 'The Lion and the Mouse', 'The Fox and the Grapes', 'The Golden Egg', 'The Ant and the Grasshopper', 'The Boy Who Cried Wolf', 'The Ugly Duckling', 'The Honest Woodcutter'])),
-    Section(key: 'ST|GK', name: 'GK', emoji: '🌍', color: 'orange', items: _plain('SI|GK', 'GK', ['జంతువులు', 'పక్షులు', 'పండ్లు', 'కూరగాయలు', 'రంగులు', 'వాహనాలు', 'మన శరీరం', 'వారంలో రోజులు', 'పువ్వులు'])),
-    Section(key: 'ST|మంచి మాటలు', name: 'మంచి మాటలు', emoji: '💛', color: 'plum', items: _plain('SI|మంచి మాటలు', 'మంచి మాటలు', ['నిజమే చెప్పాలి', 'పెద్దలను గౌరవించాలి', 'పంచుకుని తినాలి', 'శుభ్రంగా ఉండాలి', 'ధన్యవాదాలు చెప్పాలి', 'అందరికీ సహాయం చేయాలి', 'చేతులు కడుక్కోవాలి', 'సమయానికి నిద్రపోవాలి', 'చెత్త డబ్బాలో వేయాలి'])),
+    Section(key: 'ST|తెలుగు కథలు', name: 'కథలు', emoji: '📖', color: 'green', items: _plain('SI|తెలుగు కథలు', 'కథలు', ['దాహం వేసిన కాకి', 'కుందేలు – తాబేలు', 'సింహం – ఎలుక', 'నక్క – ద్రాక్షపళ్ళు', 'బంగారు గుడ్డు బాతు', 'చీమ – మిడత', 'తెలివైన కుందేలు', 'ఏనుగు – ఎలుక', 'నిజాయితీ కట్టెలవాడు', 'కథ 10', 'కథ 11', 'కథ 12'])),
+    Section(key: 'ST|English Stories', name: 'Stories', emoji: '📚', color: 'blue', items: _plain('SI|English Stories', 'Stories', ['The Thirsty Crow', 'The Hare and the Tortoise', 'The Lion and the Mouse', 'The Fox and the Grapes', 'The Golden Egg', 'The Ant and the Grasshopper', 'The Boy Who Cried Wolf', 'The Ugly Duckling', 'The Honest Woodcutter', 'Story 10', 'Story 11', 'Story 12'])),
+    Section(key: 'ST|పద్యాలు', name: 'పద్యాలు', emoji: '🪔', color: 'rose', items: _plain('SI|పద్యాలు', 'పద్యాలు', [for (var i = 1; i <= 12; i++) 'పద్యం $i'])),
+    Section(key: 'ST|మంచి మాటలు', name: 'మంచి మాటలు', emoji: '💛', color: 'plum', items: _plain('SI|మంచి మాటలు', 'మంచి మాటలు', ['నిజమే చెప్పాలి', 'పెద్దలను గౌరవించాలి', 'పంచుకుని తినాలి', 'శుభ్రంగా ఉండాలి', 'ధన్యవాదాలు చెప్పాలి', 'అందరికీ సహాయం చేయాలి', 'చేతులు కడుక్కోవాలి', 'సమయానికి నిద్రపోవాలి', 'చెత్త డబ్బాలో వేయాలి', 'మంచి మాట 10', 'మంచి మాట 11', 'మంచి మాట 12'])),
   ];
+
+  /// Picture Dictionary tab
+  static final List<Section> dict = [
+    Section(key: 'PD|తెలుగు', name: 'తెలుగు', emoji: '🦜', color: 'teal', label: 'బొమ్మలతో పదాలు', items: _plain('PI|తెలుగు', 'Picture Dictionary · తెలుగు', [for (var i = 1; i <= 12; i++) 'తెలుగు $i'])),
+    Section(key: 'PD|English', name: 'English', emoji: '🍎', color: 'blue', label: 'Words with pictures', items: _plain('PI|English', 'Picture Dictionary · English', [for (var i = 1; i <= 12; i++) 'English $i'])),
+    Section(key: 'PD|Maths', name: 'Maths', emoji: '🔢', color: 'orange', label: 'Numbers & shapes', items: _plain('PI|Maths', 'Picture Dictionary · Maths', [for (var i = 1; i <= 12; i++) 'Maths $i'])),
+    Section(key: 'ST|GK', name: 'GK', emoji: '🌍', color: 'green', label: 'General knowledge', items: _plain('SI|GK', 'GK', ['జంతువులు', 'పక్షులు', 'పండ్లు', 'కూరగాయలు', 'రంగులు', 'వాహనాలు', 'మన శరీరం', 'వారంలో రోజులు', 'పువ్వులు', 'GK 10', 'GK 11', 'GK 12'])),
+  ];
+
+  /// Spoken English tab
+  static final List<Section> spoken = [
+    Section(key: 'PD|Spoken English', name: 'Spoken English', emoji: '🗣️', color: 'plum', label: 'Lessons', items: _plain('PI|Spoken English', 'Spoken English', [for (var i = 1; i <= 12; i++) 'Lesson $i'])),
+  ];
+
+  static List<Section> get library => [...stories, ...dict, ...spoken];
+  static bool isLibrary(Section s) => library.any((x) => x.key == s.key);
 
   /// Entertainment: పాటల వీడియోలు (MP3 కాకుండా వీడియో keys)
   static final List<Section> videos = [
@@ -206,12 +224,19 @@ class Catalog {
             Item(key: 'VD|${a.name}|$i', title: a.items[i].title, sub: '${a.name} · వీడియో', emoji: a.items[i].emoji, glyph: a.items[i].glyph, color: a.items[i].color),
         ],
       ),
+    Section(
+      key: 'VC|Spoken English',
+      name: 'Spoken English',
+      emoji: '🗣️',
+      color: 'plum',
+      items: [for (var i = 0; i < 12; i++) Item(key: 'VD|Spoken English|$i', title: 'Spoken English ${i + 1}', sub: 'Spoken English · వీడియో', glyph: 'S', color: kPalOrder[i % kPalOrder.length])],
+    ),
   ];
 
   static List<Item> get reelsFeed => [for (final s in pp1) ...Store.I.itemsOf(s), for (final s in stories) ...Store.I.itemsOf(s)];
 
   /// అన్ని విభాగాలు (Admin లో జరపడం / మార్చడం కోసం)
-  static List<Section> get allSections => [...audio, ...videos, ...pp1, ...pp2, ...stories];
+  static List<Section> get allSections => [...audio, ...videos, ...pp1, ...pp2, ...library];
   static bool isAudio(Section s) => audio.any((a) => a.key == s.key);
 }
 
@@ -255,15 +280,15 @@ class Store extends ChangeNotifier {
   Map<String, String> moved = {};
 
   Map<String, Item>? _all;
-  Map<String, Item> get _allItems => _all ??= {for (final sec in Catalog.allSections) for (final it in sec.items.take(9)) it.key: it};
+  Map<String, Item> get _allItems => _all ??= {for (final sec in Catalog.allSections) for (final it in sec.items) it.key: it};
 
   /// ఒక విభాగంలో ఇప్పుడు ఉన్న బాక్సులు — Admin లో జరిపిన వరుసలో
   List<Item> itemsOf(Section sec) {
     final out = <Item>[
-      for (final it in sec.items.take(9))
+      for (final it in sec.items)
         if (moved[it.key] == null || moved[it.key] == sec.key) it,
       for (final e in moved.entries)
-        if (e.value == sec.key && !sec.items.take(9).any((x) => x.key == e.key) && _allItems[e.key] != null) _allItems[e.key]!,
+        if (e.value == sec.key && !sec.items.any((x) => x.key == e.key) && _allItems[e.key] != null) _allItems[e.key]!,
     ];
     final o = order[sec.key];
     if (o != null && o.isNotEmpty) {
@@ -416,6 +441,20 @@ class Store extends ChangeNotifier {
   String? thumb(String key) {
     final p = (meta[key] as Map?)?['thumb'] as String?;
     return (p != null && File(p).existsSync()) ? p : null;
+  }
+
+  /// Library: PDF ఫైల్
+  String? pdf(String key) {
+    final p = (meta[key] as Map?)?['pdf'] as String?;
+    return (p != null && File(p).existsSync()) ? p : null;
+  }
+
+  int pages(String key) => int.tryParse('${(meta[key] as Map?)?['pages'] ?? ''}') ?? 0;
+
+  /// Admin లో మార్చిన పేరు (లేకపోతే అసలు పేరు)
+  String titleOf(Item it) {
+    final t = (meta[it.key] as Map?)?['title'] as String?;
+    return (t != null && t.trim().isNotEmpty) ? t : it.title;
   }
 
   /// Music Flow (reels) బొమ్మ — 1080 × 2340

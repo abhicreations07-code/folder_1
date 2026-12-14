@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../main.dart';
 import '../ui.dart';
+import 'pdf_view.dart';
 import 'player.dart';
 import 'reels.dart';
 
@@ -20,8 +21,26 @@ class SectionPage extends StatelessWidget {
   final Section section;
   const SectionPage({super.key, required this.section});
 
+  /// Library: PDF ఉంటే PDF slides, లేకపోతే video reels
+  void _openLib(BuildContext context, List<Item> items, int i) {
+    final it = items[i];
+    final pdf = Store.I.pdf(it.key);
+    if (pdf != null) {
+      Navigator.push(context, slideRoute(PdfViewer(title: Store.I.titleOf(it), path: pdf)));
+      return;
+    }
+    final vids = [for (final x in items) if (Store.I.media(x.key) != null) x];
+    final at = vids.indexWhere((x) => x.key == it.key);
+    if (at >= 0) {
+      Navigator.push(context, slideRoute(ReelsViewer(title: section.name, items: vids, start: at)));
+    } else {
+      toast(context, 'ఇది త్వరలో వస్తుంది');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (Catalog.isLibrary(section)) return _library(context);
     final items = Store.I.itemsOf(section);
     return Scaffold(
       appBar: PageHead(section.name, blackTop: false),
@@ -52,6 +71,44 @@ class SectionPage extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+  Widget _library(BuildContext context) {
+    return Scaffold(
+      appBar: PageHead(section.name, blackTop: false),
+      bottomNavigationBar: const BottomBar(),
+      body: ListenableBuilder(
+        listenable: Store.I,
+        builder: (context, _) {
+          final all = Store.I.itemsOf(section);
+          final ready = [for (final it in all) if (hasLibContent(it)) it];
+          final items = ready.isEmpty ? all : ready; // ఏదీ upload చేయకపోతే అన్నీ చూపించు
+          return ListView(
+            padding: const EdgeInsets.only(top: 6, bottom: 24),
+            children: [
+              Grid3(children: [
+                for (var i = 0; i < items.length; i++)
+                  Builder(builder: (context) {
+                    final it = items[i];
+                    final isPdf = Store.I.pdf(it.key) != null;
+                    final isVid = !isPdf && Store.I.media(it.key) != null;
+                    final pg = Store.I.pages(it.key);
+                    return Tile(
+                      itemKey: it.key,
+                      title: Store.I.titleOf(it),
+                      color: it.color,
+                      emoji: it.emoji,
+                      glyph: it.glyph,
+                      tag: isPdf ? (pg > 0 ? '$pg pages' : 'PDF') : (isVid ? 'వీడియో' : null),
+                      play: isVid,
+                      onTap: () => _openLib(context, items, i),
+                    );
+                  }),
+              ]),
+            ],
+          );
+        },
       ),
     );
   }

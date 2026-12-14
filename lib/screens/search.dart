@@ -43,7 +43,7 @@ class _SearchPageState extends State<SearchPage> {
     add(Catalog.audio, 'MP3 పాటలు', true);
     add(Catalog.pp1, 'Pre Primary 1', false);
     add(Catalog.pp2, 'Pre Primary 2', false);
-    add(Catalog.stories, 'Story Time', false);
+    add(Catalog.library, 'Library', false);
     return out;
   }();
 
@@ -296,7 +296,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         openAudioList(context, 0);
         break;
       case 'story':
-        openSections(context, 'Story Time', Catalog.stories);
+        openSections(context, 'Library', Catalog.library);
         break;
       case 'premium':
         Navigator.push(context, slideRoute(const PremiumPage()));
