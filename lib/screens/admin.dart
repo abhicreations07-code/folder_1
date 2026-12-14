@@ -34,7 +34,7 @@ class _AdminPageState extends State<AdminPage> {
     for (final s in Catalog.audio) _Grp(s.name, s, Kind.audio),
   ];
   static final List<_Grp> _videoGroups = [
-    for (final s in Catalog.videos) _Grp('Entertainment · ${s.name}', s, Kind.video),
+    for (final s in Catalog.videos) _Grp('Sing & Dance · ${s.name}', s, Kind.video),
     for (final s in Catalog.pp1) _Grp('PP1 ${s.name}', s, Kind.video),
     for (final s in Catalog.pp2) _Grp('PP2 ${s.name}', s, Kind.video),
     for (final s in Catalog.stories) _Grp('Story · ${s.name}', s, Kind.video),
