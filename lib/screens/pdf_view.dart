@@ -91,13 +91,8 @@ class _PdfViewerState extends State<PdfViewer> {
                     if (img == null) return const Center(child: CircularProgressIndicator(color: Colors.white54, strokeWidth: 2));
                     return InteractiveViewer(
                       maxScale: 4,
-                      child: LayoutBuilder(builder: (_, c) {
-                        // video లాగా: page ఆకారం screen కి దగ్గరగా ఉంటే (9:16 PDF) screen మొత్తం నిండుతుంది, లేకపోతే పూర్తి page కనిపించేలా
-                        final pageAsp = img.width! / img.height!;
-                        final scrAsp = c.maxWidth / c.maxHeight;
-                        final fill = (pageAsp / scrAsp - 1).abs() < .30;
-                        return SizedBox.expand(child: Image.memory(img.bytes, fit: fill ? BoxFit.cover : BoxFit.contain, gaplessPlayback: true));
-                      }),
+                      // page ఎప్పుడూ కత్తిరించకుండా పూర్తిగా — 1080 × 2080 page అన్ని phones లో దాదాపు screen మొత్తం నిండుతుంది
+                      child: SizedBox.expand(child: Image.memory(img.bytes, fit: BoxFit.contain, gaplessPlayback: true)),
                     );
                   },
                 ),

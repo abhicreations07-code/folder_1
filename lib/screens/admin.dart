@@ -188,7 +188,7 @@ class _AdminPageState extends State<AdminPage> {
       SizedBox(
         height: 32,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-          for (final (n, sz, a) in [('Thumbnail', '700 × 900', .78), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), if (g.kind == Kind.pdf) ('PDF page', '1080 × 1920', .56), if (g.kind != Kind.pdf) ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
+          for (final (n, sz, a) in [('Thumbnail', '700 × 900', .78), if (g.kind == Kind.audio) ('Music Flow', '1080 × 2340', .46), if (g.kind == Kind.pdf) ('PDF page', '1080 × 2080', .52), if (g.kind != Kind.pdf) ('Banner', '1080 × 1080', 1.0), (g.kind == Kind.audio ? 'MP3' : 'MP4', 'file', 1.0)])
             Container(
               margin: const EdgeInsets.only(right: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10),
