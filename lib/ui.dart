@@ -170,7 +170,8 @@ class Tile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
               ),
-            if (tag != null)
+            // upload చేసిన బొమ్మ ఉంటే దాని మీద ఏమీ రాదు (premium lock తప్ప)
+            if (tag != null && !hasImg)
               Positioned(
                 left: 6,
                 top: 6,
@@ -180,7 +181,7 @@ class Tile extends StatelessWidget {
                   child: Text(tag!, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600)),
                 ),
               ),
-            if (lock || play)
+            if (lock || (play && !hasImg))
               Positioned(
                 right: 6,
                 top: 6,
