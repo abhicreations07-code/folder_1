@@ -128,7 +128,7 @@ class _HomeTabState extends State<HomeTab> {
   Widget _pp2Row(BuildContext context, double w) {
     final list = [...Catalog.pp2, ...Catalog.extraVideos];
     return SizedBox(
-      height: w * 9 / 7,
+      height: w * 10 / 7,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget _scrollRow(BuildContext context, List<Section> list, double w, String? tag) {
     return SizedBox(
-      height: w * 9 / 7,
+      height: w * 10 / 7,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
