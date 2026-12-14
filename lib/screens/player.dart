@@ -28,6 +28,7 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _flow = false;
   final List<PageController> _old = [];
   bool _auto = false; // code తో page మారుస్తున్నప్పుడు
+  bool _dragging = false; // time line ని వేలితో లాగుతున్నప్పుడు
   bool _playing = false;
   Duration _pos = Duration.zero;
   Duration _dur = const Duration(seconds: 48);
@@ -44,7 +45,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void initState() {
     super.initState();
-    _subs.add(_ap.onPositionChanged.listen((p) => mounted ? setState(() => _pos = p) : null));
+    _subs.add(_ap.onPositionChanged.listen((p) => (mounted && !_dragging) ? setState(() => _pos = p) : null));
     _subs.add(_ap.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null));
     _subs.add(_ap.onPlayerComplete.listen((_) => _step(1)));
     WidgetsBinding.instance.addPostFrameCallback((_) => _play(_idx));
@@ -352,25 +353,25 @@ class _PlayerPageState extends State<PlayerPage> {
             const SizedBox(height: 14),
             LayoutBuilder(builder: (_, c) {
               final cw = c.maxWidth;
-              void seekAt(double x) {
-                if (!isCur || _dur == Duration.zero) return;
-                final p = Duration(milliseconds: (_dur.inMilliseconds * (x / cw).clamp(0.0, 1.0)).round());
-                if (Store.I.media(it.key) != null) _ap.seek(p);
-                setState(() => _pos = p);
-              }
+              // వేలితో అటూ ఇటూ లాగితే గీత కదులుతుంది, వదిలినప్పుడు అక్కడి నుంచి play
+              Duration at(double x) => Duration(milliseconds: (_dur.inMilliseconds * (x / cw).clamp(0.0, 1.0)).round());
+              final can = isCur && _dur > Duration.zero;
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (d) => seekAt(d.localPosition.dx),
-                onHorizontalDragUpdate: (d) => seekAt(d.localPosition.dx),
+                onTapUp: can ? (d) { final p = at(d.localPosition.dx); setState(() => _pos = p); _ap.seek(p); } : null,
+                onHorizontalDragStart: can ? (d) => setState(() { _dragging = true; _pos = at(d.localPosition.dx); }) : null,
+                onHorizontalDragUpdate: can ? (d) => setState(() => _pos = at(d.localPosition.dx)) : null,
+                onHorizontalDragEnd: can ? (_) { _ap.seek(_pos); setState(() => _dragging = false); } : null,
+                onHorizontalDragCancel: can ? () => setState(() => _dragging = false) : null,
                 child: SizedBox(
-                  height: 18,
+                  height: 30, // వేలికి సులభంగా దొరికేలా
                   child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-                    Container(height: 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
-                    Container(width: cw * frac, height: 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                    Container(height: _dragging && isCur ? 6 : 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
+                    Container(width: cw * frac, height: _dragging && isCur ? 6 : 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
                     if (isCur)
                       Positioned(
-                        left: (cw * frac - 6).clamp(0.0, cw - 12),
-                        child: Container(width: 12, height: 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
+                        left: (cw * frac - (_dragging ? 9 : 6)).clamp(0.0, cw - (_dragging ? 18 : 12)),
+                        child: Container(width: _dragging ? 18 : 12, height: _dragging ? 18 : 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
                       ),
                   ]),
                 ),
