@@ -213,10 +213,11 @@ class Catalog {
 
   /// Entertainment: పాటల వీడియోలు (MP3 కాకుండా వీడియో keys)
   static final List<Section> videos = [
-    for (final a in audio)
+    // Sing & Dance: పాటలు, Rhymes, Special Songs (పద్యాలు వీడియోలు కాదు)
+    for (final a in audio.take(3))
       Section(
         key: 'VC|${a.name}',
-        name: a.name,
+        name: const {'తెలుగు పాటలు': 'పాటలు', 'English Rhymes': 'Rhymes', 'ప్రత్యేక పాటలు': 'Special Songs'}[a.name] ?? a.name,
         emoji: a.emoji,
         color: a.color,
         items: [
