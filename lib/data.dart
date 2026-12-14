@@ -224,6 +224,10 @@ class Catalog {
             Item(key: 'VD|${a.name}|$i', title: a.items[i].title, sub: '${a.name} · వీడియో', emoji: a.items[i].emoji, glyph: a.items[i].glyph, color: a.items[i].color),
         ],
       ),
+  ];
+
+  /// Pre Primary 2 పక్కన — Spoken English, GK వీడియోలు
+  static final List<Section> extraVideos = [
     Section(
       key: 'VC|Spoken English',
       name: 'Spoken English',
@@ -231,12 +235,19 @@ class Catalog {
       color: 'plum',
       items: [for (var i = 0; i < 12; i++) Item(key: 'VD|Spoken English|$i', title: 'Spoken English ${i + 1}', sub: 'Spoken English · వీడియో', glyph: 'S', color: kPalOrder[i % kPalOrder.length])],
     ),
+    Section(
+      key: 'VC|GK',
+      name: 'GK',
+      emoji: '🌍',
+      color: 'green',
+      items: _plain('VD|GK', 'GK · వీడియో', ['జంతువులు', 'పక్షులు', 'పండ్లు', 'కూరగాయలు', 'రంగులు', 'వాహనాలు', 'మన శరీరం', 'వారంలో రోజులు', 'పువ్వులు', 'GK 10', 'GK 11', 'GK 12']),
+    ),
   ];
 
   static List<Item> get reelsFeed => [for (final s in pp1) ...Store.I.itemsOf(s), for (final s in stories) ...Store.I.itemsOf(s)];
 
   /// అన్ని విభాగాలు (Admin లో జరపడం / మార్చడం కోసం)
-  static List<Section> get allSections => [...audio, ...videos, ...pp1, ...pp2, ...library];
+  static List<Section> get allSections => [...audio, ...videos, ...extraVideos, ...pp1, ...pp2, ...library];
   static bool isAudio(Section s) => audio.any((a) => a.key == s.key);
 }
 

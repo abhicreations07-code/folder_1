@@ -87,7 +87,7 @@ class _HomeTabState extends State<HomeTab> {
               _row3(context, Catalog.pp1, rowW, (i) => openSection(context, Catalog.pp1[i])),
             ]),
             RowHeader('Pre Primary 2'),
-            _row3(context, Catalog.pp2, rowW, (i) => openSection(context, Catalog.pp2[i])),
+            _pp2Row(context, (w - 14 - 15) / 3.1),
             RowHeader('Library', onAll: () => openSections(context, 'Library', Catalog.library)),
             LibraryRow(width: (w - 14 - 15) / 3.1),
             RowHeader('Sing & Dance', onAll: () => openSections(context, 'Sing & Dance', Catalog.videos)),
@@ -121,6 +121,38 @@ class _HomeTabState extends State<HomeTab> {
           ),
         ],
       ]),
+    );
+  }
+
+  /// Pre Primary 2 — 3 boxes, పక్కనే Spoken English, GK వీడియోలు
+  Widget _pp2Row(BuildContext context, double w) {
+    final list = [...Catalog.pp2, ...Catalog.extraVideos];
+    return SizedBox(
+      height: w * 10 / 7,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: list.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
+        itemBuilder: (_, i) {
+          final s = list[i];
+          final vid = i >= Catalog.pp2.length;
+          return SizedBox(
+            width: w,
+            child: Tile(
+              itemKey: s.key,
+              title: s.name,
+              color: s.color,
+              emoji: s.emoji,
+              tag: vid ? 'వీడియో' : null,
+              lock: s.lock && !Store.I.premium,
+              play: !s.lock,
+              emojiSize: 46,
+              onTap: () => openSection(context, s),
+            ),
+          );
+        },
+      ),
     );
   }
 
