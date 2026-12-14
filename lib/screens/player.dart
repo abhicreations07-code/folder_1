@@ -239,7 +239,7 @@ class _PlayerPageState extends State<PlayerPage> {
       fc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
     }
     _flushTime();
-    await _ap.stop();
+    // screen మారగానే వెంటనే ఆ పాటే — పాత పాట ఆపడం playSrc లోనే
     setState(() {
       _idx = i;
       _pos = Duration.zero;
@@ -260,11 +260,13 @@ class _PlayerPageState extends State<PlayerPage> {
     if (s.hasAudio) {
       Store.I.played(_cur.ref);
       await _ap.playSrc(s.media!);
-      if (mounted) setState(() => _playing = true);
+      if (!mounted || _idx != i) return; // ఈ లోపు వేరే పాటకి swipe చేశారు
+      setState(() => _playing = true);
       Cloud.logPlay(id: s.id, title: s.title, cls: _cur.cls, sec: _cur.sec);
       _since = DateTime.now();
       _timing = _cur;
     } else {
+      await _ap.stop();
       if (mounted) setState(() => _playing = false);
     }
     if (!remote) _pub();
