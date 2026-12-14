@@ -8,7 +8,27 @@ import 'package:just_audio/just_audio.dart';
 /// పాటలు streaming లో — కొంచెం load అవగానే play, మిగతాది play అవుతూనే load (ExoPlayer).
 /// ఏ కారణం చేతనైనా అది పనిచేయకపోతే వెంటనే పాత player తో play — పాట ఎప్పుడూ ఆగదు.
 class Audio {
-  final _j = AudioPlayer();
+  final _j = AudioPlayer(
+    audioLoadConfiguration: const AudioLoadConfiguration(
+      androidLoadControl: AndroidLoadControl(
+        minBufferDuration: Duration(seconds: 20),
+        maxBufferDuration: Duration(seconds: 120),
+        bufferForPlaybackDuration: Duration(milliseconds: 700), // ఇంత load అవగానే play
+        bufferForPlaybackAfterRebufferDuration: Duration(seconds: 2),
+        backBufferDuration: Duration(seconds: 120), // వెనక్కి జరిపితే మళ్ళీ load లేకుండా
+      ),
+    ),
+  );
+  // MP3 లో ముందుకు / వెనక్కి జరిపినప్పుడు మొదటి నుంచి చదవకుండా నేరుగా ఆ చోటికి
+  static const _opts = ProgressiveAudioSourceOptions(
+    androidExtractorOptions: AndroidExtractorOptions(
+      constantBitrateSeekingEnabled: true,
+      constantBitrateSeekingAlwaysEnabled: true,
+      mp3Flags: AndroidExtractorOptions.flagMp3EnableIndexSeeking,
+    ),
+  );
+  Timer? _dog;
+  int _req = 0; // వేగంగా swipe చేసినప్పుడు — చివరి పాట మాత్రమే play
   final _b = ap.AudioPlayer();
   bool _useB = false;
   final _pos = StreamController<Duration>.broadcast();
@@ -40,7 +60,9 @@ class Audio {
   Stream<bool> get onBuffering => _buf.stream.distinct();
 
   Future<void> playSrc(String src) async {
+    final my = ++_req;
     await stop();
+    if (my != _req) return;
     String path = src;
     bool local = !_isUrl(src);
     if (!local) {
@@ -51,26 +73,39 @@ class Audio {
           local = true;
         }
       } catch (_) {}
+      // play అవుతూనే మొత్తం పాట phone లోకి — తర్వాత ఎక్కడికి జరిపినా, మళ్ళీ విన్నా వెంటనే
+      if (!local) prefetch(src);
     }
+    if (my != _req) return; // ఈ లోపు వేరే పాటకి వెళ్ళారు
     try {
       _useB = false;
       _buf.add(true);
-      if (local) {
-        await _j.setFilePath(path).timeout(const Duration(seconds: 12));
-      } else {
-        await _j.setUrl(path).timeout(const Duration(seconds: 12));
-      }
-      unawaited(_j.play());
+      final uri = local ? Uri.file(path) : Uri.parse(path);
+      final load = _j.setAudioSource(ProgressiveAudioSource(uri, options: _opts));
+      unawaited(_j.play()); // load అవుతూనే play కి సిద్ధం — ఆలస్యం లేదు
+      await load.timeout(const Duration(seconds: 12));
+      if (my != _req) return;
+      // 7 సెకన్లలో పాట కదలకపోతే — పాత player తో
+      _dog?.cancel();
+      _dog = Timer(const Duration(seconds: 7), () {
+        if (!_useB && _j.playing && _j.position == Duration.zero) _backup(local, path);
+      });
     } catch (e) {
       lastError = '$e';
-      // backup player
-      _useB = true;
-      _buf.add(false);
-      try {
-        await _j.stop();
-      } catch (_) {}
-      await _b.play(local ? ap.DeviceFileSource(path) : ap.UrlSource(path));
+      if (my != _req) return;
+      await _backup(local, path);
     }
+  }
+
+  Future<void> _backup(bool local, String path) async {
+    _useB = true;
+    _buf.add(false);
+    try {
+      await _j.stop();
+    } catch (_) {}
+    try {
+      await _b.play(local ? ap.DeviceFileSource(path) : ap.UrlSource(path));
+    } catch (_) {}
   }
 
   /// తర్వాతి పాట ముందే phone cache లోకి — swipe చేయగానే వెంటనే play
@@ -88,6 +123,7 @@ class Audio {
   Future<void> pause() => _useB ? _b.pause() : _j.pause();
   Future<void> resume() async => _useB ? await _b.resume() : unawaited(_j.play());
   Future<void> stop() async {
+    _dog?.cancel();
     try {
       await _j.stop();
     } catch (_) {}
@@ -97,6 +133,7 @@ class Audio {
   }
 
   void dispose() {
+    _dog?.cancel();
     for (final s in _subs) {
       s.cancel();
     }

@@ -67,8 +67,8 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Future<void> _play(int i, {bool fromSwipe = false}) async {
     _sim?.cancel();
-    await _ap.stop();
     if (!mounted) return;
+    // screen మారగానే వెంటనే ఆ పాటే — పాత పాట ఆపడం playSrc లోనే
     setState(() {
       _idx = i;
       _pos = Duration.zero;
@@ -93,7 +93,9 @@ class _PlayerPageState extends State<PlayerPage> {
     final f = Store.I.media(_cur.key);
     if (f != null) {
       await _ap.playSrc(f);
+      if (!mounted || _idx != i) return; // ఈ లోపు వేరే పాటకి swipe చేశారు
     } else {
+      await _ap.stop();
       _sim = Timer.periodic(const Duration(milliseconds: 250), (_) {
         if (!_playing || !mounted) return;
         setState(() => _pos += const Duration(milliseconds: 250));
