@@ -520,10 +520,12 @@ class _PlayerPageState extends State<PlayerPage> {
                     ),
                     child: Slider(
                       value: frac,
-                      onChanged: (v) {
-                        final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                        if (hasFile) _ap.seek(p);
-                        setState(() => _pos = p);
+                      // లాగుతున్నప్పుడు గీత మాత్రమే, వదిలినప్పుడు ఒక్కసారే seek
+                      onChangeStart: (_) => setState(() => _dragging = true),
+                      onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
+                      onChangeEnd: (_) async {
+                        if (hasFile) await _ap.seek(_pos);
+                        if (mounted) setState(() => _dragging = false);
                       },
                     ),
                   ),
