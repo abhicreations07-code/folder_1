@@ -83,7 +83,7 @@ class _PdfViewerState extends State<PdfViewer> {
                 if (i + 1 < _n) _page(i + 1); // తర్వాతి page ముందే
               },
               itemBuilder: (_, i) => Padding(
-                padding: EdgeInsets.zero, // video లాగా screen మొత్తం
+                padding: EdgeInsets.only(top: top), // పైన status bar కింద నుంచి, కింద navigation bar వరకు
                 child: FutureBuilder<PdfPageImage?>(
                   future: _page(i),
                   builder: (_, snap) {
