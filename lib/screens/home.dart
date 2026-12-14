@@ -89,7 +89,7 @@ class _HomeTabState extends State<HomeTab> {
             RowHeader('Pre Primary 2'),
             _pp2Row(context, (w - 14 - 15) / 3.1),
             RowHeader('Library', onAll: () => openSections(context, 'Library', Catalog.library)),
-            LibraryRow(width: (w - 14 - 15) / 3.1),
+            _scrollRow(context, Catalog.library, (w - 14 - 15) / 3.1, 'PDF'), // tabs లేకుండా అన్నీ ఒకే వరుసలో
             RowHeader('Sing & Dance', onAll: () => openSections(context, 'Sing & Dance', Catalog.videos)),
             _scrollRow(context, Catalog.videos, (w - 14 - 15) / 3.1, 'వీడియో'),
             const SizedBox(height: 24),
@@ -442,79 +442,3 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Library — ఒకే row, పైన tabs: కథలు | Picture Dictionary | Spoken English (home పొడవు తగ్గుతుంది)
-class LibraryRow extends StatefulWidget {
-  final double width;
-  const LibraryRow({super.key, required this.width});
-  @override
-  State<LibraryRow> createState() => _LibraryRowState();
-}
-
-class _LibraryRowState extends State<LibraryRow> {
-  int _t = 0;
-  static const _tabs = [('కథలు', Icons.auto_stories_rounded), ('Picture Dictionary', Icons.photo_library_rounded), ('Spoken English', Icons.record_voice_over_rounded)];
-
-  List<Section> get _list => [Catalog.stories, Catalog.dict, Catalog.spoken][_t];
-
-  @override
-  Widget build(BuildContext context) {
-    final w = widget.width;
-    final list = _list;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(
-        height: 34,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-          for (var i = 0; i < _tabs.length; i++)
-            GestureDetector(
-              onTap: () => setState(() => _t = i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                margin: const EdgeInsets.only(right: 7),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
-                  gradient: _t == i ? const LinearGradient(colors: [Color(0xFF4C7BEA), Color(0xFF2B55C4)]) : null,
-                  color: _t == i ? null : const Color(0x12FFFFFF),
-                  border: Border.all(color: _t == i ? const Color(0x558FB0FF) : const Color(0x14FFFFFF)),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(_tabs[i].$2, size: 15, color: _t == i ? Colors.white : const Color(0xFF9AA3B2)),
-                  const SizedBox(width: 6),
-                  Text(_tabs[i].$1, style: TextStyle(color: _t == i ? Colors.white : const Color(0xFF9AA3B2), fontSize: 12.5, fontWeight: FontWeight.w600)),
-                ]),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 9),
-      AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(.04, 0), end: Offset.zero).animate(a), child: c)),
-        child: SizedBox(
-          key: ValueKey(_t),
-          height: w * 10 / 7,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            itemCount: list.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 5),
-            itemBuilder: (_, i) => SizedBox(
-              width: w,
-              child: Tile(
-                itemKey: list[i].key,
-                title: list[i].name,
-                color: list[i].color,
-                emoji: list[i].emoji,
-                tag: 'PDF',
-                play: false,
-                emojiSize: 46,
-                onTap: () => openSection(context, list[i]),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ]);
-  }
-}
