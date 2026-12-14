@@ -58,11 +58,6 @@ class _PdfViewerState extends State<PdfViewer> {
     super.dispose();
   }
 
-  void _go(int d) {
-    final t = (_i + d).clamp(0, _n - 1);
-    _pc.animateToPage(t, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
-  }
-
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
@@ -86,7 +81,7 @@ class _PdfViewerState extends State<PdfViewer> {
                 if (i + 1 < _n) _page(i + 1); // తర్వాతి page ముందే
               },
               itemBuilder: (_, i) => Padding(
-                padding: EdgeInsets.fromLTRB(10, top + 58, 10, bottom + 86),
+                padding: EdgeInsets.zero, // video లాగా screen మొత్తం
                 child: FutureBuilder<PdfPageImage?>(
                   future: _page(i),
                   builder: (_, snap) {
@@ -94,67 +89,36 @@ class _PdfViewerState extends State<PdfViewer> {
                     if (img == null) return const Center(child: CircularProgressIndicator(color: Colors.white54, strokeWidth: 2));
                     return InteractiveViewer(
                       maxScale: 4,
-                      child: Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Image.memory(img.bytes, fit: BoxFit.contain, gaplessPlayback: true),
-                        ),
-                      ),
+                      child: LayoutBuilder(builder: (_, c) {
+                        // video లాగా: page ఆకారం screen కి దగ్గరగా ఉంటే (9:16 PDF) screen మొత్తం నిండుతుంది, లేకపోతే పూర్తి page కనిపించేలా
+                        final pageAsp = img.width! / img.height!;
+                        final scrAsp = c.maxWidth / c.maxHeight;
+                        final fill = (pageAsp / scrAsp - 1).abs() < .30;
+                        return SizedBox.expand(child: Image.memory(img.bytes, fit: fill ? BoxFit.cover : BoxFit.contain, gaplessPlayback: true));
+                      }),
                     );
                   },
                 ),
               ),
             ),
-          // పైన పేరు
+          // పైన చిన్న back button మాత్రమే — page కి అడ్డు రాకుండా
           Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(4, top + 4, 14, 10),
-              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6000000), Color(0x00000000)])),
-              child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26), onPressed: () => Navigator.maybePop(context)),
-                Expanded(child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600))),
-              ]),
+            top: top + 8,
+            left: 10,
+            child: Pressable(
+              onTap: () => Navigator.maybePop(context),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x59000000)),
+                child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+              ),
             ),
           ),
-          // కింద page గీత + సంఖ్య
-          if (_n > 0)
-            Positioned(
-              left: 18,
-              right: 18,
-              bottom: bottom + 18,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                LayoutBuilder(builder: (_, c) {
-                  final f = _n <= 1 ? 1.0 : (_i + 1) / _n;
-                  return Stack(children: [
-                    Container(height: 4, decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(3))),
-                    AnimatedContainer(duration: const Duration(milliseconds: 250), width: c.maxWidth * f, height: 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
-                  ]);
-                }),
-                const SizedBox(height: 8),
-                Row(children: [
-                  _nav(Icons.chevron_left_rounded, _i > 0 ? () => _go(-1) : null),
-                  Expanded(child: Center(child: Text('${_i + 1} / $_n', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)))),
-                  _nav(Icons.chevron_right_rounded, _i < _n - 1 ? () => _go(1) : null),
-                ]),
-              ]),
-            ),
         ]),
       ),
     );
   }
-
-  Widget _nav(IconData ic, VoidCallback? f) => Pressable(
-        onTap: f ?? () {},
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: f == null ? const Color(0x14FFFFFF) : const Color(0x33FFFFFF)),
-          child: Icon(ic, color: f == null ? Colors.white24 : Colors.white, size: 26),
-        ),
-      );
 }
 
 /// PDF మొదటి page ని బొమ్మగా (thumbnail) + pages సంఖ్య — admin లో upload చేసినప్పుడు
