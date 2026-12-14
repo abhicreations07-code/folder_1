@@ -468,10 +468,10 @@ class _PlayerPageState extends State<PlayerPage> {
               final can = isCur && _dur > Duration.zero;
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: can ? (d) { final p = at(d.localPosition.dx); setState(() => _pos = p); _ap.seek(p); } : null,
+                onTapUp: can ? (d) { final p = at(d.localPosition.dx); setState(() => _pos = p); _ap.seek(p); _pub(); } : null,
                 onHorizontalDragStart: can ? (d) => setState(() { _dragging = true; _pos = at(d.localPosition.dx); }) : null,
                 onHorizontalDragUpdate: can ? (d) => setState(() => _pos = at(d.localPosition.dx)) : null,
-                onHorizontalDragEnd: can ? (_) { _ap.seek(_pos); setState(() => _dragging = false); } : null,
+                onHorizontalDragEnd: can ? (_) { _ap.seek(_pos); setState(() => _dragging = false); _pub(); } : null,
                 onHorizontalDragCancel: can ? () => setState(() => _dragging = false) : null,
                 child: SizedBox(
                   height: 30, // వేలికి సులభంగా దొరికేలా
