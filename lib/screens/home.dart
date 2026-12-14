@@ -415,7 +415,7 @@ class _TopBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(left: 18, right: 6),
         child: Row(children: [
-          const Text('Bujji Badi', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4)),
+          const Text('Bujji Badi', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -.4)),
           const Spacer(),
           IconButton(
             icon: const Icon(Icons.file_download_outlined, size: 27, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 8)]),
