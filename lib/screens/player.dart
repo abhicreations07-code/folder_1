@@ -252,7 +252,7 @@ class _PlayerPageState extends State<PlayerPage> {
       if (j >= 0 && j < _items.length) {
         _loadAspect(_items[j].song);
         // పక్క పాటల బొమ్మలు ముందే — swipe చేయగానే బొమ్మ వెంటనే
-        warmImage(context, _items[j].song.reelImage);
+        warmImage(context, _items[j].song.reelImage, width: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round());
         warmImage(context, _items[j].song.coverImage);
       }
     }
@@ -418,14 +418,17 @@ class _PlayerPageState extends State<PlayerPage> {
     final frac = (!isCur || _dur.inMilliseconds == 0) ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     // Upload చేసిన thumbnail — అసలు ఆకారంలోనే, వెనుక అదే బొమ్మ మసకగా
     final img = s.reelImage; // admin లో పెట్టిన reels బొమ్మ (లేకపోతే thumbnail)
-    final art = img != null ? pathImage(img) : SongArt(s, emojiSize: 120, radius: 0, cover: true);
+    // వెనుక మసక: home లో ఇప్పటికే load అయిన చిన్న thumbnail — తెరవగానే వెంటనే రంగు కనిపిస్తుంది
+    final small = s.image ?? s.coverImage;
+    final art = (small ?? img) != null ? pathImage((small ?? img)!, cacheWidth: 240, fade: false) : SongArt(s, emojiSize: 120, radius: 0, cover: true);
+    final px = (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round();
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
         // బొమ్మ పెద్దది (zoom) చేయకుండా, కత్తిరించకుండా అలాగే — 1080 × 2340 (9:19.5) బొమ్మ screen మొత్తం నిండుతుంది
-        img != null ? Center(child: pathImage(img, fit: BoxFit.contain, fade: false)) : art,
+        img != null ? Center(child: pathImage(img, fit: BoxFit.contain, fade: false, cacheWidth: px, clearPlaceholder: true)) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

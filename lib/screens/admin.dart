@@ -11,9 +11,9 @@ import '../data.dart';
 import '../ui.dart';
 import 'stats.dart';
 
-Future<String?> _pickImage() async {
-  // 700 × 1000 thumbnail / 1000 × 1000 cover / 1000 × 1080 banner
-  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 92);
+Future<String?> _pickImage([double maxW = 1080, int q = 85]) async {
+  // చిన్న file — upload వేగంగా, app లో వెంటనే కనిపిస్తుంది (thumbnail 700 / cover 1000 / reels 1080 వెడల్పు)
+  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: maxW, imageQuality: q);
   if (x == null) return null;
   return Store.I.keepFile(x.path);
 }
@@ -578,7 +578,7 @@ class _AdminPanelState extends State<_AdminPanel> {
 
     Future<void> upThumb() async {
       final had = s.thumb != null;
-      final p = await _send(await _pickImage(), 'thumbs');
+      final p = await _send(await _pickImage(700, 85), 'thumbs');
       if (p == null) return;
       s.thumb = p;
       await _save(s, had ? 'Successfully replaced thumbnail' : 'Successfully uploaded thumbnail');
@@ -586,7 +586,7 @@ class _AdminPanelState extends State<_AdminPanel> {
 
     Future<void> upCover() async {
       final had = s.cover != null;
-      final p = await _send(await _pickImage(), 'covers');
+      final p = await _send(await _pickImage(1000, 85), 'covers');
       if (p == null) return;
       s.cover = p;
       await _save(s, had ? 'Successfully replaced cover' : 'Successfully uploaded cover');
@@ -594,7 +594,7 @@ class _AdminPanelState extends State<_AdminPanel> {
 
     Future<void> upReel() async {
       final had = s.reel != null;
-      final p = await _send(await _pickImage(), 'reels');
+      final p = await _send(await _pickImage(1080, 82), 'reels');
       if (p == null) return;
       s.reel = p;
       await _save(s, had ? 'Successfully replaced reels image' : 'Successfully uploaded reels image');
