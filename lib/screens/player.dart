@@ -379,7 +379,7 @@ class _PlayerPageState extends State<PlayerPage> {
               const Spacer(),
               Text(isCur ? _t(_dur) : '', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
             ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               _flowBtn(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike(it.key))),
               _flowBtn(Icons.replay_10_rounded, Colors.white, isCur ? () => _seek(-10) : null),
@@ -393,7 +393,16 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) => IconButton(onPressed: onTap, icon: Icon(ic, size: 26, color: c), splashRadius: 24);
+  // Music Flow కింద buttons — మసక round background లో
+  Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) => Pressable(
+        onTap: onTap ?? () {},
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
+          child: Icon(ic, size: 23, color: onTap == null ? c.withOpacity(.45) : c),
+        ),
+      );
 
   Widget _songView(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
