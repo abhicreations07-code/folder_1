@@ -641,13 +641,17 @@ class _PlayerPageState extends State<PlayerPage> {
                   ),
                   child: Slider(
                     value: frac,
+                    // లాగుతున్నప్పుడు గీత మాత్రమే కదులుతుంది, వదిలినప్పుడు ఒక్కసారే seek — streaming లో ఆగకుండా
+                    onChangeStart: (_) => setState(() => _dragging = true),
                     onChanged: (v) {
                       if (!s.hasAudio || _dur == Duration.zero) return;
-                      final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                      _ap.seek(p);
-                      setState(() => _pos = p);
+                      setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round()));
                     },
-                    onChangeEnd: (_) => _pub(),
+                    onChangeEnd: (_) async {
+                      if (s.hasAudio && _dur > Duration.zero) await _ap.seek(_pos);
+                      if (mounted) setState(() => _dragging = false);
+                      _pub();
+                    },
                   ),
                 ),
                 const SizedBox(height: 10),

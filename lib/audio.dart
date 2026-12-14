@@ -29,7 +29,8 @@ class Audio {
     ),
   );
   Timer? _dog;
-  int _req = 0; // వేగంగా swipe చేసినప్పుడు — చివరి పాట మాత్రమే play
+  int _req = 0;
+  ProcessingState? _lastPs; // వేగంగా swipe చేసినప్పుడు — చివరి పాట మాత్రమే play
   final _b = ap.AudioPlayer();
   bool _useB = false;
   final _pos = StreamController<Duration>.broadcast();
@@ -44,7 +45,9 @@ class Audio {
     _subs.add(_j.durationStream.listen((d) => (_useB || d == null) ? null : _dur.add(d)));
     _subs.add(_j.playerStateStream.listen((s) {
       if (_useB) return;
-      if (s.processingState == ProcessingState.completed) _done.add(null);
+      // పాట అయిపోయినప్పుడు ఒక్కసారే — తర్వాతి పాట రెండుసార్లు దాటకుండా
+      if (s.processingState == ProcessingState.completed && _lastPs != ProcessingState.completed) _done.add(null);
+      _lastPs = s.processingState;
       _buf.add(s.playing && (s.processingState == ProcessingState.loading || s.processingState == ProcessingState.buffering));
     }, onError: (_) {}));
     _subs.add(_j.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace _) {
