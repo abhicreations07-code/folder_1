@@ -48,6 +48,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final List<PageController> _old = [];
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
+  bool _dragging = false; // time line ని వేలితో లాగుతున్నప్పుడు
   bool _buf = false; // పాట load అవుతోంది
   bool _loop = false;
   Duration _pos = Duration.zero;
@@ -170,7 +171,7 @@ class _PlayerPageState extends State<PlayerPage> {
   void initState() {
     super.initState();
     PlayerPage._active = this;
-    _subs.add(_ap.onPositionChanged.listen((p) => mounted ? setState(() => _pos = p) : null));
+    _subs.add(_ap.onPositionChanged.listen((p) => (mounted && !_dragging) ? setState(() => _pos = p) : null));
     _subs.add(_ap.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null));
     _subs.add(_ap.onBuffering.listen((b) => mounted ? setState(() => _buf = b) : null));
     _subs.add(_ap.onPlayerComplete.listen((_) {
@@ -462,20 +463,30 @@ class _PlayerPageState extends State<PlayerPage> {
             // Time line — స్పష్టంగా: పూర్తి గీత + తెల్లని భాగం + చుక్క, రెండు వైపులా సమయం
             LayoutBuilder(builder: (_, c) {
               final cw = c.maxWidth;
-              return SizedBox(
-                height: 14,
-                child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-                  Container(height: 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
-                  Container(width: cw * frac, height: 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
-                  if (isCur)
-                    Positioned(
-                      left: (cw * frac - 6).clamp(0.0, cw - 12),
-                      child: Container(width: 12, height: 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
-                    ),
-                ]),
+              // వేలితో అటూ ఇటూ లాగితే గీత కదులుతుంది, వదిలినప్పుడు అక్కడి నుంచి play
+              Duration at(double x) => Duration(milliseconds: (_dur.inMilliseconds * (x / cw).clamp(0.0, 1.0)).round());
+              final can = isCur && _dur > Duration.zero;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: can ? (d) { final p = at(d.localPosition.dx); setState(() => _pos = p); _ap.seek(p); } : null,
+                onHorizontalDragStart: can ? (d) => setState(() { _dragging = true; _pos = at(d.localPosition.dx); }) : null,
+                onHorizontalDragUpdate: can ? (d) => setState(() => _pos = at(d.localPosition.dx)) : null,
+                onHorizontalDragEnd: can ? (_) { _ap.seek(_pos); setState(() => _dragging = false); } : null,
+                onHorizontalDragCancel: can ? () => setState(() => _dragging = false) : null,
+                child: SizedBox(
+                  height: 30, // వేలికి సులభంగా దొరికేలా
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+                    Container(height: _dragging && isCur ? 6 : 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
+                    Container(width: cw * frac, height: _dragging && isCur ? 6 : 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                    if (isCur)
+                      Positioned(
+                        left: (cw * frac - (_dragging ? 9 : 6)).clamp(0.0, cw - (_dragging ? 18 : 12)),
+                        child: Container(width: _dragging ? 18 : 12, height: _dragging ? 18 : 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
+                      ),
+                  ]),
+                ),
               );
             }),
-            const SizedBox(height: 4),
             Row(children: [
               Text(isCur ? _mmss(_pos) : '0:00', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
               const Spacer(),
