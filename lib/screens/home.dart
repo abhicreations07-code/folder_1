@@ -300,12 +300,12 @@ class _BannerCarouselState extends State<BannerCarousel> {
         Positioned(
           left: 14,
           right: 14,
-          bottom: 13,
+          bottom: 8, // title కొంచెం కిందికి
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: te ? 'Ramabhadra' : null, color: Colors.white, fontSize: te ? 19 : 17, fontWeight: te ? FontWeight.w400 : FontWeight.w700, height: 1.25)),
+                style: TextStyle(fontFamily: te ? 'Ramabhadra' : null, color: Colors.white, fontSize: te ? 16.5 : 15, fontWeight: te ? FontWeight.w400 : FontWeight.w700, height: 1.25)),
             const SizedBox(height: 1),
             Text(_subOf(idx), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
           ]),
