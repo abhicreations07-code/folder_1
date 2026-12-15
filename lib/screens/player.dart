@@ -351,32 +351,19 @@ class _PlayerPageState extends State<PlayerPage> {
             Text(widget.section.label.isNotEmpty ? '${widget.section.name}  •  ${widget.section.label}' : widget.section.name,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
             const SizedBox(height: 14),
-            LayoutBuilder(builder: (_, c) {
-              final cw = c.maxWidth;
-              // వేలితో అటూ ఇటూ లాగితే గీత కదులుతుంది, వదిలినప్పుడు అక్కడి నుంచి play
-              Duration at(double x) => Duration(milliseconds: (_dur.inMilliseconds * (x / cw).clamp(0.0, 1.0)).round());
-              final can = isCur && _dur > Duration.zero;
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: can ? (d) { final p = at(d.localPosition.dx); setState(() => _pos = p); _ap.seek(p); } : null,
-                onHorizontalDragStart: can ? (d) => setState(() { _dragging = true; _pos = at(d.localPosition.dx); }) : null,
-                onHorizontalDragUpdate: can ? (d) => setState(() => _pos = at(d.localPosition.dx)) : null,
-                onHorizontalDragEnd: can ? (_) { _ap.seek(_pos); setState(() => _dragging = false); } : null,
-                onHorizontalDragCancel: can ? () => setState(() => _dragging = false) : null,
-                child: SizedBox(
-                  height: 30, // వేలికి సులభంగా దొరికేలా
-                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-                    Container(height: _dragging && isCur ? 6 : 4, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3))),
-                    Container(width: cw * frac, height: _dragging && isCur ? 6 : 4, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
-                    if (isCur)
-                      Positioned(
-                        left: (cw * frac - (_dragging ? 9 : 6)).clamp(0.0, cw - (_dragging ? 18 : 12)),
-                        child: Container(width: _dragging ? 18 : 12, height: _dragging ? 18 : 12, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 4)])),
-                      ),
-                  ]),
-                ),
-              );
-            }),
+            SeekBar(
+              value: frac,
+              thick: 4,
+              enabled: isCur && _dur > Duration.zero,
+              onStart: () => setState(() => _dragging = true),
+              onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
+              onEnd: (v) async {
+                final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
+                setState(() => _pos = p);
+                if (Store.I.media(it.key) != null) await _ap.seek(p);
+                if (mounted) setState(() => _dragging = false);
+              },
+            ),
             Row(children: [
               Text(isCur ? _t(_pos) : '0:00', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
               const Spacer(),
@@ -508,28 +495,20 @@ class _PlayerPageState extends State<PlayerPage> {
                         () => setState(() => Store.I.toggleLike(it.key))),
                   ]),
                   const SizedBox(height: 20),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 7,
-                      activeTrackColor: Colors.white,
-                      inactiveTrackColor: const Color(0x66FFFFFF),
-                      thumbColor: Colors.white,
-                      overlayShape: SliderComponentShape.noOverlay,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                      trackShape: const RoundedRectSliderTrackShape(),
-                    ),
-                    child: Slider(
-                      value: frac,
-                      // లాగుతున్నప్పుడు గీత మాత్రమే, వదిలినప్పుడు ఒక్కసారే seek
-                      onChangeStart: (_) => setState(() => _dragging = true),
-                      onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
-                      onChangeEnd: (_) async {
-                        if (hasFile) await _ap.seek(_pos);
-                        if (mounted) setState(() => _dragging = false);
-                      },
-                    ),
+                  SeekBar(
+                    value: frac,
+                    thick: 7,
+                    enabled: _dur > Duration.zero,
+                    onStart: () => setState(() => _dragging = true),
+                    onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
+                    onEnd: (v) async {
+                      final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
+                      setState(() => _pos = p);
+                      if (hasFile) await _ap.seek(p);
+                      if (mounted) setState(() => _dragging = false);
+                    },
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 2),
                   Row(children: [
                     Text(_t(_pos), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                     const Spacer(),
