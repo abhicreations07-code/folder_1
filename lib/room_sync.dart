@@ -16,17 +16,34 @@ final navKey = GlobalKey<NavigatorState>();
 class RoomSync {
   static StreamSubscription? _sub;
   static String? _openedRef;
+  static String? _last; // host చివరిగా చేసింది — అదే మళ్ళీ చేయకుండా
+  static bool _first = true;
+  static int _seq = 0;
+  static AppLifecycleListener? _life;
 
   static void watch(String code) {
     _sub?.cancel();
     if (!Cloud.ready) return;
+    _first = true;
+    _last = null;
     _sub = Cloud.room(code).snapshots().listen((d) => _on(code, d), onError: (_) {});
+    // app మళ్ళీ తెరవగానే host ఉన్న చోటుకి వెంటనే
+    _life ??= AppLifecycleListener(onResume: () async {
+      final c = Store.I.room;
+      if (c == null || _sub == null) return;
+      try {
+        _first = true;
+        _last = null;
+        _on(c, await Cloud.room(c).get());
+      } catch (_) {}
+    });
   }
 
   static void stop() {
     _sub?.cancel();
     _sub = null;
     _openedRef = null;
+    _last = null;
   }
 
   static void _say(String msg) {
@@ -63,12 +80,23 @@ class RoomSync {
     final ref = m['song'] as String?;
     if (ref == null) return;
     final playing = m['playing'] == true;
-    var pos = (m['pos'] as num?)?.toInt() ?? 0;
+    final raw = (m['pos'] as num?)?.toInt() ?? 0;
     final at = (m['at'] as Timestamp?)?.toDate();
-    if (playing && at != null) pos += DateTime.now().difference(at).inMilliseconds.clamp(0, 10 * 60 * 1000).toInt();
+    // members మారినప్పుడు కూడా ఈ doc మారుతుంది — host పాట / చోటు / play మారితేనే ఏమైనా చేయాలి
+    final key = '$ref|$playing|$raw|${at?.millisecondsSinceEpoch}';
+    if (key == _last) return;
+    _last = key;
+    final my = ++_seq;
+    var pos = raw;
+    if (playing && at != null) {
+      // phone గడియారం server కంటే ముందు/వెనక ఉన్నా తప్పు చోటుకి వెళ్ళకుండా: మామూలుగా 3 సెకన్లలోపే
+      final gone = DateTime.now().difference(at).inMilliseconds;
+      pos += _first ? gone.clamp(0, 10 * 60 * 1000).toInt() : gone.clamp(0, 3000).toInt();
+    }
+    _first = false;
 
     if (await PlayerPage.applyRemote(ref, playing, pos)) return;
-    if (_openedRef == ref) return;
+    if (my != _seq) return; // ఈ లోపు host మళ్ళీ మార్చారు — కొత్తదే పాటించాలి
     final mt = RegExp(r'^c(\d)\|(\w+)#').firstMatch(ref);
     if (mt == null) return;
     final list = picksOf(int.parse(mt.group(1)!), mt.group(2)!);

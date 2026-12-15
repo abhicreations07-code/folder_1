@@ -201,9 +201,9 @@ class _PlayerPageState extends State<PlayerPage> {
     if (i < 0) return false;
     if (i != _idx) await _play(i, remote: true);
     if (!mounted || !_cur.song.hasAudio) return true;
-    if ((_pos.inMilliseconds - posMs).abs() > 1500) {
-      await _ap.seek(Duration(milliseconds: posMs));
+    if ((_pos.inMilliseconds - posMs).abs() > 700) {
       if (mounted) setState(() => _pos = Duration(milliseconds: posMs));
+      await _ap.seek(Duration(milliseconds: posMs));
     }
     if (playing != _playing) {
       playing ? await _ap.resume() : await _ap.pause();
@@ -315,9 +315,9 @@ class _PlayerPageState extends State<PlayerPage> {
     var p = _pos + Duration(seconds: sec);
     if (p < Duration.zero) p = Duration.zero;
     if (p > _dur) p = _dur - const Duration(milliseconds: 300);
-    await _ap.seek(p);
     setState(() => _pos = p);
     _pub();
+    await _ap.seek(p);
   }
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
@@ -472,10 +472,12 @@ class _PlayerPageState extends State<PlayerPage> {
               onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
               onEnd: (v) async {
                 final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                setState(() => _pos = p);
-                await _ap.seek(p);
-                if (mounted) setState(() => _dragging = false);
+                setState(() {
+                  _pos = p;
+                  _dragging = false;
+                });
                 _pub();
+                await _ap.seek(p);
               },
             ),
             Row(children: [
@@ -637,10 +639,12 @@ class _PlayerPageState extends State<PlayerPage> {
                   onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
                   onEnd: (v) async {
                     final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                    setState(() => _pos = p);
-                    await _ap.seek(p);
-                    if (mounted) setState(() => _dragging = false);
+                    setState(() {
+                      _pos = p;
+                      _dragging = false;
+                    });
                     _pub();
+                    await _ap.seek(p);
                   },
                 ),
                 const SizedBox(height: 2),
