@@ -507,7 +507,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                             child: _content(idx, big),
                           ),
                           // పక్క banners కొంచెం dull గా
-                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .45 * t.abs().clamp(0.0, 1.0)))),
+                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * t.abs().clamp(0.0, 1.0)))),
                         ]),
                       ),
                     ));
