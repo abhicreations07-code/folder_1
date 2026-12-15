@@ -204,10 +204,10 @@ class ClassPage extends StatelessWidget {
               itemBuilder: (_, i) => SizedBox(width: scrollW, child: _SubjBox(s: fun[i].$1, count: 0, onTap: fun[i].$2)),
             ),
           ),
-          if (cls == 1) ...[const RowHeader('Readiness'), row('rd', kSubjects)],
           RowHeader(cls == 1 ? 'Class 1 Subjects' : 'Subjects'),
           row('sub', kSubjects),
           if (cls <= 2) ...[const RowHeader('Picture Dictionary'), row('pd', kDictSubjects)],
+          if (cls == 1) ...[const RowHeader('Readiness'), row('rd', kSubjects)], // చివర
         ]),
       ),
     );
