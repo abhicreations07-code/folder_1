@@ -122,8 +122,8 @@ class _PlayerPageState extends State<PlayerPage> {
     var p = _pos + Duration(seconds: sec);
     if (p < Duration.zero) p = Duration.zero;
     if (p > _dur) p = _dur - const Duration(milliseconds: 300);
-    if (Store.I.media(_cur.key) != null) await _ap.seek(p);
     setState(() => _pos = p);
+    if (Store.I.media(_cur.key) != null) await _ap.seek(p);
   }
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
@@ -359,9 +359,11 @@ class _PlayerPageState extends State<PlayerPage> {
               onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
               onEnd: (v) async {
                 final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                setState(() => _pos = p);
+                setState(() {
+                  _pos = p;
+                  _dragging = false;
+                });
                 if (Store.I.media(it.key) != null) await _ap.seek(p);
-                if (mounted) setState(() => _dragging = false);
               },
             ),
             Row(children: [
@@ -503,9 +505,11 @@ class _PlayerPageState extends State<PlayerPage> {
                     onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
                     onEnd: (v) async {
                       final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                      setState(() => _pos = p);
+                      setState(() {
+                        _pos = p;
+                        _dragging = false;
+                      });
                       if (hasFile) await _ap.seek(p);
-                      if (mounted) setState(() => _dragging = false);
                     },
                   ),
                   const SizedBox(height: 2),

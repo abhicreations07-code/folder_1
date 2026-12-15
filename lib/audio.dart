@@ -38,9 +38,16 @@ class Audio {
   final _buf = StreamController<bool>.broadcast();
   final _subs = <StreamSubscription>[];
   static String? lastError;
+  String? _src; // server link
+  String _path = '';
+  bool _local = false;
+  // జరిపిన తర్వాత కొంచెం సేపు పాత చోటు చూపించకుండా — bar వెనక్కి దూకకుండా
+  DateTime _holdUntil = DateTime(2000);
+  Duration _holdAt = Duration.zero;
+  bool _hold(Duration p) => DateTime.now().isBefore(_holdUntil) && (p - _holdAt).inMilliseconds.abs() > 2000;
 
   Audio() {
-    _subs.add(_j.positionStream.listen((p) => _useB ? null : _pos.add(p)));
+    _subs.add(_j.positionStream.listen((p) => (_useB || _hold(p)) ? null : _pos.add(p)));
     _subs.add(_j.durationStream.listen((d) => (_useB || d == null) ? null : _dur.add(d)));
     _subs.add(_j.playerStateStream.listen((s) {
       if (_useB) return;
@@ -52,7 +59,7 @@ class Audio {
     _subs.add(_j.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace _) {
       lastError = '$e';
     }));
-    _subs.add(_b.onPositionChanged.listen((p) => _useB ? _pos.add(p) : null));
+    _subs.add(_b.onPositionChanged.listen((p) => (_useB && !_hold(p)) ? _pos.add(p) : null));
     _subs.add(_b.onDurationChanged.listen((d) => _useB ? _dur.add(d) : null));
     _subs.add(_b.onPlayerComplete.listen((_) => _useB ? _done.add(null) : null));
   }
@@ -68,6 +75,7 @@ class Audio {
     if (my != _req) return;
     String path = src;
     bool local = !_isUrl(src);
+    _src = local ? null : src;
     if (!local) {
       try {
         final hit = await DefaultCacheManager().getFileFromCache(src);
@@ -80,6 +88,8 @@ class Audio {
       if (!local) prefetch(src);
     }
     if (my != _req) return; // ఈ లోపు వేరే పాటకి వెళ్ళారు
+    _path = path;
+    _local = local;
     try {
       _useB = false;
       _buf.add(true);
@@ -122,7 +132,52 @@ class Audio {
     }();
   }
 
-  Future<void> seek(Duration d) => _useB ? _b.seek(d) : _j.seek(d);
+  /// ముందుకు / వెనక్కి — నిజంగా అక్కడికి వెళ్ళిందో చూసి, వెళ్ళకపోతే phone లోని file నుంచి అదే చోటు నుంచి play
+  Future<void> seek(Duration d) async {
+    final my = _req;
+    _holdAt = d;
+    _holdUntil = DateTime.now().add(const Duration(milliseconds: 2500));
+    _pos.add(d);
+    try {
+      if (_useB) {
+        await _b.seek(d).timeout(const Duration(seconds: 4));
+      } else {
+        await _j.seek(d).timeout(const Duration(seconds: 4));
+      }
+    } catch (_) {}
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (my != _req) return;
+    Duration now;
+    try {
+      now = _useB ? (await _b.getCurrentPosition() ?? Duration.zero) : _j.position;
+    } catch (_) {
+      now = Duration.zero;
+    }
+    if ((now - d).inMilliseconds.abs() <= 3000) return; // సరిగ్గా వెళ్ళింది
+    // వెళ్ళలేదు — మొత్తం పాట phone లోకి తెచ్చి, అక్కడి నుంచే
+    final was = _useB ? _b.state == ap.PlayerState.playing : _j.playing;
+    String? file = _local ? _path : null;
+    if (file == null && _src != null) {
+      try {
+        final h = await DefaultCacheManager().getFileFromCache(_src!);
+        file = (h != null && await h.file.exists()) ? h.file.path : (await DefaultCacheManager().downloadFile(_src!)).file.path;
+      } catch (_) {}
+    }
+    if (file == null || my != _req) return;
+    _path = file;
+    _local = true;
+    _useB = false;
+    try {
+      await _b.stop();
+    } catch (_) {}
+    try {
+      _holdUntil = DateTime.now().add(const Duration(milliseconds: 2500));
+      await _j.setAudioSource(ProgressiveAudioSource(Uri.file(file), options: _opts), initialPosition: d);
+      if (was) unawaited(_j.play());
+    } catch (e) {
+      lastError = '$e';
+    }
+  }
   Future<void> pause() => _useB ? _b.pause() : _j.pause();
   Future<void> resume() async => _useB ? await _b.resume() : unawaited(_j.play());
   Future<void> stop() async {
