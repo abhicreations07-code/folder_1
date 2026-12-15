@@ -362,7 +362,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                         borderRadius: BorderRadius.circular(cw < 40 ? 8 : 12),
                         child: Stack(fit: StackFit.expand, children: [
                           OverflowBox(minWidth: big, maxWidth: big, alignment: Alignment.center, child: _content(idx, big)),
-                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .12 * t.abs().clamp(0.0, 1.0)))),
+                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .45 * t.abs().clamp(0.0, 1.0)))),
                         ]),
                       ),
                     ));
