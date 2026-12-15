@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 
 import 'cloud.dart';
@@ -778,4 +779,79 @@ void warmImage(BuildContext context, String? p, {int? width}) {
     final img = ResizeImage.resizeIfNeeded(width, null, base); // screen లో వాడే size లోనే — మళ్ళీ decode లేకుండా
     precacheImage(img, context).catchError((_) {});
   } catch (_) {}
+}
+
+/// Audio time line — వేలితో అటూ ఇటూ లాగొచ్చు (పెద్ద touch చోటు, వెంటనే పట్టుకుంటుంది)
+class SeekBar extends StatefulWidget {
+  final double value; // 0..1
+  final double thick;
+  final bool enabled;
+  final VoidCallback? onStart;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onEnd;
+  const SeekBar({super.key, required this.value, this.thick = 6, this.enabled = true, this.onStart, this.onChanged, this.onEnd});
+  @override
+  State<SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends State<SeekBar> {
+  bool _down = false;
+  double? _v;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (_, c) {
+      final w = c.maxWidth;
+      final v = (_v ?? widget.value).clamp(0.0, 1.0);
+      double at(double x) => (x / w).clamp(0.0, 1.0);
+      void start(double x) {
+        if (!widget.enabled) return;
+        setState(() {
+          _down = true;
+          _v = at(x);
+        });
+        widget.onStart?.call();
+        widget.onChanged?.call(_v!);
+      }
+
+      void move(double x) {
+        if (!widget.enabled || !_down) return;
+        setState(() => _v = at(x));
+        widget.onChanged?.call(_v!);
+      }
+
+      void end() {
+        if (!_down) return;
+        final f = _v ?? widget.value;
+        setState(() {
+          _down = false;
+          _v = null;
+        });
+        widget.onEnd?.call(f);
+      }
+
+      final t = _down ? widget.thick + 2 : widget.thick;
+      final r = _down ? 10.0 : 7.0;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        dragStartBehavior: DragStartBehavior.down,
+        onHorizontalDragDown: (d) => start(d.localPosition.dx),
+        onHorizontalDragUpdate: (d) => move(d.localPosition.dx),
+        onHorizontalDragEnd: (_) => end(),
+        onHorizontalDragCancel: end,
+        onTapUp: (_) => end(),
+        child: SizedBox(
+          height: 40,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+            Container(height: t, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(t))),
+            Container(width: w * v, height: t, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(t))),
+            Positioned(
+              left: (w * v - r).clamp(0.0, w - 2 * r),
+              child: Container(width: 2 * r, height: 2 * r, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 5)])),
+            ),
+          ]),
+        ),
+      );
+    });
+  }
 }
