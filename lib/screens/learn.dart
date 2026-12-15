@@ -4,11 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:video_player/video_player.dart';
 
 import '../data.dart';
 import '../ui.dart';
+import 'lists.dart';
 
 // ═════════════════════ మొదటి page: Audio + Class 1–5 ═════════════════════
 
@@ -89,7 +91,7 @@ class _HubPageState extends State<HubPage> {
                           onTap: () => _open(i),
                           child: Container(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(kRadius * 2),
                               border: Border.all(color: const Color(0x33FFFFFF)),
                               boxShadow: [
                                 const BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 18)),
@@ -97,7 +99,7 @@ class _HubPageState extends State<HubPage> {
                               ],
                             ),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(kRadius * 2),
                               child: Stack(fit: StackFit.expand, children: [
                                 Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0xBB000000)], stops: [0, .6, 1]))),
@@ -161,12 +163,13 @@ class ClassPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final boxW = (w - 28 - 12) / 3;
+    final boxW = (w - 28 - 10) / 3; // చిన్నారి లాగా: పక్కల 14, మధ్య 5
+    final scrollW = (w - 14 - 15) / 3.1;
     Widget row(String grp, List<Subj> subs) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(children: [
             for (var i = 0; i < subs.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
+              if (i > 0) const SizedBox(width: 5),
               SizedBox(
                 width: boxW,
                 child: _SubjBox(
@@ -178,38 +181,33 @@ class ClassPage extends StatelessWidget {
             ],
           ]),
         );
-    Widget head(String t) => Padding(padding: const EdgeInsets.fromLTRB(16, 20, 16, 10), child: Text(t, style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w600)));
+    // పాటలు · Rhymes · కథలు · Stories — ఒకే వరుస
+    final fun = <(Subj, VoidCallback)>[
+      (const Subj('te', 'పాటలు', '🎤', 'teal'), () => Navigator.push(context, slideRoute(SongListPage(cls: cls, sec: 'te')))),
+      (const Subj('en', 'Rhymes', '🎸', 'blue'), () => Navigator.push(context, slideRoute(SongListPage(cls: cls, sec: 'en')))),
+      (kStorySubjects[0], () => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: 'st', subj: kStorySubjects[0])))),
+      (kStorySubjects[1], () => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: 'st', subj: kStorySubjects[1])))),
+    ];
     return Scaffold(
       appBar: PageHead('Class $cls'),
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) => ListView(padding: const EdgeInsets.only(bottom: 30), children: [
-          if (cls == 1) ...[head('Readiness'), row('rd', kSubjects)],
-          head(cls == 1 ? 'Class 1 Subjects' : 'Subjects'),
-          row('sub', kSubjects),
-          if (cls <= 2) ...[head('Picture Dictionary'), row('pd', kDictSubjects)],
-          head('పాటలు'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: GestureDetector(
-              onTap: () {
-                Store.I.setClass(cls);
-                Navigator.of(context).popUntil((r) => r.isFirst); // చిన్నారి పాటలు — ఈ తరగతి
-              },
-              child: Container(
-                height: 74,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: LinearGradient(colors: kPal['blue']!)),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(children: [
-                  const Icon(Icons.headphones_rounded, color: Colors.white, size: 24),
-                  const SizedBox(width: 12),
-                  Text('Class $cls పాటలు', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
-                  const Spacer(),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-                ]),
-              ),
+          RowHeader('పాటలు & కథలు', top: 10),
+          SizedBox(
+            height: scrollW * 10 / 7,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              itemCount: fun.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 5),
+              itemBuilder: (_, i) => SizedBox(width: scrollW, child: _SubjBox(s: fun[i].$1, count: 0, onTap: fun[i].$2)),
             ),
           ),
+          if (cls == 1) ...[const RowHeader('Readiness'), row('rd', kSubjects)],
+          RowHeader(cls == 1 ? 'Class 1 Subjects' : 'Subjects'),
+          row('sub', kSubjects),
+          if (cls <= 2) ...[const RowHeader('Picture Dictionary'), row('pd', kDictSubjects)],
         ]),
       ),
     );
@@ -229,7 +227,7 @@ class _SubjBox extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 7 / 10,
         child: Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: g)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadius), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: g)),
           child: Stack(children: [
             Center(child: Padding(padding: const EdgeInsets.only(bottom: 20), child: Text(s.emoji, style: const TextStyle(fontSize: 40)))),
             Positioned(left: 0, right: 0, bottom: 12, child: Text(s.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w600))),
@@ -272,7 +270,7 @@ class LessonsPage extends StatelessWidget {
           }
           return GridView.builder(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 30),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: 6, childAspectRatio: 7 / 10),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 7 / 10),
             itemCount: items.length,
             itemBuilder: (_, i) => _LessonTile(l: items[i], color: subj.color, onTap: () => openLesson(context, items, i)),
           );
@@ -294,7 +292,7 @@ class _LessonTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(kRadius),
         child: hasImg
             // upload చేసిన బొమ్మ మీద ఏమీ రాదు
             ? pathImage(l.thumb!, cacheWidth: 400)
@@ -528,6 +526,18 @@ class _VideoPageState extends State<_VideoPage> {
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  Widget _side(IconData ic, String t, Color col, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Column(children: [
+            Icon(ic, size: 27, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            const SizedBox(height: 3),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 10.5, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final c = _v!;
@@ -570,6 +580,24 @@ class _VideoPageState extends State<_VideoPage> {
               ),
             ),
           ),
+        // కుడివైపు icons — Bujji Badi reels లాగా
+        Positioned(
+          right: 10,
+          bottom: bottom + 110,
+          child: Column(children: [
+            _side(Store.I.liked('L|${widget.l.id}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked('L|${widget.l.id}') ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike('L|${widget.l.id}'))),
+            _side(Icons.download_rounded, 'Save', Colors.white, () async {
+              toast(context, 'Saving…');
+              try {
+                await DefaultCacheManager().downloadFile(widget.l.video!);
+                if (mounted) toast(context, 'Saved ✓ — internet లేకుండా చూడొచ్చు');
+              } catch (_) {
+                if (mounted) toast(context, 'Save కాలేదు', ok: false);
+              }
+            }),
+            _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
+          ]),
+        ),
         Positioned(
           left: 18,
           right: 18,

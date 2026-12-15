@@ -161,10 +161,11 @@ class Subj {
 
 const kSubjects = [Subj('te', 'తెలుగు', '✍️', 'teal'), Subj('en', 'English', '🔤', 'blue'), Subj('ma', 'గణితం', '🔢', 'orange')];
 const kDictSubjects = [Subj('te', 'తెలుగు', '🦜', 'green'), Subj('en', 'English', '🍎', 'rose'), Subj('ma', 'Maths', '🔺', 'plum')];
-const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'pd': 'Picture Dictionary'};
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'pd': 'Picture Dictionary', 'st': 'కథలు / Stories'};
+const kStorySubjects = [Subj('te', 'కథలు', '📖', 'green'), Subj('en', 'Stories', '📚', 'rose')];
 
 /// ఈ తరగతిలో ఏ భాగాలు: Class 1 = Readiness + Subjects + Picture Dictionary, Class 2 = Subjects + Picture Dictionary, మిగతావి Subjects
-List<String> groupsOf(int cls) => [if (cls == 1) 'rd', 'sub', if (cls <= 2) 'pd'];
+List<String> groupsOf(int cls) => [if (cls == 1) 'rd', 'sub', if (cls <= 2) 'pd', 'st'];
 
 class Lesson {
   String id;

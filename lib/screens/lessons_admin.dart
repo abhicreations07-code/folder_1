@@ -25,12 +25,13 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   String? _busy; // ఏ పాఠం upload అవుతోంది
   double _prog = 0;
 
-  List<Subj> get _subs => _grp == 'pd' ? kDictSubjects : kSubjects;
+  List<Subj> get _subs => _grp == 'pd' ? kDictSubjects : (_grp == 'st' ? kStorySubjects : kSubjects);
 
   void _setCls(int c) {
     setState(() {
       _cls = c;
       if (!groupsOf(c).contains(_grp)) _grp = groupsOf(c).first;
+      if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
     });
   }
 
@@ -229,7 +230,10 @@ class _LessonsAdminState extends State<LessonsAdmin> {
           return ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 100), children: [
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var c = 1; c <= 5; c++) _chip('Class $c', _cls == c, () => _setCls(c))])),
             const SizedBox(height: 8),
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in groupsOf(_cls)) _chip(kGrpNames[g]!, _grp == g, () => setState(() => _grp = g))])),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in groupsOf(_cls)) _chip(kGrpNames[g]!, _grp == g, () => setState(() {
+                        _grp = g;
+                        if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
+                      }))])),
             const SizedBox(height: 8),
             Row(children: [for (final s in _subs) _chip(s.name, _subj == s.id, () => setState(() => _subj = s.id))]),
             const SizedBox(height: 6),
