@@ -483,7 +483,7 @@ class _PlayerPageState extends State<PlayerPage> {
               const Spacer(),
               Text(isCur && _dur > Duration.zero ? _mmss(_dur) : '', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
             ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               _flowBtn(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF4D6A) : Colors.white,
                   () => setState(() => Store.I.toggleLike(_items[i].ref))),
@@ -500,8 +500,17 @@ class _PlayerPageState extends State<PlayerPage> {
 
   String _mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  // Music Flow కింద buttons — మసక round background లో
   Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) {
-    return IconButton(onPressed: onTap, icon: Icon(ic, size: 26, color: c), splashRadius: 24);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
+        child: Icon(ic, size: 23, color: onTap == null ? c.withOpacity(.45) : c),
+      ),
+    );
   }
 
   Widget _songView(BuildContext context) {
