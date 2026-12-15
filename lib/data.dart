@@ -151,6 +151,49 @@ const Map<String, List<List<String>>> kSeed = {
 
 String libKey(int cls, String sec) => 'c$cls|$sec';
 
+// ───────── తరగతి పాఠాలు (Videos + PDF) ─────────
+/// grp: 'rd' = Readiness, 'sub' = తరగతి subjects, 'pd' = Picture Dictionary
+/// subj: 'te' తెలుగు, 'en' English, 'ma' గణితం
+class Subj {
+  final String id, name, emoji, color;
+  const Subj(this.id, this.name, this.emoji, this.color);
+}
+
+const kSubjects = [Subj('te', 'తెలుగు', '✍️', 'teal'), Subj('en', 'English', '🔤', 'blue'), Subj('ma', 'గణితం', '🔢', 'orange')];
+const kDictSubjects = [Subj('te', 'తెలుగు', '🦜', 'green'), Subj('en', 'English', '🍎', 'rose'), Subj('ma', 'Maths', '🔺', 'plum')];
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'pd': 'Picture Dictionary'};
+
+/// ఈ తరగతిలో ఏ భాగాలు: Class 1 = Readiness + Subjects + Picture Dictionary, Class 2 = Subjects + Picture Dictionary, మిగతావి Subjects
+List<String> groupsOf(int cls) => [if (cls == 1) 'rd', 'sub', if (cls <= 2) 'pd'];
+
+class Lesson {
+  String id;
+  int cls;
+  String grp, subj, title;
+  String? thumb, video, pdf;
+  int pages;
+  double order;
+  Lesson({required this.id, required this.cls, required this.grp, required this.subj, required this.title, this.thumb, this.video, this.pdf, this.pages = 0, this.order = 0});
+
+  factory Lesson.fromMap(String id, Map m) => Lesson(
+        id: id,
+        cls: (m['cls'] as num?)?.toInt() ?? 1,
+        grp: (m['grp'] as String?) ?? 'sub',
+        subj: (m['subj'] as String?) ?? 'te',
+        title: (m['title'] as String?) ?? '',
+        thumb: m['thumb'] as String?,
+        video: m['video'] as String?,
+        pdf: m['pdf'] as String?,
+        pages: (m['pages'] as num?)?.toInt() ?? 0,
+        order: (m['order'] as num?)?.toDouble() ?? 0,
+      );
+
+  Map<String, dynamic> toMap() => {'cls': cls, 'grp': grp, 'subj': subj, 'title': title, 'thumb': thumb, 'video': video, 'pdf': pdf, 'pages': pages, 'order': order, 'deleted': false};
+  bool get hasPdf => Song.isUrl(pdf);
+  bool get hasVideo => Song.isUrl(video);
+  bool get ready => hasPdf || hasVideo;
+}
+
 class BannerData {
   final String asset;
   final String title;
@@ -173,6 +216,7 @@ class Store extends ChangeNotifier {
   late SharedPreferences _sp;
   Map<String, List<Song>> lib = {};
   int cls = 1; // ఎంచుకున్న తరగతి
+  Map<String, Lesson> lessons = {}; // తరగతి పాఠాలు (server నుంచి)
   Set<String> likes = {}; // 'c1|te#id'
   List<String> recent = []; // 'c1|te#id'
   List<String> downloads = []; // download చేసిన పాటలు
@@ -464,6 +508,22 @@ class Store extends ChangeNotifier {
       }),
     );
     notifyListeners();
+  }
+
+  void applyLessons(Map<String, dynamic> m) {
+    final out = <String, Lesson>{};
+    m.forEach((id, v) {
+      if (v is! Map || v['deleted'] == true) return;
+      out[id] = Lesson.fromMap(id, v);
+    });
+    lessons = out;
+    notifyListeners();
+  }
+
+  List<Lesson> lessonsOf(int cls, String grp, String subj) {
+    final l = lessons.values.where((x) => x.cls == cls && x.grp == grp && x.subj == subj).toList();
+    l.sort((a, b) => a.order.compareTo(b.order));
+    return l;
   }
 
   void setClass(int c) {

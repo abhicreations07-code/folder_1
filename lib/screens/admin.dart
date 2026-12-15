@@ -9,6 +9,7 @@ import '../cloud.dart';
 import '../cloud_config.dart';
 import '../data.dart';
 import '../ui.dart';
+import 'lessons_admin.dart';
 import 'stats.dart';
 
 Future<String?> _pickImage([double maxW = 1080, int q = 85]) async {
@@ -317,6 +318,11 @@ class _AdminPanelState extends State<_AdminPanel> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PageHead('Admin Panel', back: false, groove: true, actions: [
+        IconButton(
+          tooltip: 'Lessons',
+          icon: Icon(Icons.video_library_rounded, color: C.text),
+          onPressed: () => Navigator.push(context, slideRoute(const LessonsAdmin())),
+        ),
         IconButton(
           tooltip: 'Stats',
           icon: Icon(Icons.bar_chart_rounded, color: C.text),

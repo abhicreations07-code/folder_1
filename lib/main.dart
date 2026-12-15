@@ -9,6 +9,7 @@ import 'screens/admin.dart';
 import 'screens/classes.dart';
 import 'screens/favs.dart';
 import 'screens/home.dart';
+import 'screens/learn.dart';
 import 'screens/login.dart';
 import 'screens/search.dart';
 import 'splash.dart';
@@ -83,6 +84,15 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
   bool _done = false;
   bool _in = Store.I.phone != null;
+  bool _hub = false; // మొదటి page (Audio + Class boxes) ఒక్కసారే
+
+  void _showHub() {
+    if (_hub) return;
+    _hub = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      navKey.currentState?.push(PageRouteBuilder(pageBuilder: (_, __, ___) => const HubPage(), transitionDuration: Duration.zero, reverseTransitionDuration: const Duration(milliseconds: 300), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
+    });
+  }
 
   // Logout అయితే Login పేజీకి
   void _auth() {
@@ -115,8 +125,13 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
           ? _splash()
           : (Store.I.phone == null
               ? LoginPage(key: const ValueKey('login'), onDone: () => setState(() => _in = true))
-              : Shell(key: shellKey)),
+              : _shellWithHub()),
     );
+  }
+
+  Widget _shellWithHub() {
+    _showHub();
+    return Shell(key: shellKey);
   }
 
   Widget _splash() {
@@ -148,9 +163,15 @@ class ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: tab == 0,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) goTab(context, 0);
+        if (didPop) return;
+        if (tab != 0) {
+          goTab(context, 0);
+        } else {
+          // Home లో back → మొదటి page (Audio + Class boxes)
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HubPage()));
+        }
       },
       child: Scaffold(
         body: IndexedStack(index: tab, children: const [HomeTab(), SearchTab(), ClassesTab(), FavsTab(), AdminTab()]),

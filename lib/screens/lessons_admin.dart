@@ -1,0 +1,293 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pdfx/pdfx.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../cloud.dart';
+import '../data.dart';
+import '../ui.dart';
+import 'learn.dart';
+
+/// Admin: తరగతి పాఠాలు — Videos + PDF (Readiness / Subjects / Picture Dictionary)
+class LessonsAdmin extends StatefulWidget {
+  const LessonsAdmin({super.key});
+  @override
+  State<LessonsAdmin> createState() => _LessonsAdminState();
+}
+
+class _LessonsAdminState extends State<LessonsAdmin> {
+  int _cls = 1;
+  String _grp = 'rd';
+  String _subj = 'te';
+  String? _busy; // ఏ పాఠం upload అవుతోంది
+  double _prog = 0;
+
+  List<Subj> get _subs => _grp == 'pd' ? kDictSubjects : kSubjects;
+
+  void _setCls(int c) {
+    setState(() {
+      _cls = c;
+      if (!groupsOf(c).contains(_grp)) _grp = groupsOf(c).first;
+    });
+  }
+
+  Future<void> _save(Lesson l) async {
+    try {
+      await Cloud.setLesson(l.id, l.toMap());
+    } catch (_) {
+      if (mounted) toast(context, 'Save కాలేదు — Admin login / internet చూడండి', ok: false);
+    }
+  }
+
+  Future<String?> _up(Lesson l, String local, String folder) async {
+    setState(() {
+      _busy = l.id;
+      _prog = 0;
+    });
+    try {
+      final url = await Cloud.upload(local, folder, onProgress: (p) {
+        if (mounted) setState(() => _prog = p);
+      });
+      return url;
+    } catch (_) {
+      if (mounted) toast(context, 'Upload కాలేదు', ok: false);
+      return null;
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _add() async {
+    final c = TextEditingController();
+    final t = await _ask('కొత్త పాఠం', c);
+    if (t == null || t.isEmpty) return;
+    final list = Store.I.lessonsOf(_cls, _grp, _subj);
+    final l = Lesson(
+      id: 'L${DateTime.now().millisecondsSinceEpoch}',
+      cls: _cls,
+      grp: _grp,
+      subj: _subj,
+      title: t,
+      order: list.isEmpty ? 0 : list.last.order + 1,
+    );
+    Store.I.lessons[l.id] = l;
+    setState(() {});
+    await _save(l);
+  }
+
+  Future<String?> _ask(String title, TextEditingController c) => showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          backgroundColor: C.card,
+          title: Text(title, style: TextStyle(color: C.text, fontSize: 16)),
+          content: TextField(controller: c, autofocus: true, style: TextStyle(color: C.text), decoration: const InputDecoration(hintText: 'పాఠం పేరు')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
+          ],
+        ),
+      );
+
+  Future<void> _thumb(Lesson l) async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 700, imageQuality: 85);
+    if (x == null) return;
+    final u = await _up(l, x.path, 'lessons/thumbs');
+    if (u == null) return;
+    l.thumb = u;
+    await _save(l);
+    if (mounted) toast(context, 'Thumbnail ✓');
+  }
+
+  Future<void> _video(Lesson l) async {
+    final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
+    if (x == null) return;
+    final u = await _up(l, x.path, 'lessons/videos');
+    if (u == null) return;
+    l.video = u;
+    await _save(l);
+    if (mounted) toast(context, 'Video ✓');
+  }
+
+  Future<void> _pdf(Lesson l) async {
+    final x = await openFile(acceptedTypeGroups: [const XTypeGroup(label: 'pdf', extensions: ['pdf'], mimeTypes: ['application/pdf'])]);
+    if (x == null) return;
+    // phone లోకి copy (పేరులో .pdf తో)
+    final dir = await getTemporaryDirectory();
+    final local = '${dir.path}/lesson_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    await File(local).writeAsBytes(await x.readAsBytes());
+    // pages సంఖ్య + thumbnail లేకపోతే మొదటి page బొమ్మ
+    String? cover;
+    try {
+      final d = await PdfDocument.openFile(local);
+      l.pages = d.pagesCount;
+      if (!Song.isUrl(l.thumb)) {
+        final p = await d.getPage(1);
+        final img = await p.render(width: 700, height: 700 * p.height / p.width, format: PdfPageImageFormat.jpeg, backgroundColor: '#FFFFFF', quality: 85);
+        await p.close();
+        if (img != null) {
+          cover = '${dir.path}/lesson_cover_${DateTime.now().millisecondsSinceEpoch}.jpg';
+          await File(cover).writeAsBytes(img.bytes);
+        }
+      }
+      await d.close();
+    } catch (_) {}
+    final u = await _up(l, local, 'lessons/pdfs');
+    if (u == null) return;
+    l.pdf = u;
+    if (cover != null) {
+      final cu = await _up(l, cover, 'lessons/thumbs');
+      if (cu != null) l.thumb = cu;
+    }
+    await _save(l);
+    if (mounted) toast(context, 'PDF ✓  (${l.pages} pages)');
+  }
+
+  Future<void> _rename(Lesson l) async {
+    final t = await _ask('పేరు మార్చండి', TextEditingController(text: l.title));
+    if (t == null || t.isEmpty) return;
+    l.title = t;
+    setState(() {});
+    await _save(l);
+  }
+
+  Future<void> _delete(Lesson l) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text('"${l.title}" తీసేయాలా?', style: TextStyle(color: C.text, fontSize: 16)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFFF6B6B)))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    Store.I.lessons.remove(l.id);
+    setState(() {});
+    try {
+      await Cloud.setLesson(l.id, {'deleted': true});
+    } catch (_) {}
+  }
+
+  Future<void> _move(Lesson l, int dir) async {
+    final list = Store.I.lessonsOf(_cls, _grp, _subj);
+    final i = list.indexWhere((x) => x.id == l.id);
+    final j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    final o = list[j].order;
+    list[j].order = l.order;
+    l.order = o == l.order ? o + dir : o;
+    setState(() {});
+    await _save(l);
+    await _save(list[j]);
+  }
+
+  Widget _chip(String t, bool on, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: on ? C.blue : C.card, borderRadius: BorderRadius.circular(16)),
+          child: Text(t, style: TextStyle(color: on ? Colors.white : C.sub, fontSize: 12, fontWeight: FontWeight.w600)),
+        ),
+      );
+
+  Widget _btn(IconData ic, String t, bool done, VoidCallback f) => Expanded(
+        child: GestureDetector(
+          onTap: f,
+          child: Container(
+            height: 34,
+            margin: const EdgeInsets.only(right: 5),
+            decoration: BoxDecoration(color: done ? const Color(0x2622C55E) : C.card2, borderRadius: BorderRadius.circular(8), border: Border.all(color: done ? const Color(0x6622C55E) : const Color(0x14FFFFFF))),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(done ? Icons.check_rounded : ic, size: 14, color: done ? const Color(0xFF22C55E) : C.sub),
+              const SizedBox(width: 4),
+              Text(t, style: TextStyle(color: C.text, fontSize: 11)),
+            ]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const PageHead('Lessons (Video / PDF)'),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: C.gold,
+        onPressed: _add,
+        icon: const Icon(Icons.add_rounded, color: Color(0xFF2A1604)),
+        label: const Text('Add lesson', style: TextStyle(color: Color(0xFF2A1604), fontWeight: FontWeight.w700)),
+      ),
+      body: ListenableBuilder(
+        listenable: Store.I,
+        builder: (context, _) {
+          final list = Store.I.lessonsOf(_cls, _grp, _subj);
+          return ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 100), children: [
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var c = 1; c <= 5; c++) _chip('Class $c', _cls == c, () => _setCls(c))])),
+            const SizedBox(height: 8),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in groupsOf(_cls)) _chip(kGrpNames[g]!, _grp == g, () => setState(() => _grp = g))])),
+            const SizedBox(height: 8),
+            Row(children: [for (final s in _subs) _chip(s.name, _subj == s.id, () => setState(() => _subj = s.id))]),
+            const SizedBox(height: 6),
+            Text('Thumbnail 700 × 1000  ·  Video MP4  ·  PDF page 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
+            const SizedBox(height: 10),
+            if (list.isEmpty)
+              Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('ఇంకా పాఠాలు లేవు — "Add lesson" నొక్కండి', style: TextStyle(color: C.sub)))),
+            for (var i = 0; i < list.length; i++)
+              Builder(builder: (context) {
+                final l = list[i];
+                final up = _busy == l.id;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(10)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(width: 38, height: 54, child: Song.isUrl(l.thumb) ? pathImage(l.thumb!, cacheWidth: 120) : Container(color: C.card2, child: Icon(Icons.image_outlined, color: C.sub, size: 18))),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${i + 1}. ${l.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w500)),
+                          const SizedBox(height: 3),
+                          Text(up ? 'Uploading… ${(_prog * 100).round()}%' : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p'].join(' · ').ifEmpty('No video / PDF yet'),
+                              style: TextStyle(color: up ? C.gold : (l.ready ? const Color(0xFF22C55E) : C.sub), fontSize: 10.5)),
+                        ]),
+                      ),
+                      if (l.ready)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.play_circle_outline_rounded, color: C.text, size: 22),
+                          onPressed: () => openLesson(context, [l], 0),
+                        ),
+                      IconButton(visualDensity: VisualDensity.compact, icon: Icon(Icons.arrow_upward_rounded, color: C.sub, size: 18), onPressed: i == 0 ? null : () => _move(l, -1)),
+                      IconButton(visualDensity: VisualDensity.compact, icon: Icon(Icons.arrow_downward_rounded, color: C.sub, size: 18), onPressed: i == list.length - 1 ? null : () => _move(l, 1)),
+                    ]),
+                    if (up) Padding(padding: const EdgeInsets.only(top: 6), child: LinearProgressIndicator(value: _prog, minHeight: 3, color: C.gold, backgroundColor: C.card2)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      _btn(Icons.image_rounded, 'Thumb', Song.isUrl(l.thumb), () => _thumb(l)),
+                      _btn(Icons.videocam_rounded, 'Video', l.hasVideo, () => _video(l)),
+                      _btn(Icons.picture_as_pdf_rounded, 'PDF', l.hasPdf, () => _pdf(l)),
+                      _btn(Icons.edit_rounded, 'Name', false, () => _rename(l)),
+                      _btn(Icons.delete_outline_rounded, 'Delete', false, () => _delete(l)),
+                    ]),
+                  ]),
+                );
+              }),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}

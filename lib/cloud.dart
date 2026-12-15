@@ -47,6 +47,7 @@ class Cloud {
         final m = d.data();
         if (m == null) return;
         Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
+        Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
       }, onError: (_) {});
       await checkAdmin();
       Push.init(); // కొత్త పాట notifications
@@ -70,6 +71,7 @@ class Cloud {
       final m = d.data();
       if (m != null) {
         Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
+        Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
       }
       await checkAdmin();
       return true;
@@ -182,6 +184,16 @@ class Cloud {
     }, SetOptions(merge: true));
   }
 
+  /// తరగతి పాఠం (video / PDF) — server లో
+  static Future<void> setLesson(String id, Map<String, dynamic> data) async {
+    if (!ready) return;
+    if (!admin) throw Exception('admin');
+    await _catalog.set({
+      'lessons': {id: data},
+      'at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   static Future<void> setOrders(Map<String, double> orders) async {
     if (!ready || !admin || orders.isEmpty) return;
     await _catalog.set({
@@ -207,6 +219,10 @@ class Cloud {
       '.ogg' => 'audio/ogg',
       '.png' => 'image/png',
       '.webp' => 'image/webp',
+      '.mp4' => 'video/mp4',
+      '.mov' => 'video/quicktime',
+      '.webm' => 'video/webm',
+      '.pdf' => 'application/pdf',
       _ => ext == '.jpg' || ext == '.jpeg' ? 'image/jpeg' : null,
     };
     final task = ref.putFile(File(localPath), SettableMetadata(contentType: type, cacheControl: 'public, max-age=31536000'));
