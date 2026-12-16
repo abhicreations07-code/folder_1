@@ -362,6 +362,24 @@ class _ClassMain extends StatelessWidget {
                   ),
                 ),
             ]),
+            const SizedBox(height: 10),
+            // App మొదటి page (Audio + Class 1–5 boxes) కి
+            GestureDetector(
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).popUntil((r) => r.settings.name == kHubRoute || r.isFirst);
+              },
+              child: Container(
+                height: 50,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: C.card2, border: Border.all(color: const Color(0x334C7BEA))),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.home_rounded, color: C.text, size: 20),
+                  const SizedBox(width: 8),
+                  Text('App Home', style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
             const SizedBox(height: 8),
           ]),
         ),
