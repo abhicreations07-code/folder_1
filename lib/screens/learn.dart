@@ -408,7 +408,7 @@ class _ClassMain extends StatelessWidget {
                   Text('Class $cls', style: TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.4)),
                   const SizedBox(height: 4),
                   Row(children: [
-                    Container(width: 14, height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [Color(0xFF9DB8FF), Color(0xFF4C7BEA)]))),
+                    Container(width: 14, height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [Color(0xFFF7D58A), Color(0xFFD98E1F)]))),
                     const SizedBox(width: 6),
                     Text('Songs · Lessons · Stories', style: TextStyle(color: C.light ? const Color(0xFF4C6BC4) : const Color(0xFF9DB8FF), fontSize: 11, letterSpacing: .3)),
                   ]),
