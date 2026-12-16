@@ -90,8 +90,12 @@ class _HubPageState extends State<HubPage> {
     final size = MediaQuery.of(context).size;
     // ఒక box పూర్తిగా, తర్వాతి box పావు భాగం కనిపించాలి
     const pad = 20.0, gap = 12.0;
-    final boxW = (size.width - pad - gap) / 1.25;
-    final boxH = boxW * 10 / 7;
+    // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
+    final mq = MediaQuery.of(context);
+    final room = size.height - mq.padding.top - mq.padding.bottom - 220;
+    var boxW = (size.width - pad - gap) / 1.18;
+    if (boxW / .65 > room) boxW = room * .65;
+    final boxH = boxW / .65;
     _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
     return PopScope(
       canPop: false,
@@ -123,7 +127,7 @@ class _HubPageState extends State<HubPage> {
                     const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 31, fontWeight: FontWeight.w800, height: 1.18, letterSpacing: -.4)),
                   ]),
                 ),
-                const Spacer(flex: 2),
+                const Spacer(flex: 1),
                 SizedBox(
                   height: boxH + 30,
                   // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
@@ -195,11 +199,7 @@ class _HubPageState extends State<HubPage> {
                       ),
                     ),
                 ]),
-                const SizedBox(height: 12),
-                const Center(child: Text('←  Swipe to explore  →', style: TextStyle(color: Color(0xFFB9C6EA), fontSize: 11))),
                 const Spacer(flex: 3),
-                const Center(child: Text('Made with ♥ for little learners', style: TextStyle(color: Color(0xFF8E9CC4), fontSize: 11, letterSpacing: .5))),
-                const SizedBox(height: 16),
               ]),
             ),
           ]),
