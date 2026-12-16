@@ -126,7 +126,10 @@ class _HubPageState extends State<HubPage> {
                 const Spacer(flex: 2),
                 SizedBox(
                   height: boxH + 30,
-                  child: PageView.builder(
+                  // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
+                  child: Transform.translate(
+                    offset: const Offset(pad, 0),
+                    child: PageView.builder(
                     controller: _pc,
                     padEnds: false,
                     itemCount: 6,
@@ -134,7 +137,7 @@ class _HubPageState extends State<HubPage> {
                       final d = (i - _page).abs().clamp(0.0, 1.0);
                       final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
                       return Padding(
-                        padding: EdgeInsets.only(left: i == 0 ? pad : 0, right: gap, top: 4, bottom: 26),
+                        padding: const EdgeInsets.only(right: gap, top: 4, bottom: 26),
                         child: GestureDetector(
                           onTap: () => _open(i),
                           child: Container(
@@ -175,6 +178,7 @@ class _HubPageState extends State<HubPage> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1141,7 +1145,7 @@ class _ClassBannersState extends State<ClassBanners> {
     final small = W * .093;
     final gap = W * .022;
     final big = W - small * 2 - gap * 2;
-    final h = big * 10 / 7; // 700 × 1000
+    final h = big * 1.10; // Audio home banner లాగే
     final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
     final rights = [-gap, small, small + gap + big, W, W + gap + small];
     double lerpAt(List<double> xs, double t) {
