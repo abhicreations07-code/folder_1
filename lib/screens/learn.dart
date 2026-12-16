@@ -161,7 +161,7 @@ class _HubPageState extends State<HubPage> {
                                   ]),
                                 ),
                                 ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .5 * d))),
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .22 * d))),
                               ]),
                             ),
                           ),
