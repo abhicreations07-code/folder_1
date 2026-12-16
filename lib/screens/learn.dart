@@ -30,26 +30,20 @@ class HubPage extends StatefulWidget {
 }
 
 class _HubPageState extends State<HubPage> {
-  late final PageController _pc = PageController(viewportFraction: .6, initialPage: 1);
-  double _page = 1;
+  PageController? _pc;
+  double _page = 0;
 
   static const _imgs = ['assets/banners/b1.jpg', 'assets/banners/b2.jpg', 'assets/banners/b3.jpg', 'assets/banners/b4.jpg'];
 
   @override
-  void initState() {
-    super.initState();
-    _pc.addListener(() => setState(() => _page = _pc.page ?? 0));
-  }
-
-  @override
   void dispose() {
-    _pc.dispose();
+    _pc?.dispose();
     super.dispose();
   }
 
   void _open(int i) {
     if ((i - _page).abs() > .5) {
-      _pc.animateToPage(i, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      _pc!.animateToPage(i, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
       return;
     }
     if (i == 0) {
@@ -67,8 +61,11 @@ class _HubPageState extends State<HubPage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final boxW = size.width * .58;
+    // ఒక box పూర్తిగా, తర్వాతి box పావు భాగం కనిపించాలి
+    const pad = 20.0, gap = 12.0;
+    final boxW = (size.width - pad - gap) / 1.25;
     final boxH = boxW * 10 / 7;
+    _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -107,59 +104,49 @@ class _HubPageState extends State<HubPage> {
                 ),
                 const Spacer(flex: 2),
                 SizedBox(
-                  height: boxH + 40,
+                  height: boxH + 30,
                   child: PageView.builder(
                     controller: _pc,
+                    padEnds: false,
                     itemCount: 6,
-                    clipBehavior: Clip.none,
                     itemBuilder: (_, i) {
-                      final t = (i - _page).clamp(-1.0, 1.0);
-                      final d = t.abs();
-                      return Center(
-                        child: Transform(
-                          alignment: t > 0 ? Alignment.centerLeft : Alignment.centerRight,
-                          transform: Matrix4.identity()
-                            ..setEntry(3, 2, .0012)
-                            ..rotateY(-.48 * t)
-                            ..scale(1 - .18 * d),
-                          child: GestureDetector(
-                            onTap: () => _open(i),
-                            child: Container(
-                              width: boxW,
-                              height: boxH,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Color.fromRGBO(255, 255, 255, .25 * (1 - d))),
-                                boxShadow: [
-                                  const BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 24)),
-                                  if (d < .5) const BoxShadow(color: Color(0x444C7BEA), blurRadius: 46),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: Stack(fit: StackFit.expand, children: [
-                                  Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
-                                  const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
-                                  const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0xDD000000)], stops: [0, .5, 1]))),
-                                  if (i > 0)
-                                    Positioned(
-                                      right: 12,
-                                      top: 2,
-                                      child: Text('$i', style: const TextStyle(color: Color(0x8CFFFFFF), fontSize: 86, fontWeight: FontWeight.w900, letterSpacing: -4, shadows: [Shadow(color: Color(0x88000000), blurRadius: 20)])),
-                                    ),
+                      final d = (i - _page).abs().clamp(0.0, 1.0);
+                      return Padding(
+                        padding: EdgeInsets.only(left: i == 0 ? pad : 0, right: gap, top: 4, bottom: 26),
+                        child: GestureDetector(
+                          onTap: () => _open(i),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                const BoxShadow(color: Color(0xCC000000), blurRadius: 34, offset: Offset(0, 20)),
+                                if (d < .5) const BoxShadow(color: Color(0x444C7BEA), blurRadius: 44),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Stack(fit: StackFit.expand, children: [
+                                Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
+                                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
+                                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0xDD000000)], stops: [0, .5, 1]))),
+                                if (i > 0)
                                   Positioned(
-                                    left: 14,
-                                    right: 14,
-                                    bottom: 14,
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                      Text(i == 0 ? 'Audio' : 'Class $i', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                                      const SizedBox(height: 2),
-                                      Text(i == 0 ? 'Songs · Rhymes · Padyalu' : 'Songs · Lessons · Stories', style: const TextStyle(color: Color(0xFFC9D4F0), fontSize: 11)),
-                                    ]),
+                                    right: 12,
+                                    top: 2,
+                                    child: Text('$i', style: const TextStyle(color: Color(0x8CFFFFFF), fontSize: 86, fontWeight: FontWeight.w900, letterSpacing: -4, shadows: [Shadow(color: Color(0x88000000), blurRadius: 20)])),
                                   ),
-                                  IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .45 * d))),
-                                ]),
-                              ),
+                                Positioned(
+                                  left: 14,
+                                  right: 14,
+                                  bottom: 14,
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                    Text(i == 0 ? 'Audio' : 'Class $i', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                                    const SizedBox(height: 2),
+                                    Text(i == 0 ? 'Songs · Rhymes · Padyalu' : 'Songs · Lessons · Stories', style: const TextStyle(color: Color(0xFFC9D4F0), fontSize: 11)),
+                                  ]),
+                                ),
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .5 * d))),
+                              ]),
                             ),
                           ),
                         ),
