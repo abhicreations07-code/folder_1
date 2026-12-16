@@ -103,6 +103,34 @@ class _HubPageState extends State<HubPage> {
           backgroundColor: const Color(0xFF0F1834),
           body: Stack(children: [
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
+            // పైన design — కొంచెం లేత నీలం panel, గుండ్రని కింది అంచు, వలయాలు
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: MediaQuery.of(context).padding.top + 196,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2752), Color(0xFF14204A), Color(0xFF0F1834)], stops: [0, .7, 1])),
+                  child: Stack(children: [
+                    Positioned(right: -70, top: -90, child: Container(width: 260, height: 260, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x337896FF), Color(0x007896FF)], stops: [0, .7])))),
+                    for (final c in const [[330.0, -110.0, -130.0], [230.0, -60.0, -80.0], [150.0, -20.0, -40.0]])
+                      Positioned(right: c[1], top: c[2], child: Container(width: c[0], height: c[0], decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x29A0B9FF), width: 1.5)))),
+                    const Positioned(right: 140, top: 60, child: Text('✦', style: TextStyle(color: Color(0xB3DCE6FF), fontSize: 12))),
+                    const Positioned(right: 40, top: 150, child: Text('✦', style: TextStyle(color: Color(0xB3DCE6FF), fontSize: 9))),
+                  ]),
+                ),
+              ),
+            ),
+            // boxes వెనుక మెత్తని నీలం వెలుగు
+            Positioned(
+              left: 10,
+              right: -40,
+              top: MediaQuery.of(context).padding.top + 190,
+              height: boxH + 60,
+              child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.2, 0), radius: .75, colors: [Color(0x2E5A78E6), Color(0x005A78E6)])))),
+            ),
             SafeArea(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
@@ -112,8 +140,8 @@ class _HubPageState extends State<HubPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('What shall we', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
-                    const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
+                    const Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 24, fontWeight: FontWeight.w500, height: 1.18, letterSpacing: -.4)),
+                    const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 31, fontWeight: FontWeight.w800, height: 1.18, letterSpacing: -.4)),
                   ]),
                 ),
                 const Spacer(flex: 2),
@@ -170,21 +198,7 @@ class _HubPageState extends State<HubPage> {
                     },
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (var i = 0; i < 6; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: _page.round() == i ? 20 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        color: _page.round() == i ? Colors.white : const Color(0x40FFFFFF),
-                      ),
-                    ),
-                ]),
-                const SizedBox(height: 12),
+                const SizedBox(height: 6),
                 const Center(child: Text('←  Swipe to explore  →', style: TextStyle(color: Color(0xFFB9C6EA), fontSize: 11))),
                 const Spacer(flex: 3),
                 const Center(child: Text('Made with ♥ for little learners', style: TextStyle(color: Color(0xFF8E9CC4), fontSize: 11, letterSpacing: .5))),
