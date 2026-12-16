@@ -132,12 +132,12 @@ class _HubPageState extends State<HubPage> {
                           onTap: () => _open(i),
                           child: Container(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(9),
                               // box కిందే మెత్తని, dull నీడ
                               boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 14, spreadRadius: -6, offset: Offset(0, 10))],
                             ),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(9),
                               child: Stack(fit: StackFit.expand, children: [
                                 custom != null ? pathImage(custom, cacheWidth: 1000) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
                                 // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
