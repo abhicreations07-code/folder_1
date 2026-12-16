@@ -102,7 +102,7 @@ class SongArt extends StatelessWidget {
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: Stack(fit: StackFit.expand, children: [
-          pathImage(t, cacheWidth: 700),
+          pathImage(t, cacheWidth: cover ? 700 : 420),
           if (overlay != null) overlay!,
         ]),
       );
@@ -853,5 +853,21 @@ class _SeekBarState extends State<SeekBar> {
         ),
       );
     });
+  }
+}
+
+int _warmed = -1;
+
+/// అన్ని పాటల, పాఠాల thumbnails phone memory లోకి ముందే — class మార్చినా, swipe చేసినా ఆలస్యం లేకుండా
+void warmAllThumbs(BuildContext context) {
+  final songs = [for (final l in Store.I.lib.values) ...l];
+  final n = songs.length + Store.I.lessons.length;
+  if (n == _warmed) return;
+  _warmed = n;
+  for (final s in songs) {
+    if (s.image != null) warmImage(context, s.image, width: 420);
+  }
+  for (final l in Store.I.lessons.values) {
+    if (Song.isUrl(l.thumb)) warmImage(context, l.thumb, width: 400);
   }
 }

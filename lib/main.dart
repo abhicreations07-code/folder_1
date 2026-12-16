@@ -17,6 +17,10 @@ import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // బొమ్మలు memory లో ఎక్కువ ఉంచు — మళ్ళీ load కాకుండా వెంటనే
+  PaintingBinding.instance.imageCache
+    ..maximumSize = 2000
+    ..maximumSizeBytes = 300 << 20;
   await Store.I.load();
   Cloud.init(); // server — నేపథ్యంలో (యాప్ ఆగకుండా)
   C.light = false; // dark theme మాత్రమే

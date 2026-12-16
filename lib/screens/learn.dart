@@ -36,7 +36,26 @@ class _HubPageState extends State<HubPage> {
   static const _imgs = ['assets/banners/b1.jpg', 'assets/banners/b2.jpg', 'assets/banners/b3.jpg', 'assets/banners/b4.jpg'];
 
   @override
+  void initState() {
+    super.initState();
+    // అన్ని పాఠాల thumbnails, boxes బొమ్మలు ముందే — ఎక్కడ swipe చేసినా ఆలస్యం లేకుండా
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final a in _imgs) {
+        precacheImage(AssetImage(a), context);
+      }
+      warmAllThumbs(context);
+    });
+    Store.I.addListener(_warm);
+  }
+
+  void _warm() {
+    if (mounted) warmAllThumbs(context); // catalog ఆలస్యంగా వచ్చినా
+  }
+
+  @override
   void dispose() {
+    Store.I.removeListener(_warm);
     _pc?.dispose();
     super.dispose();
   }
@@ -215,6 +234,13 @@ class _ClassHomeState extends State<ClassHome> {
   void initState() {
     super.initState();
     ClassHome.current = this;
+    // ఈ తరగతి పాఠాల thumbnails ముందే — box తెరవగానే వెంటనే కనిపిస్తాయి
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final l in Store.I.lessons.values) {
+        if (l.cls == widget.cls && Song.isUrl(l.thumb)) warmImage(context, l.thumb, width: 400);
+      }
+    });
   }
 
   @override
@@ -578,7 +604,7 @@ class _LessonTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(kRadius),
         child: hasImg
             // upload చేసిన బొమ్మ మీద ఏమీ రాదు
-            ? pathImage(l.thumb!, cacheWidth: 400)
+            ? pathImage(l.thumb!, cacheWidth: 400, fade: false)
             : Container(
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: g)),
                 padding: const EdgeInsets.all(8),
@@ -773,6 +799,9 @@ class _VideoReelsState extends State<VideoReels> {
             onPageChanged: (i) {
               setState(() => _cur = i);
               Store.I.played('L|${widget.items[i].id}');
+              for (final j in [i + 1, i + 2]) {
+                if (j < widget.items.length && Song.isUrl(widget.items[j].thumb)) warmImage(context, widget.items[j].thumb, width: 300);
+              }
             },
             itemBuilder: (_, i) => _VideoPage(
               key: _pages.putIfAbsent(widget.items[i].id, () => GlobalKey<_VideoPageState>()),
@@ -903,7 +932,7 @@ class _VideoPageState extends State<_VideoPage> {
       },
       child: Stack(fit: StackFit.expand, children: [
         // thumbnail — video మొదలయ్యే వరకు
-        if (Song.isUrl(widget.l.thumb)) ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300)),
+        if (Song.isUrl(widget.l.thumb)) ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
         if (_ready)
           LayoutBuilder(builder: (_, box) {
             final asp = c.value.aspectRatio;
