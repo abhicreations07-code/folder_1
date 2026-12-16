@@ -46,12 +46,22 @@ class _HubPageState extends State<HubPage> {
         precacheImage(AssetImage(a), context);
       }
       warmAllThumbs(context);
+      _warmHub();
     });
     Store.I.addListener(_warm);
   }
 
   void _warm() {
-    if (mounted) warmAllThumbs(context); // catalog ఆలస్యంగా వచ్చినా
+    if (!mounted) return;
+    warmAllThumbs(context); // catalog ఆలస్యంగా వచ్చినా
+    _warmHub();
+    setState(() {}); // Admin కొత్త box బొమ్మ పెడితే వెంటనే
+  }
+
+  void _warmHub() {
+    for (final u in Store.I.hubImg.values) {
+      warmImage(context, u, width: 1000);
+    }
   }
 
   @override
@@ -115,6 +125,7 @@ class _HubPageState extends State<HubPage> {
                     itemCount: 6,
                     itemBuilder: (_, i) {
                       final d = (i - _page).abs().clamp(0.0, 1.0);
+                      final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
                       return Padding(
                         padding: EdgeInsets.only(left: i == 0 ? pad : 0, right: gap, top: 4, bottom: 26),
                         child: GestureDetector(
@@ -128,7 +139,9 @@ class _HubPageState extends State<HubPage> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(14),
                               child: Stack(fit: StackFit.expand, children: [
-                                Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
+                                custom != null ? pathImage(custom, cacheWidth: 1000) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
+                                // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
+                                if (custom == null) ...[
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0xDD000000)], stops: [0, .5, 1]))),
                                 if (i > 0)
@@ -147,6 +160,7 @@ class _HubPageState extends State<HubPage> {
                                     Text(i == 0 ? 'Songs · Rhymes · Padyalu' : 'Songs · Lessons · Stories', style: const TextStyle(color: Color(0xFFC9D4F0), fontSize: 11)),
                                   ]),
                                 ),
+                                ],
                                 IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .5 * d))),
                               ]),
                             ),

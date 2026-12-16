@@ -48,6 +48,7 @@ class Cloud {
         if (m == null) return;
         Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
         Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
+        Store.I.applyHub(Map<String, dynamic>.from((m['hub'] as Map?) ?? {}));
       }, onError: (_) {});
       await checkAdmin();
       Push.init(); // కొత్త పాట notifications
@@ -204,6 +205,16 @@ class Cloud {
   static Future<void> setBanners(Map<String, dynamic> data) async {
     if (!ready || !admin) return;
     await _catalog.set({'banners': data, 'at': FieldValue.serverTimestamp()}, SetOptions(mergeFields: ['banners', 'at']));
+  }
+
+  /// మొదటి page box బొమ్మ (i: 0 = Audio, 1–5 = Class) — url null అయితే తీసేయి
+  static Future<void> setHub(int i, String? url) async {
+    if (!ready) throw Exception('offline');
+    if (!admin) throw Exception('admin');
+    await _catalog.set({
+      'hub': {'$i': url ?? FieldValue.delete()},
+      'at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   /// ఫైల్‌ని server కి ఎక్కించి, play / చూపించే link ఇస్తుంది

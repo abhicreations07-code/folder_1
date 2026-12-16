@@ -268,6 +268,13 @@ class Store extends ChangeNotifier {
   int cls = 1; // ఎంచుకున్న తరగతి
   Map<String, Lesson> lessons = Lesson.demos(const <String>{}); // తరగతి పాఠాలు (server నుంచి; లేని చోట్ల sample)
   Set<String> likes = {}; // 'c1|te#id'
+  /// మొదటి page boxes బొమ్మలు (Admin upload): '0' = Audio, '1'–'5' = Class 1–5
+  Map<String, String> hubImg = {};
+
+  void applyHub(Map<String, dynamic> m) {
+    hubImg = {for (final e in m.entries) if (e.value is String && (e.value as String).startsWith('http')) e.key: e.value as String};
+    notifyListeners();
+  }
   List<String> recent = []; // 'c1|te#id'
   List<String> downloads = []; // download చేసిన పాటలు
   List<String> searches = []; // search history

@@ -346,6 +346,10 @@ class _AdminPanelState extends State<_AdminPanel> {
           ),
         ),
         TextButton(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HubThumbsAdmin())),
+          child: const Text('Home', style: TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
+        ),
+        TextButton(
           onPressed: () => setState(() => _banners = !_banners),
           child: Text(_banners ? 'Songs' : 'Banners', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
         ),
@@ -1142,6 +1146,114 @@ class SizeGuide extends StatelessWidget {
             ]),
           );
         },
+      ),
+    );
+  }
+}
+
+
+/// Admin: మొదటి page boxes — Audio + Class 1–5 కి సొంత thumbnails (700 × 1000)
+class HubThumbsAdmin extends StatelessWidget {
+  const HubThumbsAdmin({super.key});
+
+  static String _name(int i) => i == 0 ? 'Audio' : 'Class $i';
+
+  Future<void> _upload(BuildContext context, int i) async {
+    if (!Cloud.ready || !Cloud.admin) {
+      await showDone(context, 'Admin login needed', message: 'Login as admin with internet on, then try again.', ok: false);
+      return;
+    }
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 90);
+    if (x == null || !context.mounted) return;
+    try {
+      final u = await withUploadPopup(context, 'Uploading ${_name(i)} thumbnail…', (progress) => Cloud.upload(x.path, 'banners', onProgress: progress));
+      await Cloud.setHub(i, u);
+      Store.I.hubImg['$i'] = u;
+      Store.I.applyHub(Map<String, dynamic>.from(Store.I.hubImg));
+      if (context.mounted) await showDone(context, '${_name(i)} thumbnail ✓', message: 'Home page లో ఇప్పుడే కనిపిస్తుంది.');
+    } catch (_) {
+      if (context.mounted) await showDone(context, 'Upload failed', message: 'Check internet and try again.', ok: false);
+    }
+  }
+
+  Future<void> _remove(BuildContext context, int i) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text('${_name(i)} thumbnail తీసేయాలా?', style: TextStyle(color: C.text, fontSize: 16)),
+        content: Text('పాత default బొమ్మ మళ్ళీ కనిపిస్తుంది.', style: TextStyle(color: C.sub, fontSize: 13)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Remove', style: TextStyle(color: Color(0xFFFF6B6B)))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Cloud.setHub(i, null);
+      final m = Map<String, dynamic>.from(Store.I.hubImg)..remove('$i');
+      Store.I.applyHub(m);
+    } catch (_) {
+      if (context.mounted) await showDone(context, 'Remove కాలేదు', message: 'Admin login / internet చూడండి.', ok: false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const PageHead('Home page thumbnails'),
+      body: ListenableBuilder(
+        listenable: Store.I,
+        builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 30), children: [
+          Text('Size 700 × 1000  ·  JPG / PNG  ·  బొమ్మ, అక్షరాలు అంచుల నుండి 40 px లోపల', style: TextStyle(color: C.sub, fontSize: 11)),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 10,
+            childAspectRatio: .52,
+            children: [
+              for (var i = 0; i < 6; i++)
+                Builder(builder: (context) {
+                  final u = Store.I.hubImg['$i'];
+                  return Column(children: [
+                    AspectRatio(
+                      aspectRatio: 7 / 10,
+                      child: GestureDetector(
+                        onTap: () => _upload(context, i),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: u != null
+                              ? pathImage(u, cacheWidth: 300)
+                              : Container(
+                                  color: C.card2,
+                                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    Icon(Icons.add_photo_alternate_outlined, color: C.sub, size: 26),
+                                    const SizedBox(height: 4),
+                                    Text('Upload', style: TextStyle(color: C.sub, fontSize: 11)),
+                                  ]),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(_name(i), style: TextStyle(color: C.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      GestureDetector(onTap: () => _upload(context, i), child: Icon(Icons.upload_rounded, color: C.gold, size: 20)),
+                      if (u != null) ...[
+                        const SizedBox(width: 14),
+                        GestureDetector(onTap: () => _remove(context, i), child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF6B6B), size: 20)),
+                      ],
+                    ]),
+                  ]);
+                }),
+            ],
+          ),
+        ]),
       ),
     );
   }
