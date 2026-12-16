@@ -93,7 +93,7 @@ class _HubPageState extends State<HubPage> {
     // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
     final mq = MediaQuery.of(context);
     final room = size.height - mq.padding.top - mq.padding.bottom - 220;
-    var boxW = (size.width - pad - gap) / 1.18;
+    var boxW = (size.width - pad - gap) / 1.26;
     if (boxW / .65 > room) boxW = room * .65;
     final boxH = boxW / .65;
     _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
@@ -116,15 +116,30 @@ class _HubPageState extends State<HubPage> {
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: Image.asset('assets/icons/logo_full.png', height: 44, errorBuilder: (_, __, ___) => const Text('చిన్నారి', style: TextStyle(fontSize: 24, color: Colors.white))),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 24, fontWeight: FontWeight.w500, height: 1.18, letterSpacing: -.4)),
-                    const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 31, fontWeight: FontWeight.w800, height: 1.18, letterSpacing: -.4)),
+                  padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
+                  child: Row(children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0C1226)),
+                        child: Container(
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                          alignment: Alignment.center,
+                          child: Image.asset('assets/icons/logo_full.png', width: 41, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 18.5, fontWeight: FontWeight.w500, height: 1.2, letterSpacing: -.3)),
+                      Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -.3)),
+                    ]),
                   ]),
                 ),
                 const Spacer(flex: 1),
@@ -148,7 +163,7 @@ class _HubPageState extends State<HubPage> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(9),
                               // box కిందే మెత్తని, dull నీడ
-                              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 14, spreadRadius: -6, offset: Offset(0, 10))],
+                              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 14, spreadRadius: -6, offset: Offset(0, 10)), BoxShadow(color: Color(0x335A78E6), blurRadius: 26, spreadRadius: -10, offset: Offset(0, 16))],
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(9),
@@ -175,7 +190,9 @@ class _HubPageState extends State<HubPage> {
                                   ]),
                                 ),
                                 ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .22 * d))),
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .12 * d))),
+                                // సన్నని glass అంచు
+                                IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0x38FFFFFF))))),
                               ]),
                             ),
                           ),
