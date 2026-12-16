@@ -108,6 +108,16 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     Store.I.addListener(_auth);
+    // Splash ఉన్నంతలోనే మొదటి page boxes బొమ్మలు memory లోకి — home తెరవగానే వెంటనే కనిపిస్తాయి
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final u in Store.I.hubImg.values) {
+        warmImage(context, u, width: 1000);
+      }
+      for (final a in kHubAssets) {
+        precacheImage(AssetImage(a), context);
+      }
+    });
     Future.delayed(const Duration(milliseconds: 3600), () {
       if (mounted) setState(() => _done = true);
     });

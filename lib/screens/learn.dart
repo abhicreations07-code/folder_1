@@ -19,6 +19,7 @@ import 'together.dart';
 
 // ═════════════════════ మొదటి page: Audio + Class 1–5 (3D carousel) ═════════════════════
 
+const kHubAssets = ['assets/banners/b1.jpg', 'assets/banners/b2.jpg', 'assets/banners/b3.jpg', 'assets/banners/b4.jpg'];
 const kHubRoute = 'hub';
 const kClassRoute = 'class';
 
@@ -34,7 +35,7 @@ class _HubPageState extends State<HubPage> {
   PageController? _pc;
   double _page = 0;
 
-  static const _imgs = ['assets/banners/b1.jpg', 'assets/banners/b2.jpg', 'assets/banners/b3.jpg', 'assets/banners/b4.jpg'];
+  static const _imgs = kHubAssets;
 
   @override
   void initState() {
@@ -98,10 +99,16 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF0F1834)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF070B1C)),
         child: Scaffold(
           backgroundColor: const Color(0xFF0F1834),
           body: Stack(children: [
+            // ఒకే నీలం — పైన ఇప్పటి రంగు, కిందకి కొంచెం dark
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF131E42), Color(0xFF0F1834), Color(0xFF070B1C)], stops: [0, .45, 1])),
+              ),
+            ),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -139,7 +146,7 @@ class _HubPageState extends State<HubPage> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(9),
                               child: Stack(fit: StackFit.expand, children: [
-                                custom != null ? pathImage(custom, cacheWidth: 1000) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
+                                custom != null ? pathImage(custom, cacheWidth: 1000, fade: false) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
                                 // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
                                 if (custom == null) ...[
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),

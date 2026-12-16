@@ -272,8 +272,13 @@ class Store extends ChangeNotifier {
   Map<String, String> hubImg = {};
 
   void applyHub(Map<String, dynamic> m) {
-    hubImg = {for (final e in m.entries) if (e.value is String && (e.value as String).startsWith('http')) e.key: e.value as String};
-    notifyListeners();
+    final n = {for (final e in m.entries) if (e.value is String && (e.value as String).startsWith('http')) e.key: e.value as String};
+    final same = n.length == hubImg.length && n.entries.every((e) => hubImg[e.key] == e.value);
+    hubImg = n;
+    try {
+      _sp.setString('ch_hub', jsonEncode(n)); // తర్వాత app తెరిస్తే వెంటనే — server కోసం ఆగకుండా
+    } catch (_) {}
+    if (!same) notifyListeners();
   }
   List<String> recent = []; // 'c1|te#id'
   List<String> downloads = []; // download చేసిన పాటలు
@@ -496,6 +501,10 @@ class Store extends ChangeNotifier {
 
   Future<void> load() async {
     _sp = await SharedPreferences.getInstance();
+    try {
+      final h = _sp.getString('ch_hub');
+      if (h != null) hubImg = Map<String, String>.from(jsonDecode(h) as Map);
+    } catch (_) {}
     try {
       final raw = _sp.getString('ch_state');
       if (raw == null) {
