@@ -112,8 +112,8 @@ class _HubPageState extends State<HubPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('What shall we', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
-                    const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
+                    const Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 24, fontWeight: FontWeight.w500, height: 1.18, letterSpacing: -.4)),
+                    const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 31, fontWeight: FontWeight.w800, height: 1.18, letterSpacing: -.4)),
                   ]),
                 ),
                 const Spacer(flex: 2),
