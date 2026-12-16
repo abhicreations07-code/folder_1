@@ -13,10 +13,10 @@ class C {
   static bool light = false;
   static Color _p(int dark, int lite) => Color(light ? lite : dark);
 
-  static Color get bg => _p(0xFF0A0F1E, 0xFFF4F6FB);
-  static Color get nav => _p(0xFF070B16, 0xFFFFFFFF);
-  static Color get card => _p(0xFF121A2E, 0xFFFFFFFF);
-  static Color get card2 => _p(0xFF141C31, 0xFFEDF1F8);
+  static Color get bg => _p(0xFF0F1834, 0xFFF4F6FB);
+  static Color get nav => _p(0xFF0C142C, 0xFFFFFFFF);
+  static Color get card => _p(0xFF17224A, 0xFFFFFFFF);
+  static Color get card2 => _p(0xFF1A2550, 0xFFEDF1F8);
   static Color get text => _p(0xFFF2F4F8, 0xFF161E33);
   static Color get sub => _p(0xFF9AA3B2, 0xFF667087);
   static Color get dim => _p(0xFF8C96AA, 0xFF7C869B);
@@ -25,10 +25,10 @@ class C {
   static Color get icon => _p(0xFFE4E9F2, 0xFF2A3350); // పేజీ మీద icons
   static Color get soft => _p(0x1AFFFFFF, 0x0F0F1E3C); // గుండ్రని icon వెనుక
   static Color get soft2 => _p(0x14FFFFFF, 0x1F0F1E3C); // సన్నని అంచులు
-  static Color get chip => _p(0xFF1C2333, 0xFFFFFFFF);
+  static Color get chip => _p(0xFF1C2850, 0xFFFFFFFF);
   static Color get chipText => _p(0xFFD5DBE6, 0xFF3A4360);
   static Color get sel => _p(0xFFFFFFFF, 0xFF161E33); // ఎంచుకున్న chip
-  static Color get onSel => _p(0xFF0A0F1E, 0xFFFFFFFF);
+  static Color get onSel => _p(0xFF0F1834, 0xFFFFFFFF);
   static Color get shadow => _p(0x00000000, 0x140F1E3C); // light లో cards కింద నీడ
 
   static const gold = Color(0xFFE8A33D);

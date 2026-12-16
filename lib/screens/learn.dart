@@ -73,10 +73,6 @@ class _HubPageState extends State<HubPage> {
     Navigator.push(context, classRoute(i));
   }
 
-  String get _greet {
-    final h = DateTime.now().hour;
-    return h < 12 ? 'GOOD MORNING' : (h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,17 +88,10 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF060A16)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF0F1834)),
         child: Scaffold(
-          backgroundColor: const Color(0xFF060A16),
+          backgroundColor: const Color(0xFF0F1834),
           body: Stack(children: [
-            // నీలి, gold వెలుగులు
-            const Positioned.fill(
-              child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.6, -.8), radius: .9, colors: [Color(0x553B5FD9), Color(0x00060A16)]))),
-            ),
-            const Positioned.fill(
-              child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.8, -.6), radius: .7, colors: [Color(0x33D98E1F), Color(0x00060A16)]))),
-            ),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -113,13 +102,8 @@ class _HubPageState extends State<HubPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_greet, style: const TextStyle(color: Color(0xFFF7D58A), fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
                     const Text('What shall we', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
-                    ShaderMask(
-                      shaderCallback: (r) => const LinearGradient(colors: [Color(0xFF9DB8FF), Color(0xFFF7D58A)]).createShader(r),
-                      child: const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
-                    ),
+                    const Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -.5)),
                   ]),
                 ),
                 const Spacer(flex: 2),
@@ -138,10 +122,8 @@ class _HubPageState extends State<HubPage> {
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                const BoxShadow(color: Color(0xCC000000), blurRadius: 34, offset: Offset(0, 20)),
-                                if (d < .5) const BoxShadow(color: Color(0x444C7BEA), blurRadius: 44),
-                              ],
+                              // box కిందే మెత్తని, dull నీడ
+                              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 14, spreadRadius: -6, offset: Offset(0, 10))],
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(14),
@@ -184,15 +166,14 @@ class _HubPageState extends State<HubPage> {
                       height: 6,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(3),
-                        gradient: _page.round() == i ? const LinearGradient(colors: [Color(0xFFF7D58A), Color(0xFFD98E1F)]) : null,
-                        color: _page.round() == i ? null : const Color(0x2EFFFFFF),
+                        color: _page.round() == i ? Colors.white : const Color(0x40FFFFFF),
                       ),
                     ),
                 ]),
                 const SizedBox(height: 12),
-                const Center(child: Text('←  Swipe to explore  →', style: TextStyle(color: Color(0xFF6F7A93), fontSize: 11))),
+                const Center(child: Text('←  Swipe to explore  →', style: TextStyle(color: Color(0xFFB9C6EA), fontSize: 11))),
                 const Spacer(flex: 3),
-                const Center(child: Text('Made with ♥ for little learners', style: TextStyle(color: Color(0xFF4E5872), fontSize: 11, letterSpacing: .5))),
+                const Center(child: Text('Made with ♥ for little learners', style: TextStyle(color: Color(0xFF8E9CC4), fontSize: 11, letterSpacing: .5))),
                 const SizedBox(height: 16),
               ]),
             ),
@@ -300,7 +281,7 @@ class ClassNavBar extends StatelessWidget {
     final n = Cloud.admin ? 5 : 4;
     final hi = C.light ? C.deepBlue : Colors.white;
     return Container(
-      decoration: BoxDecoration(color: C.light ? Colors.white : const Color(0xFF070B16), border: Border(top: BorderSide(color: C.light ? const Color(0xFFE6EAF3) : const Color(0x14FFFFFF)))),
+      decoration: BoxDecoration(color: C.light ? Colors.white : C.nav, border: Border(top: BorderSide(color: C.light ? const Color(0xFFE6EAF3) : const Color(0x14FFFFFF)))),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -427,7 +408,7 @@ class _ClassMain extends StatelessWidget {
                   Text('Class $cls', style: TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.4)),
                   const SizedBox(height: 4),
                   Row(children: [
-                    Container(width: 14, height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [Color(0xFFF7D58A), Color(0xFFD98E1F)]))),
+                    Container(width: 14, height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [Color(0xFF9DB8FF), Color(0xFF4C7BEA)]))),
                     const SizedBox(width: 6),
                     Text('Songs · Lessons · Stories', style: TextStyle(color: C.light ? const Color(0xFF4C6BC4) : const Color(0xFF9DB8FF), fontSize: 11, letterSpacing: .3)),
                   ]),
