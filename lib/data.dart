@@ -159,13 +159,24 @@ class Subj {
   const Subj(this.id, this.name, this.emoji, this.color);
 }
 
-const kSubjects = [Subj('te', 'తెలుగు', '✍️', 'teal'), Subj('en', 'English', '🔤', 'blue'), Subj('ma', 'గణితం', '🔢', 'orange')];
-const kDictSubjects = [Subj('te', 'తెలుగు', '🦜', 'green'), Subj('en', 'English', '🍎', 'rose'), Subj('ma', 'Maths', '🔺', 'plum')];
-const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'pd': 'Picture Dictionary', 'st': 'కథలు / Stories'};
-const kStorySubjects = [Subj('te', 'కథలు', '📖', 'green'), Subj('en', 'Stories', '📚', 'rose')];
+/// ప్రతి భాగంలోని boxes (titles English లోనే)
+const kGroups = <String, List<Subj>>{
+  'rd': [
+    Subj('te', 'Telugu', '✍️', 'teal'),
+    Subj('en', 'English', '🔤', 'blue'),
+    Subj('ma', 'Maths', '🔢', 'orange'),
+    Subj('so', 'Songs', '🎤', 'green'),
+    Subj('rh', 'Rhymes', '🎸', 'plum'),
+    Subj('sp', 'Special Songs', '⭐', 'rose'),
+  ],
+  'sub': [Subj('te', 'Telugu', '✍️', 'teal'), Subj('en', 'English', '🔤', 'blue'), Subj('ma', 'Maths', '🔢', 'orange')],
+  'ss': [Subj('so', 'Songs', '🎶', 'green'), Subj('rh', 'Rhymes', '🎸', 'blue'), Subj('kt', 'Kathalu', '📖', 'orange'), Subj('st', 'Stories', '📚', 'rose')],
+  'lib': [Subj('te', 'Telugu', '📖', 'teal'), Subj('en', 'English', '📘', 'blue'), Subj('ts', 'Telugu Stories', '🐘', 'orange'), Subj('es', 'English Stories', '🦊', 'green')],
+};
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library'};
 
-/// ఈ తరగతిలో ఏ భాగాలు: Class 1 = Readiness + Subjects + Picture Dictionary, Class 2 = Subjects + Picture Dictionary, మిగతావి Subjects
-List<String> groupsOf(int cls) => [if (cls == 1) 'rd', 'sub', if (cls <= 2) 'pd', 'st'];
+/// Readiness Class 1 లో మాత్రమే
+List<String> groupsOf(int cls) => [if (cls == 1) 'rd', 'sub', 'ss', 'lib'];
 
 class Lesson {
   String id;

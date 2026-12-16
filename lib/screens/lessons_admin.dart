@@ -13,19 +13,20 @@ import 'learn.dart';
 
 /// Admin: తరగతి పాఠాలు — Videos + PDF (Readiness / Subjects / Picture Dictionary)
 class LessonsAdmin extends StatefulWidget {
-  const LessonsAdmin({super.key});
+  final int cls;
+  const LessonsAdmin({super.key, this.cls = 1});
   @override
   State<LessonsAdmin> createState() => _LessonsAdminState();
 }
 
 class _LessonsAdminState extends State<LessonsAdmin> {
-  int _cls = 1;
-  String _grp = 'rd';
+  late int _cls = widget.cls;
+  late String _grp = groupsOf(widget.cls).first;
   String _subj = 'te';
   String? _busy; // ఏ పాఠం upload అవుతోంది
   double _prog = 0;
 
-  List<Subj> get _subs => _grp == 'pd' ? kDictSubjects : (_grp == 'st' ? kStorySubjects : kSubjects);
+  List<Subj> get _subs => kGroups[_grp] ?? kGroups['sub']!;
 
   void _setCls(int c) {
     setState(() {
@@ -235,7 +236,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                         if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
                       }))])),
             const SizedBox(height: 8),
-            Row(children: [for (final s in _subs) _chip(s.name, _subj == s.id, () => setState(() => _subj = s.id))]),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final s in _subs) _chip(s.name, _subj == s.id, () => setState(() => _subj = s.id))])),
             const SizedBox(height: 6),
             Text('Thumbnail 700 × 1000  ·  Video MP4  ·  PDF page 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
             const SizedBox(height: 10),

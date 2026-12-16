@@ -90,7 +90,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
     if (_hub) return;
     _hub = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      navKey.currentState?.push(PageRouteBuilder(pageBuilder: (_, __, ___) => const HubPage(), transitionDuration: Duration.zero, reverseTransitionDuration: const Duration(milliseconds: 300), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
+      navKey.currentState?.push(PageRouteBuilder(settings: const RouteSettings(name: kHubRoute), pageBuilder: (_, __, ___) => const HubPage(), transitionDuration: Duration.zero, reverseTransitionDuration: const Duration(milliseconds: 300), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
     });
   }
 
@@ -170,7 +170,7 @@ class ShellState extends State<Shell> {
           goTab(context, 0);
         } else {
           // Home లో back → మొదటి page (Audio + Class boxes)
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HubPage()));
+          Navigator.of(context).push(MaterialPageRoute(settings: const RouteSettings(name: kHubRoute), builder: (_) => const HubPage()));
         }
       },
       child: Scaffold(

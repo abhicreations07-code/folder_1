@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'cloud.dart';
 import 'data.dart';
+import 'screens/learn.dart';
 import 'screens/lists.dart';
 import 'screens/player.dart';
 import 'ui.dart';
@@ -95,6 +96,21 @@ class RoomSync {
     }
     _first = false;
 
+    // Watch Together — video పాఠం
+    if (ref.startsWith('L|')) {
+      final id = ref.substring(2);
+      if (await VideoReels.applyRemote(id, playing, pos)) return;
+      if (my != _seq) return;
+      final l = Store.I.lessons[id];
+      if (l == null || !l.hasVideo) return;
+      final vids = Store.I.lessonsOf(l.cls, l.grp, l.subj).where((x) => x.hasVideo).toList();
+      final at = vids.indexWhere((x) => x.id == id);
+      final nav = navKey.currentState;
+      if (at < 0 || nav == null) return;
+      VideoReels.pend[id] = (playing, pos);
+      nav.push(MaterialPageRoute(builder: (_) => VideoReels(items: vids, start: at)));
+      return;
+    }
     if (await PlayerPage.applyRemote(ref, playing, pos)) return;
     if (my != _seq) return; // ఈ లోపు host మళ్ళీ మార్చారు — కొత్తదే పాటించాలి
     final mt = RegExp(r'^c(\d)\|(\w+)#').firstMatch(ref);
