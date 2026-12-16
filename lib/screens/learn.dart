@@ -1134,7 +1134,7 @@ class _ClassBannersState extends State<ClassBanners> {
     final small = W * .093;
     final gap = W * .022;
     final big = W - small * 2 - gap * 2;
-    final h = big * 1.10;
+    final h = big * 10 / 7; // 700 × 1000
     final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
     final rights = [-gap, small, small + gap + big, W, W + gap + small];
     double lerpAt(List<double> xs, double t) {
