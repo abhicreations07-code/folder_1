@@ -173,7 +173,9 @@ const kGroups = <String, List<Subj>>{
   'ss': [Subj('so', 'Songs', '🎶', 'green'), Subj('rh', 'Rhymes', '🎸', 'blue'), Subj('kt', 'Kathalu', '📖', 'orange'), Subj('st', 'Stories', '📚', 'rose')],
   'lib': [Subj('te', 'Telugu', '📖', 'teal'), Subj('en', 'English', '📘', 'blue'), Subj('ts', 'Telugu Stories', '🐘', 'orange'), Subj('es', 'English Stories', '🦊', 'green')],
 };
-const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library'};
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners'};
+/// ప్రతి class పైన banners (నొక్కితే video)
+const kBannerSubj = [Subj('bn', 'Banners', '🎬', 'blue')];
 
 /// Readiness Class 1 లో మాత్రమే
 List<String> groupsOf(int cls) => [if (cls == 1) 'rd', 'sub', 'ss', 'lib'];
@@ -200,9 +202,45 @@ class Lesson {
         order: (m['order'] as num?)?.toDouble() ?? 0,
       );
 
+  /// Admin ఇంకా upload చేయని చోట్ల — చూడటానికి sample పాఠాలు, banners
+  static Map<String, Lesson> demos(Set<String> filled) {
+    final out = <String, Lesson>{};
+    for (var c = 1; c <= 5; c++) {
+      for (final g in groupsOf(c)) {
+        for (final s in kGroups[g]!) {
+          if (filled.contains('$c|$g|${s.id}')) continue;
+          for (var i = 1; i <= 3; i++) {
+            final pdf = g == 'lib' || (const ['te', 'en', 'ma'].contains(s.id) && i == 2);
+            final pk = g == 'lib' ? 'lib_${s.id}' : s.id;
+            final id = 'demo-$c-$g-${s.id}-$i';
+            out[id] = Lesson(
+              id: id, cls: c, grp: g, subj: s.id,
+              title: '${s.name} · Lesson $i',
+              thumb: 'asset:assets/demo/t_${g}_${s.id}_$i.jpg',
+              video: pdf ? null : 'asset:assets/demo/v_lesson.mp4',
+              pdf: pdf ? 'asset:assets/demo/p_$pk.pdf' : null,
+              pages: pdf ? 3 : 0,
+              order: i.toDouble(),
+            );
+          }
+        }
+      }
+      if (!filled.contains('$c|bn|bn')) {
+        for (var j = 1; j <= 2; j++) {
+          final id = 'demo-$c-bn-bn-$j';
+          out[id] = Lesson(id: id, cls: c, grp: 'bn', subj: 'bn', title: j == 1 ? 'Welcome to Class $c' : 'Fun Learning Videos', thumb: 'asset:assets/demo/b_${c}_$j.jpg', video: 'asset:assets/demo/v_banner.mp4', order: j.toDouble());
+        }
+      }
+    }
+    return out;
+  }
+
   Map<String, dynamic> toMap() => {'cls': cls, 'grp': grp, 'subj': subj, 'title': title, 'thumb': thumb, 'video': video, 'pdf': pdf, 'pages': pages, 'order': order, 'deleted': false};
-  bool get hasPdf => Song.isUrl(pdf);
-  bool get hasVideo => Song.isUrl(video);
+  /// http link లేదా app లోపలి sample (asset:)
+  static bool isSrc(String? p) => p != null && (p.startsWith('http') || p.startsWith('asset:'));
+  bool get demo => id.startsWith('demo-');
+  bool get hasPdf => isSrc(pdf);
+  bool get hasVideo => isSrc(video);
   bool get ready => hasPdf || hasVideo;
 }
 
@@ -228,7 +266,7 @@ class Store extends ChangeNotifier {
   late SharedPreferences _sp;
   Map<String, List<Song>> lib = {};
   int cls = 1; // ఎంచుకున్న తరగతి
-  Map<String, Lesson> lessons = {}; // తరగతి పాఠాలు (server నుంచి)
+  Map<String, Lesson> lessons = Lesson.demos(const <String>{}); // తరగతి పాఠాలు (server నుంచి; లేని చోట్ల sample)
   Set<String> likes = {}; // 'c1|te#id'
   List<String> recent = []; // 'c1|te#id'
   List<String> downloads = []; // download చేసిన పాటలు
@@ -528,9 +566,13 @@ class Store extends ChangeNotifier {
       if (v is! Map || v['deleted'] == true) return;
       out[id] = Lesson.fromMap(id, v);
     });
+    out.addAll(Lesson.demos({for (final l in out.values) '${l.cls}|${l.grp}|${l.subj}'}));
     lessons = out;
     notifyListeners();
   }
+
+  /// Admin కోసం — sample లేకుండా
+  List<Lesson> realLessonsOf(int cls, String grp, String subj) => lessonsOf(cls, grp, subj).where((l) => !l.demo).toList();
 
   List<Lesson> lessonsOf(int cls, String grp, String subj) {
     final l = lessons.values.where((x) => x.cls == cls && x.grp == grp && x.subj == subj).toList();

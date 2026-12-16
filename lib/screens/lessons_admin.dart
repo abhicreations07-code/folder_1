@@ -26,12 +26,12 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   String? _busy; // ఏ పాఠం upload అవుతోంది
   double _prog = 0;
 
-  List<Subj> get _subs => kGroups[_grp] ?? kGroups['sub']!;
+  List<Subj> get _subs => _grp == 'bn' ? kBannerSubj : (kGroups[_grp] ?? kGroups['sub']!);
 
   void _setCls(int c) {
     setState(() {
       _cls = c;
-      if (!groupsOf(c).contains(_grp)) _grp = groupsOf(c).first;
+      if (_grp != 'bn' && !groupsOf(c).contains(_grp)) _grp = groupsOf(c).first;
       if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
     });
   }
@@ -66,7 +66,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
     final c = TextEditingController();
     final t = await _ask('కొత్త పాఠం', c);
     if (t == null || t.isEmpty) return;
-    final list = Store.I.lessonsOf(_cls, _grp, _subj);
+    final list = Store.I.realLessonsOf(_cls, _grp, _subj);
     final l = Lesson(
       id: 'L${DateTime.now().millisecondsSinceEpoch}',
       cls: _cls,
@@ -176,7 +176,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   }
 
   Future<void> _move(Lesson l, int dir) async {
-    final list = Store.I.lessonsOf(_cls, _grp, _subj);
+    final list = Store.I.realLessonsOf(_cls, _grp, _subj);
     final i = list.indexWhere((x) => x.id == l.id);
     final j = i + dir;
     if (i < 0 || j < 0 || j >= list.length) return;
@@ -227,11 +227,11 @@ class _LessonsAdminState extends State<LessonsAdmin> {
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) {
-          final list = Store.I.lessonsOf(_cls, _grp, _subj);
+          final list = Store.I.realLessonsOf(_cls, _grp, _subj);
           return ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 100), children: [
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var c = 1; c <= 5; c++) _chip('Class $c', _cls == c, () => _setCls(c))])),
             const SizedBox(height: 8),
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in groupsOf(_cls)) _chip(kGrpNames[g]!, _grp == g, () => setState(() {
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in [...groupsOf(_cls), 'bn']) _chip(kGrpNames[g]!, _grp == g, () => setState(() {
                         _grp = g;
                         if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
                       }))])),

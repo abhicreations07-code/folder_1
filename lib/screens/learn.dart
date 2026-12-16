@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -238,7 +239,7 @@ class _ClassHomeState extends State<ClassHome> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       for (final l in Store.I.lessons.values) {
-        if (l.cls == widget.cls && Song.isUrl(l.thumb)) warmImage(context, l.thumb, width: 400);
+        if (l.cls == widget.cls && Lesson.isSrc(l.thumb)) warmImage(context, l.thumb, width: l.grp == 'bn' ? 1000 : 400);
       }
     });
   }
@@ -450,7 +451,7 @@ class _ClassMain extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 12),
-          const BannerCarousel(),
+          ClassBanners(cls: cls),
           if (cls == 1) ...[
             const RowHeader('Readiness'),
             grid('rd'),
@@ -473,7 +474,7 @@ class _ReelsTab extends StatelessWidget {
   const _ReelsTab({required this.cls});
   @override
   Widget build(BuildContext context) {
-    final vids = Store.I.lessons.values.where((l) => l.cls == cls && l.hasVideo).toList()..sort((a, b) => a.order.compareTo(b.order));
+    final vids = Store.I.lessons.values.where((l) => l.cls == cls && l.grp != 'bn' && l.hasVideo).toList()..sort((a, b) => a.order.compareTo(b.order));
     if (vids.isEmpty) return Center(child: Text('Videos త్వరలో వస్తాయి', style: TextStyle(color: C.sub)));
     return VideoReels(items: vids, start: 0, embedded: true);
   }
@@ -597,7 +598,7 @@ class _LessonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = kPal[color] ?? kPal['teal']!;
-    final hasImg = Song.isUrl(l.thumb);
+    final hasImg = Lesson.isSrc(l.thumb);
     return GestureDetector(
       onTap: onTap,
       child: ClipRRect(
@@ -657,8 +658,13 @@ class _PdfLessonViewState extends State<PdfLessonView> {
 
   Future<void> _open() async {
     try {
-      final f = Song.isUrl(widget.url) ? await DefaultCacheManager().getSingleFile(widget.url) : File(widget.url);
-      final d = await PdfDocument.openFile(f.path);
+      final PdfDocument d;
+      if (widget.url.startsWith('asset:')) {
+        d = await PdfDocument.openAsset(widget.url.substring(6));
+      } else {
+        final f = Song.isUrl(widget.url) ? await DefaultCacheManager().getSingleFile(widget.url) : File(widget.url);
+        d = await PdfDocument.openFile(f.path);
+      }
       if (!mounted) return;
       setState(() {
         _doc = d;
@@ -800,7 +806,7 @@ class _VideoReelsState extends State<VideoReels> {
               setState(() => _cur = i);
               Store.I.played('L|${widget.items[i].id}');
               for (final j in [i + 1, i + 2]) {
-                if (j < widget.items.length && Song.isUrl(widget.items[j].thumb)) warmImage(context, widget.items[j].thumb, width: 300);
+                if (j < widget.items.length && Lesson.isSrc(widget.items[j].thumb)) warmImage(context, widget.items[j].thumb, width: 300);
               }
             },
             itemBuilder: (_, i) => _VideoPage(
@@ -859,7 +865,8 @@ class _VideoPageState extends State<_VideoPage> {
   @override
   void initState() {
     super.initState();
-    final c = VideoPlayerController.networkUrl(Uri.parse(widget.l.video!));
+    final src = widget.l.video!;
+    final c = src.startsWith('asset:') ? VideoPlayerController.asset(src.substring(6)) : VideoPlayerController.networkUrl(Uri.parse(src));
     _v = c;
     c.initialize().then((_) {
       if (!mounted) return;
@@ -932,7 +939,7 @@ class _VideoPageState extends State<_VideoPage> {
       },
       child: Stack(fit: StackFit.expand, children: [
         // thumbnail — video మొదలయ్యే వరకు
-        if (Song.isUrl(widget.l.thumb)) ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
+        if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
         if (_ready)
           LayoutBuilder(builder: (_, box) {
             final asp = c.value.aspectRatio;
@@ -968,6 +975,10 @@ class _VideoPageState extends State<_VideoPage> {
           child: Column(children: [
             _side(Store.I.liked('L|${widget.l.id}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked('L|${widget.l.id}') ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike('L|${widget.l.id}'))),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
+              if (widget.l.demo) {
+                toast(context, 'ఇది sample video');
+                return;
+              }
               toast(context, 'Saving…');
               try {
                 await DefaultCacheManager().downloadFile(widget.l.video!);
@@ -1013,6 +1024,176 @@ class _VideoPageState extends State<_VideoPage> {
                 },
               ),
           ]),
+        ),
+      ]),
+    );
+  }
+}
+
+
+// ═════════════════════ Class banners — audio home banner లాగే, నొక్కితే video ═════════════════════
+
+class ClassBanners extends StatefulWidget {
+  final int cls;
+  const ClassBanners({super.key, required this.cls});
+  @override
+  State<ClassBanners> createState() => _ClassBannersState();
+}
+
+class _ClassBannersState extends State<ClassBanners> {
+  static const _base = 1000;
+  final _pc = PageController(initialPage: _base);
+  Timer? _t;
+
+  List<Lesson> get _items => Store.I.lessonsOf(widget.cls, 'bn', 'bn').where((l) => l.hasVideo || Lesson.isSrc(l.thumb)).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _t?.cancel();
+    _t = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_items.length < 2 || !_pc.hasClients) return;
+      _pc.nextPage(duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _pc.dispose();
+    super.dispose();
+  }
+
+  void _open(List<Lesson> items, int i) {
+    final vids = items.where((x) => x.hasVideo).toList();
+    final at = vids.indexWhere((x) => x.id == items[i].id);
+    if (at < 0) return;
+    Store.I.played('L|${vids[at].id}');
+    Navigator.push(context, slideRoute(VideoReels(items: vids, start: at)));
+  }
+
+  Widget _content(Lesson l, double bigW) {
+    return SizedBox(
+      width: bigW,
+      child: Stack(fit: StackFit.expand, children: [
+        Lesson.isSrc(l.thumb)
+            ? pathImage(l.thumb!, cacheWidth: 1000, fade: false)
+            : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF233A6B), Color(0xFF0E1630)], begin: Alignment.topLeft, end: Alignment.bottomRight))),
+        if (l.hasVideo)
+          const Align(
+            alignment: Alignment(0, .62),
+            child: Icon(Icons.play_arrow_rounded, size: 54, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 14)]),
+          ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xB3000000), Color(0xE0000000)],
+              stops: [0, .5, .70, .86, 1],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: 13,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700, height: 1.25)),
+            const SizedBox(height: 1),
+            Text('Class ${widget.cls}  •  Video', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    if (items.isEmpty) return const SizedBox.shrink();
+    final w = MediaQuery.of(context).size.width;
+    final W = w;
+    final small = W * .093;
+    final gap = W * .022;
+    final big = W - small * 2 - gap * 2;
+    final h = big * 1.10;
+    final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
+    final rights = [-gap, small, small + gap + big, W, W + gap + small];
+    double lerpAt(List<double> xs, double t) {
+      final u = (t + 2).clamp(0.0, 4.0);
+      final i = u.floor().clamp(0, 3);
+      final f = u - i;
+      return xs[i] + (xs[i + 1] - xs[i]) * f;
+    }
+
+    int at(int p) => ((p % items.length) + items.length) % items.length;
+
+    return SizedBox(
+      height: h,
+      child: Stack(children: [
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _pc,
+            builder: (_, __) {
+              final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
+              final first = v.floor() - 2;
+              final kids = <Widget>[];
+              for (var p = first; p <= first + 5; p++) {
+                final t = p - v;
+                if (t <= -2 || t >= 2) continue;
+                final l = lerpAt(lefts, t), r = lerpAt(rights, t);
+                final cw = r - l;
+                if (cw <= 0.5) continue;
+                kids.add(Positioned(
+                  left: l,
+                  width: cw,
+                  top: 0,
+                  bottom: 0,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(cw < 40 ? 8 : 12),
+                    child: Stack(fit: StackFit.expand, children: [
+                      OverflowBox(minWidth: big, maxWidth: big, alignment: Alignment.center, child: _content(items[at(p)], big)),
+                      IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * t.abs().clamp(0.0, 1.0)))),
+                    ]),
+                  ),
+                ));
+              }
+              return Stack(clipBehavior: Clip.none, children: kids);
+            },
+          ),
+        ),
+        Positioned.fill(
+          child: NotificationListener<ScrollStartNotification>(
+            onNotification: (n) {
+              if (n.dragDetails != null) _startTimer();
+              return false;
+            },
+            child: PageView.builder(
+              controller: _pc,
+              physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+              itemBuilder: (_, p) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) {
+                  final x = d.localPosition.dx;
+                  if (x < small + gap / 2) {
+                    _pc.previousPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
+                    _startTimer();
+                  } else if (x > small + gap * 1.5 + big) {
+                    _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
+                    _startTimer();
+                  } else {
+                    _open(items, at(p));
+                  }
+                },
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
         ),
       ]),
     );

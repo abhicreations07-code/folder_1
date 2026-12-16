@@ -634,6 +634,9 @@ void repaintAll() {
 
 /// phone లోని file అయినా, server link అయినా — ఒకే బొమ్మ widget (server బొమ్మలు phone cache లో, మళ్లీ download కావు)
 Widget pathImage(String p, {BoxFit fit = BoxFit.cover, int? cacheWidth, Alignment alignment = Alignment.center, FilterQuality? filterQuality, bool fade = true, bool clearPlaceholder = false}) {
+  if (p.startsWith('asset:')) {
+    return Image.asset(p.substring(6), fit: fit, alignment: alignment, cacheWidth: cacheWidth, gaplessPlayback: true, filterQuality: filterQuality ?? FilterQuality.medium);
+  }
   if (Song.isUrl(p)) {
     return CachedNetworkImage(
       imageUrl: p,
@@ -775,7 +778,7 @@ class PullRefresh extends StatelessWidget {
 void warmImage(BuildContext context, String? p, {int? width}) {
   if (p == null || p.isEmpty) return;
   try {
-    final ImageProvider base = Song.isUrl(p) ? CachedNetworkImageProvider(p) : FileImage(File(p)) as ImageProvider;
+    final ImageProvider base = p.startsWith('asset:') ? AssetImage(p.substring(6)) : Song.isUrl(p) ? CachedNetworkImageProvider(p) : FileImage(File(p)) as ImageProvider;
     final img = ResizeImage.resizeIfNeeded(width, null, base); // screen లో వాడే size లోనే — మళ్ళీ decode లేకుండా
     precacheImage(img, context).catchError((_) {});
   } catch (_) {}
@@ -868,6 +871,6 @@ void warmAllThumbs(BuildContext context) {
     if (s.image != null) warmImage(context, s.image, width: 420);
   }
   for (final l in Store.I.lessons.values) {
-    if (Song.isUrl(l.thumb)) warmImage(context, l.thumb, width: 400);
+    if (Lesson.isSrc(l.thumb)) warmImage(context, l.thumb, width: l.grp == 'bn' ? 1000 : 400);
   }
 }
