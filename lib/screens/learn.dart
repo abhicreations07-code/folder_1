@@ -94,9 +94,11 @@ class _HubPageState extends State<HubPage> {
     const pad = 20.0, gap = 12.0;
     // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
     final mq = MediaQuery.of(context);
-    final room = size.height - mq.padding.top - mq.padding.bottom - 220;
-    var boxW = (size.width - pad - gap) / 1.26;
-    if (boxW / .65 > room) boxW = room * .65;
+    // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
+    final tileH = (size.width - 40 - 20) / 3 * 650 / 600 + 30;
+    final room = size.height - mq.padding.top - mq.padding.bottom - (90 + 18 + tileH + 36 + 30 + 16 + 36);
+    var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
+    if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
     _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
     return PopScope(
@@ -146,7 +148,34 @@ class _HubPageState extends State<HubPage> {
                     ]),
                   ]),
                 ),
-                const SizedBox(height: 24),
+                // మంచి మాటలు, GK, Spoken English — పైన, heading లేకుండా
+                if (learn.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(children: [
+                      for (var k = 0; k < 3; k++) ...[
+                        if (k > 0) const SizedBox(width: 10),
+                        // ఆపినవి రావు — మిగతావి ఎడమ నుంచి, అదే size లో
+                        Expanded(child: k < learn.length ? _LearnTile(i: 6 + kLearnMore.indexOf(learn[k]), grp: learn[k]) : const SizedBox.shrink()),
+                      ],
+                    ]),
+                  ),
+                  // పైవాటికి, కింది boxes కి మధ్య — మూడు రంగుల మెరిసే చుక్కలు
+                  SizedBox(
+                    height: 36,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      for (final c in const [Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)])
+                        Container(
+                          width: 9,
+                          height: 9,
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: c, boxShadow: [BoxShadow(color: c.withOpacity(.8), blurRadius: 8)]),
+                        ),
+                    ]),
+                  ),
+                ] else
+                  const SizedBox(height: 24),
                 SizedBox(
                   height: boxH + 30,
                   // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
@@ -221,24 +250,6 @@ class _HubPageState extends State<HubPage> {
                       ),
                     ),
                 ]),
-                const SizedBox(height: 22),
-                // Learn more — మంచి మాటలు, GK, Spoken English
-                if (learn.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  child: Text('Learn more', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(children: [
-                    for (var k = 0; k < 3; k++) ...[
-                      if (k > 0) const SizedBox(width: 10),
-                      // ఆపినవి రావు — మిగతావి ఎడమ నుంచి, అదే size లో
-                      Expanded(child: k < learn.length ? _LearnTile(i: 6 + kLearnMore.indexOf(learn[k]), grp: learn[k]) : const SizedBox.shrink()),
-                    ],
-                  ]),
-                ),
-                ],
                 const SizedBox(height: 28),
               ]),
               ),
