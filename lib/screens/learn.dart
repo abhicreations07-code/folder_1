@@ -112,10 +112,10 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF070B1C), systemNavigationBarDividerColor: Color(0xFF070B1C)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF040817), systemNavigationBarDividerColor: Color(0xFF040817)),
         // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF131E42), Color(0xFF0F1834), Color(0xFF070B1C)], stops: [0, .45, 1])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15245C), Color(0xFF0C1640), Color(0xFF040817)], stops: [0, .45, 1])),
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
@@ -712,6 +712,13 @@ class LessonsPage extends StatelessWidget {
         listenable: Store.I,
         builder: (context, _) {
           final items = Store.I.lessonsOf(cls, grp, subj.id).where((l) => l.ready || grp == 'wb' || grp == 'tb').toList();
+          // PDFs ముందే phone లోకి — నొక్కగానే వెంటనే తెరుచుకుంటాయి; మొదటి video కూడా
+          for (final l in items.take(8)) {
+            MediaCache.warm(l.pdf);
+          }
+          for (final l in items.take(2)) {
+            MediaCache.warm(l.video);
+          }
           if (items.isEmpty) {
             return Center(child: Text('త్వరలో వస్తాయి', style: TextStyle(color: C.sub, fontSize: 15)));
           }
@@ -802,6 +809,7 @@ class PdfLessonView extends StatefulWidget {
 
 class _PdfLessonViewState extends State<PdfLessonView> {
   PdfDocument? _doc;
+  double? _pct; // download ఎంత అయింది
   int _n = 0;
   String? _err;
   final Map<int, Future<PdfPageImage?>> _cache = {};
@@ -818,7 +826,26 @@ class _PdfLessonViewState extends State<PdfLessonView> {
       if (widget.url.startsWith('asset:')) {
         d = await PdfDocument.openAsset(widget.url.substring(6));
       } else {
-        final f = Song.isUrl(widget.url) ? await DefaultCacheManager().getSingleFile(widget.url) : File(widget.url);
+        File f;
+        if (Song.isUrl(widget.url)) {
+          final ready = MediaCache.path[widget.url];
+          if (ready != null && File(ready).existsSync()) {
+            f = File(ready);
+          } else {
+            File? got;
+            await for (final r in DefaultCacheManager().getFileStream(widget.url, withProgress: true)) {
+              if (r is DownloadProgress) {
+                if (mounted && r.totalSize != null && r.totalSize! > 0) setState(() => _pct = r.downloaded / r.totalSize!);
+              } else if (r is FileInfo) {
+                got = r.file;
+              }
+            }
+            f = got!;
+            MediaCache.path[widget.url] = f.path;
+          }
+        } else {
+          f = File(widget.url);
+        }
         d = await PdfDocument.openFile(f.path);
       }
       if (!mounted) return;
@@ -858,7 +885,12 @@ class _PdfLessonViewState extends State<PdfLessonView> {
           if (_err != null)
             Center(child: Text(_err!, style: const TextStyle(color: Colors.white70)))
           else if (_doc == null)
-            const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+            Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircularProgressIndicator(value: _pct, color: Colors.white, strokeWidth: 2.5),
+                if (_pct != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text('${(_pct! * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 13))),
+              ]),
+            )
           else
             PageView.builder(
               allowImplicitScrolling: true,
@@ -935,6 +967,18 @@ class _VideoReelsState extends State<VideoReels> {
     super.initState();
     VideoReels._active = this;
     Store.I.played('L|${widget.items[widget.start].id}');
+    _warmNext(widget.start);
+  }
+
+  // తర్వాతి video ముందే phone లోకి — swipe చేయగానే YouTube లాగా వెంటనే play
+  void _warmNext(int i) {
+    for (var j = i - 1; j <= i + 2; j++) {
+      if (j >= 0 && j < widget.items.length) MediaCache.check(widget.items[j].video);
+    }
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (!mounted || _cur != i) return;
+      if (i + 1 < widget.items.length) MediaCache.warm(widget.items[i + 1].video);
+    });
   }
 
   @override
@@ -961,6 +1005,7 @@ class _VideoReelsState extends State<VideoReels> {
             itemCount: widget.items.length,
             onPageChanged: (i) {
               setState(() => _cur = i);
+              _warmNext(i);
               Store.I.played('L|${widget.items[i].id}');
               for (final j in [i + 1, i + 2]) {
                 if (j < widget.items.length && Lesson.isSrc(widget.items[j].thumb)) warmImage(context, widget.items[j].thumb, width: 300);
@@ -1023,7 +1068,12 @@ class _VideoPageState extends State<_VideoPage> {
   void initState() {
     super.initState();
     final src = widget.l.video!;
-    final c = src.startsWith('asset:') ? VideoPlayerController.asset(src.substring(6)) : VideoPlayerController.networkUrl(Uri.parse(src));
+    final hit = MediaCache.path[src];
+    final c = src.startsWith('asset:')
+        ? VideoPlayerController.asset(src.substring(6))
+        : hit != null && File(hit).existsSync()
+            ? VideoPlayerController.file(File(hit)) // phone లో ఉంది — వెంటనే play
+            : VideoPlayerController.networkUrl(Uri.parse(src));
     _v = c;
     c.initialize().then((_) {
       if (!mounted) return;
@@ -1584,4 +1634,33 @@ class _SnapOne extends ScrollPhysics {
   }
   @override
   bool get allowImplicitScrolling => false;
+}
+
+
+/// Videos / PDFs ని phone లో ఉంచుతుంది — రెండోసారి, తర్వాతి video వెంటనే తెరుచుకుంటాయి
+class MediaCache {
+  static final Map<String, String> path = {};
+  static final Set<String> _busy = {};
+
+  /// phone లో ఇప్పటికే ఉందేమో చూస్తుంది (download చేయదు)
+  static Future<void> check(String? url) async {
+    if (url == null || !Song.isUrl(url) || path.containsKey(url)) return;
+    try {
+      final hit = await DefaultCacheManager().getFileFromCache(url);
+      if (hit != null && await hit.file.exists()) path[url] = hit.file.path;
+    } catch (_) {}
+  }
+
+  /// లేకపోతే background లో download చేసి ఉంచుతుంది
+  static Future<void> warm(String? url) async {
+    if (url == null || !Song.isUrl(url) || path.containsKey(url) || !_busy.add(url)) return;
+    try {
+      final hit = await DefaultCacheManager().getFileFromCache(url);
+      final f = (hit != null && await hit.file.exists()) ? hit.file : (await DefaultCacheManager().downloadFile(url)).file;
+      path[url] = f.path;
+    } catch (_) {
+    } finally {
+      _busy.remove(url);
+    }
+  }
 }
