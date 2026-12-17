@@ -98,7 +98,7 @@ class _HubPageState extends State<HubPage> {
     // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
-    final tileH = (size.width - 40 - 24) / 4 * 650 / 600 + 30;
+    final tileH = (size.width - 28 - 12) / 4 * 650 / 600 + 30;
     final room = size.height - mq.padding.top - mq.padding.bottom - (90 + 18 + tileH + 50 + 30 + 16 + 30);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
@@ -156,10 +156,10 @@ class _HubPageState extends State<HubPage> {
                 if (learn.isNotEmpty) ...[
                   SizedBox(height: 18 + extra * .15),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(children: [
                       for (var k = 0; k < 4; k++) ...[
-                        if (k > 0) const SizedBox(width: 8),
+                        if (k > 0) const SizedBox(width: 4),
                         // ఆపినవి రావు — మిగతావి ఎడమ నుంచి, అదే size లో
                         Expanded(child: k < learn.length ? _LearnTile(i: 6 + kLearnMore.indexOf(learn[k]), grp: learn[k]) : const SizedBox.shrink()),
                       ],
@@ -237,7 +237,7 @@ class _HubPageState extends State<HubPage> {
                                   ]),
                                 ),
                                 ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .15 * d))), // పక్క boxes లేత dull — banners లాగా
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .1 * d))), // పక్క boxes లేత dull — banners లాగా
                                 // సన్నని glass అంచు
                                 IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0x38FFFFFF))))),
                               ]),
