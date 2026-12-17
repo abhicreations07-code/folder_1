@@ -12,6 +12,7 @@ import 'package:video_player/video_player.dart';
 import '../cloud.dart';
 import '../data.dart';
 import '../ui.dart';
+import 'lists.dart';
 import 'extras.dart';
 import 'home.dart';
 import 'lessons_admin.dart';
@@ -674,7 +675,13 @@ class LessonsPage extends StatelessWidget {
               l: items[i],
               color: subj.color,
               // Work Book lesson నొక్కితే దాని worksheets; worksheet నొక్కితే PDF
-              onTap: grp == 'wb'
+              onTap: grp == 'tb' && subj.id == 'au'
+                  // Tables Audio — పాటల లాగే player లో (Music Flow తో)
+                  ? () => openPlayer(context, 'Tables', [
+                        for (final x in items)
+                          Pick(0, 'tb', Song(id: x.id, title: x.title, subtitle: 'Tables', media: x.video, thumb: x.thumb, cover: x.thumb, reel: x.thumb, color: subj.color)),
+                      ], i)
+                  : grp == 'wb'
                   ? () => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: 'ws', subj: Subj(items[i].id, items[i].title, '📝', subj.color))))
                   : () => openLesson(context, items, i),
             ),
