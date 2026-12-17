@@ -33,7 +33,8 @@ class HubPage extends StatefulWidget {
 }
 
 class _HubPageState extends State<HubPage> {
-  PageController? _pc;
+  final _pc = ScrollController();
+  double _ext = 300; // ఒక box + gap
   double _page = 0;
 
   static const _imgs = kHubAssets;
@@ -69,13 +70,13 @@ class _HubPageState extends State<HubPage> {
   @override
   void dispose() {
     Store.I.removeListener(_warm);
-    _pc?.dispose();
+    _pc.dispose();
     super.dispose();
   }
 
   void _open(int p, int i) {
     if ((p - _page).abs() > .5) {
-      _pc!.animateToPage(p, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      _pc.animateTo((p * _ext).clamp(0.0, _pc.position.maxScrollExtent), duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
       return;
     }
     if (i == 0) {
@@ -101,7 +102,7 @@ class _HubPageState extends State<HubPage> {
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
-    _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
+    _ext = boxW + gap;
     // పొడవైన phone లో మిగిలిన చోటు — పైన, మధ్యలో సమానంగా పంచి, కింద ఖాళీ పెద్దగా ఉండకుండా
     final extra = (room - boxH).clamp(0.0, 400.0);
     return PopScope(
@@ -180,23 +181,27 @@ class _HubPageState extends State<HubPage> {
                   height: boxH + 30,
                   // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
                   // చివరి box (Class 5) వచ్చేసరికి కుడి వైపు పూర్తిగా కనిపిస్తుంది
-                  // మామూలు page swipe; చివరి box కి వచ్చేటప్పుడు మెల్లగా కుడి వైపుకి జరిగి పూర్తిగా కనిపిస్తుంది
-                  child: Transform.translate(
-                    offset: Offset(pad + (vis.length < 2 ? 0.0 : (_page - (vis.length - 2)).clamp(0.0, 1.0) * (size.width - pad * 2 - boxW)), 0),
-                    child: PageView.builder(
+                  // మామూలు apps లాగా — రెండు వైపులా margin, వేలితో ఎంత కావాలంటే అంత smooth గా; చివర Class 5 కుడి margin తో
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      final m = n.metrics;
+                      final pg = m.maxScrollExtent > 0 && m.pixels >= m.maxScrollExtent - 2 ? (vis.length - 1).toDouble() : m.pixels / _ext;
+                      if ((pg - _page).abs() > .01) setState(() => _page = pg);
+                      return false;
+                    },
+                    child: ListView.builder(
                     controller: _pc,
-                    padEnds: false,
-                    clipBehavior: Clip.none,
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.only(left: pad, right: pad - gap),
                     itemCount: vis.length,
                     itemBuilder: (_, p) {
                       final i = vis[p]; // Admin ఆపిన boxes రావు
                       final d = (p - _page).abs().clamp(0.0, 1.0);
                       final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
-                      // ఎడమ margin లో వెనుక box ముక్క కనిపించకుండా — పక్కకి వెళ్ళే కొద్దీ మెల్లగా మాయమవుతుంది
-                      final gone = p < _page ? (1 - (_page - p) * 1.6).clamp(0.0, 1.0) : 1.0;
                       return Padding(
                         padding: const EdgeInsets.only(right: gap, top: 4, bottom: 26),
-                        child: Opacity(opacity: gone, child: SizedBox(width: boxW, child: GestureDetector(
+                        child: (SizedBox(width: boxW, child: GestureDetector(
                           onTap: () => _open(p, i),
                           child: Container(
                             decoration: BoxDecoration(
