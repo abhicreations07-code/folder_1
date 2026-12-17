@@ -99,7 +99,7 @@ class _HubPageState extends State<HubPage> {
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
     final tileH = (size.width - 28 - 12) / 4 * 650 / 600 + 30;
-    final room = size.height - mq.padding.top - mq.padding.bottom - (90 + 18 + tileH + 50 + 30 + 16 + 30);
+    final room = size.height - mq.padding.top - mq.padding.bottom - (100 + 18 + tileH + 50 + 30 + 16 + 30);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
@@ -128,7 +128,7 @@ class _HubPageState extends State<HubPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: EdgeInsets.fromLTRB(20, 30 + extra * .2, 20, 0),
+                  padding: EdgeInsets.fromLTRB(20, 40 + extra * .2, 20, 0),
                   child: Row(children: [
                     Container(
                       width: 60,
@@ -147,7 +147,7 @@ class _HubPageState extends State<HubPage> {
                     ),
                     const SizedBox(width: 12),
                     const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 16.5, fontWeight: FontWeight.w500, height: 1.2, letterSpacing: -.3)),
+                      Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 16.5, fontWeight: FontWeight.w400, height: 1.2, letterSpacing: -.3)),
                       Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 21.5, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -.3)),
                     ]),
                   ]),
