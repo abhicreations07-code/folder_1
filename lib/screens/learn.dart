@@ -237,7 +237,7 @@ class _HubPageState extends State<HubPage> {
                                   ]),
                                 ),
                                 ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * d))), // పక్క boxes లేత dull — banners లాగా
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .15 * d))), // పక్క boxes లేత dull — banners లాగా
                                 // సన్నని glass అంచు
                                 IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0x38FFFFFF))))),
                               ]),
