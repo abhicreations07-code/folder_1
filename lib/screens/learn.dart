@@ -520,7 +520,7 @@ class _ClassMain extends StatelessWidget {
     final boxW = (w - 28 - 10) / 3; // చిన్నారి లాగా: పక్కల 14, మధ్య 5
     final scrollW = (w - 14 - 15) / 3.1;
     void open(String grp, Subj s) => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: grp, subj: s)));
-    Widget box(String grp, Subj s) => _SubjBox(s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
+    Widget box(String grp, Subj s) => _SubjBox(img: Store.I.hubImg['c$cls|$grp|${s.id}'], s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
     Widget grid(String grp) {
       final subs = kGroups[grp]!;
       return Padding(
@@ -672,7 +672,8 @@ class _SubjBox extends StatelessWidget {
   final Subj s;
   final int count;
   final VoidCallback onTap;
-  const _SubjBox({required this.s, required this.count, required this.onTap});
+  final String? img; // Admin upload చేసిన బొమ్మ (700×1000)
+  const _SubjBox({required this.s, required this.count, required this.onTap, this.img});
   @override
   Widget build(BuildContext context) {
     final g = kPal[s.color] ?? kPal['teal']!;
@@ -686,7 +687,9 @@ class _SubjBox extends StatelessWidget {
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: g),
             boxShadow: C.light ? const [BoxShadow(color: Color(0x1F1B2A55), blurRadius: 14, offset: Offset(0, 6))] : null,
           ),
-          child: Stack(children: [
+          child: img != null
+              ? ClipRRect(borderRadius: BorderRadius.circular(kRadius), child: SizedBox.expand(child: pathImage(img!, cacheWidth: 500, fade: false)))
+              : Stack(children: [
             Center(child: Padding(padding: const EdgeInsets.only(bottom: 20), child: Text(s.emoji, style: const TextStyle(fontSize: 36)))),
             Positioned(left: 4, right: 4, bottom: 10, child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
           ]),

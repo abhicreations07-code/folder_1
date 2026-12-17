@@ -219,6 +219,16 @@ class Cloud {
     }, SetOptions(merge: true));
   }
 
+  /// Class లోపలి subject box బొమ్మ — key: 'c1|sub|te'
+  static Future<void> setBoxImg(String key, String? url) async {
+    if (!ready) throw Exception('offline');
+    if (!admin) throw Exception('admin');
+    await _catalog.set({
+      'hub': {key: url ?? FieldValue.delete()},
+      'at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   static Future<void> setHub(int i, String? url) async {
     if (!ready) throw Exception('offline');
     if (!admin) throw Exception('admin');
