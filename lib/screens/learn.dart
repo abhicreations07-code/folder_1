@@ -1336,9 +1336,9 @@ class _LearnTile extends StatelessWidget {
     final custom = Store.I.hubImg['$i'];
     return GestureDetector(
       onTap: () {
-        if (grp != 'tb') {
-          // మంచి మాటలు, GK, Spoken — నేరుగా reels లాగా (topics వరుసలో అన్ని videos)
-          final vids = [for (final t in kGroups[grp]!) ...Store.I.lessonsOf(0, grp, t.id).where((l) => l.hasVideo)];
+        if (grp == 'mm') {
+          // మంచి మాటలు — నేరుగా reels లాగా
+          final vids = Store.I.lessonsOf(0, 'mm', 'all').where((l) => l.hasVideo).toList();
           if (vids.isEmpty) {
             toast(context, 'త్వరలో వస్తాయి');
             return;
@@ -1391,7 +1391,16 @@ class TopicsPage extends StatelessWidget {
           final t = topics[k];
           final g = kPal[t.color] ?? kPal['teal']!;
           return GestureDetector(
-            onTap: () => Navigator.push(context, slideRoute(LessonsPage(cls: 0, grp: grp, subj: t))),
+            // topic నొక్కగానే ఆ videos నేరుగా reels లాగా
+            onTap: () {
+              final vids = Store.I.lessonsOf(0, grp, t.id).where((l) => l.hasVideo).toList();
+              if (vids.isEmpty) {
+                toast(context, 'త్వరలో వస్తాయి');
+                return;
+              }
+              Store.I.played('L|${vids.first.id}');
+              Navigator.push(context, slideRoute(VideoReels(items: vids, start: 0)));
+            },
             child: ClipRRect(
               borderRadius: BorderRadius.circular(kRadius),
               child: Container(
