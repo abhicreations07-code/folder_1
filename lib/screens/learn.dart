@@ -1119,7 +1119,7 @@ class _VideoPageState extends State<_VideoPage> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: bottom - 10, // round knob పూర్తిగా కనిపించేలా
+            bottom: bottom, // YouTube reels లాగా — ఎర్ర line navigation bar కి అతుక్కుని
             child: ValueListenableBuilder<VideoPlayerValue>(
               valueListenable: c,
               builder: (_, v, __) {
@@ -1128,6 +1128,8 @@ class _VideoPageState extends State<_VideoPage> {
                 return SeekBar(
                   value: frac,
                   thick: 3,
+                  youtube: true,
+                  color: const Color(0xFFFF0033),
                   enabled: total > 0,
                   onChanged: (x) => setState(() => _drag = x),
                   onEnd: (x) async {

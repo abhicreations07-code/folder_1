@@ -792,7 +792,9 @@ class SeekBar extends StatefulWidget {
   final VoidCallback? onStart;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onEnd;
-  const SeekBar({super.key, required this.value, this.thick = 6, this.enabled = true, this.onStart, this.onChanged, this.onEnd});
+  final Color color; // నిండిన భాగం రంగు
+  final bool youtube; // YouTube reels లాగా: line కిందకి అతుక్కుని, తాకినప్పుడే round knob
+  const SeekBar({super.key, required this.value, this.thick = 6, this.enabled = true, this.onStart, this.onChanged, this.onEnd, this.color = Colors.white, this.youtube = false});
   @override
   State<SeekBar> createState() => _SeekBarState();
 }
@@ -845,12 +847,23 @@ class _SeekBarState extends State<SeekBar> {
         onTapUp: (_) => end(),
         child: SizedBox(
           height: 40,
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+          child: widget.youtube
+              ? Stack(clipBehavior: Clip.none, alignment: Alignment.bottomLeft, children: [
+                  Container(height: t, color: const Color(0x4DFFFFFF)),
+                  Container(width: w * v, height: t, color: widget.color),
+                  if (_down)
+                    Positioned(
+                      left: (w * v - r).clamp(0.0, w - 2 * r),
+                      bottom: t / 2 - r,
+                      child: Container(width: 2 * r, height: 2 * r, decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 5)])),
+                    ),
+                ])
+              : Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
             Container(height: t, decoration: BoxDecoration(color: const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(t))),
-            Container(width: w * v, height: t, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(t))),
+            Container(width: w * v, height: t, decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(t))),
             Positioned(
               left: (w * v - r).clamp(0.0, w - 2 * r),
-              child: Container(width: 2 * r, height: 2 * r, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 5)])),
+              child: Container(width: 2 * r, height: 2 * r, decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 5)])),
             ),
           ]),
         ),
