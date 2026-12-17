@@ -118,6 +118,21 @@ class _LessonsAdminState extends State<LessonsAdmin> {
     if (mounted) toast(context, 'Video ✓');
   }
 
+  // Tables → Audio: mp3 / m4a (app లో video లాగే play అవుతుంది)
+  Future<void> _audio(Lesson l) async {
+    final x = await openFile(acceptedTypeGroups: [const XTypeGroup(label: 'audio', extensions: ['mp3', 'm4a', 'aac', 'wav'])]);
+    if (x == null) return;
+    // phone లోకి copy (సరైన extension తో — upload type కోసం)
+    final ext = x.name.contains('.') ? x.name.substring(x.name.lastIndexOf('.')).toLowerCase() : '.mp3';
+    final local = '${(await getTemporaryDirectory()).path}/audio_${DateTime.now().millisecondsSinceEpoch}$ext';
+    await File(local).writeAsBytes(await x.readAsBytes());
+    final u = await _up(l, local, 'lessons/audio');
+    if (u == null) return;
+    l.video = u;
+    await _save(l);
+    if (mounted) toast(context, 'Audio ✓');
+  }
+
   Future<void> _pdf(Lesson l) async {
     final x = await openFile(acceptedTypeGroups: [const XTypeGroup(label: 'pdf', extensions: ['pdf'], mimeTypes: ['application/pdf'])]);
     if (x == null) return;
@@ -295,7 +310,10 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                         _btn(Icons.description_rounded, 'Sheets ${Store.I.realLessonsOf(_cls, 'ws', l.id).length}', false,
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => LessonsAdmin(cls: _cls, fixedGrp: 'ws', fixedSubj: l.id, fixedTitle: l.title))))
                       else ...[
-                        if (_grp != 'ws') _btn(Icons.videocam_rounded, 'Video', l.hasVideo, () => _video(l)),
+                        if (_grp == 'tb' && _subj == 'au')
+                          _btn(Icons.audiotrack_rounded, 'Audio', l.hasVideo, () => _audio(l))
+                        else if (_grp != 'ws')
+                          _btn(Icons.videocam_rounded, 'Video', l.hasVideo, () => _video(l)),
                         _btn(Icons.picture_as_pdf_rounded, 'PDF', l.hasPdf, () => _pdf(l)),
                       ],
                       _btn(Icons.edit_rounded, 'Name', false, () => _rename(l)),

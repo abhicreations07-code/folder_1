@@ -1323,10 +1323,6 @@ class _LearnTile extends StatelessWidget {
           Navigator.push(context, slideRoute(VideoReels(items: vids, start: 0)));
           return;
         }
-        if (grp == 'tb') {
-          Navigator.push(context, slideRoute(LessonsPage(cls: 0, grp: 'tb', subj: kGroups['tb']!.first)));
-          return;
-        }
         Navigator.push(context, slideRoute(TopicsPage(grp: grp)));
       },
       child: Column(children: [
