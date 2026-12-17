@@ -1037,14 +1037,21 @@ class _VideoPageState extends State<_VideoPage> {
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  String _subtitle(Lesson l) {
+    final m = (kGroups[l.grp] ?? const <Subj>[]).where((x) => x.id == l.subj);
+    final String? subj = m.isEmpty ? null : m.first.name;
+    if (l.cls == 0) return [kGrpNames[l.grp] ?? 'Chinnari', if (subj != null && subj != kGrpNames[l.grp]) subj].join(' · ');
+    return ['Class ${l.cls}', if (subj != null) subj else if (kGrpNames[l.grp] != null) kGrpNames[l.grp]!].join(' · ');
+  }
+
   Widget _side(IconData ic, String t, Color col, VoidCallback f) => GestureDetector(
         onTap: f,
         child: Padding(
           padding: const EdgeInsets.only(bottom: 18),
           child: Column(children: [
-            Icon(ic, size: 27, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
-            const SizedBox(height: 3),
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 10.5, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+            Icon(ic, size: 32, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            const SizedBox(height: 4),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
           ]),
         ),
       );
@@ -1088,8 +1095,8 @@ class _VideoPageState extends State<_VideoPage> {
           ),
         // కుడివైపు icons — Bujji Badi reels లాగా
         Positioned(
-          right: 10,
-          bottom: bottom + 110,
+          right: 8,
+          bottom: bottom + 92,
           child: Column(children: [
             _side(Store.I.liked('L|${widget.l.id}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked('L|${widget.l.id}') ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike('L|${widget.l.id}'))),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
@@ -1108,11 +1115,36 @@ class _VideoPageState extends State<_VideoPage> {
             _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
           ]),
         ),
+        // కింద ఎడమ — Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన title, కింద subtitle (YouTube Shorts లాగా)
         Positioned(
-          left: 18,
-          right: 70,
-          bottom: bottom + 26,
-          child: Text(widget.l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+          left: 14,
+          right: 76,
+          bottom: bottom + 22,
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              padding: const EdgeInsets.all(2.5),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
+                child: Container(
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  alignment: Alignment.center,
+                  child: Image.asset('assets/icons/logo_full.png', width: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                const SizedBox(height: 2),
+                Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+              ]),
+            ),
+          ]),
         ),
         // play అయ్యే line — కింద navigation bar మీదనే, అంచు నుంచి అంచు వరకు
         if (_ready)
@@ -1129,6 +1161,7 @@ class _VideoPageState extends State<_VideoPage> {
                   value: frac,
                   thick: 3,
                   youtube: true,
+                  knob: !v.isPlaying, // pause చేస్తే చిన్న ఎర్ర round; play లో గీత మాత్రమే
                   color: const Color(0xFFFF0033),
                   enabled: total > 0,
                   onChanged: (x) => setState(() => _drag = x),

@@ -794,7 +794,8 @@ class SeekBar extends StatefulWidget {
   final ValueChanged<double>? onEnd;
   final Color color; // నిండిన భాగం రంగు
   final bool youtube; // YouTube reels లాగా: line కిందకి అతుక్కుని, తాకినప్పుడే round knob
-  const SeekBar({super.key, required this.value, this.thick = 6, this.enabled = true, this.onStart, this.onChanged, this.onEnd, this.color = Colors.white, this.youtube = false});
+  final bool knob; // youtube లో — pause అయినప్పుడు కూడా round చూపించు
+  const SeekBar({super.key, required this.value, this.thick = 6, this.enabled = true, this.onStart, this.onChanged, this.onEnd, this.color = Colors.white, this.youtube = false, this.knob = false});
   @override
   State<SeekBar> createState() => _SeekBarState();
 }
@@ -851,7 +852,7 @@ class _SeekBarState extends State<SeekBar> {
               ? Stack(clipBehavior: Clip.none, alignment: Alignment.bottomLeft, children: [
                   Container(height: t, color: const Color(0x4DFFFFFF)),
                   Container(width: w * v, height: t, color: widget.color),
-                  if (_down)
+                  if (_down || widget.knob)
                     Positioned(
                       left: (w * v - r).clamp(0.0, w - 2 * r),
                       bottom: t / 2 - r,
