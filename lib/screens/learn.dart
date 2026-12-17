@@ -147,8 +147,8 @@ class _HubPageState extends State<HubPage> {
                     ),
                     const SizedBox(width: 12),
                     const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 18.5, fontWeight: FontWeight.w500, height: 1.2, letterSpacing: -.3)),
-                      Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -.3)),
+                      Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 16.5, fontWeight: FontWeight.w500, height: 1.2, letterSpacing: -.3)),
+                      Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 21.5, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -.3)),
                     ]),
                   ]),
                 ),
