@@ -193,7 +193,7 @@ class _HubPageState extends State<HubPage> {
                     child: ListView.builder(
                     controller: _pc,
                     scrollDirection: Axis.horizontal,
-                    physics: const _GentlePhysics(), // swipe చేస్తే మరీ దూరం జారిపోకుండా
+                    physics: _SnapOne(_ext), // ఒక swipe కి ఒక box — ఎడమ margin దగ్గర మెత్తగా ఆగుతుంది
                     padding: const EdgeInsets.only(left: pad, right: pad - gap),
                     itemCount: vis.length,
                     itemBuilder: (_, p) {
@@ -1119,7 +1119,7 @@ class _VideoPageState extends State<_VideoPage> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: bottom - 18,
+            bottom: bottom - 10, // round knob పూర్తిగా కనిపించేలా
             child: ValueListenableBuilder<VideoPlayerValue>(
               valueListenable: c,
               builder: (_, v, __) {
@@ -1478,13 +1478,30 @@ class _TablesPageState extends State<TablesPage> {
 }
 
 
-/// మొదటి page boxes — మామూలు scroll, కానీ fling తక్కువ, అంచుల దగ్గర bounce లేదు
-class _GentlePhysics extends ClampingScrollPhysics {
-  const _GentlePhysics({super.parent});
+/// మొదటి page boxes — ఒక swipe కి ఒక box, మెత్తని (bounce లేని) spring తో ఎడమ margin దగ్గర ఆగుతుంది; చివరి box కుడి margin తో
+class _SnapOne extends ScrollPhysics {
+  final double ext;
+  const _SnapOne(this.ext, {super.parent});
   @override
-  _GentlePhysics applyTo(ScrollPhysics? ancestor) => _GentlePhysics(parent: buildParent(ancestor));
+  _SnapOne applyTo(ScrollPhysics? ancestor) => _SnapOne(ext, parent: buildParent(const ClampingScrollPhysics()));
   @override
-  double get maxFlingVelocity => 1400;
+  SpringDescription get spring => const SpringDescription(mass: 1, stiffness: 120, damping: 22);
   @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) => super.createBallisticSimulation(position, velocity * .45);
+  Simulation? createBallisticSimulation(ScrollMetrics m, double v) {
+    final tol = toleranceFor(m);
+    final page = m.pixels / ext;
+    double t;
+    if (v > 250) {
+      t = page.floorToDouble() + 1;
+    } else if (v < -250) {
+      t = page.ceilToDouble() - 1;
+    } else {
+      t = page.roundToDouble();
+    }
+    final target = (t * ext).clamp(m.minScrollExtent, m.maxScrollExtent);
+    if ((target - m.pixels).abs() < tol.distance) return null;
+    return ScrollSpringSimulation(spring, m.pixels, target, v * .3, tolerance: tol);
+  }
+  @override
+  bool get allowImplicitScrolling => false;
 }
