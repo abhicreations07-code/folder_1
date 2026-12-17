@@ -385,14 +385,15 @@ class ClassNavBar extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 52,
+            height: 60,
             child: Row(children: [
               for (var i = 0; i < n; i++)
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onTap != null ? onTap!(i) : go(context, i),
-                    child: Center(child: Icon(current == i ? _items[i].$2 : _items[i].$1, size: 27, color: Colors.white)),
+                    // ఎర్ర గీత నుంచి కింద వరకు సరిగ్గా మధ్యలో
+                    child: Padding(padding: const EdgeInsets.only(bottom: 11), child: Center(child: Icon(current == i ? _items[i].$2 : _items[i].$1, size: 27, color: Colors.white))),
                   ),
                 ),
             ]),
@@ -1378,7 +1379,7 @@ class _ClassBannersState extends State<ClassBanners> {
 
 const _kLearnAsset = {'mm': 'assets/banners/lm_mm.jpg', 'gk': 'assets/banners/lm_gk.jpg', 'spk': 'assets/banners/lm_spk.jpg', 'tb': 'assets/banners/lm_tb.jpg'};
 
-const _kTileRing = {'mm': Color(0x8CFF7EB3), 'gk': Color(0x8C5EE3A1), 'spk': Color(0x8C7FA8FF), 'tb': Color(0x8CFFB85C)};
+const _kTileRing = <String, Color>{}; // నాలుగింటికీ ఒకే మసక రంగు
 
 class _LearnTile extends StatelessWidget {
   final int i; // home thumbnails admin లో 6, 7, 8
@@ -1408,7 +1409,7 @@ class _LearnTile extends StatelessWidget {
           // thumbnail చుట్టూ చిన్న gap, ఆ తర్వాత మసక రంగు outline — నాలుగింటికీ వేరు వేరు రంగులు
           child: Container(
             padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _kTileRing[grp] ?? const Color(0x55FFFFFF), width: 1.4)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _kTileRing[grp] ?? const Color(0x405A6FB0), width: 1.4)),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: custom != null ? pathImage(custom, cacheWidth: 500, fade: false) : Image.asset(_kLearnAsset[grp]!, fit: BoxFit.cover, cacheWidth: 500),
