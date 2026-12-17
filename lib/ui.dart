@@ -800,6 +800,8 @@ class SeekBar extends StatefulWidget {
   State<SeekBar> createState() => _SeekBarState();
 }
 
+const double _ytPad = 11;
+
 class _SeekBarState extends State<SeekBar> {
   bool _down = false;
   double? _v;
@@ -850,12 +852,14 @@ class _SeekBarState extends State<SeekBar> {
           height: 40,
           child: widget.youtube
               ? Stack(clipBehavior: Clip.none, alignment: Alignment.bottomLeft, children: [
-                  Container(height: t, color: const Color(0x4DFFFFFF)),
-                  Container(width: w * v, height: t, color: widget.color),
+                  // గీత కింద చిన్న నల్లని పట్టీ — ఎర్ర round navigation bar లో కట్ అవ్వకుండా పూర్తిగా కనిపిస్తుంది
+                  const Positioned(left: 0, right: 0, bottom: 0, height: _ytPad, child: ColoredBox(color: Colors.black)),
+                  Positioned(left: 0, right: 0, bottom: _ytPad, child: Container(height: t, color: const Color(0x4DFFFFFF))),
+                  Positioned(left: 0, bottom: _ytPad, child: Container(width: w * v, height: t, color: widget.color)),
                   if (_down || widget.knob)
                     Positioned(
                       left: (w * v - r).clamp(0.0, w - 2 * r),
-                      bottom: t / 2 - r,
+                      bottom: _ytPad + t / 2 - r,
                       child: Container(width: 2 * r, height: 2 * r, decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 5)])),
                     ),
                 ])
