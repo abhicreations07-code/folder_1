@@ -117,6 +117,9 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
       for (final a in kHubAssets) {
         precacheImage(AssetImage(a), context);
       }
+      for (final a in const ['assets/banners/lm_mm.jpg', 'assets/banners/lm_gk.jpg', 'assets/banners/lm_spk.jpg']) {
+        precacheImage(ResizeImage(AssetImage(a), width: 500), context);
+      }
     });
     Future.delayed(const Duration(milliseconds: 3600), () {
       if (mounted) setState(() => _done = true);

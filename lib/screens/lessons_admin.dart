@@ -31,7 +31,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   void _setCls(int c) {
     setState(() {
       _cls = c;
-      if (_grp != 'bn' && !groupsOf(c).contains(_grp)) _grp = groupsOf(c).first;
+      if (!(_grp == 'bn' && c > 0) && !groupsOf(c).contains(_grp)) _grp = groupsOf(c).first;
       if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
     });
   }
@@ -229,9 +229,9 @@ class _LessonsAdminState extends State<LessonsAdmin> {
         builder: (context, _) {
           final list = Store.I.realLessonsOf(_cls, _grp, _subj);
           return ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 100), children: [
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var c = 1; c <= 5; c++) _chip('Class $c', _cls == c, () => _setCls(c))])),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var c = 1; c <= 5; c++) _chip('Class $c', _cls == c, () => _setCls(c)), _chip('Learn more', _cls == 0, () => _setCls(0))])),
             const SizedBox(height: 8),
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in [...groupsOf(_cls), 'bn']) _chip(kGrpNames[g]!, _grp == g, () => setState(() {
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in [...groupsOf(_cls), if (_cls > 0) 'bn']) _chip(kGrpNames[g]!, _grp == g, () => setState(() {
                         _grp = g;
                         if (!_subs.any((x) => x.id == _subj)) _subj = _subs.first.id;
                       }))])),

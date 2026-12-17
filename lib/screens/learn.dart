@@ -115,7 +115,9 @@ class _HubPageState extends State<HubPage> {
             ),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
@@ -142,7 +144,7 @@ class _HubPageState extends State<HubPage> {
                     ]),
                   ]),
                 ),
-                const Spacer(flex: 1),
+                const SizedBox(height: 24),
                 SizedBox(
                   height: boxH + 30,
                   // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
@@ -216,8 +218,24 @@ class _HubPageState extends State<HubPage> {
                       ),
                     ),
                 ]),
-                const Spacer(flex: 3),
+                const SizedBox(height: 22),
+                // Learn more — మంచి మాటలు, GK, Spoken English
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Text('Learn more', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(children: [
+                    for (var k = 0; k < 3; k++) ...[
+                      if (k > 0) const SizedBox(width: 10),
+                      Expanded(child: _LearnTile(i: 6 + k, grp: kLearnMore[k])),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: 28),
               ]),
+              ),
             ),
           ]),
         ),
@@ -320,6 +338,8 @@ class ClassNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Class బయట (మొదటి page నుంచి తెరిచిన GK మొదలైనవి) — class bar అవసరం లేదు
+    if (current == -1 && onTap == null && ClassHome.current == null) return const SizedBox.shrink();
     final n = Cloud.admin ? 5 : 4;
     final hi = C.light ? C.deepBlue : Colors.white;
     return Container(
@@ -608,7 +628,7 @@ class LessonsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = grp == 'sub' ? subj.name : '${kGrpNames[grp]} · ${subj.name}';
+    final title = grp == 'sub' || cls == 0 ? subj.name : '${kGrpNames[grp]} · ${subj.name}';
     return Scaffold(
       appBar: PageHead(title),
       bottomNavigationBar: const ClassNavBar(),
@@ -1237,6 +1257,84 @@ class _ClassBannersState extends State<ClassBanners> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+
+// ═════════════════════ Learn more — మంచి మాటలు / GK / Spoken English ═════════════════════
+
+const _kLearnAsset = {'mm': 'assets/banners/lm_mm.jpg', 'gk': 'assets/banners/lm_gk.jpg', 'spk': 'assets/banners/lm_spk.jpg'};
+
+class _LearnTile extends StatelessWidget {
+  final int i; // home thumbnails admin లో 6, 7, 8
+  final String grp;
+  const _LearnTile({required this.i, required this.grp});
+  @override
+  Widget build(BuildContext context) {
+    final custom = Store.I.hubImg['$i'];
+    return GestureDetector(
+      onTap: () => Navigator.push(context, slideRoute(TopicsPage(grp: grp))),
+      child: Column(children: [
+        AspectRatio(
+          aspectRatio: 600 / 650,
+          child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 12, spreadRadius: -5, offset: Offset(0, 8))]),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: custom != null ? pathImage(custom, cacheWidth: 500, fade: false) : Image.asset(_kLearnAsset[grp]!, fit: BoxFit.cover, cacheWidth: 500),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // మూడు పేర్లు ఒకే line లో, ఒకే size
+        SizedBox(
+          height: 22,
+          child: Center(
+            child: Text(kGrpNames[grp]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE3E8F7), fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.2)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// GK / Spoken English / మంచి మాటలు తెరిస్తే — line కి 3 containers
+class TopicsPage extends StatelessWidget {
+  final String grp;
+  const TopicsPage({super.key, required this.grp});
+  @override
+  Widget build(BuildContext context) {
+    final topics = kGroups[grp]!;
+    return Scaffold(
+      appBar: PageHead(kGrpNames[grp]!),
+      body: GridView.builder(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 30),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 7 / 10),
+        itemCount: topics.length,
+        itemBuilder: (_, k) {
+          final t = topics[k];
+          final g = kPal[t.color] ?? kPal['teal']!;
+          return GestureDetector(
+            onTap: () => Navigator.push(context, slideRoute(LessonsPage(cls: 0, grp: grp, subj: t))),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: g)),
+                child: Stack(children: [
+                  Align(alignment: const Alignment(0, -.35), child: Text(t.emoji, style: const TextStyle(fontSize: 44))),
+                  Positioned(
+                    left: 10,
+                    right: 8,
+                    bottom: 10,
+                    child: Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.2)),
+                  ),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
