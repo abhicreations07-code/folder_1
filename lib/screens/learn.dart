@@ -1421,7 +1421,12 @@ class _LearnTile extends StatelessWidget {
         SizedBox(
           height: 22,
           child: Center(
-            child: Text(kGrpNames[grp]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE3E8F7), fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
+            // నాలుగు పేర్లు ఒకే line లో, ఒకే size — తెలుగు అక్షరాలు చిన్నగా కనిపించకుండా కొంచెం పెద్ద font, అందరికీ ఒకే line ఎత్తు
+            child: Text(kGrpNames[grp]!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                strutStyle: const StrutStyle(fontSize: 12, height: 1.3, forceStrutHeight: true),
+                style: TextStyle(color: const Color(0xFFE3E8F7), fontSize: grp == 'mm' ? 13 : 12, fontWeight: FontWeight.w600, height: 1.3)),
           ),
         ),
       ]),
