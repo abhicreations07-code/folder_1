@@ -168,7 +168,12 @@ class _HubPageState extends State<HubPage> {
                   // పైవాటికి, కింది boxes కి మధ్య — మూడు రంగుల మెరిసే చుక్కలు
                   SizedBox(
                     height: 50 + extra * .25,
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    // చుక్కలకి అటు ఇటు గీత — మధ్యలో bold గా, చివరకి margin దాకా మసకగా
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(children: [
+                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x66FFFFFF)])), child: SizedBox(height: 1.4))),
+                      const SizedBox(width: 8),
                       for (final c in const [Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)])
                         Container(
                           width: 9,
@@ -176,7 +181,10 @@ class _HubPageState extends State<HubPage> {
                           margin: const EdgeInsets.symmetric(horizontal: 5),
                           decoration: BoxDecoration(shape: BoxShape.circle, color: c, boxShadow: [BoxShadow(color: c.withOpacity(.8), blurRadius: 8)]),
                         ),
+                      const SizedBox(width: 8),
+                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)])), child: SizedBox(height: 1.4))),
                     ]),
+                    ),
                   ),
                 ] else
                   const SizedBox(height: 24),
