@@ -216,8 +216,6 @@ class _HubPageState extends State<HubPage> {
                               borderRadius: BorderRadius.circular(9),
                               child: Stack(fit: StackFit.expand, children: [
                                 custom != null ? pathImage(custom, cacheWidth: 1000, fade: false) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
-                                // కింద భాగం కొంచెం deep గా
-                                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0x8C000000)], stops: [0, .55, 1]))),
                                 // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
                                 if (custom == null) ...[
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
@@ -239,7 +237,7 @@ class _HubPageState extends State<HubPage> {
                                   ]),
                                 ),
                                 ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .2 * d))), // పక్క boxes లేత dull — banners లాగా
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * d))), // పక్క boxes లేత dull — banners లాగా
                                 // సన్నని glass అంచు
                                 IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0x38FFFFFF))))),
                               ]),
@@ -1166,8 +1164,8 @@ class _VideoPageState extends State<_VideoPage> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.15, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
-                Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13, height: 1.1, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12, height: 1.1, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
               ]),
             ),
           ]),
