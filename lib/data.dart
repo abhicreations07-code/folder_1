@@ -302,6 +302,18 @@ class Store extends ChangeNotifier {
   Set<String> likes = {}; // 'c1|te#id'
   /// మొదటి page boxes బొమ్మలు (Admin upload): '0' = Audio, '1'–'5' = Class 1–5
   Map<String, String> hubImg = {};
+  /// Admin ఆపేసినవి (ఉదా: 'hub3' = Class 3 box, 'gk', 'c3|wb' = Class 3 Work Books) — ఇవి app లో కనిపించవు
+  Set<String> hidden = {};
+  bool shown(String k) => !hidden.contains(k);
+  void applyHidden(Map<String, dynamic> m) {
+    final n = {for (final e in m.entries) if (e.value == true) e.key};
+    if (n.length == hidden.length && n.containsAll(hidden)) return;
+    hidden = n;
+    try {
+      _sp.setString('ch_hide', jsonEncode(n.toList()));
+    } catch (_) {}
+    notifyListeners();
+  }
 
   void applyHub(Map<String, dynamic> m) {
     final n = {for (final e in m.entries) if (e.value is String && (e.value as String).startsWith('http')) e.key: e.value as String};
@@ -536,6 +548,8 @@ class Store extends ChangeNotifier {
     try {
       final h = _sp.getString('ch_hub');
       if (h != null) hubImg = Map<String, String>.from(jsonDecode(h) as Map);
+      final hd = _sp.getString('ch_hide');
+      if (hd != null) hidden = Set<String>.from(jsonDecode(hd) as List);
     } catch (_) {}
     try {
       final raw = _sp.getString('ch_state');

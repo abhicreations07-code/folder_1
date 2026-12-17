@@ -72,9 +72,9 @@ class _HubPageState extends State<HubPage> {
     super.dispose();
   }
 
-  void _open(int i) {
-    if ((i - _page).abs() > .5) {
-      _pc!.animateToPage(i, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+  void _open(int p, int i) {
+    if ((p - _page).abs() > .5) {
+      _pc!.animateToPage(p, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
       return;
     }
     if (i == 0) {
@@ -88,6 +88,8 @@ class _HubPageState extends State<HubPage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final vis = [for (var i = 0; i < 6; i++) if (Store.I.shown('hub$i')) i];
+    final learn = [for (final g in kLearnMore) if (Store.I.shown(g)) g];
     // ఒక box పూర్తిగా, తర్వాతి box పావు భాగం కనిపించాలి
     const pad = 20.0, gap = 12.0;
     // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
@@ -153,14 +155,15 @@ class _HubPageState extends State<HubPage> {
                     child: PageView.builder(
                     controller: _pc,
                     padEnds: false,
-                    itemCount: 6,
-                    itemBuilder: (_, i) {
-                      final d = (i - _page).abs().clamp(0.0, 1.0);
+                    itemCount: vis.length,
+                    itemBuilder: (_, p) {
+                      final i = vis[p]; // Admin ఆపిన boxes రావు
+                      final d = (p - _page).abs().clamp(0.0, 1.0);
                       final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
                       return Padding(
                         padding: const EdgeInsets.only(right: gap, top: 4, bottom: 26),
                         child: GestureDetector(
-                          onTap: () => _open(i),
+                          onTap: () => _open(p, i),
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(9),
@@ -206,7 +209,7 @@ class _HubPageState extends State<HubPage> {
                 ),
                 const SizedBox(height: 10),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (var i = 0; i < 6; i++)
+                  for (var i = 0; i < vis.length; i++)
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -220,6 +223,7 @@ class _HubPageState extends State<HubPage> {
                 ]),
                 const SizedBox(height: 22),
                 // Learn more — మంచి మాటలు, GK, Spoken English
+                if (learn.isNotEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
                   child: Text('Learn more', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
@@ -229,10 +233,12 @@ class _HubPageState extends State<HubPage> {
                   child: Row(children: [
                     for (var k = 0; k < 3; k++) ...[
                       if (k > 0) const SizedBox(width: 10),
-                      Expanded(child: _LearnTile(i: 6 + k, grp: kLearnMore[k])),
+                      // ఆపినవి రావు — మిగతావి ఎడమ నుంచి, అదే size లో
+                      Expanded(child: k < learn.length ? _LearnTile(i: 6 + kLearnMore.indexOf(learn[k]), grp: learn[k]) : const SizedBox.shrink()),
                     ],
                   ]),
                 ),
+                ],
                 const SizedBox(height: 28),
               ]),
               ),
@@ -512,21 +518,27 @@ class _ClassMain extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 12),
-          ClassBanners(cls: cls),
-          if (cls == 1) ...[
+          if (Store.I.shown('c$cls|bn')) ClassBanners(cls: cls),
+          if (cls == 1 && Store.I.shown('c$cls|rd')) ...[
             const RowHeader('Readiness'),
             grid('rd'),
           ],
-          const RowHeader('Subjects'),
-          grid('sub'),
-          if (cls >= 3) ...[
+          if (Store.I.shown('c$cls|sub')) ...[
+            const RowHeader('Subjects'),
+            grid('sub'),
+          ],
+          if (cls >= 3 && Store.I.shown('c$cls|wb')) ...[
             const RowHeader('Work Books'),
             slide('wb'),
           ],
-          const RowHeader('Songs & Stories'),
-          slide('ss'),
-          const RowHeader('Library'),
-          slide('lib'),
+          if (Store.I.shown('c$cls|ss')) ...[
+            const RowHeader('Songs & Stories'),
+            slide('ss'),
+          ],
+          if (Store.I.shown('c$cls|lib')) ...[
+            const RowHeader('Library'),
+            slide('lib'),
+          ],
         ]),
       ),
     );

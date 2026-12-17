@@ -10,6 +10,7 @@ import '../cloud_config.dart';
 import '../data.dart';
 import '../ui.dart';
 import 'lessons_admin.dart';
+import 'show_hide_admin.dart';
 import 'stats.dart';
 
 Future<String?> _pickImage([double maxW = 1080, int q = 85]) async {
@@ -344,6 +345,10 @@ class _AdminPanelState extends State<_AdminPanel> {
                   style: TextStyle(color: Cloud.ready ? const Color(0xFF22C55E) : const Color(0xFFE53935), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .8)),
             ]),
           ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowHideAdmin())),
+          child: const Text('Show/Hide', style: TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
         ),
         TextButton(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HubThumbsAdmin())),

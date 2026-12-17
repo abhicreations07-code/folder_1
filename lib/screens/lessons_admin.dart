@@ -10,6 +10,7 @@ import '../cloud.dart';
 import '../data.dart';
 import '../ui.dart';
 import 'learn.dart';
+import 'show_hide_admin.dart';
 
 /// Admin: తరగతి పాఠాలు — Videos + PDF (Readiness / Subjects / Picture Dictionary)
 class LessonsAdmin extends StatefulWidget {
@@ -221,7 +222,13 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PageHead(_fixed ? 'Worksheets · ${widget.fixedTitle ?? ''}' : 'Lessons (Video / PDF)'),
+      appBar: PageHead(_fixed ? 'Worksheets · ${widget.fixedTitle ?? ''}' : 'Lessons (Video / PDF)', actions: [
+        if (!_fixed)
+          TextButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowHideAdmin())),
+            child: const Text('Show/Hide', style: TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
+          ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: C.gold,
         onPressed: _add,
