@@ -182,10 +182,12 @@ const kGroups = <String, List<Subj>>{
     Subj('fl', 'Flowers', '🌸', 'plum'), Subj('vh', 'Vehicles', '🚌', 'blue'), Subj('st', 'States', '🗺️', 'green'), Subj('in', 'Our India', '🇮🇳', 'orange'),
     Subj('pl', 'Planets', '🪐', 'blue'), Subj('co', 'Colours', '🎨', 'rose'), Subj('dy', 'Days & Months', '📅', 'teal'), Subj('jb', 'Jobs', '🧑‍🚒', 'orange'),
   ],
+  // Tables — నేరుగా line కి 3 (PDF / video)
+  'tb': [Subj('all', 'Tables', '✖️', 'orange')],
   'spk': [Subj('gr', 'Greetings', '👋', 'blue'), Subj('dl', 'Daily Use', '🗨️', 'teal'), Subj('sc', 'At School', '🏫', 'orange'), Subj('hm', 'At Home', '🏠', 'green'), Subj('qs', 'Questions', '❓', 'plum'), Subj('wd', 'Words', '🔤', 'rose')],
 };
-const kLearnMore = ['mm', 'gk', 'spk'];
-const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners', 'wb': 'Work Books', 'ws': 'Worksheets', 'mm': 'మంచి మాటలు', 'gk': 'GK', 'spk': 'Spoken English'};
+const kLearnMore = ['mm', 'gk', 'spk', 'tb'];
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners', 'wb': 'Work Books', 'ws': 'Worksheets', 'mm': 'మంచి మాటలు', 'gk': 'GK', 'spk': 'Spoken English', 'tb': 'Tables'};
 /// ప్రతి class పైన banners (నొక్కితే video)
 const kBannerSubj = [Subj('bn', 'Banners', '🎬', 'blue')];
 
@@ -256,6 +258,9 @@ class Lesson {
           final id = 'demo-0-mm-all-$j';
           out[id] = Lesson(id: id, cls: 0, grp: 'mm', subj: 'all', title: 'మంచి మాట $j', thumb: 'asset:assets/demo/t_ss_st_$j.jpg', video: 'asset:assets/demo/v_lesson.mp4', order: j.toDouble());
         }
+      }
+      if (c == 1 && !filled.contains('0|tb|all')) {
+        out['demo-0-tb-all-1'] = Lesson(id: 'demo-0-tb-all-1', cls: 0, grp: 'tb', subj: 'all', title: 'Tables 2 – 5', pdf: 'asset:assets/demo/p_tables.pdf', pages: 4, order: 1);
       }
       if (!filled.contains('$c|bn|bn')) {
         for (var j = 1; j <= 2; j++) {

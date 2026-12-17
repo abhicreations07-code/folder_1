@@ -14,6 +14,7 @@ class ShowHideAdmin extends StatelessWidget {
         ('mm', 'మంచి మాటలు'),
         ('gk', 'GK'),
         ('spk', 'Spoken English'),
+        ('tb', 'Tables'),
       ];
 
   static List<(String, String)> _cls(int c) => [

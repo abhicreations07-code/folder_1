@@ -1161,7 +1161,7 @@ class SizeGuide extends StatelessWidget {
 class HubThumbsAdmin extends StatelessWidget {
   const HubThumbsAdmin({super.key});
 
-  static String _name(int i) => switch (i) { 0 => 'Audio', 6 => 'మంచి మాటలు', 7 => 'GK', 8 => 'Spoken English', _ => 'Class $i' };
+  static String _name(int i) => switch (i) { 0 => 'Audio', 6 => 'మంచి మాటలు', 7 => 'GK', 8 => 'Spoken English', 9 => 'Tables', _ => 'Class $i' };
 
   Future<void> _upload(BuildContext context, int i) async {
     if (!Cloud.ready || !Cloud.admin) {
@@ -1211,7 +1211,7 @@ class HubThumbsAdmin extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 30), children: [
-          Text('Audio, Class 1–5: 650 × 1000  ·  మంచి మాటలు, GK, Spoken English: 600 × 650  ·  JPG / PNG', style: TextStyle(color: C.sub, fontSize: 11)),
+          Text('Audio, Class 1–5: 650 × 1000  ·  మంచి మాటలు, GK, Spoken English, Tables: 600 × 650  ·  JPG / PNG', style: TextStyle(color: C.sub, fontSize: 11)),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 3,
@@ -1221,7 +1221,7 @@ class HubThumbsAdmin extends StatelessWidget {
             crossAxisSpacing: 10,
             childAspectRatio: .52,
             children: [
-              for (var i = 0; i < 9; i++)
+              for (var i = 0; i < 10; i++)
                 Builder(builder: (context) {
                   final u = Store.I.hubImg['$i'];
                   return Column(children: [

@@ -95,7 +95,7 @@ class _HubPageState extends State<HubPage> {
     // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
-    final tileH = (size.width - 40 - 20) / 3 * 650 / 600 + 30;
+    final tileH = (size.width - 40 - 24) / 4 * 650 / 600 + 30;
     final room = size.height - mq.padding.top - mq.padding.bottom - (90 + 18 + tileH + 36 + 30 + 16 + 36);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
@@ -154,8 +154,8 @@ class _HubPageState extends State<HubPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(children: [
-                      for (var k = 0; k < 3; k++) ...[
-                        if (k > 0) const SizedBox(width: 10),
+                      for (var k = 0; k < 4; k++) ...[
+                        if (k > 0) const SizedBox(width: 8),
                         // ఆపినవి రావు — మిగతావి ఎడమ నుంచి, అదే size లో
                         Expanded(child: k < learn.length ? _LearnTile(i: 6 + kLearnMore.indexOf(learn[k]), grp: learn[k]) : const SizedBox.shrink()),
                       ],
@@ -1301,7 +1301,7 @@ class _ClassBannersState extends State<ClassBanners> {
 
 // ═════════════════════ Learn more — మంచి మాటలు / GK / Spoken English ═════════════════════
 
-const _kLearnAsset = {'mm': 'assets/banners/lm_mm.jpg', 'gk': 'assets/banners/lm_gk.jpg', 'spk': 'assets/banners/lm_spk.jpg'};
+const _kLearnAsset = {'mm': 'assets/banners/lm_mm.jpg', 'gk': 'assets/banners/lm_gk.jpg', 'spk': 'assets/banners/lm_spk.jpg', 'tb': 'assets/banners/lm_tb.jpg'};
 
 class _LearnTile extends StatelessWidget {
   final int i; // home thumbnails admin లో 6, 7, 8
@@ -1323,6 +1323,10 @@ class _LearnTile extends StatelessWidget {
           Navigator.push(context, slideRoute(VideoReels(items: vids, start: 0)));
           return;
         }
+        if (grp == 'tb') {
+          Navigator.push(context, slideRoute(LessonsPage(cls: 0, grp: 'tb', subj: kGroups['tb']!.first)));
+          return;
+        }
         Navigator.push(context, slideRoute(TopicsPage(grp: grp)));
       },
       child: Column(children: [
@@ -1341,7 +1345,7 @@ class _LearnTile extends StatelessWidget {
         SizedBox(
           height: 22,
           child: Center(
-            child: Text(kGrpNames[grp]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE3E8F7), fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.2)),
+            child: Text(kGrpNames[grp]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE3E8F7), fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
           ),
         ),
       ]),
