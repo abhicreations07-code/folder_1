@@ -8,6 +8,7 @@ import 'package:pdfx/pdfx.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../cloud.dart';
+import '../faststart.dart';
 import '../data.dart';
 import '../ui.dart';
 import 'learn.dart';
@@ -161,6 +162,8 @@ class _LessonsAdminState extends State<LessonsAdmin> {
       sub.unsubscribe();
       if (mounted) setState(() => _packing = false);
     }
+    // index (moov) ని ముందుకి — YouTube లాగా మొదటి కొన్ని seconds రాగానే play
+    path = await fastStart(path);
     final u = await _up(l, path, 'lessons/videos');
     if (u == null) return;
     l.video = u;
