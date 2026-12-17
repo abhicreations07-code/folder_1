@@ -94,11 +94,11 @@ class _HubPageState extends State<HubPage> {
     final vis = [for (var i = 0; i < 6; i++) if (Store.I.shown('hub$i')) i];
     final learn = [for (final g in kLearnMore) if (Store.I.shown(g)) g];
     // ఒక box పూర్తిగా, తర్వాతి box పావు భాగం కనిపించాలి
-    const pad = 16.0, gap = 12.0;
+    const pad = 12.0, gap = 12.0;
     // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
-    final tileH = (size.width - 32 - 12) / 4 * 650 / 600 + 30;
+    final tileH = (size.width - 24 - 12) / 4 * 650 / 600 + 30;
     final room = size.height - mq.padding.top - mq.padding.bottom - (118 + 14 + tileH + 50 + 30 + 16 + 30);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
@@ -128,7 +128,7 @@ class _HubPageState extends State<HubPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: EdgeInsets.fromLTRB(16, 66 + extra * .3, 16, 0),
+                  padding: EdgeInsets.fromLTRB(12, 66 + extra * .3, 12, 0),
                   child: Row(children: [
                     Container(
                       width: 52,
@@ -156,7 +156,7 @@ class _HubPageState extends State<HubPage> {
                 if (learn.isNotEmpty) ...[
                   SizedBox(height: 14 + extra * .05),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(children: [
                       for (var k = 0; k < 4; k++) ...[
                         if (k > 0) const SizedBox(width: 4),
@@ -170,7 +170,7 @@ class _HubPageState extends State<HubPage> {
                     height: 50 + extra * .25,
                     // చుక్కలకి అటు ఇటు గీత — మధ్యలో bold గా, చివరకి margin దాకా మసకగా
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(children: [
                       const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x38FFFFFF)])), child: SizedBox(height: 2))),
                       const SizedBox(width: 8),
