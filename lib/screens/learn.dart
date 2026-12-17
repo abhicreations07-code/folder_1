@@ -99,7 +99,7 @@ class _HubPageState extends State<HubPage> {
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
     final tileH = (size.width - 32 - 12) / 4 * 650 / 600 + 30;
-    final room = size.height - mq.padding.top - mq.padding.bottom - (104 + 18 + tileH + 50 + 30 + 16 + 30);
+    final room = size.height - mq.padding.top - mq.padding.bottom - (118 + 14 + tileH + 50 + 30 + 16 + 30);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
@@ -128,7 +128,7 @@ class _HubPageState extends State<HubPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: EdgeInsets.fromLTRB(16, 52 + extra * .2, 16, 0),
+                  padding: EdgeInsets.fromLTRB(16, 66 + extra * .3, 16, 0),
                   child: Row(children: [
                     Container(
                       width: 52,
@@ -154,7 +154,7 @@ class _HubPageState extends State<HubPage> {
                 ),
                 // మంచి మాటలు, GK, Spoken English — పైన, heading లేకుండా
                 if (learn.isNotEmpty) ...[
-                  SizedBox(height: 18 + extra * .15),
+                  SizedBox(height: 14 + extra * .05),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(children: [
