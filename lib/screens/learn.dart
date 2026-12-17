@@ -119,6 +119,8 @@ class _HubPageState extends State<HubPage> {
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
+            // పైభాగం కొంచెం light గా
+            const Positioned(left: -80, right: -80, top: -140, height: 420, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0x403A4F8F), Color(0x003A4F8F)])))),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
               child: SingleChildScrollView(
@@ -214,6 +216,8 @@ class _HubPageState extends State<HubPage> {
                               borderRadius: BorderRadius.circular(9),
                               child: Stack(fit: StackFit.expand, children: [
                                 custom != null ? pathImage(custom, cacheWidth: 1000, fade: false) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
+                                // కింద భాగం కొంచెం deep గా
+                                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0x8C000000)], stops: [0, .55, 1]))),
                                 // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
                                 if (custom == null) ...[
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
@@ -379,22 +383,18 @@ class ClassNavBar extends StatelessWidget {
     if (dark) {
       // YouTube Shorts కింద bar లాగా: నలుపు, తెల్లని icons, pill లేదు, అదే size
       return Container(
-        decoration: const BoxDecoration(color: Colors.black, border: Border(top: BorderSide(color: Color(0x1AFFFFFF), width: .5))),
+        color: Colors.black,
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 54,
+            height: 52,
             child: Row(children: [
               for (var i = 0; i < n; i++)
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onTap != null ? onTap!(i) : go(context, i),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(current == i ? _items[i].$2 : _items[i].$1, size: 25, color: Colors.white),
-                      const SizedBox(height: 3),
-                      Text(_items[i].$3, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: current == i ? FontWeight.w600 : FontWeight.w400)),
-                    ]),
+                    child: Center(child: Icon(current == i ? _items[i].$2 : _items[i].$1, size: 27, color: Colors.white)),
                   ),
                 ),
             ]),
@@ -1166,9 +1166,8 @@ class _VideoPageState extends State<_VideoPage> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
-                const SizedBox(height: 2),
-                Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.15, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13, height: 1.1, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
               ]),
             ),
           ]),
@@ -1381,6 +1380,8 @@ class _ClassBannersState extends State<ClassBanners> {
 
 const _kLearnAsset = {'mm': 'assets/banners/lm_mm.jpg', 'gk': 'assets/banners/lm_gk.jpg', 'spk': 'assets/banners/lm_spk.jpg', 'tb': 'assets/banners/lm_tb.jpg'};
 
+const _kTileRing = {'mm': Color(0x8CFF7EB3), 'gk': Color(0x8C5EE3A1), 'spk': Color(0x8C7FA8FF), 'tb': Color(0x8CFFB85C)};
+
 class _LearnTile extends StatelessWidget {
   final int i; // home thumbnails admin లో 6, 7, 8
   final String grp;
@@ -1406,10 +1407,12 @@ class _LearnTile extends StatelessWidget {
       child: Column(children: [
         AspectRatio(
           aspectRatio: 600 / 650,
+          // thumbnail చుట్టూ చిన్న gap, ఆ తర్వాత మసక రంగు outline — నాలుగింటికీ వేరు వేరు రంగులు
           child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 12, spreadRadius: -5, offset: Offset(0, 8))]),
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _kTileRing[grp] ?? const Color(0x55FFFFFF), width: 1.4)),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               child: custom != null ? pathImage(custom, cacheWidth: 500, fade: false) : Image.asset(_kLearnAsset[grp]!, fit: BoxFit.cover, cacheWidth: 500),
             ),
           ),
