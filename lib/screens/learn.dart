@@ -1076,9 +1076,9 @@ class _VideoPageState extends State<_VideoPage> {
         child: Padding(
           padding: const EdgeInsets.only(bottom: 18),
           child: Column(children: [
-            Icon(ic, size: 32, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            Icon(ic, size: 28, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
             const SizedBox(height: 4),
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
           ]),
         ),
       );
