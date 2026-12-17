@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:share_plus/share_plus.dart';
@@ -192,7 +193,7 @@ class _HubPageState extends State<HubPage> {
                     child: ListView.builder(
                     controller: _pc,
                     scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
+                    physics: const _GentlePhysics(), // swipe చేస్తే మరీ దూరం జారిపోకుండా
                     padding: const EdgeInsets.only(left: pad, right: pad - gap),
                     itemCount: vis.length,
                     itemBuilder: (_, p) {
@@ -918,7 +919,8 @@ class _VideoReelsState extends State<VideoReels> {
         backgroundColor: Colors.black,
         bottomNavigationBar: widget.embedded ? null : const ClassNavBar(),
         body: Stack(children: [
-          PageView.builder(
+          // పైన time line (status bar) కింద నుంచి మొదలు
+          Padding(padding: EdgeInsets.only(top: top), child: PageView.builder(
             controller: _pc,
             scrollDirection: Axis.vertical,
             allowImplicitScrolling: true,
@@ -938,7 +940,7 @@ class _VideoReelsState extends State<VideoReels> {
                 if (i + 1 < widget.items.length) _pc.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
               },
             ),
-          ),
+          )),
           if (!widget.embedded) Positioned(top: top + 8, left: 10, child: _backBtn(context)),
         ]),
       ),
@@ -1063,13 +1065,8 @@ class _VideoPageState extends State<_VideoPage> {
         if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
         if (_ready)
           LayoutBuilder(builder: (_, box) {
-            final asp = c.value.aspectRatio;
-            final vertical = asp < 1;
-            return Center(
-              child: vertical
-                  ? SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))))
-                  : AspectRatio(aspectRatio: asp, child: VideoPlayer(c)),
-            );
+            // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
+            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
         else
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
@@ -1113,39 +1110,35 @@ class _VideoPageState extends State<_VideoPage> {
         ),
         Positioned(
           left: 18,
-          right: 18,
-          bottom: bottom + 18,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            if (_ready)
-              ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: c,
-                builder: (_, v, __) {
-                  final total = v.duration.inMilliseconds;
-                  final frac = _drag ?? (total == 0 ? 0.0 : (v.position.inMilliseconds / total).clamp(0.0, 1.0));
-                  return Column(mainAxisSize: MainAxisSize.min, children: [
-                    SeekBar(
-                      value: frac,
-                      thick: 4,
-                      enabled: total > 0,
-                      onChanged: (x) => setState(() => _drag = x),
-                      onEnd: (x) async {
-                        await c.seekTo(Duration(milliseconds: (total * x).round()));
-                        if (mounted) setState(() => _drag = null);
-                        _pub();
-                      },
-                    ),
-                    Row(children: [
-                      Text(_t(Duration(milliseconds: (total * frac).round())), style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5)),
-                      const Spacer(),
-                      Text(_t(v.duration), style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5)),
-                    ]),
-                  ]);
-                },
-              ),
-          ]),
+          right: 70,
+          bottom: bottom + 26,
+          child: Text(widget.l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
         ),
+        // play అయ్యే line — కింద navigation bar మీదనే, అంచు నుంచి అంచు వరకు
+        if (_ready)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: bottom - 18,
+            child: ValueListenableBuilder<VideoPlayerValue>(
+              valueListenable: c,
+              builder: (_, v, __) {
+                final total = v.duration.inMilliseconds;
+                final frac = _drag ?? (total == 0 ? 0.0 : (v.position.inMilliseconds / total).clamp(0.0, 1.0));
+                return SeekBar(
+                  value: frac,
+                  thick: 3,
+                  enabled: total > 0,
+                  onChanged: (x) => setState(() => _drag = x),
+                  onEnd: (x) async {
+                    await c.seekTo(Duration(milliseconds: (total * x).round()));
+                    if (mounted) setState(() => _drag = null);
+                    _pub();
+                  },
+                );
+              },
+            ),
+          ),
       ]),
     );
   }
@@ -1482,4 +1475,16 @@ class _TablesPageState extends State<TablesPage> {
       ]),
     );
   }
+}
+
+
+/// మొదటి page boxes — మామూలు scroll, కానీ fling తక్కువ, అంచుల దగ్గర bounce లేదు
+class _GentlePhysics extends ClampingScrollPhysics {
+  const _GentlePhysics({super.parent});
+  @override
+  _GentlePhysics applyTo(ScrollPhysics? ancestor) => _GentlePhysics(parent: buildParent(ancestor));
+  @override
+  double get maxFlingVelocity => 1400;
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) => super.createBallisticSimulation(position, velocity * .45);
 }
