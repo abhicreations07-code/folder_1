@@ -1419,7 +1419,7 @@ class _LearnTile extends StatelessWidget {
         const SizedBox(height: 8),
         // పేర్లు ఒకే line లో, ఒకే size — 'మంచి మాటలు' box వెడల్పు అంత, మిగతావి అదే size లో; bold తక్కువ
         LayoutBuilder(builder: (_, c) {
-          final fs = (c.maxWidth / 6.3).clamp(10.0, 15.0);
+          final fs = (c.maxWidth / 7.4).clamp(9.5, 13.0);
           return SizedBox(
             height: fs * 1.6,
             child: Center(
@@ -1428,7 +1428,7 @@ class _LearnTile extends StatelessWidget {
                   softWrap: false,
                   overflow: TextOverflow.visible,
                   strutStyle: StrutStyle(fontSize: fs, height: 1.3, forceStrutHeight: true),
-                  style: TextStyle(color: const Color(0xFFE3E8F7), fontSize: fs, fontWeight: FontWeight.w500, height: 1.3)),
+                  style: TextStyle(color: const Color(0xFFE3E8F7), fontSize: fs, fontWeight: FontWeight.w400, height: 1.3)),
             ),
           );
         }),
