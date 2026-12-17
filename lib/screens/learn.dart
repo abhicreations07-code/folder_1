@@ -172,7 +172,7 @@ class _HubPageState extends State<HubPage> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(children: [
-                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x66FFFFFF)])), child: SizedBox(height: 1.4))),
+                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x38FFFFFF)])), child: SizedBox(height: 2))),
                       const SizedBox(width: 8),
                       for (final c in const [Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)])
                         Container(
@@ -182,7 +182,7 @@ class _HubPageState extends State<HubPage> {
                           decoration: BoxDecoration(shape: BoxShape.circle, color: c, boxShadow: [BoxShadow(color: c.withOpacity(.8), blurRadius: 8)]),
                         ),
                       const SizedBox(width: 8),
-                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)])), child: SizedBox(height: 1.4))),
+                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x38FFFFFF), Color(0x00FFFFFF)])), child: SizedBox(height: 2))),
                     ]),
                     ),
                   ),
