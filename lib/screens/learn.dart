@@ -104,6 +104,8 @@ class _HubPageState extends State<HubPage> {
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
     _ext = boxW + gap;
+    // పొడవైన phone లో మిగిలిన చోటు — పైన, మధ్యలో సమానంగా పంచి, కింద ఖాళీ పెద్దగా ఉండకుండా
+    final extra = (room - boxH).clamp(0.0, 400.0);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -124,7 +126,7 @@ class _HubPageState extends State<HubPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
+                  padding: EdgeInsets.fromLTRB(20, 30 + extra * .2, 20, 0),
                   child: Row(children: [
                     Container(
                       width: 60,
@@ -150,7 +152,7 @@ class _HubPageState extends State<HubPage> {
                 ),
                 // మంచి మాటలు, GK, Spoken English — పైన, heading లేకుండా
                 if (learn.isNotEmpty) ...[
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18 + extra * .15),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(children: [
@@ -163,7 +165,7 @@ class _HubPageState extends State<HubPage> {
                   ),
                   // పైవాటికి, కింది boxes కి మధ్య — మూడు రంగుల మెరిసే చుక్కలు
                   SizedBox(
-                    height: 50,
+                    height: 50 + extra * .25,
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       for (final c in const [Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)])
                         Container(
