@@ -1,3 +1,4 @@
+import 'package:video_compress/video_compress.dart';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -29,6 +30,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   bool get _fixed => widget.fixedGrp != null;
   String? _busy; // ఏ పాఠం upload అవుతోంది
   double _prog = 0;
+  bool _packing = false; // video చిన్నగా చేస్తోంది
 
   List<Subj> get _subs => _grp == 'bn' ? kBannerSubj : (kGroups[_grp] ?? kGroups['sub']!);
 
@@ -58,12 +60,40 @@ class _LessonsAdminState extends State<LessonsAdmin> {
         if (mounted) setState(() => _prog = p);
       });
       return url;
-    } catch (_) {
-      if (mounted) toast(context, 'Upload కాలేదు', ok: false);
+    } catch (e) {
+      if (mounted) _showErr(e);
       return null;
     } finally {
       if (mounted) setState(() => _busy = null);
     }
+  }
+
+  // Upload ఎందుకు కాలేదో అసలు కారణం చూపిస్తుంది (Firebase code తో)
+  void _showErr(Object e) {
+    final m = e.toString();
+    String why = 'Internet చూసి మళ్ళీ try చేయండి.';
+    if (m.contains('unauthorized') || m.contains('permission')) {
+      why = 'Firebase Storage rules upload ని ఆపుతున్నాయి (permission లేదు). Admin login అయ్యారో చూడండి.';
+    } else if (m.contains('bucket-not-found') || m.contains('project-not-found') || m.contains('billing') || m.contains('Blaze') || m.contains('402')) {
+      why = 'Firebase Storage on లో లేదు / Blaze plan కావాలి — Firebase console లో Storage చూడండి.';
+    } else if (m.contains('quota')) {
+      why = 'Firebase Storage limit అయిపోయింది.';
+    } else if (m.contains('canceled') || m.contains('cancelled')) {
+      why = 'Upload మధ్యలో ఆగిపోయింది — app ని మూయకుండా మళ్ళీ try చేయండి.';
+    }
+    showDialog(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text('Upload కాలేదు', style: TextStyle(color: C.text, fontSize: 16)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(why, style: TextStyle(color: C.text, fontSize: 14)),
+          const SizedBox(height: 10),
+          SelectableText(m.length > 300 ? m.substring(0, 300) : m, style: TextStyle(color: C.sub, fontSize: 11)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('OK'))],
+      ),
+    );
   }
 
   Future<void> _add() async {
@@ -111,7 +141,27 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   Future<void> _video(Lesson l) async {
     final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
     if (x == null) return;
-    final u = await _up(l, x.path, 'lessons/videos');
+    // ముందు video ని 720p కి చిన్నగా చేస్తాం — upload వేగంగా, app లో YouTube లాగా త్వరగా play
+    var path = x.path;
+    setState(() {
+      _busy = l.id;
+      _prog = 0;
+      _packing = true;
+    });
+    final sub = VideoCompress.compressProgress$.subscribe((p) {
+      if (mounted) setState(() => _prog = (p / 100).clamp(0.0, 1.0));
+    });
+    try {
+      final info = await VideoCompress.compressVideo(x.path, quality: VideoQuality.Res1280x720Quality, deleteOrigin: false, includeAudio: true, frameRate: 30);
+      final f = info?.file;
+      if (f != null && await f.exists() && await f.length() > 0 && await f.length() < await File(x.path).length()) path = f.path;
+    } catch (_) {
+      // చిన్నగా చేయలేకపోతే అసలు video నే పంపుతాం
+    } finally {
+      sub.unsubscribe();
+      if (mounted) setState(() => _packing = false);
+    }
+    final u = await _up(l, path, 'lessons/videos');
     if (u == null) return;
     l.video = u;
     await _save(l);
@@ -289,7 +339,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${i + 1}. ${l.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 3),
-                          Text(up ? 'Uploading… ${(_prog * 100).round()}%' : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p'].join(' · ').ifEmpty('No video / PDF yet'),
+                          Text(up ? (_packing ? 'Video చిన్నగా చేస్తోంది… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p'].join(' · ').ifEmpty('No video / PDF yet'),
                               style: TextStyle(color: up ? C.gold : (l.ready ? const Color(0xFF22C55E) : C.sub), fontSize: 10.5)),
                         ]),
                       ),
