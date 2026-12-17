@@ -99,7 +99,7 @@ class _HubPageState extends State<HubPage> {
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
     final tileH = (size.width - 32 - 12) / 4 * 650 / 600 + 30;
-    final room = size.height - mq.padding.top - mq.padding.bottom - (100 + 18 + tileH + 50 + 30 + 16 + 30);
+    final room = size.height - mq.padding.top - mq.padding.bottom - (104 + 18 + tileH + 50 + 30 + 16 + 30);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
@@ -128,24 +128,24 @@ class _HubPageState extends State<HubPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: EdgeInsets.fromLTRB(16, 40 + extra * .2, 16, 0),
+                  padding: EdgeInsets.fromLTRB(16, 52 + extra * .2, 16, 0),
                   child: Row(children: [
                     Container(
-                      width: 60,
-                      height: 60,
-                      padding: const EdgeInsets.all(3),
+                      width: 52,
+                      height: 52,
+                      padding: const EdgeInsets.all(2.5),
                       decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
                       child: Container(
-                        padding: const EdgeInsets.all(3),
+                        padding: const EdgeInsets.all(2.5),
                         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0C1226)),
                         child: Container(
                           decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                           alignment: Alignment.center,
-                          child: Image.asset('assets/icons/logo_full.png', width: 41, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                          child: Image.asset('assets/icons/logo_full.png', width: 35, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 11),
                     const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('What shall we', style: TextStyle(color: Color(0xFFC9D3F2), fontSize: 16.5, fontWeight: FontWeight.w400, height: 1.2, letterSpacing: -.3)),
                       Text('learn today?', style: TextStyle(color: Colors.white, fontSize: 21.5, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -.3)),
