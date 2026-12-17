@@ -235,7 +235,7 @@ class _HubPageState extends State<HubPage> {
                                   ]),
                                 ),
                                 ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .12 * d))),
+                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .2 * d))), // పక్క boxes లేత dull — banners లాగా
                                 // సన్నని glass అంచు
                                 IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0x38FFFFFF))))),
                               ]),
@@ -1336,9 +1336,9 @@ class _LearnTile extends StatelessWidget {
     final custom = Store.I.hubImg['$i'];
     return GestureDetector(
       onTap: () {
-        if (grp == 'mm') {
-          // మంచి మాటలు — నేరుగా reels లాగా
-          final vids = Store.I.lessonsOf(0, 'mm', 'all').where((l) => l.hasVideo).toList();
+        if (grp != 'tb') {
+          // మంచి మాటలు, GK, Spoken — నేరుగా reels లాగా (topics వరుసలో అన్ని videos)
+          final vids = [for (final t in kGroups[grp]!) ...Store.I.lessonsOf(0, grp, t.id).where((l) => l.hasVideo)];
           if (vids.isEmpty) {
             toast(context, 'త్వరలో వస్తాయి');
             return;

@@ -252,6 +252,17 @@ class Lesson {
           }
         }
       }
+      if (c == 1) {
+        // GK, Spoken sample reels (Admin ఒక్క video పెట్టినా పోతాయి)
+        for (final g in const ['gk', 'spk']) {
+          if (filled.any((f) => f.startsWith('0|$g|'))) continue;
+          final t0 = kGroups[g]!.first.id;
+          for (var j = 1; j <= 3; j++) {
+            final id = 'demo-0-$g-$t0-$j';
+            out[id] = Lesson(id: id, cls: 0, grp: g, subj: t0, title: '${kGrpNames[g]} $j', thumb: 'asset:assets/demo/t_ss_${const ['so', 'rh', 'kt'][j - 1]}_$j.jpg', video: 'asset:assets/demo/v_lesson.mp4', order: j.toDouble());
+          }
+        }
+      }
       if (c == 1 && !filled.contains('0|mm|all')) {
         // మంచి మాటలు sample reels (Admin upload చేయగానే పోతాయి)
         for (var j = 1; j <= 3; j++) {
