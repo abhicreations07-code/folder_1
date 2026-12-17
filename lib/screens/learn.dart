@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:share_plus/share_plus.dart';
@@ -34,8 +33,7 @@ class HubPage extends StatefulWidget {
 }
 
 class _HubPageState extends State<HubPage> {
-  final _pc = ScrollController();
-  double _ext = 300; // ఒక box + gap వెడల్పు
+  PageController? _pc;
   double _page = 0;
 
   static const _imgs = kHubAssets;
@@ -71,13 +69,13 @@ class _HubPageState extends State<HubPage> {
   @override
   void dispose() {
     Store.I.removeListener(_warm);
-    _pc.dispose();
+    _pc?.dispose();
     super.dispose();
   }
 
   void _open(int p, int i) {
     if ((p - _page).abs() > .5) {
-      _pc.animateTo((p * _ext).clamp(0.0, _pc.position.maxScrollExtent), duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      _pc!.animateToPage(p, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
       return;
     }
     if (i == 0) {
@@ -103,7 +101,7 @@ class _HubPageState extends State<HubPage> {
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
-    _ext = boxW + gap;
+    _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
     // పొడవైన phone లో మిగిలిన చోటు — పైన, మధ్యలో సమానంగా పంచి, కింద ఖాళీ పెద్దగా ఉండకుండా
     final extra = (room - boxH).clamp(0.0, 400.0);
     return PopScope(
@@ -182,19 +180,13 @@ class _HubPageState extends State<HubPage> {
                   height: boxH + 30,
                   // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
                   // చివరి box (Class 5) వచ్చేసరికి కుడి వైపు పూర్తిగా కనిపిస్తుంది
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (n) {
-                      final m = n.metrics;
-                      final pg = m.pixels >= m.maxScrollExtent - 1 && vis.isNotEmpty ? (vis.length - 1).toDouble() : m.pixels / _ext;
-                      if ((pg - _page).abs() > .001) setState(() => _page = pg);
-                      return false;
-                    },
-                    child: ListView.builder(
+                  // మామూలు page swipe; చివరి box కి వచ్చేటప్పుడు మెల్లగా కుడి వైపుకి జరిగి పూర్తిగా కనిపిస్తుంది
+                  child: Transform.translate(
+                    offset: Offset(pad + (vis.length < 2 ? 0.0 : (_page - (vis.length - 2)).clamp(0.0, 1.0) * (size.width - pad * 2 - boxW)), 0),
+                    child: PageView.builder(
                     controller: _pc,
-                    scrollDirection: Axis.horizontal,
-                    physics: _SnapPhysics(_ext),
-                    padding: const EdgeInsets.only(left: pad, right: pad - gap),
-                    clipBehavior: Clip.none, // slide చేసేటప్పుడు box సగం cut కాకుండా పూర్తిగా
+                    padEnds: false,
+                    clipBehavior: Clip.none,
                     itemCount: vis.length,
                     itemBuilder: (_, p) {
                       final i = vis[p]; // Admin ఆపిన boxes రావు
@@ -1440,33 +1432,6 @@ class _OutsideTab extends StatelessWidget {
     };
     return Scaffold(body: body, bottomNavigationBar: ClassNavBar(current: i, onTap: (j) => ClassNavBar.go(context, j)));
   }
-}
-
-/// మొదటి page boxes — ఒక్కో box దగ్గర ఆగుతుంది; చివరి box కుడి వైపు పూర్తిగా కనిపించే చోట ఆగుతుంది
-class _SnapPhysics extends ScrollPhysics {
-  final double extent;
-  const _SnapPhysics(this.extent, {super.parent});
-
-  @override
-  _SnapPhysics applyTo(ScrollPhysics? ancestor) => _SnapPhysics(extent, parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(ScrollMetrics m, double v) {
-    if ((v <= 0 && m.pixels <= m.minScrollExtent) || (v >= 0 && m.pixels >= m.maxScrollExtent)) return super.createBallisticSimulation(m, v);
-    final tol = toleranceFor(m);
-    var page = m.pixels / extent;
-    if (v < -tol.velocity) {
-      page -= .5;
-    } else if (v > tol.velocity) {
-      page += .5;
-    }
-    final t = (page.roundToDouble() * extent).clamp(m.minScrollExtent, m.maxScrollExtent);
-    if ((t - m.pixels).abs() < .5) return null;
-    return ScrollSpringSimulation(spring, m.pixels, t, v, tolerance: tol);
-  }
-
-  @override
-  bool get allowImplicitScrolling => false;
 }
 
 
