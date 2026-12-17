@@ -1288,7 +1288,20 @@ class _LearnTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final custom = Store.I.hubImg['$i'];
     return GestureDetector(
-      onTap: () => Navigator.push(context, slideRoute(TopicsPage(grp: grp))),
+      onTap: () {
+        if (grp == 'mm') {
+          // మంచి మాటలు — నేరుగా reels లాగా
+          final vids = Store.I.lessonsOf(0, 'mm', 'all').where((l) => l.hasVideo).toList();
+          if (vids.isEmpty) {
+            toast(context, 'త్వరలో వస్తాయి');
+            return;
+          }
+          Store.I.played('L|${vids.first.id}');
+          Navigator.push(context, slideRoute(VideoReels(items: vids, start: 0)));
+          return;
+        }
+        Navigator.push(context, slideRoute(TopicsPage(grp: grp)));
+      },
       child: Column(children: [
         AspectRatio(
           aspectRatio: 600 / 650,

@@ -175,7 +175,8 @@ const kGroups = <String, List<Subj>>{
   // Class 3–5 Work Books (lesson → worksheets)
   'wb': [Subj('te', 'Telugu', '📗', 'teal'), Subj('en', 'English', '📘', 'blue'), Subj('ma', 'Maths', '📙', 'orange'), Subj('ev', 'EVS', '🌿', 'green')],
   // మొదటి page "Learn more" — అన్ని classes కి ఒకటే (cls 0)
-  'mm': [Subj('hb', 'Good Habits', '🌱', 'green'), Subj('sk', 'Sayings', '💡', 'orange'), Subj('nk', 'Moral Stories', '📖', 'rose'), Subj('py', 'Padyalu', '🪔', 'plum'), Subj('mn', 'Manners', '🙏', 'teal'), Subj('hl', 'Health', '🍏', 'blue')],
+  // మంచి మాటలు — topics లేవు, నేరుగా reels
+  'mm': [Subj('all', 'మంచి మాటలు', '💬', 'rose')],
   'gk': [
     Subj('an', 'Animals', '🐘', 'orange'), Subj('bd', 'Birds', '🐦', 'teal'), Subj('fr', 'Fruits', '🍎', 'rose'), Subj('vg', 'Vegetables', '🥕', 'green'),
     Subj('fl', 'Flowers', '🌸', 'plum'), Subj('vh', 'Vehicles', '🚌', 'blue'), Subj('st', 'States', '🗺️', 'green'), Subj('in', 'Our India', '🇮🇳', 'orange'),
@@ -247,6 +248,13 @@ class Lesson {
               order: i.toDouble(),
             );
           }
+        }
+      }
+      if (c == 1 && !filled.contains('0|mm|all')) {
+        // మంచి మాటలు sample reels (Admin upload చేయగానే పోతాయి)
+        for (var j = 1; j <= 3; j++) {
+          final id = 'demo-0-mm-all-$j';
+          out[id] = Lesson(id: id, cls: 0, grp: 'mm', subj: 'all', title: 'మంచి మాట $j', thumb: 'asset:assets/demo/t_ss_st_$j.jpg', video: 'asset:assets/demo/v_lesson.mp4', order: j.toDouble());
         }
       }
       if (!filled.contains('$c|bn|bn')) {
