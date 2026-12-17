@@ -110,16 +110,13 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF070B1C)),
-        child: Scaffold(
-          backgroundColor: const Color(0xFF0F1834),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF070B1C), systemNavigationBarDividerColor: Color(0xFF070B1C)),
+        // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF131E42), Color(0xFF0F1834), Color(0xFF070B1C)], stops: [0, .45, 1])),
+          child: Scaffold(
+          backgroundColor: Colors.transparent,
           body: Stack(children: [
-            // ఒకే నీలం — పైన ఇప్పటి రంగు, కిందకి కొంచెం dark
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF131E42), Color(0xFF0F1834), Color(0xFF070B1C)], stops: [0, .45, 1])),
-              ),
-            ),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
               child: SingleChildScrollView(
@@ -267,6 +264,7 @@ class _HubPageState extends State<HubPage> {
               ),
             ),
           ]),
+        ),
         ),
       ),
     );
