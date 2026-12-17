@@ -339,7 +339,7 @@ class _ClassHomeState extends State<ClassHome> {
       },
       child: Scaffold(
         body: body,
-        bottomNavigationBar: ClassNavBar(current: tab, onTap: setTab),
+        bottomNavigationBar: ClassNavBar(current: tab, onTap: setTab, dark: tab == 1),
       ),
     );
   }
@@ -349,7 +349,8 @@ class _ClassHomeState extends State<ClassHome> {
 class ClassNavBar extends StatelessWidget {
   final int current;
   final ValueChanged<int>? onTap;
-  const ClassNavBar({super.key, this.current = -1, this.onTap});
+  final bool dark; // reels లో — YouTube Shorts లాగా నల్లని bar
+  const ClassNavBar({super.key, this.current = -1, this.onTap, this.dark = false});
 
   static const _items = [
     (Icons.home_outlined, Icons.home_rounded, 'Home'),
@@ -375,6 +376,32 @@ class ClassNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = Cloud.admin ? 5 : 4;
+    if (dark) {
+      // YouTube Shorts కింద bar లాగా: నలుపు, తెల్లని icons, pill లేదు, అదే size
+      return Container(
+        decoration: const BoxDecoration(color: Colors.black, border: Border(top: BorderSide(color: Color(0x1AFFFFFF), width: .5))),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 54,
+            child: Row(children: [
+              for (var i = 0; i < n; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap != null ? onTap!(i) : go(context, i),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(current == i ? _items[i].$2 : _items[i].$1, size: 25, color: Colors.white),
+                      const SizedBox(height: 3),
+                      Text(_items[i].$3, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: current == i ? FontWeight.w600 : FontWeight.w400)),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+    }
     final hi = C.light ? C.deepBlue : Colors.white;
     return Container(
       decoration: BoxDecoration(color: C.light ? Colors.white : C.nav, border: Border(top: BorderSide(color: C.light ? const Color(0xFFE6EAF3) : const Color(0x14FFFFFF)))),
@@ -917,7 +944,7 @@ class _VideoReelsState extends State<VideoReels> {
       value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Colors.black),
       child: Scaffold(
         backgroundColor: Colors.black,
-        bottomNavigationBar: widget.embedded ? null : const ClassNavBar(),
+        bottomNavigationBar: widget.embedded ? null : const ClassNavBar(dark: true),
         body: Stack(children: [
           // పైన time line (status bar) కింద నుంచి మొదలు
           Padding(padding: EdgeInsets.only(top: top), child: PageView.builder(
@@ -1463,7 +1490,7 @@ class _OutsideTab extends StatelessWidget {
       3 => const ProfilePage(),
       _ => const LessonsAdmin(cls: 0),
     };
-    return Scaffold(body: body, bottomNavigationBar: ClassNavBar(current: i, onTap: (j) => ClassNavBar.go(context, j)));
+    return Scaffold(body: body, bottomNavigationBar: ClassNavBar(current: i, dark: i == 1, onTap: (j) => ClassNavBar.go(context, j)));
   }
 }
 
