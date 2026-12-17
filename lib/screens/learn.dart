@@ -97,7 +97,7 @@ class _HubPageState extends State<HubPage> {
     final mq = MediaQuery.of(context);
     // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
     final tileH = (size.width - 40 - 24) / 4 * 650 / 600 + 30;
-    final room = size.height - mq.padding.top - mq.padding.bottom - (90 + 18 + tileH + 36 + 30 + 16 + 36);
+    final room = size.height - mq.padding.top - mq.padding.bottom - (90 + 18 + tileH + 50 + 30 + 16 + 30);
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
@@ -164,7 +164,7 @@ class _HubPageState extends State<HubPage> {
                   ),
                   // పైవాటికి, కింది boxes కి మధ్య — మూడు రంగుల మెరిసే చుక్కలు
                   SizedBox(
-                    height: 36,
+                    height: 50,
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       for (final c in const [Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)])
                         Container(
@@ -185,6 +185,7 @@ class _HubPageState extends State<HubPage> {
                     child: PageView.builder(
                     controller: _pc,
                     padEnds: false,
+                    clipBehavior: Clip.none, // slide చేసేటప్పుడు ఎడమ వైపు box సగం cut కాకుండా పూర్తిగా
                     itemCount: vis.length,
                     itemBuilder: (_, p) {
                       final i = vis[p]; // Admin ఆపిన boxes రావు
@@ -350,14 +351,19 @@ class ClassNavBar extends StatelessWidget {
 
   /// PDF / video పేజీల నుంచి నొక్కితే — తరగతి home కి వెళ్ళి ఆ tab
   static void go(BuildContext context, int i) {
+    if (ClassHome.current == null) {
+      // మొదటి page నుంచి తెరిచిన మంచి మాటలు / GK / Tables లో — Home = మొదటి page
+      final nav = Navigator.of(context);
+      nav.popUntil((r) => r.settings.name == kHubRoute || r.isFirst);
+      if (i > 0) nav.push(slideRoute(_OutsideTab(i)));
+      return;
+    }
     Navigator.of(context).popUntil((r) => r.settings.name == kClassRoute || r.isFirst);
     ClassHome.current?.setTab(i);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Class బయట (మొదటి page నుంచి తెరిచిన GK మొదలైనవి) — class bar అవసరం లేదు
-    if (current == -1 && onTap == null && ClassHome.current == null) return const SizedBox.shrink();
     final n = Cloud.admin ? 5 : 4;
     final hi = C.light ? C.deepBlue : Colors.white;
     return Container(
@@ -663,7 +669,7 @@ class LessonsPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) {
-          final items = Store.I.lessonsOf(cls, grp, subj.id).where((l) => l.ready || grp == 'wb').toList();
+          final items = Store.I.lessonsOf(cls, grp, subj.id).where((l) => l.ready || grp == 'wb' || grp == 'tb').toList();
           if (items.isEmpty) {
             return Center(child: Text('త్వరలో వస్తాయి', style: TextStyle(color: C.sub, fontSize: 15)));
           }
@@ -675,7 +681,9 @@ class LessonsPage extends StatelessWidget {
               l: items[i],
               color: subj.color,
               // Work Book lesson నొక్కితే దాని worksheets; worksheet నొక్కితే PDF
-              onTap: grp == 'tb' && subj.id == 'au'
+              onTap: grp == 'tb' && !items[i].ready
+                  ? () => toast(context, 'త్వరలో వస్తుంది')
+                  : grp == 'tb' && subj.id == 'au'
                   // Tables Audio — పాటల లాగే player లో (Music Flow తో)
                   ? () => openPlayer(context, 'Tables', [
                         for (final x in items)
@@ -1365,9 +1373,10 @@ class TopicsPage extends StatelessWidget {
     final topics = kGroups[grp]!;
     return Scaffold(
       appBar: PageHead(kGrpNames[grp]!),
+      bottomNavigationBar: const ClassNavBar(),
       body: GridView.builder(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 30),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 7 / 10),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 7 / 10),
         itemCount: topics.length,
         itemBuilder: (_, k) {
           final t = topics[k];
@@ -1375,7 +1384,7 @@ class TopicsPage extends StatelessWidget {
           return GestureDetector(
             onTap: () => Navigator.push(context, slideRoute(LessonsPage(cls: 0, grp: grp, subj: t))),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(kRadius),
               child: Container(
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: g)),
                 child: Stack(children: [
@@ -1393,5 +1402,22 @@ class TopicsPage extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+
+/// Class బయట nav bar నొక్కితే — Reels / Favourites / Profile / Admin (మంచి మాటలు, GK, Tables videos)
+class _OutsideTab extends StatelessWidget {
+  final int i;
+  const _OutsideTab(this.i);
+  @override
+  Widget build(BuildContext context) {
+    final body = switch (i) {
+      1 => const _ReelsTab(cls: 0),
+      2 => const _FavTab(cls: 0),
+      3 => const ProfilePage(),
+      _ => const LessonsAdmin(cls: 0),
+    };
+    return Scaffold(body: body, bottomNavigationBar: ClassNavBar(current: i, onTap: (j) => ClassNavBar.go(context, j)));
   }
 }
