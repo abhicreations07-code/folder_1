@@ -452,7 +452,7 @@ class _ClassMain extends StatelessWidget {
     final boxW = (w - 28 - 10) / 3; // చిన్నారి లాగా: పక్కల 14, మధ్య 5
     final scrollW = (w - 14 - 15) / 3.1;
     void open(String grp, Subj s) => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: grp, subj: s)));
-    Widget box(String grp, Subj s) => _SubjBox(s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready).length, onTap: () => open(grp, s));
+    Widget box(String grp, Subj s) => _SubjBox(s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
     Widget grid(String grp) {
       final subs = kGroups[grp]!;
       return Padding(
@@ -519,6 +519,10 @@ class _ClassMain extends StatelessWidget {
           ],
           const RowHeader('Subjects'),
           grid('sub'),
+          if (cls >= 3) ...[
+            const RowHeader('Work Books'),
+            slide('wb'),
+          ],
           const RowHeader('Songs & Stories'),
           slide('ss'),
           const RowHeader('Library'),
@@ -628,14 +632,14 @@ class LessonsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = grp == 'sub' || cls == 0 ? subj.name : '${kGrpNames[grp]} · ${subj.name}';
+    final title = grp == 'sub' || grp == 'ws' || cls == 0 ? subj.name : grp == 'wb' ? '${subj.name} Work Book' : '${kGrpNames[grp]} · ${subj.name}';
     return Scaffold(
       appBar: PageHead(title),
       bottomNavigationBar: const ClassNavBar(),
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) {
-          final items = Store.I.lessonsOf(cls, grp, subj.id).where((l) => l.ready).toList();
+          final items = Store.I.lessonsOf(cls, grp, subj.id).where((l) => l.ready || grp == 'wb').toList();
           if (items.isEmpty) {
             return Center(child: Text('త్వరలో వస్తాయి', style: TextStyle(color: C.sub, fontSize: 15)));
           }
@@ -643,7 +647,14 @@ class LessonsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 30),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 7 / 10),
             itemCount: items.length,
-            itemBuilder: (_, i) => _LessonTile(l: items[i], color: subj.color, onTap: () => openLesson(context, items, i)),
+            itemBuilder: (_, i) => _LessonTile(
+              l: items[i],
+              color: subj.color,
+              // Work Book lesson నొక్కితే దాని worksheets; worksheet నొక్కితే PDF
+              onTap: grp == 'wb'
+                  ? () => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: 'ws', subj: Subj(items[i].id, items[i].title, '📝', subj.color))))
+                  : () => openLesson(context, items, i),
+            ),
           );
         },
       ),
@@ -672,8 +683,11 @@ class _LessonTile extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 alignment: Alignment.center,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(l.hasPdf ? Icons.menu_book_rounded : Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
-                  const SizedBox(height: 10),
+                  // Work Book / worksheet — పేరు మాత్రమే
+                  if (l.grp != 'wb' && l.grp != 'ws') ...[
+                    Icon(l.hasPdf ? Icons.menu_book_rounded : Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
+                    const SizedBox(height: 10),
+                  ],
                   Text(l.title, maxLines: 3, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
                 ]),
               ),
@@ -792,11 +806,11 @@ class _PdfLessonViewState extends State<PdfLessonView> {
 
 Widget _backBtn(BuildContext context) => GestureDetector(
       onTap: () => Navigator.maybePop(context),
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x59000000)),
-        child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+      // round box లేకుండా — arrow మాత్రమే (నీడతో కనిపిస్తుంది)
+      child: const SizedBox(
+        width: 40,
+        height: 40,
+        child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26, shadows: [Shadow(color: Color(0x99000000), blurRadius: 8)]),
       ),
     );
 

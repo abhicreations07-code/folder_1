@@ -172,6 +172,8 @@ const kGroups = <String, List<Subj>>{
   'sub': [Subj('te', 'Telugu', '✍️', 'teal'), Subj('en', 'English', '🔤', 'blue'), Subj('ma', 'Maths', '🔢', 'orange')],
   'ss': [Subj('so', 'Songs', '🎶', 'green'), Subj('rh', 'Rhymes', '🎸', 'blue'), Subj('kt', 'Kathalu', '📖', 'orange'), Subj('st', 'Stories', '📚', 'rose')],
   'lib': [Subj('te', 'Telugu', '📖', 'teal'), Subj('en', 'English', '📘', 'blue'), Subj('ts', 'Telugu Stories', '🐘', 'orange'), Subj('es', 'English Stories', '🦊', 'green')],
+  // Class 3–5 Work Books (lesson → worksheets)
+  'wb': [Subj('te', 'Telugu', '📗', 'teal'), Subj('en', 'English', '📘', 'blue'), Subj('ma', 'Maths', '📙', 'orange'), Subj('ev', 'EVS', '🌿', 'green')],
   // మొదటి page "Learn more" — అన్ని classes కి ఒకటే (cls 0)
   'mm': [Subj('hb', 'Good Habits', '🌱', 'green'), Subj('sk', 'Sayings', '💡', 'orange'), Subj('nk', 'Moral Stories', '📖', 'rose'), Subj('py', 'Padyalu', '🪔', 'plum'), Subj('mn', 'Manners', '🙏', 'teal'), Subj('hl', 'Health', '🍏', 'blue')],
   'gk': [
@@ -182,12 +184,12 @@ const kGroups = <String, List<Subj>>{
   'spk': [Subj('gr', 'Greetings', '👋', 'blue'), Subj('dl', 'Daily Use', '🗨️', 'teal'), Subj('sc', 'At School', '🏫', 'orange'), Subj('hm', 'At Home', '🏠', 'green'), Subj('qs', 'Questions', '❓', 'plum'), Subj('wd', 'Words', '🔤', 'rose')],
 };
 const kLearnMore = ['mm', 'gk', 'spk'];
-const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners', 'mm': 'మంచి మాటలు', 'gk': 'GK', 'spk': 'Spoken English'};
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners', 'wb': 'Work Books', 'ws': 'Worksheets', 'mm': 'మంచి మాటలు', 'gk': 'GK', 'spk': 'Spoken English'};
 /// ప్రతి class పైన banners (నొక్కితే video)
 const kBannerSubj = [Subj('bn', 'Banners', '🎬', 'blue')];
 
 /// Readiness Class 1 లో మాత్రమే
-List<String> groupsOf(int cls) => cls == 0 ? kLearnMore : [if (cls == 1) 'rd', 'sub', 'ss', 'lib'];
+List<String> groupsOf(int cls) => cls == 0 ? kLearnMore : [if (cls == 1) 'rd', 'sub', if (cls >= 3) 'wb', 'ss', 'lib'];
 
 class Lesson {
   String id;
@@ -218,6 +220,19 @@ class Lesson {
       for (final g in groupsOf(c)) {
         for (final s in kGroups[g]!) {
           if (filled.contains('$c|$g|${s.id}')) continue;
+          if (g == 'wb') {
+            // sample: 3 lessons, ఒక్కో దానిలో 6 worksheets (PDF)
+            const names = {'te': ['అక్షరాలు', 'గుణింతాలు', 'పదాలు'], 'en': ['Letters', 'Words', 'Sentences'], 'ma': ['Numbers', 'Addition', 'Shapes'], 'ev': ['My Family', 'Plants', 'Animals']};
+            for (var i = 1; i <= 3; i++) {
+              final id = 'demo-$c-wb-${s.id}-$i';
+              out[id] = Lesson(id: id, cls: c, grp: 'wb', subj: s.id, title: names[s.id]![i - 1], order: i.toDouble());
+              for (var k = 1; k <= 6; k++) {
+                final wid = '$id-ws$k';
+                out[wid] = Lesson(id: wid, cls: c, grp: 'ws', subj: id, title: 'Worksheet $k', pdf: 'asset:assets/demo/p_${s.id == 'ev' ? 'en' : s.id}.pdf', pages: 3, order: k.toDouble());
+              }
+            }
+            continue;
+          }
           for (var i = 1; i <= 3; i++) {
             final pdf = g == 'lib' || (const ['te', 'en', 'ma'].contains(s.id) && i == 2);
             final pk = g == 'lib' ? 'lib_${s.id}' : s.id;

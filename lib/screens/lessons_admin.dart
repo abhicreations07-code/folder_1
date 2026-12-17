@@ -14,15 +14,18 @@ import 'learn.dart';
 /// Admin: తరగతి పాఠాలు — Videos + PDF (Readiness / Subjects / Picture Dictionary)
 class LessonsAdmin extends StatefulWidget {
   final int cls;
-  const LessonsAdmin({super.key, this.cls = 1});
+  // Work Book lesson లోని worksheets కోసం: grp 'ws', subj = ఆ lesson id
+  final String? fixedGrp, fixedSubj, fixedTitle;
+  const LessonsAdmin({super.key, this.cls = 1, this.fixedGrp, this.fixedSubj, this.fixedTitle});
   @override
   State<LessonsAdmin> createState() => _LessonsAdminState();
 }
 
 class _LessonsAdminState extends State<LessonsAdmin> {
   late int _cls = widget.cls;
-  late String _grp = groupsOf(widget.cls).first;
-  String _subj = 'te';
+  late String _grp = widget.fixedGrp ?? groupsOf(widget.cls).first;
+  late String _subj = widget.fixedSubj ?? (kGroups[_grp] ?? kGroups['sub']!).first.id;
+  bool get _fixed => widget.fixedGrp != null;
   String? _busy; // ఏ పాఠం upload అవుతోంది
   double _prog = 0;
 
@@ -64,7 +67,8 @@ class _LessonsAdminState extends State<LessonsAdmin> {
 
   Future<void> _add() async {
     final c = TextEditingController();
-    final t = await _ask('కొత్త పాఠం', c);
+    if (_fixed) c.text = 'Worksheet ${Store.I.realLessonsOf(_cls, _grp, _subj).length + 1}';
+    final t = await _ask(_fixed ? 'కొత్త worksheet' : 'కొత్త పాఠం', c);
     if (t == null || t.isEmpty) return;
     final list = Store.I.realLessonsOf(_cls, _grp, _subj);
     final l = Lesson(
@@ -125,7 +129,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
     try {
       final d = await PdfDocument.openFile(local);
       l.pages = d.pagesCount;
-      if (!Song.isUrl(l.thumb)) {
+      if (!Song.isUrl(l.thumb) && l.grp != 'ws') { // worksheet కి thumbnail లేకపోతే పేరే కనిపించాలి
         final p = await d.getPage(1);
         final img = await p.render(width: 700, height: 700 * p.height / p.width, format: PdfPageImageFormat.jpeg, backgroundColor: '#FFFFFF', quality: 85);
         await p.close();
@@ -217,18 +221,19 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PageHead('Lessons (Video / PDF)'),
+      appBar: PageHead(_fixed ? 'Worksheets · ${widget.fixedTitle ?? ''}' : 'Lessons (Video / PDF)'),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: C.gold,
         onPressed: _add,
         icon: const Icon(Icons.add_rounded, color: Color(0xFF2A1604)),
-        label: const Text('Add lesson', style: TextStyle(color: Color(0xFF2A1604), fontWeight: FontWeight.w700)),
+        label: Text(_fixed ? 'Add worksheet' : 'Add lesson', style: const TextStyle(color: Color(0xFF2A1604), fontWeight: FontWeight.w700)),
       ),
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) {
           final list = Store.I.realLessonsOf(_cls, _grp, _subj);
           return ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 100), children: [
+            if (!_fixed) ...[
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var c = 1; c <= 5; c++) _chip('Class $c', _cls == c, () => _setCls(c)), _chip('Learn more', _cls == 0, () => _setCls(0))])),
             const SizedBox(height: 8),
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final g in [...groupsOf(_cls), if (_cls > 0) 'bn']) _chip(kGrpNames[g]!, _grp == g, () => setState(() {
@@ -238,7 +243,8 @@ class _LessonsAdminState extends State<LessonsAdmin> {
             const SizedBox(height: 8),
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final s in _subs) _chip(s.name, _subj == s.id, () => setState(() => _subj = s.id))])),
             const SizedBox(height: 6),
-            Text('Thumbnail 700 × 1000  ·  Video MP4  ·  PDF page 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
+            ],
+            Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'Thumbnail 700 × 1000  ·  Video MP4  ·  PDF page 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
             const SizedBox(height: 10),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('ఇంకా పాఠాలు లేవు — "Add lesson" నొక్కండి', style: TextStyle(color: C.sub)))),
@@ -278,8 +284,13 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                     const SizedBox(height: 8),
                     Row(children: [
                       _btn(Icons.image_rounded, 'Thumb', Song.isUrl(l.thumb), () => _thumb(l)),
-                      _btn(Icons.videocam_rounded, 'Video', l.hasVideo, () => _video(l)),
-                      _btn(Icons.picture_as_pdf_rounded, 'PDF', l.hasPdf, () => _pdf(l)),
+                      if (_grp == 'wb')
+                        _btn(Icons.description_rounded, 'Sheets ${Store.I.realLessonsOf(_cls, 'ws', l.id).length}', false,
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => LessonsAdmin(cls: _cls, fixedGrp: 'ws', fixedSubj: l.id, fixedTitle: l.title))))
+                      else ...[
+                        if (_grp != 'ws') _btn(Icons.videocam_rounded, 'Video', l.hasVideo, () => _video(l)),
+                        _btn(Icons.picture_as_pdf_rounded, 'PDF', l.hasPdf, () => _pdf(l)),
+                      ],
                       _btn(Icons.edit_rounded, 'Name', false, () => _rename(l)),
                       _btn(Icons.delete_outline_rounded, 'Delete', false, () => _delete(l)),
                     ]),
