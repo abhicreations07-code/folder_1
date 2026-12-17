@@ -200,9 +200,11 @@ class _HubPageState extends State<HubPage> {
                       final i = vis[p]; // Admin ఆపిన boxes రావు
                       final d = (p - _page).abs().clamp(0.0, 1.0);
                       final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
+                      // ఎడమ margin లో వెనుక box ముక్క కనిపించకుండా — పక్కకి వెళ్ళే కొద్దీ మెల్లగా మాయమవుతుంది
+                      final gone = p < _page ? (1 - (_page - p) * 1.6).clamp(0.0, 1.0) : 1.0;
                       return Padding(
                         padding: const EdgeInsets.only(right: gap, top: 4, bottom: 26),
-                        child: SizedBox(width: boxW, child: GestureDetector(
+                        child: Opacity(opacity: gone, child: SizedBox(width: boxW, child: GestureDetector(
                           onTap: () => _open(p, i),
                           child: Container(
                             decoration: BoxDecoration(
@@ -241,7 +243,7 @@ class _HubPageState extends State<HubPage> {
                               ]),
                             ),
                           ),
-                        )),
+                        ))),
                       );
                     },
                   ),
