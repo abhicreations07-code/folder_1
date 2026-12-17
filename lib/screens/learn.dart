@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:share_plus/share_plus.dart';
@@ -33,7 +34,8 @@ class HubPage extends StatefulWidget {
 }
 
 class _HubPageState extends State<HubPage> {
-  PageController? _pc;
+  final _pc = ScrollController();
+  double _ext = 300; // ఒక box + gap వెడల్పు
   double _page = 0;
 
   static const _imgs = kHubAssets;
@@ -69,13 +71,13 @@ class _HubPageState extends State<HubPage> {
   @override
   void dispose() {
     Store.I.removeListener(_warm);
-    _pc?.dispose();
+    _pc.dispose();
     super.dispose();
   }
 
   void _open(int p, int i) {
     if ((p - _page).abs() > .5) {
-      _pc!.animateToPage(p, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      _pc.animateTo((p * _ext).clamp(0.0, _pc.position.maxScrollExtent), duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
       return;
     }
     if (i == 0) {
@@ -101,7 +103,7 @@ class _HubPageState extends State<HubPage> {
     var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
     if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
     final boxH = boxW / .65;
-    _pc ??= PageController(viewportFraction: (boxW + gap) / size.width)..addListener(() => setState(() => _page = _pc!.page ?? 0));
+    _ext = boxW + gap;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -180,12 +182,20 @@ class _HubPageState extends State<HubPage> {
                 SizedBox(
                   height: boxH + 30,
                   // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
-                  child: Transform.translate(
-                    offset: const Offset(pad, 0),
-                    child: PageView.builder(
+                  // చివరి box (Class 5) వచ్చేసరికి కుడి వైపు పూర్తిగా కనిపిస్తుంది
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      final m = n.metrics;
+                      final pg = m.pixels >= m.maxScrollExtent - 1 && vis.isNotEmpty ? (vis.length - 1).toDouble() : m.pixels / _ext;
+                      if ((pg - _page).abs() > .001) setState(() => _page = pg);
+                      return false;
+                    },
+                    child: ListView.builder(
                     controller: _pc,
-                    padEnds: false,
-                    clipBehavior: Clip.none, // slide చేసేటప్పుడు ఎడమ వైపు box సగం cut కాకుండా పూర్తిగా
+                    scrollDirection: Axis.horizontal,
+                    physics: _SnapPhysics(_ext),
+                    padding: const EdgeInsets.only(left: pad, right: pad - gap),
+                    clipBehavior: Clip.none, // slide చేసేటప్పుడు box సగం cut కాకుండా పూర్తిగా
                     itemCount: vis.length,
                     itemBuilder: (_, p) {
                       final i = vis[p]; // Admin ఆపిన boxes రావు
@@ -193,7 +203,7 @@ class _HubPageState extends State<HubPage> {
                       final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
                       return Padding(
                         padding: const EdgeInsets.only(right: gap, top: 4, bottom: 26),
-                        child: GestureDetector(
+                        child: SizedBox(width: boxW, child: GestureDetector(
                           onTap: () => _open(p, i),
                           child: Container(
                             decoration: BoxDecoration(
@@ -232,7 +242,7 @@ class _HubPageState extends State<HubPage> {
                               ]),
                             ),
                           ),
-                        ),
+                        )),
                       );
                     },
                   ),
@@ -658,15 +668,13 @@ class LessonsPage extends StatelessWidget {
   final int cls;
   final String grp;
   final Subj subj;
-  const LessonsPage({super.key, required this.cls, required this.grp, required this.subj});
+  final bool embedded; // Tables page లోపల — appBar లేకుండా grid మాత్రమే
+  const LessonsPage({super.key, required this.cls, required this.grp, required this.subj, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
     final title = grp == 'sub' || grp == 'ws' || cls == 0 ? subj.name : grp == 'wb' ? '${subj.name} Work Book' : '${kGrpNames[grp]} · ${subj.name}';
-    return Scaffold(
-      appBar: PageHead(title),
-      bottomNavigationBar: const ClassNavBar(),
-      body: ListenableBuilder(
+    final body = ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) {
           final items = Store.I.lessonsOf(cls, grp, subj.id).where((l) => l.ready || grp == 'wb' || grp == 'tb').toList();
@@ -695,8 +703,9 @@ class LessonsPage extends StatelessWidget {
             ),
           );
         },
-      ),
     );
+    if (embedded) return body;
+    return Scaffold(appBar: PageHead(title), bottomNavigationBar: const ClassNavBar(), body: body);
   }
 }
 
@@ -1338,7 +1347,7 @@ class _LearnTile extends StatelessWidget {
           Navigator.push(context, slideRoute(VideoReels(items: vids, start: 0)));
           return;
         }
-        Navigator.push(context, slideRoute(TopicsPage(grp: grp)));
+        Navigator.push(context, slideRoute(grp == 'tb' ? const TablesPage() : TopicsPage(grp: grp)));
       },
       child: Column(children: [
         AspectRatio(
@@ -1419,5 +1428,77 @@ class _OutsideTab extends StatelessWidget {
       _ => const LessonsAdmin(cls: 0),
     };
     return Scaffold(body: body, bottomNavigationBar: ClassNavBar(current: i, onTap: (j) => ClassNavBar.go(context, j)));
+  }
+}
+
+/// మొదటి page boxes — ఒక్కో box దగ్గర ఆగుతుంది; చివరి box కుడి వైపు పూర్తిగా కనిపించే చోట ఆగుతుంది
+class _SnapPhysics extends ScrollPhysics {
+  final double extent;
+  const _SnapPhysics(this.extent, {super.parent});
+
+  @override
+  _SnapPhysics applyTo(ScrollPhysics? ancestor) => _SnapPhysics(extent, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics m, double v) {
+    if ((v <= 0 && m.pixels <= m.minScrollExtent) || (v >= 0 && m.pixels >= m.maxScrollExtent)) return super.createBallisticSimulation(m, v);
+    final tol = toleranceFor(m);
+    var page = m.pixels / extent;
+    if (v < -tol.velocity) {
+      page -= .5;
+    } else if (v > tol.velocity) {
+      page += .5;
+    }
+    final t = (page.roundToDouble() * extent).clamp(m.minScrollExtent, m.maxScrollExtent);
+    if ((t - m.pixels).abs() < .5) return null;
+    return ScrollSpringSimulation(spring, m.pixels, t, v, tolerance: tol);
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
+
+
+/// Tables — పైన Audio | Videos switch; Audio = పాటల player (Music Flow), Videos = reels
+class TablesPage extends StatefulWidget {
+  const TablesPage({super.key});
+  @override
+  State<TablesPage> createState() => _TablesPageState();
+}
+
+class _TablesPageState extends State<TablesPage> {
+  int _k = 0; // 0 Audio, 1 Videos
+  @override
+  Widget build(BuildContext context) {
+    final subs = kGroups['tb']!;
+    Widget seg(int k) => Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _k = k),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: _k == k ? (C.light ? C.deepBlue : Colors.white) : Colors.transparent),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(k == 0 ? Icons.headphones_rounded : Icons.smart_display_rounded, size: 18, color: _k == k ? (C.light ? Colors.white : const Color(0xFF0A0F1E)) : C.sub),
+                const SizedBox(width: 6),
+                Text(subs[k].name, style: TextStyle(color: _k == k ? (C.light ? Colors.white : const Color(0xFF0A0F1E)) : C.sub, fontSize: 14, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        );
+    return Scaffold(
+      appBar: const PageHead('Tables'),
+      bottomNavigationBar: const ClassNavBar(),
+      body: Column(children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(13)),
+          child: Row(children: [seg(0), seg(1)]),
+        ),
+        Expanded(child: LessonsPage(key: ValueKey(_k), cls: 0, grp: 'tb', subj: subs[_k], embedded: true)),
+      ]),
+    );
   }
 }

@@ -187,7 +187,7 @@ const kGroups = <String, List<Subj>>{
   'spk': [Subj('gr', 'Greetings', '👋', 'blue'), Subj('dl', 'Daily Use', '🗨️', 'teal'), Subj('sc', 'At School', '🏫', 'orange'), Subj('hm', 'At Home', '🏠', 'green'), Subj('qs', 'Questions', '❓', 'plum'), Subj('wd', 'Words', '🔤', 'rose')],
 };
 const kLearnMore = ['mm', 'gk', 'spk', 'tb'];
-const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners', 'wb': 'Work Books', 'ws': 'Worksheets', 'mm': 'మంచి మాటలు', 'gk': 'GK', 'spk': 'Spoken English', 'tb': 'Tables'};
+const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories', 'lib': 'Library', 'bn': 'Banners', 'wb': 'Work Books', 'ws': 'Worksheets', 'mm': 'మంచి మాటలు', 'gk': 'GK', 'spk': 'Spoken', 'tb': 'Tables'};
 /// ప్రతి class పైన banners (నొక్కితే video)
 const kBannerSubj = [Subj('bn', 'Banners', '🎬', 'blue')];
 
