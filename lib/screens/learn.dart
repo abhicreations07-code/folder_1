@@ -1183,7 +1183,7 @@ class _VideoPageState extends State<_VideoPage> {
         // కుడివైపు icons — Bujji Badi reels లాగా
         Positioned(
           right: 8,
-          bottom: bottom + 114,
+          bottom: bottom + 104,
           child: Column(children: [
             _side(Store.I.liked('L|${widget.l.id}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked('L|${widget.l.id}') ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike('L|${widget.l.id}'))),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
@@ -1206,7 +1206,7 @@ class _VideoPageState extends State<_VideoPage> {
         Positioned(
           left: 14,
           right: 76,
-          bottom: bottom + 44,
+          bottom: bottom + 34,
           child: Row(children: [
             Container(
               width: 44,
