@@ -162,7 +162,7 @@ class ProfilePage extends StatelessWidget {
               ]),
               const SizedBox(height: 18),
               Pressable(
-                onTap: st.toggleSub,
+                onTap: () => st.subscribed ? null : showPlans(context),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   height: 50,
@@ -303,6 +303,145 @@ class PickListPage extends StatelessWidget {
               itemCount: picks.length,
               itemBuilder: (_, i) => SongRow(picks[i], onTap: () => openPlayer(context, title, picks, i)),
             ),
+    );
+  }
+}
+
+
+/// Subscribe నొక్కితే — Monthly / 6 Months / Yearly plans (MRP, offer తో)
+class _Plan {
+  final String name, days;
+  final int price, mrp;
+  final String? tag;
+  const _Plan(this.name, this.days, this.price, this.mrp, [this.tag]);
+  int get off => ((mrp - price) * 100 / mrp).round();
+}
+
+const _plans = [
+  _Plan('Monthly', '30 రోజులు', 99, 149),
+  _Plan('6 Months', '180 రోజులు', 399, 594, 'Popular'),
+  _Plan('Yearly', '365 రోజులు', 899, 1188, 'Best value'),
+];
+
+String _rs(int v) {
+  final t = '$v';
+  return t.length > 3 ? '₹${t.substring(0, t.length - 3)},${t.substring(t.length - 3)}' : '₹$t';
+}
+
+Future<void> showPlans(BuildContext context) => showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _PlansSheet(),
+    );
+
+class _PlansSheet extends StatefulWidget {
+  const _PlansSheet();
+  @override
+  State<_PlansSheet> createState() => _PlansSheetState();
+}
+
+class _PlansSheetState extends State<_PlansSheet> {
+  int _sel = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _plans[_sel];
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + MediaQuery.of(context).padding.bottom),
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15245C), Color(0xFF0A1028)]),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(2)))),
+        const SizedBox(height: 16),
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFFD36E), Color(0xFFF59E0B)])),
+            child: const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Chinnari Premium', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+              SizedBox(height: 2),
+              Text('అన్ని videos, PDFs, పాటలు — ఒకే plan లో', style: TextStyle(color: Color(0xFFB9C6EE), fontSize: 12.5)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 18),
+        for (var i = 0; i < _plans.length; i++) _card(i),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: () {
+            toast(context, 'Payment త్వరలో వస్తుంది — ${p.name} ${_rs(p.price)}');
+            Navigator.pop(context);
+          },
+          child: Container(
+            height: 54,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(colors: [Color(0xFFFF3B47), Color(0xFFD7263D)]),
+              boxShadow: const [BoxShadow(color: Color(0x55FF3B47), blurRadius: 16, offset: Offset(0, 6))],
+            ),
+            child: Text('Continue  ·  ${_rs(p.price)}', style: const TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w700)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Center(child: Text('Plan అయిపోయాక మళ్ళీ మీరే renew చేసుకోవచ్చు', style: TextStyle(color: Color(0xFF8E9AC4), fontSize: 11))),
+      ]),
+    );
+  }
+
+  Widget _card(int i) {
+    final p = _plans[i];
+    final on = _sel == i;
+    return GestureDetector(
+      onTap: () => setState(() => _sel = i),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: on ? const Color(0x1FFFD36E) : const Color(0x0FFFFFFF),
+          border: Border.all(color: on ? const Color(0xFFFFC44D) : const Color(0x1FFFFFFF), width: on ? 1.6 : 1),
+        ),
+        child: Row(children: [
+          Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: on ? const Color(0xFFFFC44D) : const Color(0x80FFFFFF), size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(p.name, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                if (p.tag != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: p.tag == 'Best value' ? const Color(0xFF22C55E) : const Color(0xFF4C7BEA)),
+                    child: Text(p.tag!, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 3),
+              Text(p.days, style: const TextStyle(color: Color(0xFF9FB0DE), fontSize: 12)),
+            ]),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(_rs(p.price), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_rs(p.mrp), style: const TextStyle(color: Color(0xFF8E9AC4), fontSize: 12, decoration: TextDecoration.lineThrough, decorationColor: Color(0xFF8E9AC4))),
+              const SizedBox(width: 6),
+              Text('${p.off}% OFF', style: const TextStyle(color: Color(0xFF4ADE80), fontSize: 12, fontWeight: FontWeight.w700)),
+            ]),
+          ]),
+        ]),
+      ),
     );
   }
 }

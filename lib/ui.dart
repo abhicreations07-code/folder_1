@@ -225,12 +225,14 @@ class RowHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onAll;
   final double top;
-  const RowHeader(this.title, {super.key, this.onAll, this.top = 22});
+  final Widget? lead; // పేరు ముందు చిన్న రంగు icon (▶, పుస్తకం …)
+  const RowHeader(this.title, {super.key, this.onAll, this.top = 22, this.lead});
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(14, top, 14, 7), // పై వరుస నుంచి కొంచెం కిందికి
       child: Row(children: [
+        if (lead != null) ...[lead!, const SizedBox(width: 8)],
         Expanded(child: Text(title, style: TextStyle(color: C.head, fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2))),
         if (onAll != null)
           // See all › — box లేకుండా, neat గా
@@ -891,4 +893,31 @@ void warmAllThumbs(BuildContext context) {
   for (final l in Store.I.lessons.values) {
     if (Lesson.isSrc(l.thumb)) warmImage(context, l.thumb, width: l.grp == 'bn' ? 1000 : 400);
   }
+}
+
+
+/// Section పేరు ముందు ఎర్ర ▶ (YouTube లాగా)
+class RedPlay extends StatelessWidget {
+  const RedPlay({super.key});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: const Size(15, 17), painter: _TriPainter());
+}
+
+class _TriPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path()
+      ..moveTo(2, 1.2)
+      ..lineTo(s.width - .8, s.height / 2 - .9)
+      ..quadraticBezierTo(s.width + .4, s.height / 2, s.width - .8, s.height / 2 + .9)
+      ..lineTo(2, s.height - 1.2)
+      ..quadraticBezierTo(.6, s.height - .4, .6, s.height - 2)
+      ..lineTo(.6, 2)
+      ..quadraticBezierTo(.6, .4, 2, 1.2)
+      ..close();
+    c.drawPath(p, Paint()..color = const Color(0xFFFF1E2D));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
 }

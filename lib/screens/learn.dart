@@ -582,23 +582,23 @@ class _ClassMain extends StatelessWidget {
           const SizedBox(height: 12),
           if (Store.I.shown('c$cls|bn')) ClassBanners(cls: cls),
           if (cls == 1 && Store.I.shown('c$cls|rd')) ...[
-            const RowHeader('Readiness'),
+            const RowHeader('Readiness', lead: RedPlay()),
             grid('rd'),
           ],
           if (Store.I.shown('c$cls|sub')) ...[
-            const RowHeader('Subjects'),
+            const RowHeader('Subjects', lead: Icon(Icons.menu_book_rounded, size: 20, color: Color(0xFF5EC8FF))),
             grid('sub'),
           ],
           if (cls >= 3 && Store.I.shown('c$cls|wb')) ...[
-            const RowHeader('Work Books'),
+            const RowHeader('Work Books', lead: Icon(Icons.edit_note_rounded, size: 22, color: Color(0xFFFFB547))),
             slide('wb'),
           ],
           if (Store.I.shown('c$cls|ss')) ...[
-            const RowHeader('Songs & Stories'),
+            const RowHeader('Songs & Stories', lead: Icon(Icons.music_note_rounded, size: 20, color: Color(0xFFFF6FAE))),
             slide('ss'),
           ],
           if (Store.I.shown('c$cls|lib')) ...[
-            const RowHeader('Library'),
+            const RowHeader('Library', lead: Icon(Icons.local_library_rounded, size: 20, color: Color(0xFF5EE3A1))),
             slide('lib'),
           ],
         ]),
