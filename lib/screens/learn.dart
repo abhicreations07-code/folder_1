@@ -112,10 +112,10 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF040817), systemNavigationBarDividerColor: Color(0xFF040817)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF02050F), systemNavigationBarDividerColor: Color(0xFF02050F)),
         // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15245C), Color(0xFF0C1640), Color(0xFF040817)], stops: [0, .45, 1])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F1B4C), Color(0xFF081133), Color(0xFF02050F)], stops: [0, .45, 1])),
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
