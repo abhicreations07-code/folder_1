@@ -1280,7 +1280,11 @@ class _ClassBannersState extends State<ClassBanners> {
   final _pc = PageController(initialPage: _base);
   Timer? _t;
 
-  List<Lesson> get _items => Store.I.lessonsOf(widget.cls, 'bn', 'bn').where((l) => l.hasVideo || Lesson.isSrc(l.thumb)).toList();
+  // Banners: Admin 'Banners' లో పెట్టినవి + ఏ పాఠానికైనా banner బొమ్మ పెడితే అది కూడా ఇక్కడ
+  List<Lesson> get _items => [
+        ...Store.I.lessonsOf(widget.cls, 'bn', 'bn').where((l) => l.hasVideo || Lesson.isSrc(l.thumb)),
+        ...Store.I.lessons.values.where((l) => l.cls == widget.cls && l.grp != 'bn' && l.grp != 'ws' && Song.isUrl(l.banner) && l.hasVideo).toList()..sort((a, b) => a.order.compareTo(b.order)),
+      ];
 
   @override
   void initState() {
@@ -1315,7 +1319,9 @@ class _ClassBannersState extends State<ClassBanners> {
     return SizedBox(
       width: bigW,
       child: Stack(fit: StackFit.expand, children: [
-        Lesson.isSrc(l.thumb)
+        Song.isUrl(l.banner)
+            ? pathImage(l.banner!, cacheWidth: 1000, fade: false)
+            : Lesson.isSrc(l.thumb)
             ? pathImage(l.thumb!, cacheWidth: 1000, fade: false)
             : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF233A6B), Color(0xFF0E1630)], begin: Alignment.topLeft, end: Alignment.bottomRight))),
         if (l.hasVideo)

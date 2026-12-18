@@ -199,9 +199,10 @@ class Lesson {
   int cls;
   String grp, subj, title;
   String? thumb, video, pdf;
+  String? banner; // class పైన banners లో చూపించే బొమ్మ (1000×1100)
   int pages;
   double order;
-  Lesson({required this.id, required this.cls, required this.grp, required this.subj, required this.title, this.thumb, this.video, this.pdf, this.pages = 0, this.order = 0});
+  Lesson({required this.id, required this.cls, required this.grp, required this.subj, required this.title, this.thumb, this.video, this.pdf, this.banner, this.pages = 0, this.order = 0});
 
   factory Lesson.fromMap(String id, Map m) => Lesson(
         id: id,
@@ -212,6 +213,7 @@ class Lesson {
         thumb: m['thumb'] as String?,
         video: m['video'] as String?,
         pdf: m['pdf'] as String?,
+        banner: m['banner'] as String?,
         pages: (m['pages'] as num?)?.toInt() ?? 0,
         order: (m['order'] as num?)?.toDouble() ?? 0,
       );
@@ -290,7 +292,7 @@ class Lesson {
     return out;
   }
 
-  Map<String, dynamic> toMap() => {'cls': cls, 'grp': grp, 'subj': subj, 'title': title, 'thumb': thumb, 'video': video, 'pdf': pdf, 'pages': pages, 'order': order, 'deleted': false};
+  Map<String, dynamic> toMap() => {'cls': cls, 'grp': grp, 'subj': subj, 'title': title, 'thumb': thumb, 'video': video, 'pdf': pdf, 'banner': banner, 'pages': pages, 'order': order, 'deleted': false};
   /// http link లేదా app లోపలి sample (asset:)
   static bool isSrc(String? p) => p != null && (p.startsWith('http') || p.startsWith('asset:'));
   bool get demo => id.startsWith('demo-');

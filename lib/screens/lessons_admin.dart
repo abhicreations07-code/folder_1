@@ -139,6 +139,23 @@ class _LessonsAdminState extends State<LessonsAdmin> {
     if (mounted) toast(context, 'Thumbnail ✓');
   }
 
+  // ఈ పాఠం class పైన banners లో కనిపించేలా — banner బొమ్మ
+  Future<void> _banner(Lesson l) async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 88);
+    if (x == null) return;
+    final u = await _up(l, x.path, 'banners');
+    if (u == null) return;
+    l.banner = u;
+    await _save(l);
+    if (mounted) toast(context, l.hasVideo ? 'Banner ✓ — Class $_cls పైన కనిపిస్తుంది' : 'Banner ✓ — video upload చేస్తే పైన కనిపిస్తుంది');
+  }
+
+  Future<void> _noBanner(Lesson l) async {
+    l.banner = null;
+    await _save(l);
+    if (mounted) toast(context, 'Banner తీసేశాను');
+  }
+
   Future<void> _video(Lesson l) async {
     final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
     if (x == null) return;
@@ -275,6 +292,8 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   Widget _menu(Lesson l) {
     final items = <(String, IconData, String, bool, VoidCallback)>[
       ('th', Icons.image_rounded, 'Thumbnail', Song.isUrl(l.thumb), () => _thumb(l)),
+      if (_cls > 0 && _grp != 'bn' && _grp != 'ws') ('bn', Icons.view_carousel_rounded, Song.isUrl(l.banner) ? 'Banner మార్చు (class పైన)' : 'Banner (class పైన చూపించు)', Song.isUrl(l.banner), () => _banner(l)),
+      if (Song.isUrl(l.banner)) ('bx', Icons.hide_image_outlined, 'Banner తీసేయి', false, () => _noBanner(l)),
       if (_grp == 'wb')
         ('ws', Icons.description_rounded, 'Worksheets (${Store.I.realLessonsOf(_cls, 'ws', l.id).length})', false,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => LessonsAdmin(cls: _cls, fixedGrp: 'ws', fixedSubj: l.id, fixedTitle: l.title))))
@@ -406,7 +425,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
             const SizedBox(height: 6),
             ],
             if (!_fixed && _cls > 0 && _grp != 'bn') _boxThumb(),
-            Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'Thumbnail 700 × 1000  ·  Video MP4  ·  PDF page 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
+            Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'Thumbnail 700 × 1000  ·  Banner 1000 × 1100  ·  Video MP4  ·  PDF 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
             const SizedBox(height: 10),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('ఇంకా పాఠాలు లేవు — "Add lesson" నొక్కండి', style: TextStyle(color: C.sub)))),
@@ -433,7 +452,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${i + 1}. ${l.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 3),
-                          Text(up ? (_packing ? 'Video చిన్నగా చేస్తోంది… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p'].join(' · ').ifEmpty('No video / PDF yet'),
+                          Text(up ? (_packing ? 'Video చిన్నగా చేస్తోంది… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p', if (Song.isUrl(l.banner)) 'Banner'].join(' · ').ifEmpty('No video / PDF yet'),
                               style: TextStyle(color: up ? C.gold : (l.ready ? const Color(0xFF22C55E) : C.sub), fontSize: 10.5)),
                         ]),
                       ),
