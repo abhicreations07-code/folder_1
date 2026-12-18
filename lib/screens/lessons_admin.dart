@@ -288,42 +288,123 @@ class _LessonsAdminState extends State<LessonsAdmin> {
         ),
       );
 
-  // Upload లు అన్నీ ఒక drop-down లో — box చిన్నగా
-  Widget _menu(Lesson l) {
-    final items = <(String, IconData, String, bool, VoidCallback)>[
-      ('th', Icons.image_rounded, 'Thumbnail', Song.isUrl(l.thumb), () => _thumb(l)),
-      if (_cls > 0 && _grp != 'bn' && _grp != 'ws') ('bn', Icons.view_carousel_rounded, Song.isUrl(l.banner) ? 'Banner మార్చు (class పైన)' : 'Banner (class పైన చూపించు)', Song.isUrl(l.banner), () => _banner(l)),
-      if (Song.isUrl(l.banner)) ('bx', Icons.hide_image_outlined, 'Banner తీసేయి', false, () => _noBanner(l)),
-      if (_grp == 'wb')
-        ('ws', Icons.description_rounded, 'Worksheets (${Store.I.realLessonsOf(_cls, 'ws', l.id).length})', false,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => LessonsAdmin(cls: _cls, fixedGrp: 'ws', fixedSubj: l.id, fixedTitle: l.title))))
-      else ...[
-        if (_grp == 'tb' && _subj == 'au')
-          ('au', Icons.audiotrack_rounded, 'Audio upload', l.hasVideo, () => _audio(l))
-        else if (_grp != 'ws')
-          ('vd', Icons.videocam_rounded, 'Video upload', l.hasVideo, () => _video(l)),
-        ('pd', Icons.picture_as_pdf_rounded, 'PDF upload', l.hasPdf, () => _pdf(l)),
-      ],
-      ('nm', Icons.edit_rounded, 'పేరు మార్చు', false, () => _rename(l)),
-      ('dl', Icons.delete_outline_rounded, 'Delete', false, () => _delete(l)),
-    ];
-    return PopupMenuButton<String>(
-      color: C.card2,
-      icon: Icon(Icons.upload_rounded, color: C.gold, size: 22),
-      tooltip: 'Upload',
-      onSelected: (k) => items.firstWhere((x) => x.$1 == k).$5(),
-      itemBuilder: (_) => [
-        for (final x in items)
-          PopupMenuItem<String>(
-            value: x.$1,
-            height: 42,
+  final Set<String> _openRows = {}; // ▼ నొక్కి తెరిచిన పాఠాలు
+
+  // Audio admin లాగే: చిన్న వరుస — నొక్కితే కింద upload buttons తెరుచుకుంటాయి
+  Widget _row(Lesson l, int i, int n, bool up) {
+    final open = _openRows.contains(l.id) || up;
+    Widget act(IconData ic, String label, bool done, VoidCallback f) => Expanded(
+          child: Pressable(
+            onTap: f,
+            child: Container(
+              height: 50,
+              decoration: BoxDecoration(
+                color: done ? C.green.withOpacity(.10) : C.soft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: done ? C.green.withOpacity(.55) : C.soft2),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(done ? Icons.check_circle_rounded : ic, size: 18, color: done ? C.green : C.text),
+                const SizedBox(height: 3),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(color: done ? C.green : C.sub, fontSize: 11, fontWeight: FontWeight.w700))),
+              ]),
+            ),
+          ),
+        );
+    final status = up ? (_packing ? 'Video చిన్నగా చేస్తోంది… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p', if (Song.isUrl(l.banner)) 'Banner'].join(' · ').ifEmpty('No video / PDF yet');
+    final canBanner = _cls > 0 && _grp != 'bn' && _grp != 'ws';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: open ? C.gold.withOpacity(.5) : C.soft2),
+        boxShadow: [BoxShadow(color: C.shadow, blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: Column(children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => setState(() => _openRows.contains(l.id) ? _openRows.remove(l.id) : _openRows.add(l.id)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
             child: Row(children: [
-              Icon(x.$4 ? Icons.check_circle_rounded : x.$2, size: 18, color: x.$4 ? const Color(0xFF22C55E) : (x.$1 == 'dl' ? const Color(0xFFFF6B6B) : C.text)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: SizedBox(width: 40, height: 57, child: Song.isUrl(l.thumb) ? pathImage(l.thumb!, cacheWidth: 120) : Container(color: C.soft, child: Icon(Icons.image_outlined, color: C.sub, size: 18))),
+              ),
               const SizedBox(width: 10),
-              Text(x.$3, style: TextStyle(color: C.text, fontSize: 13)),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${i + 1}. ${l.title}', maxLines: 2, style: TextStyle(color: C.text, fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.3)),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Icon(up ? Icons.cloud_upload_rounded : (l.ready ? Icons.check_circle_rounded : Icons.error_outline_rounded), size: 13, color: up ? C.gold : (l.ready ? C.green : C.gold)),
+                    const SizedBox(width: 4),
+                    Flexible(child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: up ? C.gold : (l.ready ? C.green : C.gold), fontSize: 11.5, fontWeight: FontWeight.w600))),
+                  ]),
+                ]),
+              ),
+              if (l.ready)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => openLesson(context, [l], 0),
+                  icon: Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: C.soft), child: Icon(Icons.play_arrow_rounded, size: 21, color: C.text)),
+                ),
+              AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 220), child: Icon(Icons.keyboard_arrow_down_rounded, size: 26, color: C.sub)),
+              const SizedBox(width: 4),
             ]),
           ),
-      ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                  child: Column(children: [
+                    if (up) Padding(padding: const EdgeInsets.only(bottom: 8), child: LinearProgressIndicator(value: _prog, minHeight: 3, color: C.gold, backgroundColor: C.soft)),
+                    Row(children: [
+                      if (_grp == 'wb')
+                        act(Icons.description_rounded, 'Sheets ${Store.I.realLessonsOf(_cls, 'ws', l.id).length}', false,
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => LessonsAdmin(cls: _cls, fixedGrp: 'ws', fixedSubj: l.id, fixedTitle: l.title))))
+                      else if (_grp == 'tb' && _subj == 'au')
+                        act(Icons.library_music_rounded, 'Audio', l.hasVideo, () => _audio(l))
+                      else if (_grp != 'ws')
+                        act(Icons.videocam_rounded, 'Video', l.hasVideo, () => _video(l)),
+                      if (_grp != 'wb') ...[const SizedBox(width: 6), act(Icons.picture_as_pdf_rounded, 'PDF', l.hasPdf, () => _pdf(l))],
+                      const SizedBox(width: 6),
+                      act(Icons.image_outlined, 'Thumbnail', Song.isUrl(l.thumb), () => _thumb(l)),
+                      if (canBanner) ...[const SizedBox(width: 6), act(Icons.crop_square_rounded, 'Banner', Song.isUrl(l.banner), () => _banner(l))],
+                      const SizedBox(width: 2),
+                      PopupMenuButton<String>(
+                        color: C.card2,
+                        icon: Icon(Icons.more_vert_rounded, color: C.sub),
+                        onSelected: (v) {
+                          if (v == 'name') _rename(l);
+                          if (v == 'bn') _noBanner(l);
+                          if (v == 'up') _move(l, -1);
+                          if (v == 'dn') _move(l, 1);
+                          if (v == 'del') _delete(l);
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'name', child: Text('పేరు మార్చు')),
+                          if (i > 0) const PopupMenuItem(value: 'up', child: Text('పైకి జరుపు')),
+                          if (i < n - 1) const PopupMenuItem(value: 'dn', child: Text('కిందకి జరుపు')),
+                          if (Song.isUrl(l.banner)) const PopupMenuItem(value: 'bn', child: Text('Banner తీసేయి')),
+                          const PopupMenuItem(value: 'del', child: Text('Delete', style: TextStyle(color: C.red))),
+                        ],
+                      ),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 2),
+                      child: Text(canBanner ? 'Thumbnail 700×1000  ·  Banner 1000×1000 (class పైన)  ·  PDF 1080×2080' : 'Thumbnail 700×1000  ·  PDF 1080×2080', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.dim, fontSize: 10.5)),
+                    ),
+                  ]),
+                ),
+        ),
+      ]),
     );
   }
 
@@ -425,7 +506,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
             const SizedBox(height: 6),
             ],
             if (!_fixed && _cls > 0 && _grp != 'bn') _boxThumb(),
-            Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'Thumbnail 700 × 1000  ·  Banner 1000 × 1100  ·  Video MP4  ·  PDF 1080 × 2080', style: TextStyle(color: C.sub, fontSize: 10.5)),
+            Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'పాఠం మీద నొక్కితే — Video, PDF, Thumbnail, Banner upload', style: TextStyle(color: C.sub, fontSize: 10.5)),
             const SizedBox(height: 10),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('ఇంకా పాఠాలు లేవు — "Add lesson" నొక్కండి', style: TextStyle(color: C.sub)))),
@@ -433,42 +514,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
               Builder(builder: (context) {
                 final l = list[i];
                 final up = _busy == l.id;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(10)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      // thumbnail నొక్కితే — కొత్త thumbnail upload
-                      GestureDetector(
-                        onTap: () => _thumb(l),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: SizedBox(width: 38, height: 54, child: Song.isUrl(l.thumb) ? pathImage(l.thumb!, cacheWidth: 120) : Container(color: C.card2, child: Icon(Icons.add_photo_alternate_outlined, color: C.sub, size: 18))),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${i + 1}. ${l.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 3),
-                          Text(up ? (_packing ? 'Video చిన్నగా చేస్తోంది… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p', if (Song.isUrl(l.banner)) 'Banner'].join(' · ').ifEmpty('No video / PDF yet'),
-                              style: TextStyle(color: up ? C.gold : (l.ready ? const Color(0xFF22C55E) : C.sub), fontSize: 10.5)),
-                        ]),
-                      ),
-                      if (l.ready)
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(Icons.play_circle_outline_rounded, color: C.text, size: 22),
-                          onPressed: () => openLesson(context, [l], 0),
-                        ),
-                      IconButton(visualDensity: VisualDensity.compact, icon: Icon(Icons.arrow_upward_rounded, color: C.sub, size: 18), onPressed: i == 0 ? null : () => _move(l, -1)),
-                      IconButton(visualDensity: VisualDensity.compact, icon: Icon(Icons.arrow_downward_rounded, color: C.sub, size: 18), onPressed: i == list.length - 1 ? null : () => _move(l, 1)),
-                      _menu(l),
-                    ]),
-                    if (up) Padding(padding: const EdgeInsets.only(top: 6), child: LinearProgressIndicator(value: _prog, minHeight: 3, color: C.gold, backgroundColor: C.card2)),
-                  ]),
-                );
+                return _row(l, i, list.length, up);
               }),
           ]);
         },
