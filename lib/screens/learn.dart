@@ -970,7 +970,17 @@ class _VideoReelsState extends State<VideoReels> {
     super.initState();
     VideoReels._active = this;
     Store.I.played('L|${widget.items[widget.start].id}');
+    _view(widget.start);
+    Cloud.loadViews();
     _warmNext(widget.start);
+  }
+
+  // ఒకే video కి ఒక్కసారే view (ఈ screen లో)
+  final Set<String> _viewed = {};
+  void _view(int i) {
+    final l = widget.items[i];
+    if (l.demo || !_viewed.add(l.id)) return;
+    Cloud.addView(l.id);
   }
 
   // తర్వాతి video ముందే phone లోకి — swipe చేయగానే YouTube లాగా వెంటనే play
@@ -1009,6 +1019,7 @@ class _VideoReelsState extends State<VideoReels> {
             onPageChanged: (i) {
               setState(() => _cur = i);
               _warmNext(i);
+              _view(i);
               Store.I.played('L|${widget.items[i].id}');
               for (final j in [i + 1, i + 2]) {
                 if (j < widget.items.length && Lesson.isSrc(widget.items[j].thumb)) warmImage(context, widget.items[j].thumb, width: 300);
@@ -1124,6 +1135,12 @@ class _VideoPageState extends State<_VideoPage> {
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  String _fmtViews(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(n >= 10000000 ? 0 : 1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}K';
+    return '$n';
+  }
+
   String _subtitle(Lesson l) {
     final m = (kGroups[l.grp] ?? const <Subj>[]).where((x) => x.id == l.subj);
     final String? subj = m.isEmpty ? null : m.first.name;
@@ -1185,6 +1202,11 @@ class _VideoPageState extends State<_VideoPage> {
           right: 8,
           bottom: bottom + 98,
           child: Column(children: [
+            // views — YouTube లాగా
+            ValueListenableBuilder<int>(
+              valueListenable: Cloud.viewsTick,
+              builder: (_, __, ___) => _side(Icons.visibility_outlined, _fmtViews(Cloud.views[widget.l.id] ?? 0), Colors.white, () {}),
+            ),
             _side(Store.I.liked('L|${widget.l.id}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked('L|${widget.l.id}') ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike('L|${widget.l.id}'))),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
               if (widget.l.demo) {

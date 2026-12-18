@@ -276,6 +276,38 @@ class Cloud {
     return '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
   }
 
+  // ───────── Video views (reels పక్కన చూపిస్తాం) ─────────
+  static final Map<String, int> views = {};
+  static final ValueNotifier<int> viewsTick = ValueNotifier(0);
+  static DateTime? _viewsAt;
+
+  /// అన్ని videos views ఒక్కసారి తెచ్చుకుంటుంది (ప్రతి 5 నిమిషాలకు ఒకసారి మాత్రమే)
+  static Future<void> loadViews() async {
+    if (!ready) return;
+    if (_viewsAt != null && DateTime.now().difference(_viewsAt!) < const Duration(minutes: 5)) return;
+    _viewsAt = DateTime.now();
+    try {
+      final d = await _db.doc('stats/views').get();
+      final m = (d.data()?['l'] as Map?) ?? {};
+      for (final e in m.entries) {
+        if (e.value is num) views['${e.key}'] = (e.value as num).toInt();
+      }
+      viewsTick.value++;
+    } catch (_) {}
+  }
+
+  /// ఒక video చూస్తే +1
+  static Future<void> addView(String id) async {
+    views[id] = (views[id] ?? 0) + 1;
+    viewsTick.value++;
+    if (!ready) return;
+    try {
+      await _db.doc('stats/views').set({
+        'l': {id: FieldValue.increment(1)}
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
   /// పాట మొదలైతే — ఈ రోజు ఎన్నిసార్లు
   static Future<void> logPlay({required String id, required String title, required int cls, required String sec}) async {
     if (!ready) return;
