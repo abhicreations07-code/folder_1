@@ -1200,7 +1200,7 @@ class _VideoPageState extends State<_VideoPage> {
         // కుడివైపు icons — Bujji Badi reels లాగా
         Positioned(
           right: 8,
-          bottom: bottom + 98,
+          bottom: bottom + 76,
           child: Column(children: [
             // views — YouTube లాగా
             ValueListenableBuilder<int>(
@@ -1228,7 +1228,7 @@ class _VideoPageState extends State<_VideoPage> {
         Positioned(
           left: 14,
           right: 76,
-          bottom: bottom + 28,
+          bottom: bottom + 38,
           child: Row(children: [
             Container(
               width: 44,
