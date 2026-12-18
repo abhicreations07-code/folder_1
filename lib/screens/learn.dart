@@ -115,12 +115,12 @@ class _HubPageState extends State<HubPage> {
         value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF02050F), systemNavigationBarDividerColor: Color(0xFF02050F)),
         // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F1B4C), Color(0xFF081133), Color(0xFF02050F)], stops: [0, .45, 1])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1440), Color(0xFF070F2E), Color(0xFF02050F)], stops: [0, .45, 1])),
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
             // పైభాగం కొంచెం light గా
-            const Positioned(left: -80, right: -80, top: -140, height: 420, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0x403A4F8F), Color(0x003A4F8F)])))),
+            const Positioned(left: -80, right: -80, top: -140, height: 420, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0x283A4F8F), Color(0x003A4F8F)])))),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
             SafeArea(
               child: SingleChildScrollView(
