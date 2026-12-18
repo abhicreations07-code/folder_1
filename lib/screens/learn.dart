@@ -223,7 +223,7 @@ class _HubPageState extends State<HubPage> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(9),
                               child: Stack(fit: StackFit.expand, children: [
-                                custom != null ? pathImage(custom, cacheWidth: 1000, fade: false) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
+                                custom != null ? warmImg(custom, width: 1000) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
                                 // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
                                 if (custom == null) ...[
                                 const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
@@ -1501,7 +1501,7 @@ class _LearnTile extends StatelessWidget {
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _kTileRing[grp] ?? const Color(0x405A6FB0), width: 1.4)),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: custom != null ? pathImage(custom, cacheWidth: 500, fade: false) : Image.asset(_kLearnAsset[grp]!, fit: BoxFit.cover, cacheWidth: 500),
+              child: custom != null ? warmImg(custom, width: 500) : Image.asset(_kLearnAsset[grp]!, fit: BoxFit.cover, cacheWidth: 500),
             ),
           ),
         ),

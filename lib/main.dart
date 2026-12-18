@@ -104,6 +104,18 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
     if (now != _in && mounted) setState(() => _in = now);
   }
 
+  final Set<String> _warmed = {};
+  // Home boxes బొమ్మలు — screen లో వాడే size లోనే (4 చిన్న boxes 500, class boxes 1000)
+  void _warmHub() {
+    if (!mounted) return;
+    for (final e in Store.I.hubImg.entries) {
+      final k = '${e.key}|${e.value}';
+      if (!_warmed.add(k)) continue;
+      final n = int.tryParse(e.key);
+      warmImage(context, e.value, width: n != null && n >= 6 && n <= 9 ? 500 : 1000);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -111,9 +123,8 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
     // Splash ఉన్నంతలోనే మొదటి page boxes బొమ్మలు memory లోకి — home తెరవగానే వెంటనే కనిపిస్తాయి
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      for (final u in Store.I.hubImg.values) {
-        warmImage(context, u, width: 1000);
-      }
+      _warmHub();
+      Store.I.addListener(_warmHub); // URLs తర్వాత వచ్చినా వెంటనే memory లోకి
       for (final a in kHubAssets) {
         precacheImage(AssetImage(a), context);
       }
@@ -129,6 +140,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   @override
   void dispose() {
     Store.I.removeListener(_auth);
+    Store.I.removeListener(_warmHub);
     _a.dispose();
     super.dispose();
   }

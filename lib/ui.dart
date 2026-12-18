@@ -777,14 +777,27 @@ class PullRefresh extends StatelessWidget {
 }
 
 /// బొమ్మను ముందే load చేసి ఉంచు — screen తెరవగానే వెంటనే కనిపిస్తుంది
+/// warmImage, warmImg రెండూ ఇదే provider వాడతాయి — ముందే memory లో ఉంటే వెంటనే కనిపిస్తుంది
+ImageProvider imgProvider(String p, {int? width}) {
+  final ImageProvider base = p.startsWith('asset:') ? AssetImage(p.substring(6)) : Song.isUrl(p) ? CachedNetworkImageProvider(p) : FileImage(File(p)) as ImageProvider;
+  return ResizeImage.resizeIfNeeded(width, null, base);
+}
+
 void warmImage(BuildContext context, String? p, {int? width}) {
   if (p == null || p.isEmpty) return;
   try {
-    final ImageProvider base = p.startsWith('asset:') ? AssetImage(p.substring(6)) : Song.isUrl(p) ? CachedNetworkImageProvider(p) : FileImage(File(p)) as ImageProvider;
-    final img = ResizeImage.resizeIfNeeded(width, null, base); // screen లో వాడే size లోనే — మళ్ళీ decode లేకుండా
-    precacheImage(img, context).catchError((_) {});
+    precacheImage(imgProvider(p, width: width), context).catchError((_) {});
   } catch (_) {}
 }
+
+/// ముందే warm చేసిన బొమ్మ — placeholder లేకుండా వెంటనే
+Widget warmImg(String p, {int? width, BoxFit fit = BoxFit.cover}) => Image(
+      image: imgProvider(p, width: width),
+      fit: fit,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0x14FFFFFF)),
+    );
 
 /// Audio time line — వేలితో అటూ ఇటూ లాగొచ్చు (పెద్ద touch చోటు, వెంటనే పట్టుకుంటుంది)
 class SeekBar extends StatefulWidget {
