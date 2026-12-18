@@ -581,7 +581,7 @@ class _ClassMain extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (Store.I.shown('c$cls|bn')) ClassBanners(cls: cls),
-          if (cls == 1 && Store.I.shown('c$cls|rd')) ...[
+          if (Store.I.shown('c$cls|rd')) ...[
             const RowHeader('Readiness', lead: RedPlay()),
             grid('rd'),
           ],

@@ -19,7 +19,7 @@ class ShowHideAdmin extends StatelessWidget {
 
   static List<(String, String)> _cls(int c) => [
         ('c$c|bn', 'Banners'),
-        if (c == 1) ('c$c|rd', 'Readiness'),
+        ('c$c|rd', 'Readiness'),
         ('c$c|sub', 'Subjects'),
         if (c >= 3) ('c$c|wb', 'Work Books'),
         ('c$c|ss', 'Songs & Stories'),

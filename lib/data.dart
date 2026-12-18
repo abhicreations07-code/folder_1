@@ -192,7 +192,7 @@ const kGrpNames = {'rd': 'Readiness', 'sub': 'Subjects', 'ss': 'Songs & Stories'
 const kBannerSubj = [Subj('bn', 'Banners', '🎬', 'blue')];
 
 /// Readiness Class 1 లో మాత్రమే
-List<String> groupsOf(int cls) => cls == 0 ? kLearnMore : [if (cls == 1) 'rd', 'sub', if (cls >= 3) 'wb', 'ss', 'lib'];
+List<String> groupsOf(int cls) => cls == 0 ? kLearnMore : ['rd', 'sub', if (cls >= 3) 'wb', 'ss', 'lib'];
 
 class Lesson {
   String id;
