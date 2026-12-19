@@ -54,7 +54,7 @@ class _HomeTabState extends State<HomeTab> {
         child: ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58 + 14), // Chinnari bar నుంచి banner వరకు reference లాంటి gap
+        padding: EdgeInsets.only(top: top + 58 + 6), // Chinnari bar నుంచి banner వరకు — కొంచెం దగ్గరగా
         children: [
           const BannerCarousel(),
           const SizedBox(height: 18), // banner కింద neat gap
