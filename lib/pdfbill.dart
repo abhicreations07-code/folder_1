@@ -1,0 +1,387 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'data.dart';
+
+class _F {
+  static pw.Font? r, m, s, b, x, k;
+  static pw.MemoryImage? printer, sig0;
+  static Future<void> load() async {
+    if (r != null) return;
+    Future<pw.Font> f(String n) async => pw.Font.ttf(await rootBundle.load('assets/fonts/$n.ttf'));
+    r = await f('Inter-Regular');
+    m = await f('Inter-Medium');
+    s = await f('Inter-SemiBold');
+    b = await f('Inter-Bold');
+    x = await f('Inter-ExtraBold');
+    k = await f('Inter-Black');
+    printer = pw.MemoryImage((await rootBundle.load('assets/img/printer.jpg')).buffer.asUint8List());
+    sig0 = pw.MemoryImage((await rootBundle.load('assets/img/signature.png')).buffer.asUint8List());
+  }
+}
+
+final _nv = PdfColor.fromHex('#0B2A6B');
+final _v = PdfColor.fromHex('#1D4ED8');
+final _gold = PdfColor.fromHex('#F5B400');
+final _ink = PdfColor.fromHex('#111827');
+final _g7 = PdfColor.fromHex('#374151');
+final _g5 = PdfColor.fromHex('#6B7280');
+final _ln = PdfColor.fromHex('#E5E7EB');
+final _vl = PdfColor.fromHex('#C9D3E6');
+final _soft = PdfColor.fromHex('#F8FAFC');
+final _blue50 = PdfColor.fromHex('#F1F5FF');
+final _green = PdfColor.fromHex('#15803D');
+
+pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
+    pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
+
+Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
+  await _F.load();
+  final t = b.t;
+  final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
+  final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
+  // column widths (points) for S.No, Qty, Rate, Amount; particulars flexes
+  const wNo = 39.0, wQ = 82.0, wR = 79.0, wA = 98.0;
+
+  pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c}) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        child: pw.Column(
+            crossAxisAlignment: right
+                ? pw.CrossAxisAlignment.end
+                : center
+                    ? pw.CrossAxisAlignment.center
+                    : pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(s, style: _t(11.5, f: f, c: c)),
+              if (sub != null) pw.Text(sub, style: _t(9.5, f: _F.m, c: _v)),
+            ]),
+      );
+
+  pw.Widget head(String s, {bool right = false, bool center = false}) => pw.Container(
+        color: _nv,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        alignment: right
+            ? pw.Alignment.centerRight
+            : center
+                ? pw.Alignment.center
+                : pw.Alignment.centerLeft,
+        child: pw.Text(s, style: _t(8.5, f: _F.s, c: PdfColors.white, ls: .8)),
+      );
+
+  final rows = <pw.TableRow>[
+    pw.TableRow(children: [
+      head('S.NO.', center: true),
+      head('PARTICULARS'),
+      head('QTY.', right: true),
+      head('RATE', right: true),
+      head('AMOUNT', right: true),
+    ])
+  ];
+  var n = 0;
+  for (final it in b.items) {
+    if (it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0) continue;
+    n++;
+    rows.add(pw.TableRow(children: [
+      cell('$n', center: true),
+      cell(it.d.trim().isEmpty ? 'Flex printing' : it.d.trim(),
+          f: _F.s, sub: 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft'),
+      cell('${trimNum(it.area)} sq.ft', right: true),
+      cell(inr(numOf(it.r)), right: true),
+      cell(inr(it.amount), right: true, f: _F.s),
+    ]));
+  }
+  if (t.iron > 0) {
+    n++;
+    rows.add(pw.TableRow(children: [
+      cell('$n', center: true),
+      cell('Iron frame making charges', f: _F.s),
+      cell('—', right: true),
+      cell('—', right: true),
+      cell(inr(t.iron), right: true, f: _F.s),
+    ]));
+  }
+  if (t.other > 0) {
+    n++;
+    rows.add(pw.TableRow(children: [
+      cell('$n', center: true),
+      cell('Fitting / other charges', f: _F.s),
+      cell('—', right: true),
+      cell('—', right: true),
+      cell(inr(t.other), right: true, f: _F.s),
+    ]));
+  }
+
+  pw.Widget vline() => pw.Container(width: .8, color: _vl);
+
+  pw.Widget totRow(String l, String v,
+          {PdfColor? bg, PdfColor? fc, pw.Font? f, double size = 11.5, bool last = false}) =>
+      pw.Container(
+        color: bg,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 11, vertical: 6.5),
+        decoration: bg == null && !last
+            ? pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColor.fromHex('#F1F2F4'), width: .8)))
+            : null,
+        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text(l, style: _t(size, f: f ?? _F.r, c: fc ?? _g7)),
+          pw.Text(v, style: _t(size, f: f ?? _F.s, c: fc ?? _ink)),
+        ]),
+      );
+
+  final addr = shop.addr.replaceFirst(', Trunk', ',\nTrunk');
+
+  doc.addPage(pw.Page(
+    pageFormat: PdfPageFormat.a4,
+    margin: pw.EdgeInsets.zero,
+    build: (ctx) => pw.Column(children: [
+      pw.Container(
+          height: 5,
+          decoration: pw.BoxDecoration(gradient: pw.LinearGradient(colors: [_nv, _v, _gold], stops: [0, .7, 1]))),
+      pw.Expanded(
+        child: pw.Padding(
+          padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 0),
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+            // header
+            pw.Container(
+              padding: const pw.EdgeInsets.only(top: 15, bottom: 12),
+              decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ln, width: .8))),
+              child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Text('WE TRUST IN JESUS', style: _t(6.8, f: _F.s, c: _g7, ls: 1.5)),
+                  pw.SizedBox(height: 3),
+                  pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _nv, ls: -.4)),
+                  pw.SizedBox(height: 3),
+                  pw.Text('FLEX PRINTING', style: _t(11.2, f: _F.b, c: _ink, ls: 4.1)),
+                  pw.SizedBox(height: 4),
+                  pw.RichText(
+                      text: pw.TextSpan(text: 'Prop.: ', style: _t(9, c: _g7), children: [
+                    pw.TextSpan(text: shop.owner, style: _t(9, f: _F.s, c: _ink)),
+                  ])),
+                ]),
+                pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 112))),
+                pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                  if (b.gstOn && shop.gstin.isNotEmpty)
+                    pw.Padding(
+                        padding: const pw.EdgeInsets.only(bottom: 2),
+                        child: pw.Text('GSTIN: ${shop.gstin}', style: _t(10.5, f: _F.b, ls: .2))),
+                  pw.Text(addr, textAlign: pw.TextAlign.right, style: _t(10, c: _ink).copyWith(lineSpacing: 2.5)),
+                  pw.SizedBox(height: 2),
+                  pw.RichText(
+                      text: pw.TextSpan(text: 'Cell: ', style: _t(10), children: [
+                    pw.TextSpan(text: shop.phone, style: _t(10, f: _F.s)),
+                  ])),
+                  pw.SizedBox(height: 2),
+                  pw.Text(shop.mail, style: _t(10)),
+                ]),
+              ]),
+            ),
+            // title row
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 12, bottom: 9),
+              child: pw.Row(children: [
+                pw.Container(width: 3, height: 15, color: _v),
+                pw.SizedBox(width: 8),
+                pw.Text(b.gstOn ? 'TAX INVOICE' : 'BILL / ESTIMATE', style: _t(13, f: _F.x, c: _nv, ls: 3)),
+                pw.Spacer(),
+                pw.Text('Bill No. ', style: _t(10.5, c: _g7)),
+                pw.Text(b.billNo, style: _t(12, f: _F.s)),
+                pw.SizedBox(width: 16),
+                pw.Text('Date ', style: _t(10.5, c: _g7)),
+                pw.Text(fmtD(b.billDate), style: _t(12, f: _F.s)),
+              ]),
+            ),
+            // customer cards
+            pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Expanded(
+                flex: 3,
+                child: pw.Container(
+                  height: 64,
+                  padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
+                  decoration: pw.BoxDecoration(
+                    color: _soft,
+                    borderRadius: pw.BorderRadius.circular(7),
+                    border: pw.Border(
+                        left: pw.BorderSide(color: _v, width: 2.2),
+                        top: pw.BorderSide(color: _ln, width: .8),
+                        right: pw.BorderSide(color: _ln, width: .8),
+                        bottom: pw.BorderSide(color: _ln, width: .8)),
+                  ),
+                  child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                    pw.Text('BILLED TO', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                    pw.SizedBox(height: 2),
+                    pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
+                    pw.SizedBox(height: 3),
+                    pw.Row(children: [
+                      if (b.cPhone.isNotEmpty) ...[
+                        pw.Text('Mobile: ', style: _t(10.5)),
+                        pw.Text(b.cPhone, style: _t(12, f: _F.b)),
+                      ],
+                      if (b.gstOn && b.cGstin.isNotEmpty) ...[
+                        pw.SizedBox(width: 10),
+                        pw.Text('GSTIN: ${b.cGstin}', style: _t(9.5, c: _g7)),
+                      ],
+                    ]),
+                  ]),
+                ),
+              ),
+              pw.SizedBox(width: 9),
+              pw.Expanded(
+                flex: 2,
+                child: pw.Container(
+                  height: 64,
+                  padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
+                  decoration: pw.BoxDecoration(
+                      borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _ln, width: .8)),
+                  child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                    pw.Expanded(
+                        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      pw.Text('DELIVERY DATE', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.SizedBox(height: 3),
+                      pw.Text(fmtD(b.dDate), style: _t(12, f: _F.s)),
+                    ])),
+                    pw.Expanded(
+                        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      pw.Text('WORK STATUS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.SizedBox(height: 3),
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                        decoration: pw.BoxDecoration(
+                            color: b.done ? PdfColor.fromHex('#DCFCE7') : PdfColor.fromHex('#FEF3C7'),
+                            borderRadius: pw.BorderRadius.circular(99)),
+                        child: pw.Text(b.done ? 'Completed' : 'Pending',
+                            style: _t(9, f: _F.s, c: b.done ? PdfColor.fromHex('#166534') : PdfColor.fromHex('#92400E'))),
+                      ),
+                    ])),
+                  ]),
+                ),
+              ),
+            ]),
+            // table with full-height column lines
+            pw.Expanded(
+              child: pw.Container(
+                margin: const pw.EdgeInsets.only(top: 12, bottom: 12),
+                decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: _nv, width: 1), borderRadius: pw.BorderRadius.circular(6)),
+                child: pw.ClipRRect(
+                  horizontalRadius: 5,
+                  verticalRadius: 5,
+                  child: pw.Column(children: [
+                    pw.Table(
+                      columnWidths: {
+                        0: const pw.FixedColumnWidth(wNo),
+                        1: const pw.FlexColumnWidth(),
+                        2: const pw.FixedColumnWidth(wQ),
+                        3: const pw.FixedColumnWidth(wR),
+                        4: const pw.FixedColumnWidth(wA),
+                      },
+                      border: pw.TableBorder(
+                        verticalInside: pw.BorderSide(color: _vl, width: .8),
+                        horizontalInside: pw.BorderSide(color: PdfColor.fromHex('#E6EBF3'), width: .8),
+                      ),
+                      children: rows,
+                    ),
+                    pw.Container(height: .8, color: PdfColor.fromHex('#E6EBF3')),
+                    pw.Expanded(
+                      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+                        pw.SizedBox(width: wNo - .4),
+                        vline(),
+                        pw.Expanded(child: pw.SizedBox()),
+                        vline(),
+                        pw.SizedBox(width: wQ - .8),
+                        vline(),
+                        pw.SizedBox(width: wR - .8),
+                        vline(),
+                        pw.SizedBox(width: wA - .4),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+            // bottom
+            pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Expanded(
+                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Container(
+                    width: double.infinity,
+                    padding: const pw.EdgeInsets.all(10),
+                    decoration: pw.BoxDecoration(color: _blue50, borderRadius: pw.BorderRadius.circular(7)),
+                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      pw.Text('AMOUNT IN WORDS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.SizedBox(height: 3),
+                      pw.Text('${words(t.grand)} Rupees Only', style: _t(11, f: _F.s, c: _nv)),
+                    ]),
+                  ),
+                  pw.SizedBox(height: 10),
+                  pw.Text('Terms & conditions', style: _t(9.5, f: _F.s)),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                      'Balance to be paid at the time of delivery.\nPlease check spelling & design before printing.\nGoods once delivered will not be taken back.',
+                      style: _t(9, c: _g7).copyWith(lineSpacing: 3)),
+                ]),
+              ),
+              pw.SizedBox(width: 16),
+              pw.SizedBox(
+                width: 232,
+                child: pw.Column(children: [
+                  pw.Container(
+                    decoration: pw.BoxDecoration(
+                        border: pw.Border.all(color: _ln, width: .8), borderRadius: pw.BorderRadius.circular(9)),
+                    child: pw.ClipRRect(
+                      horizontalRadius: 8,
+                      verticalRadius: 8,
+                      child: pw.Column(children: [
+                        totRow('Sub total', inr(t.sub)),
+                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', inr(t.gst)),
+                        if (b.gstOn) totRow('CGST 0%', inr(0)),
+                        totRow('Total amount', inr(t.grand),
+                            bg: _nv, fc: PdfColors.white, f: _F.b, size: 12.5),
+                        totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}', fc: _green),
+                        totRow('Balance due', inr(t.bal),
+                            bg: PdfColor.fromHex('#EEF3FF'), fc: _v, f: _F.x, size: 14.5, last: true),
+                      ]),
+                    ),
+                  ),
+                  pw.SizedBox(height: 9),
+                  pw.RichText(
+                      text: pw.TextSpan(text: 'For ', style: _t(9, c: _g7), children: [
+                    pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b)),
+                  ])),
+                  pw.SizedBox(height: 4),
+                  pw.SizedBox(
+                    height: 44,
+                    child: b.sigOn
+                        ? pw.Padding(
+                            padding: const pw.EdgeInsets.only(right: 24),
+                            child: pw.Image(sigImg, height: 44, fit: pw.BoxFit.contain))
+                        : pw.SizedBox(),
+                  ),
+                  pw.SizedBox(height: 2),
+                  pw.Container(
+                    margin: const pw.EdgeInsets.symmetric(horizontal: 28),
+                    padding: const pw.EdgeInsets.only(top: 4),
+                    decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
+                    alignment: pw.Alignment.center,
+                    child: pw.Text('Authorised signature', style: _t(9, f: _F.s)),
+                  ),
+                ]),
+              ),
+            ]),
+            pw.SizedBox(height: 14),
+          ]),
+        ),
+      ),
+      pw.Container(
+          height: 4,
+          decoration: pw.BoxDecoration(gradient: pw.LinearGradient(colors: [_gold, _v, _nv], stops: [0, .3, 1]))),
+    ]),
+  ));
+  return doc.save();
+}
+
+String billFileName(Bill b) {
+  final n = 'Maniraj Bill ${b.billNo} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
+  return '${n.replaceAll(RegExp(r'\s+'), ' ')}.pdf';
+}

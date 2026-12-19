@@ -1,0 +1,248 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class C {
+  static const bg = Color(0xFFF6F8FC);
+  static const ink = Color(0xFF0F172A);
+  static const mute = Color(0xFF64748B);
+  static const line = Color(0xFFE9EEF6);
+  static const v = Color(0xFF1D4ED8);
+  static const nv = Color(0xFF0B2A6B);
+  static const red = Color(0xFFD61F26);
+  static const ok = Color(0xFF15803D);
+  static const gold = Color(0xFFF5B400);
+  static const heroGrad = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF163A9E), Color(0xFF0B2A6B), Color(0xFF071A45)],
+  );
+}
+
+const shadow = [
+  BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x140B2A6B), blurRadius: 18, offset: Offset(0, 6)),
+];
+
+BoxDecoration cardDeco([double r = 18]) => BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(r),
+      border: Border.all(color: C.line),
+      boxShadow: shadow,
+    );
+
+ThemeData appTheme() {
+  final base = ThemeData(
+    useMaterial3: true,
+    fontFamily: 'Inter',
+    colorScheme: ColorScheme.fromSeed(seedColor: C.nv, primary: C.nv, surface: Colors.white),
+    scaffoldBackgroundColor: C.bg,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: ZoomPageTransitionsBuilder(),
+    }),
+  );
+  return base.copyWith(
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: const Color(0xFFFBFCFE),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.line, width: 1.5)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.line, width: 1.5)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.v, width: 1.5)),
+      labelStyle: const TextStyle(color: C.mute, fontWeight: FontWeight.w600),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+    ),
+    textTheme: base.textTheme.apply(bodyColor: C.ink, displayColor: C.ink),
+  );
+}
+
+void toast(BuildContext c, String m) {
+  ScaffoldMessenger.of(c)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(m, style: const TextStyle(fontWeight: FontWeight.w600)),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: C.nv,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+      duration: const Duration(milliseconds: 1800),
+    ));
+}
+
+Future<void> openUrl(String u) async {
+  try {
+    await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+}
+
+String waNum(String phone) {
+  final p = phone.replaceAll(RegExp(r'\D'), '');
+  return p.length == 10 ? '91$p' : p;
+}
+
+class SecTitle extends StatelessWidget {
+  final String t;
+  final Widget? trailing;
+  const SecTitle(this.t, {super.key, this.trailing});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+        child: Row(children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.red, C.v])),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv))),
+          if (trailing != null) trailing!,
+        ]),
+      );
+}
+
+class Chip2 extends StatelessWidget {
+  final String t;
+  final Color bg, fg;
+  const Chip2(this.t, this.bg, this.fg, {super.key});
+  static Chip2 due(String t) => Chip2(t, const Color(0xFFFDE8E8), const Color(0xFFB91C1C));
+  static Chip2 paid(String t) => Chip2(t, const Color(0xFFE6F6EC), C.ok);
+  static Chip2 pend(String t) => Chip2(t, const Color(0xFFFFF4D6), const Color(0xFF8A5A00));
+  static Chip2 prom(String t) => Chip2(t, const Color(0xFFE8EFFF), C.v);
+  static Chip2 late(String t) => Chip2(t, const Color(0xFFB91C1C), Colors.white);
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+        child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+      );
+}
+
+class Avatar extends StatelessWidget {
+  final String name;
+  final bool red;
+  const Avatar(this.name, {super.key, this.red = false});
+  @override
+  Widget build(BuildContext context) {
+    final ch = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+          color: red ? const Color(0xFFFDE8E8) : const Color(0xFFE8EFFF), borderRadius: BorderRadius.circular(12)),
+      child: Text(ch,
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: red ? const Color(0xFFB91C1C) : C.nv)),
+    );
+  }
+}
+
+class PrimaryBtn extends StatelessWidget {
+  final String t;
+  final VoidCallback? onTap;
+  final Color? color;
+  final Color? fg;
+  final bool outline;
+  const PrimaryBtn(this.t, {super.key, this.onTap, this.color, this.fg, this.outline = false});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: outline
+            ? OutlinedButton(
+                onPressed: onTap,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: fg ?? C.nv,
+                  side: BorderSide(color: fg ?? C.nv, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+              )
+            : FilledButton(
+                onPressed: onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: color ?? C.nv,
+                  foregroundColor: fg ?? Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+              ),
+      );
+}
+
+/// Bottom sheet wrapper with a title row and close button.
+Future<T?> sheet<T>(BuildContext context, {required String title, String? sub, required List<Widget> children}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    builder: (c) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .88),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv)),
+                  if (sub != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(sub, style: const TextStyle(fontSize: 13.5, color: C.mute))),
+                ]),
+              ),
+              IconButton.filledTonal(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
+            ]),
+            const SizedBox(height: 14),
+            ...children,
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+class Trio extends StatelessWidget {
+  final double total, paid, bal;
+  final String l1;
+  const Trio(this.total, this.paid, this.bal, {super.key, this.l1 = 'Total'});
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String l, String v, [Color? c]) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFF4F7FD), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              FittedBox(
+                  child: Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c ?? C.ink))),
+            ]),
+          ),
+        );
+    return Row(children: [
+      cell(l1, _r(total)),
+      const SizedBox(width: 8),
+      cell('Paid', _r(paid)),
+      const SizedBox(width: 8),
+      cell('Balance', _r(bal), const Color(0xFFB91C1C)),
+    ]);
+  }
+
+  String _r(double v) {
+    final s = v.round().toString();
+    final b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      final left = s.length - i;
+      b.write(s[i]);
+      if (left > 1 && (left == 4 || (left > 4 && (left - 4) % 2 == 0))) b.write(',');
+    }
+    return '₹$b';
+  }
+}

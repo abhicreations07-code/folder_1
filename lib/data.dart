@@ -1,0 +1,390 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+double numOf(Object? v) {
+  if (v == null) return 0;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString().trim()) ?? 0;
+}
+
+String ymd(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String todayStr() => ymd(DateTime.now());
+DateTime parseYmd(String s) {
+  final p = s.split('-');
+  if (p.length != 3) return DateTime.now();
+  return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+}
+
+String addDays(String s, int n) => ymd(parseYmd(s).add(Duration(days: n)));
+
+const monShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monFull = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+const weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+String fmtD(String s) {
+  if (s.isEmpty) return '—';
+  final p = s.split('-');
+  if (p.length != 3) return s;
+  return '${p[2]}/${p[1]}/${p[0]}';
+}
+
+String nice(String s) {
+  if (s.isEmpty) return '';
+  final d = parseYmd(s);
+  return '${d.day} ${monShort[d.month - 1]}';
+}
+
+String _group(int n) {
+  final s = n.toString();
+  if (s.length <= 3) return s;
+  final last3 = s.substring(s.length - 3);
+  var rest = s.substring(0, s.length - 3);
+  final parts = <String>[];
+  while (rest.length > 2) {
+    parts.insert(0, rest.substring(rest.length - 2));
+    rest = rest.substring(0, rest.length - 2);
+  }
+  if (rest.isNotEmpty) parts.insert(0, rest);
+  return '${parts.join(',')},$last3';
+}
+
+String inr0(double v) => '₹${v < 0 ? '-' : ''}${_group(v.abs().round())}';
+String inr(double v) {
+  final neg = v < 0;
+  final a = v.abs();
+  final r = (a * 100).round();
+  final whole = r ~/ 100;
+  final paise = (r % 100).toString().padLeft(2, '0');
+  return '₹${neg ? '-' : ''}${_group(whole)}.$paise';
+}
+
+String trimNum(double v) {
+  if (v == v.roundToDouble()) return v.toInt().toString();
+  return double.parse(v.toStringAsFixed(2)).toString();
+}
+
+String words(double value) {
+  var n = value.abs().floor();
+  if (n == 0) return 'Zero';
+  const a = [
+    '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven',
+    'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'
+  ];
+  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  String two(int x) => x < 20 ? a[x] : b[x ~/ 10] + (x % 10 > 0 ? ' ${a[x % 10]}' : '');
+  String three(int x) =>
+      (x >= 100 ? '${a[x ~/ 100]} Hundred${x % 100 > 0 ? ' ' : ''}' : '') + (x % 100 > 0 ? two(x % 100) : '');
+  final cr = n ~/ 10000000, l = (n ~/ 100000) % 100, th = (n ~/ 1000) % 100, h = n % 1000;
+  var s = '';
+  if (cr > 0) s += '${three(cr)} Crore ';
+  if (l > 0) s += '${two(l)} Lakh ';
+  if (th > 0) s += '${two(th)} Thousand ';
+  if (h > 0) s += three(h);
+  return s.trim();
+}
+
+class Item {
+  String d, sz, r;
+  Item({this.d = '', this.sz = '', this.r = ''});
+  double get w => _parse().$1;
+  double get h => _parse().$2;
+  (double, double) _parse() {
+    final m = RegExp(r'([\d.]+)\s*(?:[x×X*/,-]|\s)\s*([\d.]+)').firstMatch(sz);
+    if (m != null) return (numOf(m.group(1)), numOf(m.group(2)));
+    final o = RegExp(r'[\d.]+').firstMatch(sz);
+    return (o != null ? numOf(o.group(0)) : 0, 0);
+  }
+
+  double get area => w * h;
+  double get amount => area * numOf(r);
+  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r};
+  factory Item.fromJson(Map m) {
+    var sz = (m['sz'] ?? '').toString();
+    if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
+    return Item(d: (m['d'] ?? '').toString(), sz: sz, r: (m['r'] ?? '').toString());
+  }
+}
+
+class Pay {
+  double a;
+  String d;
+  Pay(this.a, this.d);
+  Map<String, dynamic> toJson() => {'a': a, 'd': d};
+  factory Pay.fromJson(Map m) => Pay(numOf(m['a']), (m['d'] ?? '').toString());
+}
+
+class Totals {
+  final double flex, iron, other, sub, rate, gst, grand, adv, rec;
+  Totals(this.flex, this.iron, this.other, this.sub, this.rate, this.gst, this.grand, this.adv, this.rec);
+  double get paid => adv + rec;
+  double get bal => max(0, grand - paid);
+}
+
+class Bill {
+  String id, billNo, billDate, cName, cPhone, dDate, status, iron, other, sgst, cGstin, adv, pMode, notes, promise;
+  bool gstOn, sigOn;
+  int created;
+  List<Item> items;
+  List<Pay> pays;
+
+  Bill({
+    required this.id,
+    this.billNo = '',
+    this.billDate = '',
+    this.cName = '',
+    this.cPhone = '',
+    this.dDate = '',
+    this.status = 'Pending',
+    this.iron = '',
+    this.other = '',
+    this.sgst = '2.5',
+    this.cGstin = '',
+    this.adv = '',
+    this.pMode = 'Cash',
+    this.notes = '',
+    this.promise = '',
+    this.gstOn = false,
+    this.sigOn = true,
+    this.created = 0,
+    List<Item>? items,
+    List<Pay>? pays,
+  })  : items = items ?? [Item()],
+        pays = pays ?? [];
+
+  bool get done => status == 'Completed';
+
+  Totals get t {
+    final flex = items.fold<double>(0, (s, i) => s + i.amount);
+    final ir = numOf(iron), ot = numOf(other);
+    final sub = flex + ir + ot;
+    final rate = gstOn ? numOf(sgst) : 0.0;
+    final gst = (sub * rate).round() / 100;
+    final grand = (sub + gst).roundToDouble();
+    final rec = pays.fold<double>(0, (s, p) => s + p.a);
+    return Totals(flex, ir, ot, sub, rate, gst, grand, numOf(adv), rec);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate,
+        'status': status, 'iron': iron, 'other': other, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'created': created,
+        'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
+      };
+
+  factory Bill.fromJson(Map m) => Bill(
+        id: (m['id'] ?? '').toString(),
+        billNo: (m['billNo'] ?? '').toString(),
+        billDate: (m['billDate'] ?? '').toString(),
+        cName: (m['cName'] ?? '').toString(),
+        cPhone: (m['cPhone'] ?? '').toString(),
+        dDate: (m['dDate'] ?? '').toString(),
+        status: (m['status'] ?? 'Pending').toString(),
+        iron: (m['iron'] ?? '').toString(),
+        other: (m['other'] ?? '').toString(),
+        sgst: (m['sgst'] ?? '2.5').toString(),
+        cGstin: (m['cGstin'] ?? '').toString(),
+        adv: (m['adv'] ?? '').toString(),
+        pMode: (m['pMode'] ?? 'Cash').toString(),
+        notes: (m['notes'] ?? '').toString(),
+        promise: (m['promise'] ?? '').toString(),
+        gstOn: m['gstOn'] == true,
+        sigOn: m['sigOn'] != false,
+        created: (m['created'] is int) ? m['created'] as int : 0,
+        items: ((m['items'] as List?) ?? []).map((e) => Item.fromJson(e as Map)).toList(),
+        pays: ((m['pays'] as List?) ?? []).map((e) => Pay.fromJson(e as Map)).toList(),
+      );
+
+  Bill copy() => Bill.fromJson(jsonDecode(jsonEncode(toJson())) as Map);
+
+  String get phoneDigits => cPhone.replaceAll(RegExp(r'\D'), '');
+  String get custKey {
+    final p = phoneDigits;
+    return p.length >= 6 ? 'p:$p' : 'n:${cName.trim().toLowerCase()}';
+  }
+}
+
+class Shop {
+  String owner, addr, phone, gstin, mail;
+  Uint8List? sig;
+  Shop({
+    this.owner = 'P. Nagaraju',
+    this.addr = 'Five Lamps Centre, Ongole Bustand, Trunk Road, KAVALI - 524 201',
+    this.phone = '9849883021',
+    this.gstin = '37BPGPP9692P1ZM',
+    this.mail = 'mrflex1982@gmail.com',
+    this.sig,
+  });
+}
+
+class Store extends ChangeNotifier {
+  static final Store i = Store._();
+  Store._();
+
+  final List<Bill> bills = [];
+  final Shop shop = Shop();
+  late SharedPreferences _p;
+  bool loaded = false;
+
+  Future<void> load() async {
+    _p = await SharedPreferences.getInstance();
+    final raw = _p.getString('bills');
+    if (raw != null) {
+      try {
+        final l = jsonDecode(raw) as List;
+        bills
+          ..clear()
+          ..addAll(l.map((e) => Bill.fromJson(e as Map)));
+      } catch (_) {}
+    }
+    final s = _p.getString('shop');
+    if (s != null) {
+      try {
+        final m = jsonDecode(s) as Map;
+        shop.owner = (m['owner'] ?? shop.owner).toString();
+        shop.addr = (m['addr'] ?? shop.addr).toString();
+        shop.phone = (m['phone'] ?? shop.phone).toString();
+        shop.gstin = (m['gstin'] ?? shop.gstin).toString();
+        shop.mail = (m['mail'] ?? shop.mail).toString();
+        final sg = m['sig'];
+        if (sg is String && sg.isNotEmpty) shop.sig = base64Decode(sg);
+      } catch (_) {}
+    }
+    loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _saveBills() async => _p.setString('bills', jsonEncode(bills.map((e) => e.toJson()).toList()));
+
+  Future<void> saveShop() async {
+    await _p.setString(
+        'shop',
+        jsonEncode({
+          'owner': shop.owner,
+          'addr': shop.addr,
+          'phone': shop.phone,
+          'gstin': shop.gstin,
+          'mail': shop.mail,
+          'sig': shop.sig == null ? '' : base64Encode(shop.sig!),
+        }));
+    notifyListeners();
+  }
+
+  Future<void> put(Bill b) async {
+    final i = bills.indexWhere((x) => x.id == b.id);
+    if (i >= 0) {
+      bills[i] = b;
+    } else {
+      bills.add(b);
+    }
+    await _saveBills();
+    notifyListeners();
+  }
+
+  Future<void> remove(String id) async {
+    bills.removeWhere((x) => x.id == id);
+    await _saveBills();
+    notifyListeners();
+  }
+
+  Bill? byId(String id) {
+    for (final b in bills) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
+
+  String nextNo() {
+    var m = 100;
+    for (final b in bills) {
+      final n = int.tryParse(b.billNo) ?? 0;
+      if (n > m) m = n;
+    }
+    return '${m + 1}';
+  }
+
+  Bill newBill() {
+    final t = todayStr();
+    return Bill(
+      id: DateTime.now().microsecondsSinceEpoch.toRadixString(36) + Random().nextInt(9999).toString(),
+      created: DateTime.now().millisecondsSinceEpoch,
+      billNo: nextNo(),
+      billDate: t,
+      dDate: addDays(t, 2),
+    );
+  }
+
+  List<Bill> sorted(Iterable<Bill> l) {
+    final r = l.toList();
+    r.sort((a, b) {
+      final c = b.billDate.compareTo(a.billDate);
+      return c != 0 ? c : b.created.compareTo(a.created);
+    });
+    return r;
+  }
+
+  /// Money received in a period (prefix like 2026-12 or 2026-12-20).
+  double receivedIn(String prefix) {
+    var s = 0.0;
+    for (final b in bills) {
+      final t = b.t;
+      if (b.billDate.startsWith(prefix)) s += min(t.adv, t.grand);
+      for (final p in b.pays) {
+        if (p.d.startsWith(prefix)) s += p.a;
+      }
+    }
+    return s;
+  }
+
+  String exportJson() => const JsonEncoder.withIndent(' ').convert({
+        'app': 'maniraj',
+        'v': 1,
+        'saved': DateTime.now().toIso8601String(),
+        'bills': bills.map((e) => e.toJson()).toList(),
+      });
+
+  /// Returns how many bills were added or updated.
+  Future<int> importJson(String raw) async {
+    final m = jsonDecode(raw);
+    final list = (m is Map ? m['bills'] : m) as List;
+    var n = 0;
+    for (final e in list) {
+      final b = Bill.fromJson(e as Map);
+      if (b.id.isEmpty) continue;
+      final i = bills.indexWhere((x) => x.id == b.id);
+      if (i >= 0) {
+        bills[i] = b;
+      } else {
+        bills.add(b);
+      }
+      n++;
+    }
+    await _saveBills();
+    await _p.setString('lastBackupRestore', DateTime.now().toIso8601String());
+    notifyListeners();
+    return n;
+  }
+
+  Future<void> clearAll() async {
+    await _p.setString('bills_before_clear', jsonEncode(bills.map((e) => e.toJson()).toList()));
+    bills.clear();
+    await _saveBills();
+    notifyListeners();
+  }
+
+  bool get hasCleared => (_p.getString('bills_before_clear') ?? '').length > 2;
+  Future<int> undoClear() async {
+    final raw = _p.getString('bills_before_clear') ?? '[]';
+    final n = await importJson(raw);
+    await _p.remove('bills_before_clear');
+    return n;
+  }
+
+  List<Bill> custBills(Bill b) => sorted(bills.where((x) => x.custKey == b.custKey));
+}

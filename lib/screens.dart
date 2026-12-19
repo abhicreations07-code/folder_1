@@ -1,0 +1,838 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'data.dart';
+import 'sheets.dart';
+import 'ui.dart';
+
+/* ---------------- HOME ---------------- */
+class HomeTab extends StatefulWidget {
+  final void Function(int) goTab;
+  const HomeTab({super.key, required this.goTab});
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  String mv = todayStr().substring(0, 7);
+
+  void _shift(int d) {
+    final y = int.parse(mv.substring(0, 4)), m = int.parse(mv.substring(5, 7));
+    final n = DateTime(y, m + d, 1);
+    setState(() => mv = ymd(n).substring(0, 7));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = todayStr();
+    final y = int.parse(mv.substring(0, 4)), m = int.parse(mv.substring(5, 7));
+    final ms = st.bills.where((b) => b.billDate.startsWith(mv)).toList();
+    var tot = 0.0, rec = 0.0, bal = 0.0;
+    final ppl = <String>{};
+    for (final b in ms) {
+      final x = b.t;
+      tot += x.grand;
+      rec += min(x.paid, x.grand);
+      bal += x.bal;
+      if (x.bal > 0) ppl.add(b.custKey);
+    }
+    final pc = tot > 0 ? (rec / tot).clamp(0.0, 1.0) : 0.0;
+    final days = List.generate(7, (i) => addDays(t, i - 6));
+    final vals = days.map((d) => st.bills.where((b) => b.billDate == d).fold<double>(0, (s, b) => s + b.t.grand)).toList();
+    final mx = max(1.0, vals.fold<double>(0, (a, b) => max(a, b)));
+    final pw = st.bills.where((b) => !b.done).length;
+    final tdl = st.bills.where((b) => b.dDate == t && !b.done).length;
+    final dueAll = st.bills.where((b) => b.t.bal > 0).toList();
+    final dueSum = dueAll.fold<double>(0, (s, b) => s + b.t.bal);
+    final od = dueAll.where((b) => b.promise.isNotEmpty && b.promise.compareTo(t) < 0).length;
+    final ctd = st.receivedIn(t);
+    final custs = st.bills.where((b) => b.cName.trim().isNotEmpty).map((b) => b.custKey).toSet().length;
+    final recent = st.sorted(st.bills).take(5).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      children: [
+        _NewBillCard(onTap: () => openEditor(context)),
+        const SizedBox(height: 18),
+        Row(children: [
+          const Expanded(
+              child: Text('Overview', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv))),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: shadow),
+            child: Row(children: [
+              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
+              Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(22), boxShadow: shadow),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${mv == t.substring(0, 7) ? 'This month · ' : ''}${monFull[m - 1]} total',
+                      style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
+                  const SizedBox(height: 2),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: tot),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, v, __) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(inr0(v),
+                          style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _leg(const Color(0xFF7DD3A0), 'Received ', inr0(rec)),
+                  const SizedBox(height: 4),
+                  _leg(const Color(0xFFFF9A9A), 'Balance ', inr0(bal)),
+                ]),
+              ),
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: pc),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, __) => Stack(fit: StackFit.expand, children: [
+                    CircularProgressIndicator(
+                      value: v,
+                      strokeWidth: 9,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: Colors.white.withValues(alpha: .15),
+                      valueColor: const AlwaysStoppedAnimation(Color(0xFF7DD3A0)),
+                    ),
+                    Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${(v * 100).round()}%',
+                            style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                        const Text('collected', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 10)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              const Expanded(child: Text('Last 7 days', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 12.5))),
+              Text(inr0(vals.fold<double>(0, (a, b) => a + b)),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 70,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: max(.06, vals[i] / mx)),
+                            duration: Duration(milliseconds: 500 + i * 60),
+                            curve: Curves.easeOutBack,
+                            builder: (_, v, __) => FractionallySizedBox(
+                              heightFactor: v.clamp(0.0, 1.0),
+                              child: Container(
+                                width: 20,
+                                decoration: BoxDecoration(
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6), bottom: Radius.circular(3)),
+                                  gradient: days[i] == t
+                                      ? const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [Color(0xFFFFD24D), C.gold])
+                                      : null,
+                                  color: days[i] == t ? null : Colors.white.withValues(alpha: .22),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(weekDays[parseYmd(days[i]).weekday - 1].substring(0, 2),
+                          style: TextStyle(
+                              fontSize: 10.5,
+                              color: days[i] == t ? Colors.white : const Color(0xFFAEBDE6),
+                              fontWeight: days[i] == t ? FontWeight.w700 : FontWeight.w400)),
+                    ]),
+                  ),
+              ]),
+            ),
+            const Padding(padding: EdgeInsets.only(top: 12), child: Divider(color: Colors.white24, height: 1)),
+            const SizedBox(height: 10),
+            Text.rich(TextSpan(style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13), children: [
+              TextSpan(text: '${ms.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              const TextSpan(text: ' bills     '),
+              TextSpan(text: '${ppl.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              TextSpan(text: ppl.length == 1 ? ' person to pay' : ' people to pay'),
+            ])),
+          ]),
+        ),
+        const SecTitle('Quick view'),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: .95,
+          children: [
+            _Tile(Icons.local_shipping_outlined, 'Today delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
+                dot: tdl > 0, onTap: () {
+              if (!todaySheet(context)) toast(context, 'No deliveries today');
+            }),
+            _Tile(Icons.handyman_outlined, 'Work pending', '$pw', const Color(0xFFE8EFFF), C.v,
+                onTap: () => workSheet(context)),
+            _Tile(Icons.currency_rupee_rounded, 'Balance due', inr0(dueSum), const Color(0xFFFDE8E8),
+                const Color(0xFFB91C1C), valColor: const Color(0xFFB91C1C), dot: od > 0, onTap: () => widget.goTab(2)),
+            _Tile(Icons.payments_outlined, 'Collected', inr0(ctd), const Color(0xFFE6F6EC), C.ok,
+                valColor: C.ok, onTap: () => collectedSheet(context)),
+            _Tile(Icons.groups_outlined, 'Customers', '$custs', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
+                onTap: () => customersSheet(context)),
+            _Tile(Icons.receipt_long_outlined, 'All bills', '${st.bills.length}', const Color(0xFFE6F7FB),
+                const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
+          ],
+        ),
+        SecTitle('Recent bills',
+            trailing: TextButton(onPressed: () => widget.goTab(1), child: const Text('See all'))),
+        Container(
+          decoration: cardDeco(18),
+          clipBehavior: Clip.antiAlias,
+          child: recent.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(26),
+                  child: Column(children: [
+                    Text('No bills yet', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 16)),
+                    SizedBox(height: 4),
+                    Text('Tap "Create bill" above to start.', style: TextStyle(color: C.mute)),
+                  ]),
+                )
+              : Column(children: [
+                  for (var i = 0; i < recent.length; i++) ...[
+                    if (i > 0) const Divider(height: 1, color: C.line),
+                    BillRow(recent[i], flat: true),
+                  ]
+                ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _leg(Color c, String l, String v) => Row(children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text.rich(TextSpan(style: const TextStyle(color: Color(0xFFDBE4FF), fontSize: 13.5), children: [
+          TextSpan(text: l),
+          TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        ])),
+      ]);
+}
+
+class _NewBillCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _NewBillCard({required this.onTap});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(colors: [C.red, C.v, Color(0xFFE6EDFF)], stops: [0, .45, 1]),
+          boxShadow: shadow,
+        ),
+        padding: const EdgeInsets.all(1.5),
+        child: Material(
+          borderRadius: BorderRadius.circular(21),
+          color: Colors.white,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(21),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(21),
+                gradient: const LinearGradient(colors: [Colors.white, Color(0xFFF1F5FF), Color(0xFFE6EDFF)]),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Make a new bill',
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
+                    const SizedBox(height: 3),
+                    const Text('Flex · Banner · Sign board', style: TextStyle(fontSize: 13, color: C.mute)),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                      decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(99)),
+                      child: const Text('+ Create bill',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                    ),
+                  ]),
+                ),
+                const SizedBox(width: 120, height: 86, child: CustomPaint(painter: _BoardPainter())),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _BoardPainter extends CustomPainter {
+  const _BoardPainter();
+  @override
+  void paint(Canvas c, Size s) {
+    final k = s.width / 140;
+    c.scale(k);
+    final p = Paint()..style = PaintingStyle.fill;
+    p.color = const Color(0xFF94A3B8);
+    c.drawRect(const Rect.fromLTWH(22, 70, 5, 26), p);
+    c.drawRect(const Rect.fromLTWH(93, 70, 5, 26), p);
+    final r = RRect.fromRectAndRadius(const Rect.fromLTWH(8, 14, 104, 58), const Radius.circular(5));
+    c.drawRRect(r, Paint()..color = Colors.white);
+    c.drawRRect(r, Paint()
+      ..color = C.nv
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 24, 60, 12), const Radius.circular(3)), Paint()..color = C.red);
+    final path = Path()
+      ..moveTo(18, 46)
+      ..quadraticBezierTo(55, 39, 92, 44);
+    c.drawPath(path, Paint()
+      ..color = C.v
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 56, 40, 5), const Radius.circular(2.5)),
+        Paint()..color = const Color(0xFFCBD5E1));
+    c.save();
+    c.translate(118, 40);
+    c.rotate(-38 * pi / 180);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4.5, -38, 9, 36), const Radius.circular(4.5)), Paint()..color = C.nv);
+    c.drawRect(const Rect.fromLTWH(-5.5, -4, 11, 9), Paint()..color = const Color(0xFFCBD5E1));
+    final br = Path()
+      ..moveTo(-5.5, 5)
+      ..lineTo(5.5, 5)
+      ..quadraticBezierTo(6, 14, 0, 26)
+      ..quadraticBezierTo(-6, 14, -5.5, 5);
+    c.drawPath(br, Paint()..color = C.v);
+    c.restore();
+    c.drawCircle(const Offset(128, 78), 3, Paint()..color = C.red);
+    c.drawCircle(const Offset(134, 88), 2, Paint()..color = C.v);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _Tile extends StatelessWidget {
+  final IconData ic;
+  final String label, value;
+  final Color bg, fg;
+  final Color? valColor;
+  final bool dot;
+  final VoidCallback onTap;
+  const _Tile(this.ic, this.label, this.value, this.bg, this.fg,
+      {this.valColor, this.dot = false, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: cardDeco(18),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Stack(children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(ic, color: fg, size: 21),
+                  ),
+                  const Spacer(),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(value,
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: valColor ?? C.ink)),
+                  ),
+                ]),
+                if (dot)
+                  Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                          width: 8, height: 8, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/* ---------------- BILLS ---------------- */
+class BillsTab extends StatefulWidget {
+  const BillsTab({super.key});
+  @override
+  State<BillsTab> createState() => _BillsTabState();
+}
+
+class _BillsTabState extends State<BillsTab> {
+  int yr = DateTime.now().year;
+  String q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = todayStr();
+    final cm = t.substring(0, 7);
+    final qq = q.trim().toLowerCase();
+    final yb = st.bills
+        .where((b) =>
+            b.billDate.startsWith('$yr') &&
+            (qq.isEmpty || '${b.cName} ${b.cPhone} ${b.billNo}'.toLowerCase().contains(qq)))
+        .toList();
+    var yt = 0.0, yd = 0.0;
+    for (final b in yb) {
+      yt += b.t.grand;
+      yd += b.t.bal;
+    }
+    final mt = st.bills.where((b) => b.billDate.startsWith(cm)).fold<double>(0, (s, b) => s + b.t.grand);
+    final mr = st.receivedIn(cm);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      children: [
+        Row(children: [
+          const Expanded(
+              child: Text('All bills', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv))),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: shadow),
+            child: Row(children: [
+              IconButton(onPressed: () => setState(() => yr--), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
+              Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+              IconButton(onPressed: () => setState(() => yr++), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: shadow),
+          child: TextField(
+            onChanged: (v) => setState(() => q = v),
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              hintText: 'Search name, phone or bill no.',
+              prefixIcon: const Icon(Icons.search_rounded, color: C.mute),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(22), boxShadow: shadow),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Total billed in $yr', style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
+            Text(inr0(yt), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
+            Row(children: [
+              _hs('This month', inr0(mt), Colors.white),
+              _hs('Received', inr0(mr), const Color(0xFF86EFAC)),
+              _hs('Due in $yr', inr0(yd), const Color(0xFFFCA5A5)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        if (yb.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(26),
+            decoration: cardDeco(18),
+            child: Text(qq.isEmpty ? 'No bills in $yr' : 'No bills found',
+                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+          ),
+        for (var mi = 12; mi >= 1; mi--) ..._month(yb, mi, cm, qq.isNotEmpty),
+      ],
+    );
+  }
+
+  Widget _hs(String l, String v, Color c) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFAEBDE6), fontSize: 11.5)),
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(v, style: TextStyle(color: c, fontSize: 16, fontWeight: FontWeight.w700))),
+        ]),
+      );
+
+  List<Widget> _month(List<Bill> yb, int mi, String cm, bool searching) {
+    final key = '$yr-${mi.toString().padLeft(2, '0')}';
+    final mb = st.sorted(yb.where((b) => b.billDate.startsWith(key)));
+    if (mb.isEmpty) return [];
+    var mt = 0.0, md = 0.0;
+    for (final b in mb) {
+      mt += b.t.grand;
+      md += b.t.bal;
+    }
+    final mr = st.receivedIn(key);
+    final rows = <Widget>[];
+    var last = '';
+    for (final b in mb) {
+      if (b.billDate != last) {
+        last = b.billDate;
+        rows.add(Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+          child: Row(children: [
+            Text('${nice(b.billDate)}${b.billDate == todayStr() ? ' · Today' : ''}',
+                style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 8),
+            const Expanded(child: Divider(color: C.line)),
+          ]),
+        ));
+      } else {
+        rows.add(const Divider(height: 1, color: C.line, indent: 14, endIndent: 14));
+      }
+      rows.add(BillRow(b, flat: true));
+    }
+    return [
+      Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: cardDeco(18),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            key: PageStorageKey('m$key$searching'),
+            initiallyExpanded: key == cm || searching,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            childrenPadding: const EdgeInsets.only(bottom: 6),
+            leading: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(monShort[mi - 1].toUpperCase(),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: C.nv)),
+                Text('$yr', style: const TextStyle(fontSize: 10, color: C.mute)),
+              ]),
+            ),
+            title: Text(monFull[mi - 1], style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 15.5)),
+            subtitle: Text.rich(TextSpan(style: const TextStyle(fontSize: 12, color: C.mute), children: [
+              TextSpan(text: '${mb.length} bill${mb.length > 1 ? 's' : ''} · '),
+              TextSpan(text: 'Received ${inr0(mr)}', style: const TextStyle(color: C.ok, fontWeight: FontWeight.w600)),
+            ])),
+            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(inr0(mt), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              Text(md > 0 ? 'Due ${inr0(md)}' : 'All paid',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: md > 0 ? const Color(0xFFB91C1C) : C.ok)),
+            ]),
+            children: rows,
+          ),
+        ),
+      ),
+    ];
+  }
+}
+
+/* ---------------- DUE ---------------- */
+class DueTab extends StatelessWidget {
+  const DueTab({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final due = st.bills.where((b) => b.t.bal > 0).toList()
+      ..sort((a, b) => (a.promise.isEmpty ? '9999' : a.promise).compareTo(b.promise.isEmpty ? '9999' : b.promise));
+    final tot = due.fold<double>(0, (s, b) => s + b.t.bal);
+    final ppl = due.map((b) => b.custKey).toSet().length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      children: [
+        const Text('Balance to collect', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(22), boxShadow: shadow),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Total pending', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
+            Text(inr0(tot), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
+            Text(
+                due.isEmpty
+                    ? 'Nothing pending — all collected'
+                    : '$ppl ${ppl == 1 ? 'person' : 'people'} · ${due.length} bill${due.length > 1 ? 's' : ''}',
+                style: const TextStyle(color: Color(0xFFDBE4FF), fontSize: 13)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        if (due.isEmpty)
+          Container(
+              padding: const EdgeInsets.all(26),
+              decoration: cardDeco(18),
+              child: const Text('All clear — no customer owes money right now.',
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: C.nv)))
+        else
+          Container(
+            decoration: cardDeco(18),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              for (var i = 0; i < due.length; i++) ...[
+                if (i > 0) const Divider(height: 1, color: C.line),
+                BillRow(due[i], due: true, flat: true),
+              ]
+            ]),
+          ),
+      ],
+    );
+  }
+}
+
+/* ---------------- PROFILE ---------------- */
+class ProfileTab extends StatefulWidget {
+  const ProfileTab({super.key});
+  @override
+  State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<ProfileTab> {
+  final sh = st.shop;
+  late final ow = TextEditingController(text: sh.owner),
+      ad = TextEditingController(text: sh.addr),
+      ph = TextEditingController(text: sh.phone),
+      gs = TextEditingController(text: sh.gstin),
+      ml = TextEditingController(text: sh.mail);
+  bool dirty = false;
+  bool busy = false;
+
+  Widget _f(String l, TextEditingController c, {TextInputType? kb}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: c,
+          keyboardType: kb,
+          onChanged: (_) => setState(() => dirty = true),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(labelText: l),
+        ),
+      );
+
+  Future<void> _save() async {
+    sh.owner = ow.text.trim();
+    sh.addr = ad.text.trim();
+    sh.phone = ph.text.trim();
+    sh.gstin = gs.text.trim();
+    sh.mail = ml.text.trim();
+    await st.saveShop();
+    if (!mounted) return;
+    setState(() => dirty = false);
+    toast(context, 'Shop details saved');
+  }
+
+  Future<void> _upload() async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600);
+    if (x == null) return;
+    setState(() => busy = true);
+    final bytes = await x.readAsBytes();
+    final out = cleanSignature(bytes);
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (out == null) {
+      toast(context, 'Could not find a signature in that photo');
+      return;
+    }
+    sh.sig = out;
+    await st.saveShop();
+    if (mounted) toast(context, 'Signature saved');
+  }
+
+  Future<void> _backup() async {
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}/Maniraj-backup-${todayStr()}.json');
+    await f.writeAsString(st.exportJson());
+    await Share.shareXFiles([XFile(f.path, mimeType: 'application/json')],
+        subject: 'Maniraj bills backup ${todayStr()}', text: 'Maniraj Flex Printing bills backup (${st.bills.length} bills)');
+  }
+
+  Future<void> _restore() async {
+    try {
+      final f = await openFile(acceptedTypeGroups: [
+        const XTypeGroup(label: 'Backup', extensions: ['json'], mimeTypes: ['application/json', 'text/plain', '*/*'])
+      ]);
+      if (f == null) return;
+      final n = await st.importJson(await f.readAsString());
+      if (mounted) toast(context, '$n bills restored');
+    } catch (_) {
+      if (mounted) toast(context, 'That file is not a Maniraj backup');
+    }
+  }
+
+  Future<void> _clear() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Clear all bills?'),
+        content: Text('All ${st.bills.length} bills will be removed from the app. Take a backup first. '
+            'You can undo this from Profile until you clear again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: C.red),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Clear all')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await st.clearAll();
+      if (mounted) toast(context, 'All bills cleared');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final yr = '${DateTime.now().year}';
+    final yb = st.bills.where((b) => b.billDate.startsWith(yr));
+    final yamt = yb.fold<double>(0, (s, b) => s + b.t.grand);
+    Widget box(String t, List<Widget> ch) => Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv)),
+            const SizedBox(height: 12),
+            ...ch,
+          ]),
+        );
+    Widget stat(String l, String v) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: cardDeco(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l, style: const TextStyle(fontSize: 12, color: C.mute)),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(v, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.nv))),
+            ]),
+          ),
+        );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      children: [
+        Row(children: [stat('Bills this year', '${yb.length}'), const SizedBox(width: 8), stat('Billed this year', inr0(yamt))]),
+        const SizedBox(height: 14),
+        box('Shop details', [
+          _f('Proprietor', ow),
+          _f('Address', ad),
+          _f('Cell', ph, kb: TextInputType.phone),
+          _f('GSTIN', gs),
+          _f('Email', ml, kb: TextInputType.emailAddress),
+          PrimaryBtn('Save details', onTap: _save, color: dirty ? C.v : C.nv),
+          const SizedBox(height: 8),
+          const Text('Printed at the top of every bill PDF.', style: TextStyle(fontSize: 12, color: C.mute)),
+        ]),
+        box('Owner signature', [
+          Container(
+            height: 130,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFCBD5E1))),
+            child: busy
+                ? const CircularProgressIndicator(color: C.nv)
+                : (sh.sig != null
+                    ? Image.memory(sh.sig!, height: 100, fit: BoxFit.contain)
+                    : Image.asset('assets/img/signature.png', height: 100, fit: BoxFit.contain)),
+          ),
+          const SizedBox(height: 12),
+          PrimaryBtn('Upload signature photo', onTap: _upload, outline: true),
+          const SizedBox(height: 8),
+          const Text('Take a photo of the signature on white paper. It is cleaned and turned dark blue automatically.',
+              style: TextStyle(fontSize: 12, color: C.mute)),
+        ]),
+        box('Bills backup', [
+          Text('${st.bills.length} bills saved on this phone.', style: const TextStyle(fontSize: 13, color: C.mute)),
+          const SizedBox(height: 10),
+          PrimaryBtn('Backup all bills', onTap: _backup),
+          const SizedBox(height: 8),
+          PrimaryBtn('Restore from backup', onTap: _restore, outline: true),
+          const SizedBox(height: 8),
+          const Text('Backup makes a file you can send to WhatsApp, Drive or Email. Keep it safe — if the phone is lost or the app is removed, restore from that file.',
+              style: TextStyle(fontSize: 12, color: C.mute)),
+        ]),
+        box('Danger zone', [
+          PrimaryBtn('Clear all bills', onTap: st.bills.isEmpty ? null : _clear, outline: true, fg: C.red),
+          if (st.hasCleared) ...[
+            const SizedBox(height: 8),
+            PrimaryBtn('Undo last clear', onTap: () async {
+              final n = await st.undoClear();
+              if (context.mounted) toast(context, '$n bills brought back');
+            }, outline: true),
+          ],
+        ]),
+        const Center(
+            child: Text('Maniraj Flex Printing · Kavali', style: TextStyle(fontSize: 12, color: C.mute))),
+      ],
+    );
+  }
+}
+
+/// Turn a photo of a signature into a clean dark-blue PNG with transparent background.
+Uint8List? cleanSignature(Uint8List bytes) {
+  final src = img.decodeImage(bytes);
+  if (src == null) return null;
+  final sc = min(1.0, 900 / max(src.width, src.height));
+  final im = sc < 1 ? img.copyResize(src, width: (src.width * sc).round()) : src;
+  final w = im.width, h = im.height;
+  final lum = List<double>.filled(w * h, 0);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final p = im.getPixel(x, y);
+      lum[y * w + x] = (.3 * p.r + .59 * p.g + .11 * p.b).toDouble();
+    }
+  }
+  final sorted = [...lum]..sort();
+  final bg = sorted[(sorted.length * .6).floor()];
+  final out = img.Image(width: w, height: h, numChannels: 4);
+  var x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final a = ((bg - lum[y * w + x] - 22) / 60).clamp(0.0, 1.0);
+      final al = (min(1.0, a * 1.4) * 255).round();
+      out.setPixelRgba(x, y, 10, 40, 150, al);
+      if (a > .25) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return null;
+  const pad = 10;
+  x0 = max(0, x0 - pad);
+  y0 = max(0, y0 - pad);
+  x1 = min(w - 1, x1 + pad);
+  y1 = min(h - 1, y1 + pad);
+  final cr = img.copyCrop(out, x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1);
+  return Uint8List.fromList(img.encodePng(cr));
+}

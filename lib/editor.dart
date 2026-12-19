@@ -1,0 +1,490 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
+
+import 'data.dart';
+import 'pdfbill.dart';
+import 'ui.dart';
+
+class EditorPage extends StatefulWidget {
+  final Bill bill;
+  final bool isNew;
+  const EditorPage({super.key, required this.bill, required this.isNew});
+  @override
+  State<EditorPage> createState() => _EditorPageState();
+}
+
+class _EditorPageState extends State<EditorPage> {
+  late Bill b = widget.bill.copy();
+  int tab = 0;
+  final _items = <(TextEditingController, TextEditingController, TextEditingController)>[];
+
+  @override
+  void initState() {
+    super.initState();
+    for (final it in b.items) {
+      _addCtl(it);
+    }
+  }
+
+  void _addCtl(Item it) {
+    _items.add((TextEditingController(text: it.d), TextEditingController(text: it.sz), TextEditingController(text: it.r)));
+  }
+
+  @override
+  void dispose() {
+    for (final c in _items) {
+      c.$1.dispose();
+      c.$2.dispose();
+      c.$3.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (b.cName.trim().isEmpty) {
+      toast(context, 'Enter customer name');
+      setState(() => tab = 0);
+      return;
+    }
+    await Store.i.put(b);
+    if (!mounted) return;
+    toast(context, 'Bill saved');
+    Navigator.pop(context, true);
+  }
+
+  Future<void> _pickDate(String cur, ValueChanged<String> set) async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: cur.isEmpty ? DateTime.now() : parseYmd(cur),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2040),
+    );
+    if (d != null) setState(() => set(ymd(d)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = b.t;
+    return Scaffold(
+      backgroundColor: C.bg,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: IconButton.filledTonal(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back_rounded, color: C.nv),
+            style: IconButton.styleFrom(backgroundColor: const Color(0xFFEEF3FF)),
+          ),
+        ),
+        title: Text(widget.isNew ? 'New bill' : 'Bill ${b.billNo}',
+            style: const TextStyle(fontWeight: FontWeight.w800, color: C.nv, fontSize: 19)),
+        actions: [
+          if (!widget.isNew)
+            IconButton(
+              tooltip: 'Delete bill',
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline_rounded, color: C.red),
+            ),
+          const SizedBox(width: 6),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(58),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: const Color(0xFFE8EEF9), borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                _tabBtn('Bill details', 0),
+                _tabBtn('PDF preview', 1),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: tab == 0 ? _form(t) : _preview(),
+      ),
+      bottomNavigationBar: tab == 0
+          ? Container(
+              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
+              child: PrimaryBtn('Save bill', onTap: _save),
+            )
+          : null,
+    );
+  }
+
+  Widget _tabBtn(String l, int i) => Expanded(
+        child: GestureDetector(
+          onTap: () {
+            FocusScope.of(context).unfocus();
+            setState(() => tab = i);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tab == i ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(11),
+              boxShadow: tab == i ? shadow : null,
+            ),
+            child: Text(l, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+          ),
+        ),
+      );
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Delete bill ${b.billNo}?'),
+        content: const Text('This bill will be removed from the app.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: C.red),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await Store.i.remove(b.id);
+      if (!mounted) return;
+      toast(context, 'Bill deleted');
+      Navigator.pop(context, true);
+    }
+  }
+
+  Widget _preview() => Container(
+        key: const ValueKey('pv'),
+        color: const Color(0xFFE9EEF7),
+        child: PdfPreview(
+          build: (_) => buildBillPdf(b, Store.i.shop),
+          canChangeOrientation: false,
+          canChangePageFormat: false,
+          canDebug: false,
+          allowPrinting: true,
+          allowSharing: true,
+          pdfFileName: billFileName(b),
+          maxPageWidth: 700,
+          loadingWidget: const CircularProgressIndicator(color: C.nv),
+        ),
+      );
+
+  Widget _box(String title, List<Widget> children, {Color? bg}) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: cardDeco(20).copyWith(color: bg),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: C.nv)),
+          const SizedBox(height: 12),
+          ...children,
+        ]),
+      );
+
+  Widget _f(String label, String value, ValueChanged<String> on,
+      {TextInputType? kb, String? hint, TextCapitalization cap = TextCapitalization.none, int lines = 1}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        initialValue: value,
+        onChanged: (v) => setState(() => on(v)),
+        keyboardType: kb,
+        textCapitalization: cap,
+        autocorrect: false,
+        enableSuggestions: false,
+        maxLines: lines,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+        decoration: InputDecoration(labelText: label, hintText: hint),
+      ),
+    );
+  }
+
+  Widget _date(String label, String value, ValueChanged<String> set) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _pickDate(value, set),
+          child: InputDecorator(
+            decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.calendar_month_rounded, color: C.nv)),
+            child: Text(fmtD(value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+          ),
+        ),
+      );
+
+  Widget _switchRow(IconData ic, String title, String sub, bool v, ValueChanged<bool> on) => Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)),
+          child: Icon(ic, color: Colors.white, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(sub, style: const TextStyle(color: Color(0xFFAEBDE6), fontSize: 12.5)),
+        ])),
+        Switch(
+          value: v,
+          onChanged: (x) => setState(() => on(x)),
+          activeColor: Colors.white,
+          activeTrackColor: const Color(0xFF22C55E),
+          inactiveThumbColor: Colors.white,
+          inactiveTrackColor: Colors.white24,
+        ),
+      ]);
+
+  Widget _form(Totals t) {
+    return ListView(
+      key: const ValueKey('form'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      children: [
+        // GST + signature switches
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(colors: [Color(0xFF132F7A), Color(0xFF0B1D4D)]),
+            boxShadow: const [BoxShadow(color: Color(0x4D0B1D4D), blurRadius: 22, offset: Offset(0, 8))],
+          ),
+          child: Column(children: [
+            _switchRow(Icons.receipt_long_rounded, 'GST',
+                b.gstOn ? 'ON · SGST ${b.sgst}% · CGST 0%' : 'OFF · Without GST bill', b.gstOn, (x) => b.gstOn = x),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              child: b.gstOn
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Theme(
+                        data: Theme.of(context).copyWith(
+                          inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+                                fillColor: Colors.white.withValues(alpha: .08),
+                                labelStyle: const TextStyle(color: Color(0xFFAEBDE6)),
+                                enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: Colors.white24)),
+                              ),
+                        ),
+                        child: Column(children: [
+                          DropdownButtonFormField<String>(
+                            value: ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5',
+                            dropdownColor: Colors.white,
+                            iconEnabledColor: Colors.white,
+                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                            decoration: const InputDecoration(labelText: 'SGST %'),
+                            selectedItemBuilder: (c) => ['2.5', '6', '9', '14']
+                                .map((e) => Text('SGST $e%', style: const TextStyle(color: Colors.white)))
+                                .toList(),
+                            items: ['2.5', '6', '9', '14']
+                                .map((e) => DropdownMenuItem(
+                                    value: e, child: Text('SGST $e%', style: const TextStyle(color: C.ink))))
+                                .toList(),
+                            onChanged: (v) => setState(() => b.sgst = v ?? '2.5'),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            initialValue: b.cGstin,
+                            onChanged: (v) => b.cGstin = v,
+                            style: const TextStyle(color: Colors.white),
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: const InputDecoration(labelText: 'Customer GSTIN (optional)'),
+                          ),
+                        ]),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
+            _switchRow(Icons.draw_rounded, 'Owner signature',
+                b.sigOn ? 'ON · Signature on the bill' : 'OFF · No signature', b.sigOn, (x) => b.sigOn = x),
+          ]),
+        ),
+        _box('Customer', [
+          _f('Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
+          _date('Bill date', b.billDate, (v) => b.billDate = v),
+          _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
+          _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
+          _date('Delivery date', b.dDate, (v) => b.dDate = v),
+          DropdownButtonFormField<String>(
+            value: b.status,
+            decoration: const InputDecoration(labelText: 'Work status'),
+            items: const [
+              DropdownMenuItem(value: 'Pending', child: Text('Not completed (Pending)')),
+              DropdownMenuItem(value: 'Completed', child: Text('Completed')),
+            ],
+            onChanged: (v) => setState(() => b.status = v ?? 'Pending'),
+          ),
+        ]),
+        _box('Flex boards / signs', [
+          for (var i = 0; i < b.items.length; i++) _itemCard(i),
+          OutlinedButton.icon(
+            onPressed: () => setState(() {
+              final it = Item(r: b.items.isNotEmpty ? b.items.last.r : '');
+              b.items.add(it);
+              _addCtl(it);
+            }),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add another board', style: TextStyle(fontWeight: FontWeight.w700)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: C.v,
+              minimumSize: const Size.fromHeight(48),
+              side: const BorderSide(color: C.v, width: 1.5),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ]),
+        _box('Charges & payment', [
+          _f('Iron frame making charges (₹)', b.iron, (v) => b.iron = v, kb: TextInputType.number),
+          _f('Fitting / other charges (₹)', b.other, (v) => b.other = v, kb: TextInputType.number),
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFEEF3FF), Color(0xFFE3EBFF)]),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFCFDCFB)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(
+                    child: Text('Total amount', style: TextStyle(fontWeight: FontWeight.w600, color: C.nv))),
+                Text(inr(t.grand), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv)),
+              ]),
+              const SizedBox(height: 2),
+              Text(
+                'Boards ${inr(t.flex)}${t.iron > 0 ? ' + Iron ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + SGST ${inr(t.gst)}' : ''}',
+                style: const TextStyle(fontSize: 12, color: C.mute),
+              ),
+            ]),
+          ),
+          _f('Advance paid (₹)', b.adv, (v) => b.adv = v, kb: TextInputType.number),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: t.bal <= 0 && t.grand > 0 ? const Color(0xFFEFFAF3) : const Color(0xFFFFF5F5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: t.bal <= 0 && t.grand > 0 ? const Color(0xFFBFE8CC) : const Color(0xFFFBD5D5)),
+            ),
+            child: Row(children: [
+              Expanded(
+                  child: Text('Balance after advance',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: t.bal <= 0 && t.grand > 0 ? C.ok : const Color(0xFF9B1C1C)))),
+              Text(inr(t.bal),
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: t.bal <= 0 && t.grand > 0 ? C.ok : C.red)),
+            ]),
+          ),
+        ]),
+        _box('For shop only · not in PDF', bg: const Color(0xFFF7F9FE), [
+          DropdownButtonFormField<String>(
+            value: ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'].contains(b.pMode) ? b.pMode : 'Cash',
+            decoration: const InputDecoration(labelText: 'Payment mode'),
+            items: const [
+              DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+              DropdownMenuItem(value: 'UPI / PhonePe / GPay', child: Text('UPI / PhonePe / GPay')),
+              DropdownMenuItem(value: 'Bank transfer', child: Text('Bank transfer')),
+            ],
+            onChanged: (v) => setState(() => b.pMode = v ?? 'Cash'),
+          ),
+          const SizedBox(height: 12),
+          _f('Notes', b.notes, (v) => b.notes = v, lines: 3, hint: 'Anything to remember about this order'),
+        ]),
+      ],
+    );
+  }
+
+  Widget _itemCard(int i) {
+    final it = b.items[i];
+    final c = _items[i];
+    final a = it.area;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFCFDFF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text('Board / sign ${i + 1}', style: const TextStyle(color: C.mute, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          if (b.items.length > 1)
+            TextButton(
+              onPressed: () => setState(() {
+                b.items.removeAt(i);
+                final r = _items.removeAt(i);
+                r.$1.dispose();
+                r.$2.dispose();
+                r.$3.dispose();
+              }),
+              child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
+            ),
+        ]),
+        const SizedBox(height: 6),
+        TextField(
+          controller: c.$1,
+          onChanged: (v) => setState(() => it.d = v),
+          textCapitalization: TextCapitalization.sentences,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(hintText: 'e.g. Shop name board'),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            flex: 13,
+            child: TextField(
+              controller: c.$2,
+              onChanged: (v) => setState(() => it.sz = v),
+              autocorrect: false,
+              enableSuggestions: false,
+              keyboardType: TextInputType.visiblePassword,
+              decoration: const InputDecoration(labelText: 'Size in feet', hintText: '3 x 4'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 10,
+            child: TextField(
+              controller: c.$3,
+              onChanged: (v) => setState(() => it.r = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              decoration: const InputDecoration(labelText: '₹ / sq.ft'),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        a > 0
+            ? Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
+                TextSpan(text: '${trimNum(it.w)} × ${trimNum(it.h)} = '),
+                TextSpan(
+                    text: '${trimNum(a)} sq.ft',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+                TextSpan(text: ' × ₹${trimNum(numOf(it.r))} = '),
+                TextSpan(text: inr(it.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+              ]))
+            : const Text('Type size like 3 x 4 — it calculates automatically',
+                style: TextStyle(color: C.mute, fontSize: 13)),
+      ]),
+    );
+  }
+}
