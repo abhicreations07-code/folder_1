@@ -572,7 +572,7 @@ class _ClassMain extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 6, 12, 0),
             height: MediaQuery.of(context).padding.top + 58,
             child: Row(children: [
-              Expanded(child: Text('Class $cls', style: TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.4))),
+              Expanded(child: Text('Class-$cls', style: TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.4))),
               _circle(Icons.history_rounded, () => Navigator.push(context, slideRoute(const LessonHistoryPage()))),
               _circle(Icons.group_rounded, () => Navigator.push(context, slideRoute(const TogetherPage()))),
               _circle(Icons.home_rounded, () => Navigator.of(context).popUntil((r) => r.settings.name == kHubRoute || r.isFirst)),
