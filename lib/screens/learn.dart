@@ -532,15 +532,16 @@ class _ClassMain extends StatelessWidget {
     // Hotstar Specials లాగా: 2 పెద్ద boxes, 3వది కుడివైపు 10% మాత్రమే
     Widget big2(String grp) {
       final subs = kGroups[grp]!;
-      // Hotstar లాగే: పక్కన 12, మధ్య gap 5, box 3:4 (750×1000)
-      final bw = (w - 12 - 10) / 2.1;
+      // Hotstar Specials కొలతలే: box 3:4, మధ్య gap = box లో 2.4%, ఎడమ margin = 6.6%, 3వది 10%
+      final bw = w / 2.214;
+      final gap = bw * .024, side = bw * .066;
       return SizedBox(
         height: bw / .75,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(horizontal: side),
           itemCount: subs.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 5),
+          separatorBuilder: (_, __) => SizedBox(width: gap),
           itemBuilder: (_, i) => SizedBox(width: bw, child: box(grp, subs[i], ratio: .75)),
         ),
       );
