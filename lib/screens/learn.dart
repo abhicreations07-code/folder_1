@@ -581,10 +581,10 @@ class _ClassMain extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(left: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [Color(0xFF4C7BEA), Color(0xFF2B55C4)])),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: C.light ? Colors.white : const Color(0x14FFFFFF)), // రంగు లేదు — పక్క icons లాగే
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text('Class $cls', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-                    const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 16),
+                    Text('Class $cls', style: TextStyle(color: C.text, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Icon(Icons.keyboard_arrow_down_rounded, color: C.text, size: 16),
                   ]),
                 ),
               ),
