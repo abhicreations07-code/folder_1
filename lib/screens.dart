@@ -77,7 +77,31 @@ class _HomeTabState extends State<HomeTab> {
         ]),
         const SizedBox(height: 12),
         Container(
-          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(22), boxShadow: shadow),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: C.heroGrad,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const [BoxShadow(color: Color(0x401D4ED8), blurRadius: 26, offset: Offset(0, 12))],
+          ),
+          child: Stack(children: [
+            Positioned(
+                right: -50,
+                top: -60,
+                child: Container(
+                    width: 190,
+                    height: 190,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .07), width: 26)))),
+            Positioned(
+                left: -40,
+                bottom: -70,
+                child: Container(
+                    width: 160,
+                    height: 160,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [const Color(0xFF3B82F6).withValues(alpha: .35), Colors.transparent])))),
+            Padding(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -185,6 +209,8 @@ class _HomeTabState extends State<HomeTab> {
               TextSpan(text: '${ppl.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               TextSpan(text: ppl.length == 1 ? ' person to pay' : ' people to pay'),
             ])),
+          ]),
+        ),
           ]),
         ),
         const SecTitle('Quick view'),
@@ -356,7 +382,13 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color.lerp(Colors.white, bg, .55)!]),
+          border: Border.all(color: Color.lerp(C.line, fg, .12)!),
+          boxShadow: shadow,
+        ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -367,10 +399,15 @@ class _Tile extends StatelessWidget {
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(ic, color: fg, size: 21),
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(fg, Colors.white, .15)!, fg]),
+                      borderRadius: BorderRadius.circular(13),
+                      boxShadow: [BoxShadow(color: fg.withValues(alpha: .3), blurRadius: 10, offset: const Offset(0, 4))],
+                    ),
+                    child: Icon(ic, color: Colors.white, size: 21),
                   ),
                   const Spacer(),
                   Text(label,
