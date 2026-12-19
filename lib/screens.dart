@@ -212,8 +212,12 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
+        const SizedBox(height: 4),
         SecTitle('Recent bills',
-            trailing: TextButton(onPressed: () => widget.goTab(1), child: const Text('See all'))),
+            trailing: TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
+                onPressed: () => widget.goTab(1),
+                child: const Text('See all'))),
         Container(
           decoration: cardDeco(18),
           clipBehavior: Clip.antiAlias,

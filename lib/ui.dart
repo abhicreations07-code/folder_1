@@ -86,7 +86,7 @@ class SecTitle extends StatelessWidget {
   const SecTitle(this.t, {super.key, this.trailing});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
         child: Row(children: [
           Container(
             width: 4,
