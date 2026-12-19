@@ -416,3 +416,57 @@ void collectedSheet(BuildContext context) {
           Text(inr0(x.$3), style: const TextStyle(fontWeight: FontWeight.w700, color: C.ok))),
   ]);
 }
+
+
+/// Shown right after the splash: today's work, money collected today and follow-ups.
+void todaySummary(BuildContext context) {
+  final t = todayStr();
+  final work = st.bills.where((b) => b.dDate == t && !b.done).toList();
+  final lateW = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
+  final pay = st.bills.where((b) => b.t.bal > 0 && b.promise.isNotEmpty && b.promise.compareTo(t) <= 0).toList();
+  final col = st.receivedIn(t);
+  Widget head(IconData ic, Color c, String l, String v) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 2),
+        child: Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+            child: Icon(ic, color: c, size: 19),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(l, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+          Text(v, style: TextStyle(fontWeight: FontWeight.w800, color: c, fontSize: 15)),
+        ]),
+      );
+  sheet(context, title: "Today's summary", sub: '${weekDays[DateTime.now().weekday - 1]}, ${nice(t)}', children: [
+    head(Icons.local_shipping_rounded, const Color(0xFFD97706), 'Deliver today', '${work.length}'),
+    if (work.isEmpty)
+      const Padding(
+          padding: EdgeInsets.only(left: 44, bottom: 6),
+          child: Text('No delivery due today', style: TextStyle(color: C.mute, fontSize: 13))),
+    for (final b in work) _dlRow(b.cName, 'Bill ${b.billNo}${b.cPhone.isNotEmpty ? ' · ${b.cPhone}' : ''}', _DoneBtn(b)),
+    if (lateW.isNotEmpty) ...[
+      head(Icons.schedule_rounded, C.red, 'Late orders', '${lateW.length}'),
+      for (final b in lateW.take(5))
+        _dlRow(b.cName, 'Bill ${b.billNo} · was due ${nice(b.dDate)}', _DoneBtn(b)),
+    ],
+    const Divider(height: 22, color: C.line),
+    head(Icons.payments_rounded, C.ok, 'Collected today', inr0(col)),
+    const Divider(height: 22, color: C.line),
+    head(Icons.alarm_rounded, C.v, 'Promised to pay', '${pay.length}'),
+    if (pay.isEmpty)
+      const Padding(
+          padding: EdgeInsets.only(left: 44, bottom: 6),
+          child: Text('No follow-ups today', style: TextStyle(color: C.mute, fontSize: 13))),
+    for (final b in pay)
+      _dlRow(b.cName, 'Balance ${inr0(b.t.bal)}${b.notes.isNotEmpty ? ' · ${b.notes}' : ''}',
+          TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                paySheet(context, b);
+              },
+              child: const Text('Open'))),
+    actBtn('OK, go to home', () => Navigator.pop(context), outline: false),
+  ]);
+}

@@ -250,10 +250,10 @@ class _ShellState extends State<Shell> {
       systemNavigationBarIconBrightness: Brightness.dark,
     ));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Timer(const Duration(milliseconds: 500), () {
+      Timer(const Duration(milliseconds: 350), () {
         if (mounted && !reminded) {
           reminded = true;
-          todaySheet(context);
+          todaySummary(context);
         }
       });
     });

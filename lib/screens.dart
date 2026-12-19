@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -186,6 +187,8 @@ class _HomeTabState extends State<HomeTab> {
             ])),
           ]),
         ),
+        const SizedBox(height: 14),
+        const TodayCarousel(),
         const SecTitle('Quick view'),
         GridView.count(
           crossAxisCount: 3,
@@ -386,6 +389,175 @@ class _Tile extends StatelessWidget {
                           width: 8, height: 8, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
               ]),
             ),
+          ),
+        ),
+      );
+}
+
+/* ---------------- TODAY CAROUSEL ---------------- */
+class TodayCarousel extends StatefulWidget {
+  const TodayCarousel({super.key});
+  @override
+  State<TodayCarousel> createState() => _TodayCarouselState();
+}
+
+class _TodayCarouselState extends State<TodayCarousel> {
+  final pc = PageController(viewportFraction: .92);
+  int page = 0;
+  Timer? tm;
+
+  @override
+  void initState() {
+    super.initState();
+    tm = Timer.periodic(const Duration(milliseconds: 3600), (_) {
+      if (!mounted || !pc.hasClients) return;
+      final n = (page + 1) % 3;
+      pc.animateToPage(n, duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    tm?.cancel();
+    pc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = todayStr();
+    final work = st.bills.where((b) => b.dDate == t && !b.done).toList();
+    final lateN = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).length;
+    final col = st.receivedIn(t);
+    var colN = 0;
+    for (final b in st.bills) {
+      if (b.billDate == t && b.t.adv > 0) colN++;
+      colN += b.pays.where((p) => p.d == t).length;
+    }
+    final od = st.bills.where((b) => b.t.bal > 0 && b.promise.isNotEmpty && b.promise.compareTo(t) <= 0).toList();
+    final odSum = od.fold<double>(0, (s, b) => s + b.t.bal);
+    final cards = [
+      _SlideCard(
+        colors: const [Color(0xFFFFB020), Color(0xFFF08A00)],
+        icon: Icons.local_shipping_rounded,
+        label: "Today's work",
+        value: '${work.length} ${work.length == 1 ? 'delivery' : 'deliveries'}',
+        sub: work.isEmpty
+            ? (lateN > 0 ? '$lateN late order${lateN > 1 ? 's' : ''} pending' : 'No delivery due today')
+            : work.map((b) => b.cName).take(3).join(', '),
+        onTap: () {
+          if (!todaySheet(context)) workSheet(context);
+        },
+      ),
+      _SlideCard(
+        colors: const [Color(0xFF16A34A), Color(0xFF0F7A3A)],
+        icon: Icons.payments_rounded,
+        label: 'Collected today',
+        value: inr0(col),
+        sub: colN == 0 ? 'No payment received yet today' : '$colN payment${colN > 1 ? 's' : ''} received',
+        onTap: () => collectedSheet(context),
+      ),
+      _SlideCard(
+        colors: const [Color(0xFFE23B42), Color(0xFFB01820)],
+        icon: Icons.alarm_rounded,
+        label: 'Payments to follow up',
+        value: inr0(odSum),
+        sub: od.isEmpty ? 'Nobody is due to pay today' : '${od.length} customer${od.length > 1 ? 's' : ''} promised by today',
+        onTap: () {
+          if (od.isEmpty) {
+            toast(context, 'No follow-ups today');
+          } else {
+            paySheet(context, od.first);
+          }
+        },
+      ),
+    ];
+    return Column(children: [
+      SizedBox(
+        height: 118,
+        child: PageView.builder(
+          controller: pc,
+          padEnds: false,
+          itemCount: cards.length,
+          onPageChanged: (i) => setState(() => page = i),
+          itemBuilder: (c, i) => AnimatedBuilder(
+            animation: pc,
+            builder: (c, child) {
+              var d = 0.0;
+              if (pc.hasClients && pc.position.haveDimensions) d = ((pc.page ?? 0) - i).abs().clamp(0.0, 1.0);
+              return Transform.scale(scale: 1 - .05 * d, child: Opacity(opacity: 1 - .35 * d, child: child));
+            },
+            child: Padding(padding: const EdgeInsets.only(right: 10), child: cards[i]),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var i = 0; i < cards.length; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: page == i ? 18 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+                color: page == i ? C.nv : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(3)),
+          ),
+      ]),
+    ]);
+  }
+}
+
+class _SlideCard extends StatelessWidget {
+  final List<Color> colors;
+  final IconData icon;
+  final String label, value, sub;
+  final VoidCallback onTap;
+  const _SlideCard(
+      {required this.colors, required this.icon, required this.label, required this.value, required this.sub, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Ink(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors)),
+            child: Stack(children: [
+              Positioned(
+                right: -18,
+                bottom: -26,
+                child: Icon(icon, size: 120, color: Colors.white.withValues(alpha: .13)),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .2), borderRadius: BorderRadius.circular(14)),
+                    child: Icon(icon, color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(value,
+                            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                      ),
+                      Text(sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                ]),
+              ),
+            ]),
           ),
         ),
       );
