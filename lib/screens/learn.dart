@@ -529,6 +529,22 @@ class _ClassMain extends StatelessWidget {
       );
     }
 
+    // Hotstar Specials లాగా: 2 పెద్ద boxes, 3వది కుడివైపు 10% మాత్రమే
+    Widget big2(String grp) {
+      final subs = kGroups[grp]!;
+      final bw = (w - 14 - 10) / 2.1;
+      return SizedBox(
+        height: bw * 10 / 7, // box 700×1000 (7:10)
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          itemCount: subs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 5),
+          itemBuilder: (_, i) => SizedBox(width: bw, child: box(grp, subs[i])),
+        ),
+      );
+    }
+
     Widget slide(String grp) {
       final subs = kGroups[grp]!;
       return SizedBox(
@@ -587,7 +603,7 @@ class _ClassMain extends StatelessWidget {
           ],
           if (Store.I.shown('c$cls|sub')) ...[
             const RowHeader('Subjects', lead: Icon(Icons.menu_book_rounded, size: 20, color: Color(0xFF5EC8FF))),
-            grid('sub'),
+            big2('sub'),
           ],
           if (cls >= 3 && Store.I.shown('c$cls|wb')) ...[
             const RowHeader('Work Books', lead: Icon(Icons.edit_note_rounded, size: 22, color: Color(0xFFFFB547))),
