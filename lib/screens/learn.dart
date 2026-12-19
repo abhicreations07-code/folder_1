@@ -520,7 +520,7 @@ class _ClassMain extends StatelessWidget {
     final boxW = (w - 28 - 10) / 3; // చిన్నారి లాగా: పక్కల 14, మధ్య 5
     final scrollW = (w - 14 - 15) / 3.1;
     void open(String grp, Subj s) => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: grp, subj: s)));
-    Widget box(String grp, Subj s) => _SubjBox(img: Store.I.hubImg['c$cls|$grp|${s.id}'], s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
+    Widget box(String grp, Subj s, {double ratio = 7 / 10}) => _SubjBox(ratio: ratio, img: Store.I.hubImg['c$cls|$grp|${s.id}'], s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
     Widget grid(String grp) {
       final subs = kGroups[grp]!;
       return Padding(
@@ -532,15 +532,16 @@ class _ClassMain extends StatelessWidget {
     // Hotstar Specials లాగా: 2 పెద్ద boxes, 3వది కుడివైపు 10% మాత్రమే
     Widget big2(String grp) {
       final subs = kGroups[grp]!;
-      final bw = (w - 14 - 10) / 2.1;
+      // Hotstar లాగే: పక్కన 12, మధ్య gap 5, box 3:4 (750×1000)
+      final bw = (w - 12 - 10) / 2.1;
       return SizedBox(
-        height: bw * 10 / 7, // box 700×1000 (7:10)
+        height: bw / .75,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           itemCount: subs.length,
           separatorBuilder: (_, __) => const SizedBox(width: 5),
-          itemBuilder: (_, i) => SizedBox(width: bw, child: box(grp, subs[i])),
+          itemBuilder: (_, i) => SizedBox(width: bw, child: box(grp, subs[i], ratio: .75)),
         ),
       );
     }
@@ -689,14 +690,15 @@ class _SubjBox extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
   final String? img; // Admin upload చేసిన బొమ్మ (700×1000)
-  const _SubjBox({required this.s, required this.count, required this.onTap, this.img});
+  final double ratio;
+  const _SubjBox({required this.s, required this.count, required this.onTap, this.img, this.ratio = 7 / 10});
   @override
   Widget build(BuildContext context) {
     final g = kPal[s.color] ?? kPal['teal']!;
     return GestureDetector(
       onTap: onTap,
       child: AspectRatio(
-        aspectRatio: 7 / 10,
+        aspectRatio: ratio,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(kRadius),

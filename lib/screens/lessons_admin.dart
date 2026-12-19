@@ -429,7 +429,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Class $_cls · $name box బొమ్మ', style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),
-            Text(_boxBusy ? 'Uploading…' : '700 × 1000  ·  class లోపల container కి', style: TextStyle(color: _boxBusy ? C.gold : C.sub, fontSize: 10.5)),
+            Text(_boxBusy ? 'Uploading…' : (_grp == 'sub' ? '750 × 1000' : '700 × 1000') + '  ·  class లోపల container కి', style: TextStyle(color: _boxBusy ? C.gold : C.sub, fontSize: 10.5)),
           ]),
         ),
         if (u != null)
