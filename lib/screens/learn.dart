@@ -598,19 +598,19 @@ class _ClassMain extends StatelessWidget {
             grid('rd'),
           ],
           if (Store.I.shown('c$cls|sub')) ...[
-            const RowHeader('Subjects', lead: Icon(Icons.menu_book_rounded, size: 20, color: Color(0xFF5EC8FF))),
+            const RowHeader('Subjects'),
             big2('sub'),
           ],
           if (cls >= 3 && Store.I.shown('c$cls|wb')) ...[
-            const RowHeader('Work Books', lead: Icon(Icons.edit_note_rounded, size: 22, color: Color(0xFFFFB547))),
+            const RowHeader('Work Books'),
             slide('wb'),
           ],
           if (Store.I.shown('c$cls|ss')) ...[
-            const RowHeader('Songs & Stories', lead: Icon(Icons.music_note_rounded, size: 20, color: Color(0xFFFF6FAE))),
+            const RowHeader('Songs & Stories'),
             slide('ss'),
           ],
           if (Store.I.shown('c$cls|lib')) ...[
-            const RowHeader('Library', lead: Icon(Icons.local_library_rounded, size: 20, color: Color(0xFF5EE3A1))),
+            const RowHeader('Library'),
             slide('lib'),
           ],
             ]),
