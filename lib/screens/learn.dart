@@ -591,7 +591,7 @@ class _ClassMain extends StatelessWidget {
             ]),
           ),
           Expanded(
-            child: ListView(padding: const EdgeInsets.only(top: 2, bottom: 24), children: [
+            child: ListView(padding: const EdgeInsets.only(top: 10, bottom: 24), children: [
           if (Store.I.shown('c$cls|bn')) ClassBanners(cls: cls),
           if (Store.I.shown('c$cls|rd')) ...[
             const RowHeader('Readiness', lead: RedPlay()),
