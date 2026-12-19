@@ -110,7 +110,7 @@ class Chip2 extends StatelessWidget {
   static Chip2 paid(String t) => Chip2(t, const Color(0xFFE6F6EC), C.ok);
   static Chip2 pend(String t) => Chip2(t, const Color(0xFFFFF4D6), const Color(0xFF8A5A00));
   static Chip2 prom(String t) => Chip2(t, const Color(0xFFE8EFFF), C.v);
-  static Chip2 late(String t) => Chip2(t, const Color(0xFFB91C1C), Colors.white);
+  static Chip2 overdue(String t) => Chip2(t, const Color(0xFFB91C1C), Colors.white);
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(top: 4),

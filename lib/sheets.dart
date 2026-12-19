@@ -25,11 +25,11 @@ class BillRow extends StatelessWidget {
     final today = todayStr();
     Widget chip;
     if (due) {
-      final late = b.promise.isNotEmpty && b.promise.compareTo(today) < 0;
+      final isLate = b.promise.isNotEmpty && b.promise.compareTo(today) < 0;
       chip = b.promise.isEmpty
           ? Chip2.due('Pay date not set')
-          : late
-              ? Chip2.late('Overdue · ${nice(b.promise)}')
+          : isLate
+              ? Chip2.overdue('Overdue · ${nice(b.promise)}')
               : Chip2.prom('Will pay ${nice(b.promise)}');
     } else {
       chip = b.done ? Chip2.paid('Completed') : Chip2.pend('Pending work');
