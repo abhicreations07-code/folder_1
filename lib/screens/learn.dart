@@ -565,21 +565,14 @@ class _ClassMain extends StatelessWidget {
       value: C.light ? SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent) : SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: ListenableBuilder(
         listenable: Store.I,
-        builder: (context, _) => ListView(padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 24), children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
+        // పైన Class N వరుస అక్కడే ఆగి ఉంటుంది (Audio home లో Chinnari లాగా) — కింద ఉన్నవి మాత్రమే scroll
+        builder: (context, _) => Column(children: [
+          Container(
+            color: C.bg,
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 6, 12, 0),
+            height: MediaQuery.of(context).padding.top + 58,
             child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Class $cls', style: TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.4)),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    Container(width: 14, height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [Color(0xFFF7D58A), Color(0xFFD98E1F)]))),
-                    const SizedBox(width: 6),
-                    Text('Songs · Lessons · Stories', style: TextStyle(color: C.light ? const Color(0xFF4C6BC4) : const Color(0xFF9DB8FF), fontSize: 11, letterSpacing: .3)),
-                  ]),
-                ]),
-              ),
+              Expanded(child: Text('Class $cls', style: TextStyle(color: C.text, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.4))),
               _circle(Icons.history_rounded, () => Navigator.push(context, slideRoute(const LessonHistoryPage()))),
               _circle(Icons.group_rounded, () => Navigator.push(context, slideRoute(const TogetherPage()))),
               _circle(Icons.home_rounded, () => Navigator.of(context).popUntil((r) => r.settings.name == kHubRoute || r.isFirst)),
@@ -597,7 +590,8 @@ class _ClassMain extends StatelessWidget {
               ),
             ]),
           ),
-          const SizedBox(height: 12),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.only(top: 2, bottom: 24), children: [
           if (Store.I.shown('c$cls|bn')) ClassBanners(cls: cls),
           if (Store.I.shown('c$cls|rd')) ...[
             const RowHeader('Readiness', lead: RedPlay()),
@@ -619,6 +613,8 @@ class _ClassMain extends StatelessWidget {
             const RowHeader('Library', lead: Icon(Icons.local_library_rounded, size: 20, color: Color(0xFF5EE3A1))),
             slide('lib'),
           ],
+            ]),
+          ),
         ]),
       ),
     );
