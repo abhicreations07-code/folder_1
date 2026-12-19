@@ -187,8 +187,6 @@ class _HomeTabState extends State<HomeTab> {
             ])),
           ]),
         ),
-        const SizedBox(height: 14),
-        const TodayCarousel(),
         const SecTitle('Quick view'),
         GridView.count(
           crossAxisCount: 3,

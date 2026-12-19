@@ -322,6 +322,31 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: Transform.translate(
+        offset: const Offset(0, 6),
+        child: GestureDetector(
+          onTap: () => openEditor(context),
+          child: Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(color: C.red, width: 2.2),
+            ),
+            padding: const EdgeInsets.all(4),
+            child: Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
+              ),
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 34),
+            ),
+          ),
+        ),
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -335,28 +360,10 @@ class _ShellState extends State<Shell> {
             child: Row(children: [
               _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
               _nav(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Bills', 1),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  GestureDetector(
-                    onTap: () => openEditor(context),
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: C.red, width: 2),
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
-                        ),
-                        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
-                      ),
-                    ),
-                  ),
+              const Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Text('New bill', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                  SizedBox(height: 9),
                 ]),
               ),
               _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
