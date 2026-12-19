@@ -517,15 +517,15 @@ class _ClassMain extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final boxW = (w - 28 - 10) / 3; // చిన్నారి లాగా: పక్కల 14, మధ్య 5
-    final scrollW = (w - 14 - 15) / 3.1;
+    final boxW = (w - 25 - 9) / 3; // Hotstar లాగా: పక్కల 12.5, మధ్య gap 4.5
+    final scrollW = (w - 12.5 - 13.5) / 3.1;
     void open(String grp, Subj s) => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: grp, subj: s)));
     Widget box(String grp, Subj s, {double ratio = 7 / 10}) => _SubjBox(ratio: ratio, img: Store.I.hubImg['c$cls|$grp|${s.id}'], s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
     Widget grid(String grp) {
       final subs = kGroups[grp]!;
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Wrap(spacing: 5, runSpacing: 5, children: [for (final s in subs) SizedBox(width: boxW, child: box(grp, s))]),
+        padding: const EdgeInsets.symmetric(horizontal: 12.5),
+        child: Wrap(spacing: 4.5, runSpacing: 4.5, children: [for (final s in subs) SizedBox(width: boxW, child: box(grp, s))]),
       );
     }
 
@@ -553,9 +553,9 @@ class _ClassMain extends StatelessWidget {
         height: scrollW * 10 / 7,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12.5),
           itemCount: subs.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 5),
+          separatorBuilder: (_, __) => const SizedBox(width: 4.5),
           itemBuilder: (_, i) => SizedBox(width: scrollW, child: box(grp, subs[i])),
         ),
       );
