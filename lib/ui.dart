@@ -19,11 +19,10 @@ class C {
 }
 
 const shadow = [
-  BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 2, offset: Offset(0, 1)),
-  BoxShadow(color: Color(0x140B2A6B), blurRadius: 18, offset: Offset(0, 6)),
+  BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 6, offset: Offset(0, 2)),
 ];
 
-BoxDecoration cardDeco([double r = 18]) => BoxDecoration(
+BoxDecoration cardDeco([double r = 14]) => BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(r),
       border: Border.all(color: C.line),

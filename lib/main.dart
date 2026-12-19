@@ -278,15 +278,15 @@ class _ShellState extends State<Shell> {
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
               child: Row(children: [
                 Container(
-                  width: 74,
-                  height: 42,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  width: 44,
+                  height: 44,
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEEF3FF),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFDBE5FB)),
                   ),
-                  child: Image.asset('assets/img/logo.png', fit: BoxFit.contain),
+                  child: Image.asset('assets/img/mark.png', fit: BoxFit.contain),
                 ),
                 const SizedBox(width: 10),
                 const _TeluguTitle(),
@@ -317,14 +317,14 @@ class _ShellState extends State<Shell> {
               0 => HomeTab(goTab: go),
               1 => const BillsTab(),
               2 => const DueTab(),
-              _ => const ProfileTab(),
+              _ => ProfileTab(onBack: () => go(0)),
             },
           ),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Transform.translate(
-        offset: const Offset(0, 6),
+        offset: const Offset(0, 16),
         child: GestureDetector(
           onTap: () => openEditor(context),
           child: Container(

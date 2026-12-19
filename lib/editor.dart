@@ -277,21 +277,9 @@ class _EditorPageState extends State<EditorPage> {
                               ),
                         ),
                         child: Column(children: [
-                          DropdownButtonFormField<String>(
-                            value: ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5',
-                            dropdownColor: Colors.white,
-                            iconEnabledColor: Colors.white,
-                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-                            decoration: const InputDecoration(labelText: 'SGST %'),
-                            selectedItemBuilder: (c) => ['2.5', '6', '9', '14']
-                                .map((e) => Text('SGST $e%', style: const TextStyle(color: Colors.white)))
-                                .toList(),
-                            items: ['2.5', '6', '9', '14']
-                                .map((e) => DropdownMenuItem(
-                                    value: e, child: Text('SGST $e%', style: const TextStyle(color: C.ink))))
-                                .toList(),
-                            onChanged: (v) => setState(() => b.sgst = v ?? '2.5'),
-                          ),
+                          _dd('SGST %', ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5', const ['2.5', '6', '9', '14'],
+                              const ['SGST 2.5%', 'SGST 6%', 'SGST 9%', 'SGST 14%'], (v) => b.sgst = v,
+                              dark: true),
                           const SizedBox(height: 12),
                           TextFormField(
                             initialValue: b.cGstin,
@@ -316,15 +304,8 @@ class _EditorPageState extends State<EditorPage> {
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
           _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
           _date('Delivery date', b.dDate, (v) => b.dDate = v),
-          DropdownButtonFormField<String>(
-            value: b.status,
-            decoration: const InputDecoration(labelText: 'Work status'),
-            items: const [
-              DropdownMenuItem(value: 'Pending', child: Text('Not completed (Pending)')),
-              DropdownMenuItem(value: 'Completed', child: Text('Completed')),
-            ],
-            onChanged: (v) => setState(() => b.status = v ?? 'Pending'),
-          ),
+          _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
+              const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
         _box('Flex boards / signs', [
           for (var i = 0; i < b.items.length; i++) _itemCard(i),
@@ -393,20 +374,54 @@ class _EditorPageState extends State<EditorPage> {
           ),
         ]),
         _box('For shop only · not in PDF', bg: const Color(0xFFF7F9FE), [
-          DropdownButtonFormField<String>(
-            value: ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'].contains(b.pMode) ? b.pMode : 'Cash',
-            decoration: const InputDecoration(labelText: 'Payment mode'),
-            items: const [
-              DropdownMenuItem(value: 'Cash', child: Text('Cash')),
-              DropdownMenuItem(value: 'UPI / PhonePe / GPay', child: Text('UPI / PhonePe / GPay')),
-              DropdownMenuItem(value: 'Bank transfer', child: Text('Bank transfer')),
-            ],
-            onChanged: (v) => setState(() => b.pMode = v ?? 'Cash'),
-          ),
+          _dd('Payment mode', ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'].contains(b.pMode) ? b.pMode : 'Cash',
+              const ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'], const ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'],
+              (v) => b.pMode = v),
           const SizedBox(height: 12),
           _f('Notes', b.notes, (v) => b.notes = v, lines: 3, hint: 'Anything to remember about this order'),
         ]),
       ],
+    );
+  }
+
+  Widget _dd(String label, String value, List<String> vals, List<String> labels, ValueChanged<String> on,
+      {bool dark = false}) {
+    final fg = dark ? Colors.white : C.ink;
+    return LayoutBuilder(
+      builder: (c, cons) => DropdownMenu<String>(
+        width: cons.maxWidth,
+        initialSelection: value,
+        label: Text(label),
+        textStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: fg),
+        trailingIcon: Icon(Icons.keyboard_arrow_down_rounded, color: dark ? Colors.white : C.nv),
+        selectedTrailingIcon: Icon(Icons.keyboard_arrow_up_rounded, color: dark ? Colors.white : C.nv),
+        requestFocusOnTap: false,
+        menuHeight: 260,
+        inputDecorationTheme: Theme.of(c).inputDecorationTheme,
+        menuStyle: MenuStyle(
+          backgroundColor: const WidgetStatePropertyAll(Colors.white),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.white),
+          elevation: const WidgetStatePropertyAll(6),
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+        ),
+        onSelected: (v) {
+          if (v != null) setState(() => on(v));
+        },
+        dropdownMenuEntries: [
+          for (var i = 0; i < vals.length; i++)
+            DropdownMenuEntry(
+              value: vals[i],
+              label: labels[i],
+              style: ButtonStyle(
+                foregroundColor: const WidgetStatePropertyAll(C.ink),
+                textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
+                padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+                shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

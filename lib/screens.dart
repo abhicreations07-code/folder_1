@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -78,29 +79,8 @@ class _HomeTabState extends State<HomeTab> {
         const SizedBox(height: 12),
         Container(
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            gradient: C.heroGrad,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [BoxShadow(color: Color(0x401D4ED8), blurRadius: 26, offset: Offset(0, 12))],
-          ),
+          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
           child: Stack(children: [
-            Positioned(
-                right: -50,
-                top: -60,
-                child: Container(
-                    width: 190,
-                    height: 190,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .07), width: 26)))),
-            Positioned(
-                left: -40,
-                bottom: -70,
-                child: Container(
-                    width: 160,
-                    height: 160,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [const Color(0xFF3B82F6).withValues(alpha: .35), Colors.transparent])))),
             Padding(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -382,17 +362,11 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color.lerp(Colors.white, bg, .55)!]),
-          border: Border.all(color: Color.lerp(C.line, fg, .12)!),
-          boxShadow: shadow,
-        ),
+        decoration: cardDeco(14),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -401,13 +375,8 @@ class _Tile extends StatelessWidget {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(fg, Colors.white, .15)!, fg]),
-                      borderRadius: BorderRadius.circular(13),
-                      boxShadow: [BoxShadow(color: fg.withValues(alpha: .3), blurRadius: 10, offset: const Offset(0, 4))],
-                    ),
-                    child: Icon(ic, color: Colors.white, size: 21),
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+                    child: Icon(ic, color: fg, size: 21),
                   ),
                   const Spacer(),
                   Text(label,
@@ -820,7 +789,8 @@ class DueTab extends StatelessWidget {
 
 /* ---------------- PROFILE ---------------- */
 class ProfileTab extends StatefulWidget {
-  const ProfileTab({super.key});
+  final VoidCallback onBack;
+  const ProfileTab({super.key, required this.onBack});
   @override
   State<ProfileTab> createState() => _ProfileTabState();
 }
@@ -841,7 +811,7 @@ class _ProfileTabState extends State<ProfileTab> {
           controller: c,
           keyboardType: kb,
           onChanged: (_) => setState(() => dirty = true),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
           decoration: InputDecoration(labelText: l),
         ),
       );
@@ -924,55 +894,90 @@ class _ProfileTabState extends State<ProfileTab> {
     final yb = st.bills.where((b) => b.billDate.startsWith(yr));
     final yamt = yb.fold<double>(0, (s, b) => s + b.t.grand);
     Widget box(String t, List<Widget> ch) => Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(16),
-          decoration: cardDeco(20),
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: cardDeco(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv)),
+            Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
             const SizedBox(height: 12),
             ...ch,
           ]),
         );
-    Widget stat(String l, String v) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: cardDeco(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l, style: const TextStyle(fontSize: 12, color: C.mute)),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(v, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.nv))),
-            ]),
+    Widget tile(IconData ic, String t, String sub, VoidCallback? on, {Color c = C.nv}) => ListTile(
+          onTap: on,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(11)),
+            child: Icon(ic, color: c, size: 20),
           ),
+          title: Text(t, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c == C.nv ? C.ink : c)),
+          subtitle: Text(sub, style: const TextStyle(fontSize: 12, color: C.mute)),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
         );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
       children: [
-        const Text('Profile', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
+        Row(children: [
+          IconButton.filledTonal(
+            onPressed: widget.onBack,
+            icon: const Icon(Icons.arrow_back_rounded, color: C.nv),
+            style: IconButton.styleFrom(backgroundColor: const Color(0xFFEEF3FF)),
+          ),
+          const SizedBox(width: 8),
+          const Text('Profile', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
+        ]),
         const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            color: Colors.white,
-            border: Border.all(color: C.line),
-            boxShadow: shadow,
-          ),
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(14),
           child: Column(children: [
-            const _ShopTitle(size: 46),
+            Row(children: [
+              Container(
+                width: 64,
+                height: 64,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFEEF3FF),
+                  border: Border.all(color: const Color(0xFFDBE5FB), width: 1.5),
+                ),
+                child: Image.asset('assets/img/mark.png', fit: BoxFit.contain),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(sh.owner, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
+                  const SizedBox(height: 2),
+                  const Text('Maniraj Flex Printing · Owner', style: TextStyle(fontSize: 12.5, color: C.mute)),
+                  const SizedBox(height: 2),
+                  Text(sh.phone, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                ]),
+              ),
+            ]),
             const SizedBox(height: 14),
             const Divider(height: 1, color: C.line),
             const SizedBox(height: 12),
             Row(children: [
-              const Text('Proprietor', style: TextStyle(fontSize: 12.5, color: C.mute)),
-              const Spacer(),
-              Text(sh.owner, style: const TextStyle(fontWeight: FontWeight.w600, color: C.nv, fontSize: 15)),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Bills this year', style: TextStyle(fontSize: 12, color: C.mute)),
+                  Text('${yb.length}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
+                ]),
+              ),
+              Container(width: 1, height: 32, color: C.line),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Billed this year', style: TextStyle(fontSize: 12, color: C.mute)),
+                  Text(inr0(yamt), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
+                ]),
+              ),
             ]),
           ]),
         ),
-        const SizedBox(height: 14),
-        Row(children: [stat('Bills this year', '${yb.length}'), const SizedBox(width: 8), stat('Billed this year', inr0(yamt))]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         box('Shop details', [
           _f('Proprietor', ow),
           _f('Address', ad),
@@ -980,51 +985,76 @@ class _ProfileTabState extends State<ProfileTab> {
           _f('GSTIN', gs),
           _f('Email', ml, kb: TextInputType.emailAddress),
           PrimaryBtn('Save details', onTap: _save, color: dirty ? C.v : C.nv),
-          const SizedBox(height: 8),
-          const Text('Printed at the top of every bill PDF.', style: TextStyle(fontSize: 12, color: C.mute)),
+          const SizedBox(height: 6),
+          const Text('Printed at the top of every bill PDF.', style: TextStyle(fontSize: 11.5, color: C.mute)),
         ]),
         box('Owner signature', [
           Container(
-            height: 130,
+            height: 110,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFCBD5E1))),
+                color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
             child: busy
                 ? const CircularProgressIndicator(color: C.nv)
                 : (sh.sig != null
-                    ? Image.memory(sh.sig!, height: 100, fit: BoxFit.contain)
-                    : Image.asset('assets/img/signature.png', height: 100, fit: BoxFit.contain)),
+                    ? Image.memory(sh.sig!, height: 84, fit: BoxFit.contain)
+                    : Image.asset('assets/img/signature.png', height: 84, fit: BoxFit.contain)),
           ),
-          const SizedBox(height: 12),
-          PrimaryBtn('Upload signature photo', onTap: _upload, outline: true),
-          const SizedBox(height: 8),
-          const Text('Take a photo of the signature on white paper. It is cleaned and turned dark blue automatically.',
-              style: TextStyle(fontSize: 12, color: C.mute)),
-        ]),
-        box('Bills backup', [
-          Text('${st.bills.length} bills saved on this phone.', style: const TextStyle(fontSize: 13, color: C.mute)),
           const SizedBox(height: 10),
-          PrimaryBtn('Backup all bills', onTap: _backup),
-          const SizedBox(height: 8),
-          PrimaryBtn('Restore from backup', onTap: _restore, outline: true),
-          const SizedBox(height: 8),
-          const Text('Backup makes a file you can send to WhatsApp, Drive or Email. Keep it safe — if the phone is lost or the app is removed, restore from that file.',
-              style: TextStyle(fontSize: 12, color: C.mute)),
+          PrimaryBtn('Upload signature photo', onTap: _upload, outline: true),
         ]),
-        box('Danger zone', [
-          PrimaryBtn('Clear all bills', onTap: st.bills.isEmpty ? null : _clear, outline: true, fg: C.red),
-          if (st.hasCleared) ...[
-            const SizedBox(height: 8),
-            PrimaryBtn('Undo last clear', onTap: () async {
-              final n = await st.undoClear();
-              if (context.mounted) toast(context, '$n bills brought back');
-            }, outline: true),
-          ],
-        ]),
-        const Center(
-            child: Text('Maniraj Flex Printing · Kavali', style: TextStyle(fontSize: 12, color: C.mute))),
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: cardDeco(14),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.white,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(14, 14, 14, 4),
+                child: Text('Backup & data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+              ),
+              tile(Icons.cloud_upload_outlined, 'Backup all bills',
+                  '${st.bills.length} bills · send the file to WhatsApp, Drive or Email', _backup),
+              const Divider(height: 1, indent: 66, color: C.line),
+              tile(Icons.settings_backup_restore_rounded, 'Restore from backup', 'Bring bills back from a backup file', _restore),
+              if (st.hasCleared) ...[
+                const Divider(height: 1, indent: 66, color: C.line),
+                tile(Icons.undo_rounded, 'Undo last clear', 'Bring back the bills you cleared', () async {
+                  final n = await st.undoClear();
+                  if (context.mounted) toast(context, '$n bills brought back');
+                }),
+              ],
+              const Divider(height: 1, indent: 66, color: C.line),
+              tile(Icons.delete_sweep_outlined, 'Clear all bills', 'Remove every bill from this phone',
+                  st.bills.isEmpty ? null : _clear,
+                  c: C.red),
+            ]),
+          ),
+        ),
+        Container(
+          decoration: cardDeco(14),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.white,
+            child: tile(Icons.logout_rounded, 'Logout', 'Close the app', () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Logout?'),
+                  content: const Text('The app will close. Your bills stay saved on this phone.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
+                  ],
+                ),
+              );
+              if (ok == true) SystemNavigator.pop();
+            }, c: C.red),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Center(child: Text('Maniraj Flex Printing · Kavali', style: TextStyle(fontSize: 11.5, color: C.mute))),
       ],
     );
   }
