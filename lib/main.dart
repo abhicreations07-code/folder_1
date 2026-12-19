@@ -278,9 +278,9 @@ class _ShellState extends State<Shell> {
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
               child: Row(children: [
                 Container(
-                  width: 92,
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                  width: 74,
+                  height: 42,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEEF3FF),
                     borderRadius: BorderRadius.circular(14),
@@ -360,12 +360,7 @@ class _ShellState extends State<Shell> {
             child: Row(children: [
               _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
               _nav(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Bills', 1),
-              const Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  Text('New bill', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
-                  SizedBox(height: 9),
-                ]),
-              ),
+              const Expanded(child: SizedBox()),
               _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
               _nav(Icons.person_outline_rounded, Icons.person_rounded, 'Profile', 3),
             ]),
@@ -388,7 +383,7 @@ class _ShellState extends State<Shell> {
             margin: const EdgeInsets.only(bottom: 6),
             decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(3)),
           ),
-          Icon(sel ? on : off, color: sel ? C.nv : const Color(0xFF475569), size: 24),
+          Icon(off, color: sel ? C.nv : const Color(0xFF475569), size: 24, weight: 300),
           const SizedBox(height: 3),
           Text(l,
               style: TextStyle(

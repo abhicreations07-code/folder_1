@@ -948,6 +948,29 @@ class _ProfileTabState extends State<ProfileTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
+        const Text('Profile', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            color: Colors.white,
+            border: Border.all(color: C.line),
+            boxShadow: shadow,
+          ),
+          child: Column(children: [
+            const _ShopTitle(size: 46),
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: C.line),
+            const SizedBox(height: 12),
+            Row(children: [
+              const Text('Proprietor', style: TextStyle(fontSize: 12.5, color: C.mute)),
+              const Spacer(),
+              Text(sh.owner, style: const TextStyle(fontWeight: FontWeight.w600, color: C.nv, fontSize: 15)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 14),
         Row(children: [stat('Bills this year', '${yb.length}'), const SizedBox(width: 8), stat('Billed this year', inr0(yamt))]),
         const SizedBox(height: 14),
         box('Shop details', [
@@ -1046,4 +1069,28 @@ Uint8List? cleanSignature(Uint8List bytes) {
   y1 = min(h - 1, y1 + pad);
   final cr = img.copyCrop(out, x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1);
   return Uint8List.fromList(img.encodePng(cr));
+}
+
+
+/// Telugu shop title with FLEX PRINTING fitted exactly to its width.
+class _ShopTitle extends StatelessWidget {
+  final double size;
+  const _ShopTitle({this.size = 30});
+  @override
+  Widget build(BuildContext context) {
+    final title = TextStyle(fontFamily: 'Ramabhadra', fontSize: size, color: C.nv, height: 1.05);
+    final subSize = size * .34;
+    final tp = TextPainter(text: TextSpan(text: 'మణిరాజ్', style: title), textDirection: TextDirection.ltr)..layout();
+    final s0 = TextPainter(
+        text: TextSpan(text: 'FLEX PRINTING', style: TextStyle(fontFamily: 'Inter', fontSize: subSize, fontWeight: FontWeight.w700)),
+        textDirection: TextDirection.ltr)
+      ..layout();
+    final ls = ((tp.width - s0.width) / 12).clamp(0.0, 14.0);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('మణిరాజ్', style: title),
+      SizedBox(height: size * .08),
+      Text('FLEX PRINTING',
+          style: TextStyle(fontSize: subSize, fontWeight: FontWeight.w700, color: Colors.black, letterSpacing: ls)),
+    ]);
+  }
 }
