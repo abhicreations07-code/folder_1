@@ -133,6 +133,16 @@ class Audio {
     }();
   }
 
+  /// Sound on / off (Music Flow లో mute)
+  Future<void> setVolume(double v) async {
+    try {
+      await _j.setVolume(v);
+    } catch (_) {}
+    try {
+      await _b.setVolume(v);
+    } catch (_) {}
+  }
+
   /// ముందుకు / వెనక్కి — నిజంగా అక్కడికి వెళ్ళిందో చూసి, వెళ్ళకపోతే phone లోని file నుంచి అదే చోటు నుంచి play
   Future<void> seek(Duration d) async {
     final my = _req;

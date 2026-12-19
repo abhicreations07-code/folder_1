@@ -170,6 +170,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void initState() {
     super.initState();
+    Cloud.loadViews();
     PlayerPage._active = this;
     _subs.add(_ap.onPositionChanged.listen((p) => (mounted && !_dragging) ? setState(() => _pos = p) : null));
     _subs.add(_ap.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null));
@@ -229,7 +230,9 @@ class _PlayerPageState extends State<PlayerPage> {
     super.dispose();
   }
 
+  final Set<String> _viewed = {};
   Future<void> _play(int i, {bool fromSwipe = false, bool remote = false}) async {
+    if (i >= 0 && i < _items.length && _viewed.add(_items[i].ref)) Cloud.addView(_items[i].ref);
     if (!fromSwipe && _pc.hasClients && (_pc.page ?? _idx).round() != i) {
       _auto = true;
       _pc.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic).whenComplete(() => _auto = false);
@@ -453,20 +456,63 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
           ),
         ),
+        // కుడివైపు — చిన్న icons ఒకదాని కింద ఒకటి (Instagram లాగా)
         Positioned(
-          left: 18,
-          right: 18,
-          bottom: bottom + 16,
+          right: 6,
+          bottom: bottom + 112,
+          child: Column(children: [
+            ValueListenableBuilder<int>(
+              valueListenable: Cloud.viewsTick,
+              builder: (_, __, ___) => _side(Icons.visibility_outlined, _fmtViews(Cloud.views[_items[i].ref] ?? 0), Colors.white, () {}),
+            ),
+            _side(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', liked ? const Color(0xFFFF4D6A) : Colors.white,
+                () => setState(() => Store.I.toggleLike(_items[i].ref))),
+            _side(Icons.share_outlined, 'Share', Colors.white, isCur ? _share : null),
+            _side(Icons.download_rounded, 'Save', Colors.white, isCur ? _download : null),
+            _side(_muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', Colors.white, () {
+              setState(() => _muted = !_muted);
+              _ap.setVolume(_muted ? 0 : 1);
+            }),
+          ]),
+        ),
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: bottom + 14,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            MarqueeText(s.title, key: ValueKey('r${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 22, height: 1.25)),
-            const SizedBox(height: 2),
-            Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  •  ${kSecShort[_items[i].sec]}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5)),
-            const SizedBox(height: 14),
-            // Time line — స్పష్టంగా: పూర్తి గీత + తెల్లని భాగం + చుక్క, రెండు వైపులా సమయం
+            // Instagram లాగా: రంగుల round లో Chinnari logo, పక్కన తెలుగు title, కింద దగ్గరగా subtitle
+            Padding(
+              padding: const EdgeInsets.only(right: 58),
+              child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
+                    child: Container(
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                      alignment: Alignment.center,
+                      child: Image.asset('assets/icons/logo_full.png', width: 27, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    MarqueeText(s.title, key: ValueKey('r${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 19, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                    Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  ·  ${kSecShort[_items[i].sec]}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12, height: 1.15, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
             SeekBar(
               value: frac,
-              thick: 4,
+              thick: 3,
               enabled: isCur && _dur > Duration.zero,
               onStart: () => setState(() => _dragging = true),
               onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
@@ -485,35 +531,35 @@ class _PlayerPageState extends State<PlayerPage> {
               const Spacer(),
               Text(isCur && _dur > Duration.zero ? _mmss(_dur) : '', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
             ]),
-            const SizedBox(height: 12),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _flowBtn(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? const Color(0xFFFF4D6A) : Colors.white,
-                  () => setState(() => Store.I.toggleLike(_items[i].ref))),
-              _flowBtn(Icons.replay_10_rounded, Colors.white, isCur ? () => _seek(-10) : null),
-              _flowBtn(Icons.forward_10_rounded, Colors.white, isCur ? () => _seek(10) : null),
-              _flowBtn(Icons.download_rounded, Colors.white, isCur ? _download : null),
-              _flowBtn(Icons.share_rounded, Colors.white, isCur ? _share : null),
-            ]),
           ]),
         ),
       ]),
     );
   }
 
-  String _mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  bool _muted = false;
 
-  // Music Flow కింద buttons — మసక round background లో
-  Widget _flowBtn(IconData ic, Color c, VoidCallback? onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
-        child: Icon(ic, size: 23, color: onTap == null ? c.withOpacity(.45) : c),
-      ),
-    );
+  String _fmtViews(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(n >= 10000000 ? 0 : 1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}K';
+    return '$n';
   }
+
+  // Music Flow కుడివైపు చిన్న icon + పేరు
+  Widget _side(IconData ic, String t, Color col, VoidCallback? f) => GestureDetector(
+        onTap: f,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          child: Column(children: [
+            Icon(ic, size: 26, color: f == null ? col.withOpacity(.5) : col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            const SizedBox(height: 3),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+          ]),
+        ),
+      );
+
+  String _mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   Widget _songView(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
