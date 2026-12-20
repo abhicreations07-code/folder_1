@@ -1179,65 +1179,89 @@ class _ProfileTabState extends State<ProfileTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
       children: [
-        Row(children: [
-          IconButton(
-            onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back_rounded, color: C.nv),
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: -16,
+            right: -16,
+            top: -10,
+            height: 10 + 56 + 110,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF16349A), Color(0xFF132E88), Color(0xFF0D2470)],
+                ),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+              ),
+            ),
           ),
-          const SizedBox(width: 8),
-          const Text('Profile', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
+          Column(children: [
+            SizedBox(
+              height: 56,
+              child: Row(children: [
+                IconButton(
+                  onPressed: widget.onBack,
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                ),
+                const SizedBox(width: 8),
+                const Text('Profile', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colors.white)),
+              ]),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+              decoration: cardDeco(14),
+              child: Column(children: [
+                Stack(clipBehavior: Clip.none, children: [
+                  GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 130, plain: true)),
+                  Positioned(
+                    right: 2,
+                    bottom: 4,
+                    child: GestureDetector(
+                      onTap: _photo,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: C.v,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 17),
+                      ),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                Text(sh.owner, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
+                const SizedBox(height: 2),
+                const Text('Owner · Maniraj Flex Printing', style: TextStyle(fontSize: 12.5, color: C.mute)),
+                const SizedBox(height: 2),
+                Text(sh.phone, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                const SizedBox(height: 16),
+                const Divider(height: 1, color: C.line),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: Column(children: [
+                      Text('${yb.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                      const Text('Bills this year', style: TextStyle(fontSize: 12, color: C.mute)),
+                    ]),
+                  ),
+                  Container(width: 1, height: 34, color: C.line),
+                  Expanded(
+                    child: Column(children: [
+                      Text(inr0(yamt), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                      const Text('Billed this year', style: TextStyle(fontSize: 12, color: C.mute)),
+                    ]),
+                  ),
+                ]),
+              ]),
+            ),
+          ]),
         ]),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
-          decoration: cardDeco(14),
-          child: Column(children: [
-            Stack(clipBehavior: Clip.none, children: [
-              GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 130, plain: true)),
-              Positioned(
-                right: 2,
-                bottom: 4,
-                child: GestureDetector(
-                  onTap: _photo,
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: C.v,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                    ),
-                    child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 17),
-                  ),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            Text(sh.owner, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
-            const SizedBox(height: 2),
-            const Text('Owner · Maniraj Flex Printing', style: TextStyle(fontSize: 12.5, color: C.mute)),
-            const SizedBox(height: 2),
-            Text(sh.phone, style: const TextStyle(fontSize: 12.5, color: C.mute)),
-            const SizedBox(height: 16),
-            const Divider(height: 1, color: C.line),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: Column(children: [
-                  Text('${yb.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
-                  const Text('Bills this year', style: TextStyle(fontSize: 12, color: C.mute)),
-                ]),
-              ),
-              Container(width: 1, height: 34, color: C.line),
-              Expanded(
-                child: Column(children: [
-                  Text(inr0(yamt), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
-                  const Text('Billed this year', style: TextStyle(fontSize: 12, color: C.mute)),
-                ]),
-              ),
-            ]),
-          ]),
-        ),
         const SizedBox(height: 12),
         box('Shop details', [
           _f('Proprietor', ow),

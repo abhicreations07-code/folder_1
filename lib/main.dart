@@ -281,9 +281,9 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: tab == 3 ? Colors.white : (tab == 0 ? Colors.transparent : const Color(0xFF16349A)),
-        statusBarIconBrightness: tab == 3 ? Brightness.dark : Brightness.light,
-        statusBarBrightness: tab == 3 ? Brightness.light : Brightness.dark,
+        statusBarColor: tab == 0 || tab == 3 ? Colors.transparent : const Color(0xFF16349A),
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -337,7 +337,10 @@ class _ShellState extends State<Shell> {
                 ]),
               1 => const BillsTab(),
               2 => const DueTab(),
-              _ => SafeArea(bottom: false, child: ProfileTab(onBack: () => go(0))),
+              _ => Column(children: [
+                  Container(height: MediaQuery.of(context).padding.top, color: const Color(0xFF16349A)),
+                  Expanded(child: ProfileTab(onBack: () => go(0))),
+                ]),
             },
           ),
         ),
