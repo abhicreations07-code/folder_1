@@ -1479,73 +1479,43 @@ class _RollsStripState extends State<RollsStrip> {
                           : Padding(
                               padding: const EdgeInsets.only(top: 10),
                               child: Column(children: [
-                                for (final cat in {for (final r in rolls) '${r['cat']}'}) ...[
+                                for (final e in [...rolls]..sort((x, y) {
+                                    final c = '${x['cat']}'.compareTo('${y['cat']}');
+                                    return c != 0 ? c : _n(x['w']).compareTo(_n(y['w']));
+                                  }))
                                   Builder(builder: (_) {
-                                    final g = rolls.where((r) => '${r['cat']}' == cat).toList();
-                                    final gq = g.fold(0.0, (s, r) => s + _n(r['qty']));
+                                    final q = _n(e['qty']);
+                                    final low = q <= _n(e['low']);
+                                    final sq = rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * q;
+                                    final w = _n(e['w']);
+                                    final cat = '${e['cat']}' == 'Rolls' ? 'Roll' : '${e['cat']}';
                                     return Container(
-                                      width: double.infinity,
-                                      margin: const EdgeInsets.only(top: 8),
-                                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                                      decoration: BoxDecoration(
-                                          color: const Color(0xFFF6F8FC), borderRadius: BorderRadius.circular(12)),
-                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                        Row(children: [
-                                          Expanded(
-                                            child: Text(cat == 'Rolls' ? 'Other rolls' : cat,
-                                                style: const TextStyle(
-                                                    fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
-                                          ),
-                                          Text('${trimNum(gq)} ${gq == 1 ? 'roll' : 'rolls'}',
-                                              style: const TextStyle(
-                                                  fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3F4B5E))),
+                                      padding: const EdgeInsets.symmetric(vertical: 11),
+                                      decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+                                      child: Row(children: [
+                                        Expanded(
+                                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                            Text(w > 0 ? '$cat – ${trimNum(w)} ft' : '${e['name']}',
+                                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
+                                            if (w > 0)
+                                              Text(
+                                                  [
+                                                    if (_n(e['lenM']) > 0) '${trimNum(_n(e['lenM']))} m',
+                                                    if ('${e['gsm'] ?? ''}'.isNotEmpty) '${e['gsm']}',
+                                                  ].join(' · '),
+                                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
+                                          ]),
+                                        ),
+                                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                          Text('${trimNum(q)} ${q == 1 ? 'roll' : 'rolls'}',
+                                              style: TextStyle(
+                                                  fontSize: 14.5, fontWeight: FontWeight.w700, color: low ? C.red : C.nv)),
+                                          Text('${trimNum(sq.roundToDouble())} sq.ft',
+                                              style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                                         ]),
-                                        for (final e in g)
-                                          Builder(builder: (_) {
-                                            final q = _n(e['qty']);
-                                            final low = q <= _n(e['low']);
-                                            final sq = rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * q;
-                                            final w = _n(e['w']);
-                                            return Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 9),
-                                              decoration: const BoxDecoration(
-                                                  border: Border(bottom: BorderSide(color: C.line))),
-                                              child: Row(children: [
-                                                Container(
-                                                  width: 6,
-                                                  height: 6,
-                                                  decoration: BoxDecoration(
-                                                      color: low ? C.red : const Color(0xFF0F7A3A), shape: BoxShape.circle),
-                                                ),
-                                                const SizedBox(width: 10),
-                                                Expanded(
-                                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                                    Text(w > 0 ? '${trimNum(w)} ft' : '${e['name']}',
-                                                        style: const TextStyle(
-                                                            fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
-                                                    if (w > 0)
-                                                      Text(
-                                                          [
-                                                            if (_n(e['lenM']) > 0) '${trimNum(_n(e['lenM']))} m',
-                                                            if ('${e['gsm'] ?? ''}'.isNotEmpty) '${e['gsm']}',
-                                                          ].join(' · '),
-                                                          style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
-                                                  ]),
-                                                ),
-                                                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                                  Text('${trimNum(q)} ${q == 1 ? 'roll' : 'rolls'}',
-                                                      style: TextStyle(
-                                                          fontSize: 14, fontWeight: FontWeight.w600, color: low ? C.red : C.nv)),
-                                                  Text('${trimNum(sq.roundToDouble())} sq.ft',
-                                                      style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
-                                                ]),
-                                              ]),
-                                            );
-                                          }),
                                       ]),
                                     );
                                   }),
-                                ],
                                 const SizedBox(height: 4),
                                 Align(
                                   alignment: Alignment.centerRight,
