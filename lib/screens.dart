@@ -1509,7 +1509,8 @@ class _WorkersCardState extends State<_WorkersCard> {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkersPage())),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Row(children: [
+                  child: Column(children: [
+                  Row(children: [
                     Container(
                       width: 46,
                       height: 46,
@@ -1535,6 +1536,30 @@ class _WorkersCardState extends State<_WorkersCard> {
                       ),
                     const Icon(Icons.chevron_right_rounded, color: C.mute),
                   ]),
+                  for (final w in ws.list) ...[
+                    const Divider(height: 18, color: C.line),
+                    Builder(builder: (_) {
+                      final mm = w.month(t.substring(0, 7));
+                      final days = mm.p + mm.h * .5;
+                      return Row(children: [
+                        WAvatar(w, size: 38),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                            Text('Came ${trimNum(days)} of ${mm.days} days${w.loanLeft > 0 ? ' · loan ${inr0(w.loanLeft)}' : ''}',
+                                style: const TextStyle(fontSize: 12, color: C.mute)),
+                          ]),
+                        ),
+                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          const Text('Balance', style: TextStyle(fontSize: 11, color: C.mute)),
+                          Text(inr0(max(0, mm.left)),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: C.nv)),
+                        ]),
+                      ]);
+                    }),
+                  ],
+                ]),
                 ),
               ),
             ),
