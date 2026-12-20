@@ -18,6 +18,7 @@ import 'ui.dart';
 import 'welcome.dart';
 import 'clips.dart';
 import 'workers.dart';
+import 'biz.dart';
 
 /* ---------------- HOME ---------------- */
 class HomeTab extends StatefulWidget {
@@ -228,7 +229,8 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
-        const _WorkersCard(),
+        const SecTitle('Business'),
+        const BizGrid(staffCard: _WorkersCard()),
         _MonthGlance(bills: ms, received: rec, label: '${monFull[m - 1]} $y'),
         const SizedBox(height: 4),
         SecTitle('Recent bills',
@@ -1498,14 +1500,17 @@ class _WorkersCardState extends State<_WorkersCard> {
           final t = todayStr();
           final n = ws.list.length;
           final pr = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
-          return Padding(
-            padding: const EdgeInsets.only(top: 10),
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+            ),
             child: Material(
               color: Colors.white,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE6EBF3))),
+                  borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE8EDF5))),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkersPage())),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -1520,7 +1525,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Workers', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                        const Text('Office Staff · ఆఫీస్ స్టాఫ్', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
                         Text(n == 0 ? 'Add workers · attendance · salary · UPI pay' : 'Today present $pr / $n · salary & attendance',
                             style: const TextStyle(fontSize: 12.5, color: C.mute)),
                       ]),

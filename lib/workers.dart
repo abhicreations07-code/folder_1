@@ -212,7 +212,7 @@ class _WorkersPageState extends State<WorkersPage> {
         elevation: 0,
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
         titleSpacing: 0,
-        title: const Text('Workers', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 20)),
+        title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 20)),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: C.nv,

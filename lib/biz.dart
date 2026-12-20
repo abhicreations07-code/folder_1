@@ -1,0 +1,1071 @@
+import 'dart:convert';
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'data.dart';
+import 'ui.dart';
+
+/* ======================= GENERIC STORE ======================= */
+
+class BizStore extends ChangeNotifier {
+  static final BizStore i = BizStore._();
+  BizStore._();
+  final Map<String, List<Map<String, dynamic>>> data = {};
+  bool loaded = false;
+
+  Future<void> load() async {
+    if (loaded) return;
+    final sp = await SharedPreferences.getInstance();
+    for (final k in ['labour', 'rent', 'supplier', 'stock']) {
+      final s = sp.getString('biz_$k');
+      data[k] = s == null ? [] : (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    }
+    loaded = true;
+    notifyListeners();
+  }
+
+  List<Map<String, dynamic>> of(String k) => data[k] ??= [];
+
+  Future<void> save(String k) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('biz_$k', jsonEncode(of(k)));
+    notifyListeners();
+  }
+
+  Future<void> put(String k, Map<String, dynamic> e) async {
+    final l = of(k);
+    final i = l.indexWhere((x) => x['id'] == e['id']);
+    if (i >= 0) {
+      l[i] = e;
+    } else {
+      l.insert(0, e);
+    }
+    await save(k);
+  }
+
+  Future<void> remove(String k, Map<String, dynamic> e) async {
+    of(k).removeWhere((x) => x['id'] == e['id']);
+    await save(k);
+  }
+}
+
+BizStore get bz => BizStore.i;
+
+String _id() => DateTime.now().microsecondsSinceEpoch.toString();
+double _n(Object? v) => numOf(v);
+String _s(Map e, String k) => '${(e['f'] as Map?)?[k] ?? ''}';
+List<Map> _list(Map e, String k) => ((e[k] as List?) ?? []).cast<Map>();
+double _sumL(Map e, String k, [String? month]) =>
+    _list(e, k).where((p) => month == null || '${p['d']}'.startsWith(month)).fold(0.0, (s, p) => s + _n(p['a']));
+
+String upiLink(String pa, String pn, double amt, String note) {
+  final q = {'pa': pa.trim(), 'pn': pn.trim().isEmpty ? 'Payee' : pn.trim(), 'am': amt.toStringAsFixed(2), 'cu': 'INR', 'tn': note};
+  return 'upi://pay?${q.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
+}
+
+/* ======================= MODULE DEFINITIONS ======================= */
+
+enum FT { text, num, phone, date, choice, upi }
+
+class Fd {
+  final String k, label;
+  final FT t;
+  final List<String> opts;
+  const Fd(this.k, this.label, [this.t = FT.text, this.opts = const []]);
+}
+
+class Mod {
+  final String key, title, te, sub;
+  final IconData icon;
+  final Color color, tint;
+  final List<Fd> fields;
+  final String nameKey;
+  const Mod(this.key, this.title, this.te, this.sub, this.icon, this.color, this.tint, this.fields, this.nameKey);
+}
+
+const labourMod = Mod(
+  'labour',
+  'Flex Work Labour',
+  'ఫ్లెక్స్ పని కూలీలు',
+  'Team leader · fitting · frame · transport',
+  Icons.construction_rounded,
+  Color(0xFFD97706),
+  Color(0xFFFFF4E0),
+  [
+    Fd('leader', 'Team leader name'),
+    Fd('phone', 'Phone', FT.phone),
+    Fd('upi', 'UPI ID', FT.upi),
+    Fd('work', 'Work name'),
+    Fd('size', 'Flex size (e.g. 20 x 10)'),
+    Fd('place', 'Place / site'),
+    Fd('date', 'Work date', FT.date),
+    Fd('fitting', 'Fitting charge (₹)', FT.num),
+    Fd('frame', 'Frame making charge (₹)', FT.num),
+    Fd('transport', 'Transport (₹)', FT.num),
+    Fd('extra', 'Extra charges (₹)', FT.num),
+  ],
+  'leader',
+);
+
+const rentMod = Mod(
+  'rent',
+  'Shop Rent',
+  'షాప్ అద్దె',
+  'Monthly rent · agreement · renewal',
+  Icons.storefront_rounded,
+  Color(0xFF0E7490),
+  Color(0xFFE2F5F9),
+  [
+    Fd('owner', 'Owner name'),
+    Fd('phone', 'Cell', FT.phone),
+    Fd('upi', 'UPI ID', FT.upi),
+    Fd('rent', 'Monthly rent (₹)', FT.num),
+    Fd('day', 'Rent date every month (1 – 31)', FT.num),
+    Fd('agree', 'Agreement date', FT.date),
+    Fd('renew', 'Renewal date', FT.date),
+    Fd('inc', 'Rent increase at renewal', FT.choice, ['10%', '15%', '20%']),
+  ],
+  'owner',
+);
+
+const supplierMod = Mod(
+  'supplier',
+  'Material Supplier',
+  'మెటీరియల్ సప్లయర్',
+  'Rolls · inks · dealer balance',
+  Icons.local_shipping_rounded,
+  Color(0xFF7C3AED),
+  Color(0xFFF1EBFF),
+  [
+    Fd('dealer', 'Dealer name'),
+    Fd('type', 'Supplies', FT.choice, ['Rolls', 'Inks', 'Rolls & Inks', 'Other']),
+    Fd('phone', 'Cell', FT.phone),
+    Fd('upi', 'UPI ID', FT.upi),
+    Fd('acc', 'Bank A/c details'),
+  ],
+  'dealer',
+);
+
+/// total owed for a record
+double owed(Mod m, Map e) {
+  switch (m.key) {
+    case 'labour':
+      return ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(_s(e, k)));
+    case 'supplier':
+      return _sumL(e, 'buys');
+    case 'rent':
+      return _n(_s(e, 'rent'));
+  }
+  return 0;
+}
+
+double paidOf(Mod m, Map e) => m.key == 'rent' ? _sumL(e, 'pays', todayStr().substring(0, 7)) : _sumL(e, 'pays');
+double balOf(Mod m, Map e) => max(0, owed(m, e) - paidOf(m, e));
+
+/* ======================= HOME CATEGORY GRID ======================= */
+
+class BizGrid extends StatefulWidget {
+  final Widget staffCard;
+  const BizGrid({super.key, required this.staffCard});
+  @override
+  State<BizGrid> createState() => _BizGridState();
+}
+
+class _BizGridState extends State<BizGrid> {
+  @override
+  void initState() {
+    super.initState();
+    bz.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: bz,
+        builder: (_, __) {
+          String sum(Mod m) {
+            final l = bz.of(m.key);
+            if (l.isEmpty) return 'Tap to add';
+            final b = l.fold(0.0, (s, e) => s + balOf(m, e));
+            if (m.key == 'rent') return b > 0 ? 'This month due ${inr0(b)}' : 'This month paid ✓';
+            return b > 0 ? 'Balance ${inr0(b)}' : '${l.length} added · all paid';
+          }
+
+          final st = bz.of('stock');
+          final low = st.where((e) => _n(e['qty']) <= _n(e['low'])).length;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            widget.staffCard,
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.08,
+              children: [
+                for (final m in [labourMod, rentMod, supplierMod])
+                  CatTile(
+                    icon: m.icon,
+                    color: m.color,
+                    tint: m.tint,
+                    title: m.title,
+                    te: m.te,
+                    info: sum(m),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ModPage(m))),
+                  ),
+                CatTile(
+                  icon: Icons.inventory_2_rounded,
+                  color: const Color(0xFF16A34A),
+                  tint: const Color(0xFFE6F6EC),
+                  title: 'Stock Material',
+                  te: 'స్టాక్ మెటీరియల్',
+                  info: st.isEmpty ? 'Tap to add' : (low > 0 ? '$low items low' : '${st.length} items in stock'),
+                  alert: low > 0,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+                ),
+              ],
+            ),
+          ]);
+        },
+      );
+}
+
+class CatTile extends StatelessWidget {
+  final IconData icon;
+  final Color color, tint;
+  final String title, te, info;
+  final bool alert;
+  final VoidCallback onTap;
+  const CatTile(
+      {super.key,
+      required this.icon,
+      required this.color,
+      required this.tint,
+      required this.title,
+      required this.te,
+      required this.info,
+      this.alert = false,
+      required this.onTap});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE8EDF5)),
+          boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(children: [
+              Positioned(
+                right: -18,
+                top: -18,
+                child: Container(width: 74, height: 74, decoration: BoxDecoration(color: tint, shape: BoxShape.circle)),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .85), color]),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 23),
+                  ),
+                  const Spacer(),
+                  Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.ink)),
+                  Text(te, maxLines: 1, style: const TextStyle(fontSize: 11.5, color: C.mute)),
+                  const SizedBox(height: 6),
+                  Text(info,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: alert ? C.red : color)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/* ======================= MODULE LIST PAGE ======================= */
+
+PreferredSizeWidget _bar(BuildContext context, String t, [List<Widget>? actions]) => AppBar(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 0,
+      leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+      titleSpacing: 0,
+      title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 19)),
+      actions: actions,
+    );
+
+class ModPage extends StatelessWidget {
+  final Mod m;
+  const ModPage(this.m, {super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF6F8FC),
+        appBar: _bar(context, m.title),
+        floatingActionButton: FloatingActionButton.extended(
+          backgroundColor: m.color,
+          foregroundColor: Colors.white,
+          onPressed: () => editRecord(context, m),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(m.key == 'labour' ? 'Add work' : (m.key == 'rent' ? 'Add shop rent' : 'Add dealer'),
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        body: ListenableBuilder(
+          listenable: bz,
+          builder: (_, __) {
+            final l = bz.of(m.key);
+            final tot = l.fold(0.0, (s, e) => s + balOf(m, e));
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 100), children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [m.color, Color.lerp(m.color, Colors.black, .25)!]),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(children: [
+                  Icon(m.icon, color: Colors.white, size: 30),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(m.te, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                      Text(m.key == 'rent' ? 'This month to pay' : 'Total balance to pay',
+                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                  Text(inr0(tot), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              if (l.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(30),
+                  child: Text('Nothing added yet.\nTap the button below to add.',
+                      textAlign: TextAlign.center, style: const TextStyle(color: C.mute, fontSize: 14)),
+                ),
+              for (final e in l) _RecCard(m, e),
+            ]);
+          },
+        ),
+      );
+}
+
+class _RecCard extends StatelessWidget {
+  final Mod m;
+  final Map<String, dynamic> e;
+  const _RecCard(this.m, this.e);
+  @override
+  Widget build(BuildContext context) {
+    final bal = balOf(m, e);
+    final sub = switch (m.key) {
+      'labour' => '${_s(e, 'work')}${_s(e, 'size').isNotEmpty ? ' · ${_s(e, 'size')}' : ''}${_s(e, 'place').isNotEmpty ? ' · ${_s(e, 'place')}' : ''}',
+      'rent' => 'Rent ${inr0(_n(_s(e, 'rent')))} · every ${_s(e, 'day').isEmpty ? '—' : _s(e, 'day')}th',
+      _ => '${_s(e, 'type')}${_s(e, 'phone').isNotEmpty ? ' · ${_s(e, 'phone')}' : ''}',
+    };
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: cardDeco(16),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecPage(m, '${e['id']}'))),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: m.tint, borderRadius: BorderRadius.circular(12)),
+                child: Icon(m.icon, color: m.color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_s(e, m.nameKey).isEmpty ? 'No name' : _s(e, m.nameKey),
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                  if (m.key == 'labour' && _s(e, 'date').isNotEmpty)
+                    Text(nice(_s(e, 'date')), style: const TextStyle(fontSize: 12, color: C.mute)),
+                ]),
+              ),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(bal > 0 ? 'Balance' : 'Paid', style: const TextStyle(fontSize: 11.5, color: C.mute)),
+                Text(bal > 0 ? inr0(bal) : '✓',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: bal > 0 ? C.red : C.ok)),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* ======================= ADD / EDIT ======================= */
+
+Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]) async {
+  final e = old == null
+      ? <String, dynamic>{'id': _id(), 'f': <String, dynamic>{}, 'pays': [], 'buys': []}
+      : Map<String, dynamic>.from(jsonDecode(jsonEncode(old)) as Map);
+  final f = Map<String, dynamic>.from(e['f'] as Map);
+  final ctl = {for (final d in m.fields) d.k: TextEditingController(text: '${f[d.k] ?? ''}')};
+  if (old == null && m.key == 'labour') ctl['date']!.text = todayStr();
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) {
+        double tot() => ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(ctl[k]?.text));
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+          child: SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .9),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('${old == null ? 'Add' : 'Edit'} · ${m.title}',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                  const SizedBox(height: 14),
+                  for (final d in m.fields) _field(c, d, ctl[d.k]!, () => set(() {})),
+                  if (m.key == 'labour')
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: const Color(0xFFFFF4E0), borderRadius: BorderRadius.circular(12)),
+                      child: Row(children: [
+                        const Expanded(child: Text('Total amount', style: TextStyle(fontWeight: FontWeight.w700))),
+                        Text(inr0(tot()), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: C.nv)),
+                      ]),
+                    ),
+                  PrimaryBtn(old == null ? 'Save' : 'Save changes', color: m.color, onTap: () async {
+                    if (ctl[m.nameKey]!.text.trim().isEmpty) {
+                      toast(c, 'Enter ${m.fields.first.label.toLowerCase()}');
+                      return;
+                    }
+                    for (final d in m.fields) {
+                      f[d.k] = ctl[d.k]!.text.trim();
+                    }
+                    e['f'] = f;
+                    await bz.put(m.key, e);
+                    if (c.mounted) Navigator.pop(c);
+                  }),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+Widget _field(BuildContext c, Fd d, TextEditingController t, VoidCallback changed) {
+  switch (d.t) {
+    case FT.choice:
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(d.label, style: const TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final o in d.opts)
+              ChoiceChip(
+                label: Text(o),
+                selected: t.text == o,
+                showCheckmark: false,
+                selectedColor: C.nv,
+                labelStyle: TextStyle(color: t.text == o ? Colors.white : C.ink, fontWeight: FontWeight.w600),
+                backgroundColor: Colors.white,
+                side: BorderSide(color: t.text == o ? C.nv : const Color(0xFFC9D2DE)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                onSelected: (_) {
+                  t.text = o;
+                  changed();
+                },
+              ),
+          ]),
+        ]),
+      );
+    case FT.date:
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () async {
+            final init = t.text.isEmpty ? DateTime.now() : parseYmd(t.text);
+            final r = await showDatePicker(context: c, initialDate: init, firstDate: DateTime(2015), lastDate: DateTime(2040));
+            if (r != null) {
+              t.text = ymd(r);
+              changed();
+            }
+          },
+          child: InputDecorator(
+            decoration: InputDecoration(
+                labelText: d.label, suffixIcon: const Icon(Icons.calendar_month_rounded, color: C.nv)),
+            child: Text(t.text.isEmpty ? 'Select date' : fmtD(t.text),
+                style: TextStyle(fontSize: 16, color: t.text.isEmpty ? const Color(0xFF94A3B8) : C.ink)),
+          ),
+        ),
+      );
+    default:
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextField(
+          controller: t,
+          onChanged: (_) => changed(),
+          keyboardType: switch (d.t) {
+            FT.num => const TextInputType.numberWithOptions(decimal: true),
+            FT.phone => TextInputType.phone,
+            FT.upi => TextInputType.emailAddress,
+            _ => TextInputType.text,
+          },
+          textCapitalization: d.t == FT.text ? TextCapitalization.words : TextCapitalization.none,
+          inputFormatters: d.t == FT.num ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))] : null,
+          decoration: InputDecoration(labelText: d.label),
+        ),
+      );
+  }
+}
+
+/* ======================= RECORD DETAIL ======================= */
+
+class RecPage extends StatelessWidget {
+  final Mod m;
+  final String id;
+  const RecPage(this.m, this.id, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: bz,
+        builder: (_, __) {
+          final e = bz.of(m.key).where((x) => '${x['id']}' == id).firstOrNull;
+          if (e == null) return const Scaffold(body: SizedBox());
+          final name = _s(e, m.nameKey);
+          final pays = [..._list(e, 'pays')]..sort((a, b) => '${b['d']}'.compareTo('${a['d']}'));
+          final buys = [..._list(e, 'buys')]..sort((a, b) => '${b['d']}'.compareTo('${a['d']}'));
+          final bal = balOf(m, e);
+          return Scaffold(
+            backgroundColor: const Color(0xFFF6F8FC),
+            appBar: _bar(context, name, [
+              IconButton(onPressed: () => editRecord(context, m, e), icon: const Icon(Icons.edit_outlined, color: C.nv)),
+              IconButton(
+                  onPressed: () async {
+                    if (await _confirm(context, 'Delete $name?')) {
+                      await bz.remove(m.key, e);
+                      if (context.mounted) Navigator.pop(context);
+                    }
+                  },
+                  icon: const Icon(Icons.delete_outline_rounded, color: C.red)),
+            ]),
+            body: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
+              // details
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: cardDeco(16),
+                child: Column(children: [
+                  for (final d in m.fields)
+                    if (_s(e, d.k).isNotEmpty && !['fitting', 'frame', 'transport', 'extra'].contains(d.k))
+                      _kv(d.label.replaceAll(' (₹)', ''),
+                          d.t == FT.date ? fmtD(_s(e, d.k)) : (d.t == FT.num && d.k != 'day' ? inr0(_n(_s(e, d.k))) : _s(e, d.k))),
+                ]),
+              ),
+              if (m.key == 'rent') ..._rentInfo(e),
+              // money
+              const SectionLabel('Amount'),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: cardDeco(16),
+                child: Column(children: [
+                  if (m.key == 'labour') ...[
+                    for (final k in ['fitting', 'frame', 'transport', 'extra'])
+                      if (_n(_s(e, k)) > 0)
+                        _kv(m.fields.firstWhere((d) => d.k == k).label.replaceAll(' (₹)', ''), inr0(_n(_s(e, k)))),
+                    const Divider(height: 18, color: C.line),
+                  ],
+                  _kv(m.key == 'rent' ? 'This month rent' : (m.key == 'supplier' ? 'Total purchases' : 'Total amount'),
+                      inr0(owed(m, e)),
+                      bold: true),
+                  _kv(m.key == 'rent' ? 'Paid this month' : 'Paid', '− ${inr0(paidOf(m, e))}', c: C.ok),
+                  const Divider(height: 18, color: C.line),
+                  _kv('Balance', inr0(bal), c: bal > 0 ? C.red : C.ok, big: true),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                if (m.key == 'supplier') ...[
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _addBuy(context, e),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: m.color,
+                            side: BorderSide(color: m.color.withValues(alpha: .6)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                        icon: const Icon(Icons.add_shopping_cart_rounded, size: 19),
+                        label: const Text('Add purchase', style: TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: SizedBox(
+                    height: 50,
+                    child: FilledButton.icon(
+                      onPressed: () => payFlow(context, m, e, bal),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: m.color, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      icon: const Icon(Icons.payments_outlined, size: 19),
+                      label: const Text('Pay', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    ),
+                  ),
+                ),
+              ]),
+              if (buys.isNotEmpty) ...[
+                const SectionLabel('Purchases'),
+                _histBox(context, m, e, 'buys', buys, C.ink, '+'),
+              ],
+              if (pays.isNotEmpty) ...[
+                const SectionLabel('Payments'),
+                _histBox(context, m, e, 'pays', pays, C.ok, '−'),
+              ],
+            ]),
+          );
+        },
+      );
+
+  List<Widget> _rentInfo(Map e) {
+    final rent = _n(_s(e, 'rent'));
+    final inc = _n(_s(e, 'inc').replaceAll('%', ''));
+    final renew = _s(e, 'renew');
+    final out = <Widget>[];
+    if (renew.isNotEmpty) {
+      final days = parseYmd(renew).difference(DateTime.now()).inDays;
+      out.addAll([
+        const SectionLabel('Renewal'),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(16).copyWith(color: days <= 30 ? const Color(0xFFFFF7ED) : Colors.white),
+          child: Column(children: [
+            _kv('Renewal date', fmtD(renew)),
+            _kv('Days left', days < 0 ? 'Renewal passed' : '$days days', c: days <= 30 ? const Color(0xFFD97706) : null),
+            if (inc > 0) _kv('New rent after ${trimNum(inc)}%', inr0(rent * (1 + inc / 100)), bold: true),
+          ]),
+        ),
+      ]);
+    }
+    return out;
+  }
+
+  Widget _histBox(BuildContext context, Mod m, Map e, String k, List<Map> l, Color c, String sign) => Container(
+        decoration: cardDeco(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var i = 0; i < l.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: C.line),
+            ListTile(
+              dense: true,
+              title: Text('${l[i]['n'] ?? ''}'.isEmpty ? (k == 'buys' ? 'Purchase' : 'Payment') : '${l[i]['n']}',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              subtitle: Text(nice('${l[i]['d']}'), style: const TextStyle(fontSize: 12, color: C.mute)),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('$sign ${inr0(_n(l[i]['a']))}', style: TextStyle(fontWeight: FontWeight.w700, color: c)),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18, color: C.mute),
+                  onPressed: () async {
+                    if (await _confirm(context, 'Delete this entry?')) {
+                      (e[k] as List).remove(l[i]);
+                      await bz.put(m.key, Map<String, dynamic>.from(e));
+                    }
+                  },
+                ),
+              ]),
+            ),
+          ]
+        ]),
+      );
+
+  Future<void> _addBuy(BuildContext context, Map e) async {
+    final item = TextEditingController(), amt = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Add purchase'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: item, decoration: const InputDecoration(labelText: 'Item (e.g. 10 ft roll × 2)')),
+          const SizedBox(height: 12),
+          TextField(
+              controller: amt,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              decoration: const InputDecoration(labelText: 'Amount (₹)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Add')),
+        ],
+      ),
+    );
+    if (ok == true && _n(amt.text) > 0) {
+      (e['buys'] ??= []).add({'d': todayStr(), 'a': _n(amt.text), 'n': item.text.trim()});
+      await bz.put('supplier', Map<String, dynamic>.from(e));
+    }
+  }
+}
+
+Future<bool> _confirm(BuildContext context, String t) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: C.red),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    ) ==
+    true;
+
+Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
+  final name = _s(e, m.nameKey), upi = _s(e, 'upi');
+  final amt = TextEditingController(text: bal > 0 ? trimNum(bal.roundToDouble()) : '');
+  final note = TextEditingController(
+      text: m.key == 'rent' ? '${monFull[DateTime.now().month - 1]} rent' : (m.key == 'labour' ? _s(e, 'work') : 'Payment'));
+  var useUpi = upi.isNotEmpty;
+  final go = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Pay · $name', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              const SizedBox(height: 14),
+              TextField(
+                  controller: amt,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                  decoration: const InputDecoration(labelText: 'Amount (₹)')),
+              const SizedBox(height: 14),
+              TextField(controller: note, decoration: const InputDecoration(labelText: 'Note')),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: useUpi,
+                onChanged: upi.isEmpty ? null : (v) => set(() => useUpi = v),
+                title: const Text('Pay by PhonePe / GPay (UPI)', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(upi.isEmpty ? 'Add UPI ID (Edit) to pay by UPI' : 'Opens your UPI app · $upi',
+                    style: const TextStyle(fontSize: 12)),
+              ),
+              const SizedBox(height: 6),
+              PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', color: m.color, onTap: () => Navigator.pop(c, true)),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+  final a = _n(amt.text);
+  if (go != true || a <= 0 || !context.mounted) return;
+  if (useUpi) {
+    await openUrl(upiLink(upi, name, a, note.text));
+    if (!context.mounted) return;
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Payment done?'),
+        content: Text('Did ${inr0(a)} go to $name successfully?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, paid')),
+        ],
+      ),
+    );
+    if (done != true) return;
+  }
+  (e['pays'] ??= []).add({'d': todayStr(), 'a': a, 'n': '${note.text}${useUpi ? ' · UPI' : ' · Cash'}'});
+  await bz.put(m.key, Map<String, dynamic>.from(e));
+  if (context.mounted) toast(context, 'Saved');
+}
+
+/* ======================= STOCK ======================= */
+
+class StockPage extends StatelessWidget {
+  const StockPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF6F8FC),
+        appBar: _bar(context, 'Stock Material'),
+        floatingActionButton: FloatingActionButton.extended(
+          backgroundColor: const Color(0xFF16A34A),
+          foregroundColor: Colors.white,
+          onPressed: () => editStock(context),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        body: ListenableBuilder(
+          listenable: bz,
+          builder: (_, __) {
+            final l = bz.of('stock');
+            final cats = ['Rolls', 'Vinyl', 'Inks', 'Other'];
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
+              if (l.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(30),
+                  child: Text('No stock added yet.\nTap "Add stock".',
+                      textAlign: TextAlign.center, style: TextStyle(color: C.mute, fontSize: 14)),
+                ),
+              for (final c in cats)
+                if (l.any((e) => e['cat'] == c)) ...[
+                  SectionLabel(c),
+                  Container(
+                    decoration: cardDeco(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      for (final (i, e) in l.where((e) => e['cat'] == c).indexed) ...[
+                        if (i > 0) const Divider(height: 1, color: C.line),
+                        _stockRow(context, e),
+                      ]
+                    ]),
+                  ),
+                ],
+            ]);
+          },
+        ),
+      );
+
+  Widget _stockRow(BuildContext context, Map<String, dynamic> e) {
+    final q = _n(e['qty']);
+    final low = q <= _n(e['low']);
+    Widget btn(IconData ic, double d) => InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () async {
+            e['qty'] = max(0, q + d);
+            await bz.put('stock', e);
+          },
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFC9D2DE))),
+            child: Icon(ic, size: 18, color: C.nv),
+          ),
+        );
+    return InkWell(
+      onTap: () => editStock(context, e),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${e['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+              if (low)
+                const Text('Low stock', style: TextStyle(fontSize: 12, color: C.red, fontWeight: FontWeight.w600))
+              else if ('${e['note'] ?? ''}'.isNotEmpty)
+                Text('${e['note']}', style: const TextStyle(fontSize: 12, color: C.mute)),
+            ]),
+          ),
+          btn(Icons.remove_rounded, -1),
+          SizedBox(
+            width: 62,
+            child: Column(children: [
+              Text(trimNum(q), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: low ? C.red : C.nv)),
+              Text('${e['unit']}', style: const TextStyle(fontSize: 11, color: C.mute)),
+            ]),
+          ),
+          btn(Icons.add_rounded, 1),
+        ]),
+      ),
+    );
+  }
+}
+
+Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async {
+  final e = old == null ? <String, dynamic>{'id': _id(), 'cat': 'Rolls', 'unit': 'Rolls'} : Map<String, dynamic>.from(old);
+  var cat = '${e['cat']}';
+  var width = '10 ft', gsm = '240 GSM', type = 'White', color = 'Cyan', size = '5 L';
+  final name = TextEditingController(text: '${e['name'] ?? ''}');
+  final qty = TextEditingController(text: old == null ? '' : trimNum(_n(e['qty'])));
+  final low = TextEditingController(text: old == null ? '1' : trimNum(_n(e['low'])));
+  final note = TextEditingController(text: '${e['note'] ?? ''}');
+  String auto() => switch (cat) {
+        'Rolls' => 'Flex roll · $width · $gsm · $type',
+        'Vinyl' => 'Vinyl roll · $width · $type',
+        'Inks' => '$color ink · $size',
+        _ => name.text,
+      };
+  Widget chips(List<String> o, String v, void Function(String) on) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final x in o)
+          ChoiceChip(
+            label: Text(x),
+            selected: v == x,
+            showCheckmark: false,
+            selectedColor: C.nv,
+            labelStyle: TextStyle(color: v == x ? Colors.white : C.ink, fontWeight: FontWeight.w600, fontSize: 13),
+            backgroundColor: Colors.white,
+            side: BorderSide(color: v == x ? C.nv : const Color(0xFFC9D2DE)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            onSelected: (_) => on(x),
+          ),
+      ]);
+  Widget lab(String t) => Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Text(t, style: const TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)));
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .9),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(old == null ? 'Add stock' : 'Edit stock',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                if (old == null) ...[
+                  lab('Category'),
+                  chips(['Rolls', 'Vinyl', 'Inks', 'Other'], cat, (v) => set(() {
+                        cat = v;
+                        e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
+                      })),
+                  if (cat == 'Rolls' || cat == 'Vinyl') ...[
+                    lab('Width'),
+                    chips(['10 ft', '8 ft', '6 ft', '5 ft', '4 ft', '3 ft'], width, (v) => set(() => width = v)),
+                  ],
+                  if (cat == 'Rolls') ...[
+                    lab('GSM'),
+                    chips(['180 GSM', '200 GSM', '220 GSM', '240 GSM'], gsm, (v) => set(() => gsm = v)),
+                    lab('Type'),
+                    chips(['White', 'Blackout', 'Black back', 'Backlit', 'Star flex'], type, (v) => set(() => type = v)),
+                  ],
+                  if (cat == 'Vinyl') ...[
+                    lab('Type'),
+                    chips(['Glossy', 'Matt', 'One way', 'Reflective'], type == 'White' ? 'Glossy' : type,
+                        (v) => set(() => type = v)),
+                  ],
+                  if (cat == 'Inks') ...[
+                    lab('Colour'),
+                    chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta'], color,
+                        (v) => set(() => color = v)),
+                    lab('Can size'),
+                    chips(['1 L', '3 L', '5 L', '8 L'], size, (v) => set(() => size = v)),
+                  ],
+                  if (cat == 'Other') ...[
+                    const SizedBox(height: 12),
+                    TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
+                  ],
+                  const SizedBox(height: 10),
+                  Text(auto(), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 15)),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
+                ],
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                        controller: qty,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                        decoration: InputDecoration(labelText: 'Quantity (${e['unit']})')),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                        controller: low,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                        decoration: const InputDecoration(labelText: 'Alert when below')),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (dealer, rate…)')),
+                const SizedBox(height: 16),
+                PrimaryBtn('Save', color: const Color(0xFF16A34A), onTap: () async {
+                  e['name'] = old == null ? auto() : name.text.trim();
+                  if ('${e['name']}'.trim().isEmpty) {
+                    toast(c, 'Enter item name');
+                    return;
+                  }
+                  e['cat'] = old == null ? cat : e['cat'];
+                  e['qty'] = _n(qty.text);
+                  e['low'] = _n(low.text);
+                  e['note'] = note.text.trim();
+                  await bz.put('stock', e);
+                  if (c.mounted) Navigator.pop(c);
+                }),
+                if (old != null)
+                  TextButton(
+                    onPressed: () async {
+                      await bz.remove('stock', e);
+                      if (c.mounted) Navigator.pop(c);
+                    },
+                    child: const Text('Delete item', style: TextStyle(color: C.red, fontWeight: FontWeight.w600)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/* ======================= SMALL WIDGETS ======================= */
+
+class SectionLabel extends StatelessWidget {
+  final String t;
+  const SectionLabel(this.t, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+        child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv)),
+      );
+}
+
+Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+            child: Text(k,
+                style: TextStyle(
+                    fontSize: big ? 15 : 13.5, color: big ? C.ink : C.mute, fontWeight: big ? FontWeight.w700 : FontWeight.w500))),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(v,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                  fontSize: big ? 19 : 14, fontWeight: big || bold ? FontWeight.w800 : FontWeight.w600, color: c ?? C.ink)),
+        ),
+      ]),
+    );

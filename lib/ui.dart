@@ -19,7 +19,7 @@ class C {
   );
 }
 
-const shadow = <BoxShadow>[];
+const shadow = <BoxShadow>[BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))];
 
 BoxDecoration cardDeco([double r = 14]) => BoxDecoration(
       color: Colors.white,
