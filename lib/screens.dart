@@ -1602,8 +1602,13 @@ class _WorkersCardState extends State<_WorkersCard> {
                       child: const Icon(Icons.badge_outlined, color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text('Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                    Expanded(
+                      child: Text.rich(TextSpan(children: [
+                        const TextSpan(text: 'Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                        TextSpan(
+                            text: '  ·  ${monShort[int.parse(t.substring(5, 7)) - 1]} ${t.substring(0, 4)}',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF64748B))),
+                      ])),
                     ),
                     if (n > 0)
                       Container(
@@ -1672,7 +1677,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                       text: trimNum(days),
                                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.nv)),
                                   TextSpan(
-                                      text: '/${mm.days}',
+                                      text: '/${mm.days} ${monShort[int.parse(t.substring(5, 7)) - 1]}',
                                       style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                                 ])),
                                 Text(inr0(max(0, mm.left)),
