@@ -1526,7 +1526,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Office Staff · ఆఫీస్ స్టాఫ్', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                        const Text('Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
                         Text(n == 0 ? 'Add workers · attendance · salary · UPI pay' : 'Today present $pr / $n · salary & attendance',
                             style: const TextStyle(fontSize: 12.5, color: C.mute)),
                       ]),

@@ -261,11 +261,6 @@ class CatTile extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Stack(children: [
-              Positioned(
-                right: -18,
-                top: -18,
-                child: Container(width: 74, height: 74, decoration: BoxDecoration(color: tint, shape: BoxShape.circle)),
-              ),
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -284,7 +279,6 @@ class CatTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.ink)),
-                  Text(te, maxLines: 1, style: const TextStyle(fontSize: 11.5, color: C.mute)),
                   const SizedBox(height: 6),
                   Text(info,
                       maxLines: 1,
@@ -342,7 +336,6 @@ class ModPage extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m.te, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
                       Text(m.key == 'rent' ? 'This month to pay' : 'Total balance to pay',
                           style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
                     ]),
