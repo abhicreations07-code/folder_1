@@ -64,8 +64,10 @@ class _HomeTabState extends State<HomeTab> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
         _DateStrip(work: tdl, due: od),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         _NewBillCard(onTap: () => openEditor(context)),
+        const SizedBox(height: 10),
+        const _TodayDeliveries(),
         const SizedBox(height: 18),
         Row(children: [
           const Expanded(
@@ -312,59 +314,153 @@ class _NewBillCard extends StatelessWidget {
   const _NewBillCard({required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: C.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Ink(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFE5323A), Color(0xFFB3141B)],
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
-                      child: const Text('NEW ORDER',
-                          style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('Make a new bill',
-                        style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white)),
-                    const SizedBox(height: 2),
-                    const Text('Flex · Banner · Sign board · A4 PDF',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFFFFE1E2))),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle),
-                          child: const Icon(Icons.add_rounded, color: Colors.white, size: 19),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text('Create bill', style: TextStyle(color: C.red, fontWeight: FontWeight.w800, fontSize: 14)),
-                      ]),
-                    ),
-                  ]),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            child: Row(children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(
+                      begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.v]),
                 ),
-                const SizedBox(width: 118, height: 92, child: CustomPaint(painter: _BoardPainter())),
-              ]),
-            ),
+                child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Create new bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink)),
+                  SizedBox(height: 2),
+                  Text('Flex · Banner · Sign board — size, rate, advance & A4 PDF',
+                      style: TextStyle(fontSize: 12.5, color: C.mute)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(color: Color(0xFFEEF3FF), shape: BoxShape.circle),
+                child: const Icon(Icons.arrow_forward_rounded, color: C.v, size: 19),
+              ),
+            ]),
           ),
         ),
       );
+}
+
+class _TodayDeliveries extends StatelessWidget {
+  const _TodayDeliveries();
+  @override
+  Widget build(BuildContext context) {
+    final t = todayStr();
+    final today = st.bills.where((b) => b.dDate == t && !b.done).toList();
+    final late = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList()
+      ..sort((a, b) => a.dDate.compareTo(b.dDate));
+    final next = st.bills.where((b) => !b.done && b.dDate.compareTo(t) > 0).toList()
+      ..sort((a, b) => a.dDate.compareTo(b.dDate));
+    final rows = [...late.map((b) => (b, true)), ...today.map((b) => (b, false))];
+    return Container(
+      decoration: cardDeco(16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: const Color(0xFFFFF4D6), borderRadius: BorderRadius.circular(10)),
+              child: const Icon(Icons.local_shipping_outlined, color: Color(0xFFA16207), size: 19),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+                child: Text("Today's deliveries", style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv))),
+            Chip2.pend('${today.length} today'),
+            if (late.isNotEmpty) ...[const SizedBox(width: 6), Chip2.overdue('${late.length} late')],
+          ]),
+        ),
+        const Divider(height: 1, color: C.line),
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            child: Row(children: [
+              const Icon(Icons.check_circle_outline_rounded, color: C.ok, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                    next.isEmpty
+                        ? 'No delivery today. All orders are done.'
+                        : 'No delivery today. Next: ${next.first.cName} on ${nice(next.first.dDate)}',
+                    style: const TextStyle(fontSize: 13.5, color: C.mute)),
+              ),
+            ]),
+          )
+        else
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: C.line, indent: 14, endIndent: 14),
+            _DeliveryRow(rows[i].$1, late: rows[i].$2),
+          ],
+      ]),
+    );
+  }
+}
+
+class _DeliveryRow extends StatelessWidget {
+  final Bill b;
+  final bool late;
+  const _DeliveryRow(this.b, {required this.late});
+  @override
+  Widget build(BuildContext context) {
+    final what = b.items.where((i) => i.d.trim().isNotEmpty || i.area > 0).map((i) {
+      final n = i.d.trim().isEmpty ? 'Flex' : i.d.trim();
+      return i.area > 0 ? '$n ${trimNum(i.w)}×${trimNum(i.h)}' : n;
+    }).join(', ');
+    return InkWell(
+      onTap: () => billSheet(context, b),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: Row(children: [
+          Avatar(b.cName, red: late),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(b.cName.isEmpty ? 'No name' : b.cName,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+              Text(what.isEmpty ? 'Bill ${b.billNo}' : what,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+              if (late) Chip2.overdue('Late · was due ${nice(b.dDate)}') else if (b.t.bal > 0) Chip2.due('Collect ${inr0(b.t.bal)}'),
+            ]),
+          ),
+          if (b.phoneDigits.isNotEmpty)
+            IconButton(
+              tooltip: 'Call',
+              onPressed: () => openUrl('tel:${b.phoneDigits}'),
+              icon: const Icon(Icons.call_outlined, color: C.v),
+            ),
+          FilledButton(
+            onPressed: () async {
+              await st.put(b.copy()..status = 'Completed');
+              if (context.mounted) toast(context, 'Marked delivered');
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE6F6EC),
+              foregroundColor: C.ok,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 36),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 class _BoardPainter extends CustomPainter {
