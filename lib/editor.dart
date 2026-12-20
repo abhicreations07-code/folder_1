@@ -141,23 +141,13 @@ class _EditorPageState extends State<EditorPage> {
         child: tab == 0
             ? PrimaryBtn('Save bill', onTap: _save)
             : Row(children: [
-                Expanded(child: _pdfBtn(Icons.download_rounded, 'Download', C.nv, _download)),
-                const SizedBox(width: 10),
-                Expanded(child: _pdfBtn(Icons.share_outlined, 'Share', const Color(0xFF0E7490), _share)),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 54,
-                  height: 50,
-                  child: Material(
-                    color: const Color(0xFF16A34A),
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => _share(wa: true),
-                      child: const Center(child: WaIcon(size: 26)),
-                    ),
-                  ),
-                ),
+                Expanded(child: _pdfBtn(const Icon(Icons.download_rounded, size: 20), 'Download', C.nv, _download)),
+                const SizedBox(width: 8),
+                Expanded(child: _pdfBtn(const Icon(Icons.share_outlined, size: 19), 'Share', const Color(0xFF0E7490), _share)),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 21, height: 21), 'WhatsApp',
+                        const Color(0xFF16A34A), () => _share(wa: true))),
               ]),
       ),
     );
@@ -209,14 +199,23 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  Widget _pdfBtn(IconData ic, String l, Color c, VoidCallback f) => SizedBox(
+  Widget _pdfBtn(Widget ic, String l, Color c, VoidCallback f) => SizedBox(
         height: 50,
-        child: FilledButton.icon(
+        child: FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: c, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              backgroundColor: c,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           onPressed: f,
-          icon: Icon(ic, size: 20),
-          label: Text(l, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              ic,
+              const SizedBox(width: 6),
+              Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            ]),
+          ),
         ),
       );
 
