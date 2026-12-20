@@ -1173,9 +1173,12 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
 
   double sqft() => _n(width) * _n(lenM) * 3.28084;
 
-  Widget chips(List<String> o, String v, void Function(String) on, {String suf = ''}) => Wrap(spacing: 8, runSpacing: 8, children: [
+  Widget chips(List<String> o, String v, void Function(String) on, {String suf = ''}) => Wrap(spacing: 6, runSpacing: 6, children: [
         for (final x in o)
           ChoiceChip(
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             label: Text('$x$suf'),
             selected: v == x,
             showCheckmark: false,
@@ -1188,10 +1191,20 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
           ),
       ]);
   Widget lab(String t) => Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 8),
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
       child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w600)));
-  TextField num(TextEditingController c, String l) => TextField(
+  Widget sec(List<Widget> ch) => Container(
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: ch),
+      );
+  TextField num(TextEditingController c, String l, [ValueChanged<String>? ch]) => TextField(
       controller: c,
+      onChanged: ch,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
       decoration: InputDecoration(labelText: l));
@@ -1214,8 +1227,14 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(old == null ? 'Add stock' : 'Edit stock',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
-                  lab('Category'),
-                  chips(stockCats, cat, (v) => set(() {
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    value: cat,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: [for (final x in stockCats) DropdownMenuItem(value: x, child: Text(x))],
+                    onChanged: (x) => set(() {
+                        final v = x ?? cat;
                         cat = v;
                         final sp = rollSpecs[v];
                         if (sp != null) {
@@ -1224,20 +1243,23 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                           gsm = sp.$3.first;
                         }
                         e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
-                      })),
+                      }),
+                  ),
                   if (spec != null) ...[
-                    lab('Width'),
-                    chips(spec.$1, width, (v) => set(() => width = v), suf: ' ft'),
-                    lab('Length'),
-                    chips(spec.$2, lenM, (v) => set(() => lenM = v), suf: ' m'),
-                    lab(cat == 'Highway Radium' ? 'Grade' : (cat == 'Vinyl' || cat == 'One-Way Vision' ? 'Thickness' : 'GSM')),
-                    chips(spec.$3, gsm, (v) => set(() => gsm = v)),
+                    sec([lab('Width'), chips(spec.$1, width, (v) => set(() => width = v), suf: ' ft')]),
+                    sec([lab('Length'), chips(spec.$2, lenM, (v) => set(() => lenM = v), suf: ' m')]),
+                    sec([
+                      lab(cat == 'Highway Radium' ? 'Grade' : (cat == 'Vinyl' || cat == 'One-Way Vision' ? 'Thickness' : 'GSM')),
+                      chips(spec.$3, gsm, (v) => set(() => gsm = v)),
+                    ]),
                   ],
                   if (cat == 'Inks') ...[
-                    lab('Colour'),
-                    chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta'], color, (v) => set(() => color = v)),
-                    lab('Can size'),
-                    chips(['1 L', '3 L', '5 L', '8 L'], size, (v) => set(() => size = v)),
+                    sec([
+                      lab('Colour'),
+                      chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta'], color,
+                          (v) => set(() => color = v)),
+                    ]),
+                    sec([lab('Can size'), chips(['1 L', '3 L', '5 L', '8 L'], size, (v) => set(() => size = v))]),
                   ],
                   if (cat == 'Other') ...[
                     const SizedBox(height: 14),
@@ -1245,23 +1267,52 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                   ],
                   const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: const Color(0xFFF4F7FC), borderRadius: BorderRadius.circular(12)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(auto().isEmpty ? 'Item' : auto(),
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 14.5)),
-                      if (spec != null)
-                        Text('1 roll = ${trimNum(sqft().roundToDouble())} sq.ft',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
-                    ]),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFF16349A), Color(0xFF0B1D4D)]),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [BoxShadow(color: Color(0x330B1D4D), blurRadius: 14, offset: Offset(0, 6))],
+                    ),
+                    child: spec == null
+                        ? Text(auto().isEmpty ? 'Item' : auto(),
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 16))
+                        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('$width ft roll',
+                                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white)),
+                                  const SizedBox(height: 2),
+                                  Text('$cat · $lenM m · $gsm',
+                                      style: const TextStyle(fontSize: 12.5, color: Color(0xFFC9D4F2))),
+                                ]),
+                              ),
+                              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                Text(trimNum(sqft().roundToDouble()),
+                                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF86EFAC))),
+                                const Text('sq.ft / roll', style: TextStyle(fontSize: 12, color: Color(0xFFC9D4F2))),
+                              ]),
+                            ]),
+                            if (_n(qty.text) > 0) ...[
+                              const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: Colors.white24)),
+                              Row(children: [
+                                Text('${trimNum(_n(qty.text))} rolls in shop',
+                                    style: const TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.w600)),
+                                const Spacer(),
+                                Text('Total ${trimNum((sqft() * _n(qty.text)).roundToDouble())} sq.ft',
+                                    style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w700)),
+                              ]),
+                            ],
+                          ]),
                   ),
                   const SizedBox(height: 14),
                   Row(children: [
                     Expanded(
-                        child: num(qty,
-                            'How many in shop (${cat == 'Inks' ? 'cans' : (cat == 'Other' ? 'pieces' : 'rolls')})')),
+                        child: num(qty, cat == 'Inks' ? 'Cans in shop' : (cat == 'Other' ? 'Pieces in shop' : 'Rolls in shop'),
+                            (_) => set(() {}))),
                     const SizedBox(width: 12),
-                    Expanded(child: num(low, 'Alert when below')),
+                    Expanded(child: num(low, 'Alert below')),
                   ]),
                   const SizedBox(height: 18),
                   PrimaryBtn('Save', color: C.nv, onTap: () async {
