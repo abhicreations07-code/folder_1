@@ -1643,57 +1643,71 @@ class _WorkersCardState extends State<_WorkersCard> {
                                 TextSpan(text: ' $l', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: c)),
                               ])),
                             );
+                        Widget stat(String v, String l, Color c) => Expanded(
+                              child: Column(children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                              ]),
+                            );
+                        Widget sep() => Container(width: 1, height: 30, color: const Color(0xFFE2E8F0));
                         return Container(
                           margin: const EdgeInsets.only(top: 10),
-                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF7F9FD),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: const Color(0xFFE6EBF3)),
                           ),
-                          child: Row(children: [
-                            Stack(clipBehavior: Clip.none, children: [
-                              WAvatar(w, size: 48),
-                              Positioned(
-                                right: -1,
-                                bottom: -1,
-                                child: Container(
-                                  width: 14,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                    color: attColor(today),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
-                                  ),
+                          child: Column(children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                              child: Row(children: [
+                                WAvatar(w, size: 46),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(w.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
+                                    Text(w.role.isEmpty ? 'Staff' : w.role,
+                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                                  ]),
                                 ),
-                              ),
-                            ]),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(w.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
-                                Text('${w.role.isEmpty ? 'Staff' : w.role} · today ${attLabel(today).toLowerCase()}',
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                                const SizedBox(height: 6),
-                                Wrap(runSpacing: 4, children: [
-                                  pill(trimNum(mm.p.toDouble()), 'came', const Color(0xFF0F7A3A)),
-                                  pill('${mm.a}', 'absent', const Color(0xFFDC2626)),
-                                  if (mm.h > 0) pill('${mm.h}', 'half', const Color(0xFFD97706)),
-                                ]),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: attColor(today).withValues(alpha: .12),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(today == null ? 'Not marked' : attLabel(today),
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: today == null ? const Color(0xFF64748B) : attColor(today))),
+                                ),
                               ]),
                             ),
-                            const SizedBox(width: 8),
-                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              const Text('Balance', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                              Text(inr0(max(0, mm.left)),
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv)),
-                              if (w.loanLeft > 0)
-                                Text('Borrow ${inr0(w.loanLeft)}',
-                                    style: const TextStyle(fontSize: 11.5, color: C.red, fontWeight: FontWeight.w600)),
-                            ]),
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFF7F9FD),
+                                borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
+                                border: Border(top: BorderSide(color: Color(0xFFE6EBF3))),
+                              ),
+                              child: Row(children: [
+                                stat('${mm.p}', 'Came', const Color(0xFF0F7A3A)),
+                                sep(),
+                                stat('${mm.a}', 'Absent', const Color(0xFFDC2626)),
+                                sep(),
+                                stat('${mm.h}', 'Half', const Color(0xFFD97706)),
+                                sep(),
+                                stat(inr0(max(0, mm.left)), w.loanLeft > 0 ? 'Bal · borrow ${inr0(w.loanLeft)}' : 'Balance', C.nv),
+                              ]),
+                            ),
                           ]),
                         );
                       }),

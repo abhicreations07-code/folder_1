@@ -638,7 +638,7 @@ class _WorkerPageState extends State<WorkerPage> {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: _act(Icons.account_balance_outlined, 'Give appu', _red, () => _pay(context, w, 'loan', mm))),
+              Expanded(child: _act(Icons.account_balance_outlined, 'Give borrow', _red, () => _pay(context, w, 'loan', mm))),
               const SizedBox(width: 10),
               Expanded(
                   child: _act(Icons.content_cut_rounded, 'Borrow cut', const Color(0xFF0E7490),
@@ -766,7 +766,7 @@ class _WorkerPageState extends State<WorkerPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Cut from appu'),
+        title: const Text('Cut from borrow'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('Borrow remaining ${inr0(w.loanLeft)}. This amount is cut from this month\'s salary.',
               style: const TextStyle(fontSize: 13, color: C.mute)),
@@ -788,7 +788,7 @@ class _WorkerPageState extends State<WorkerPage> {
   }
 
   Future<void> _pay(BuildContext context, Worker w, String kind, WMonth mm) async {
-    final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give appu' };
+    final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give borrow' };
     final suggest = kind == 'sal' ? max(0.0, mm.left) : 0.0;
     final amt = TextEditingController(text: suggest > 0 ? trimNum(suggest.roundToDouble()) : '');
     final note = TextEditingController(
