@@ -360,11 +360,11 @@ class _TodayDeliveries extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = todayStr();
     final today = st.bills.where((b) => b.dDate == t && !b.done).toList();
-    final late = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList()
+    final lateL = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList()
       ..sort((a, b) => a.dDate.compareTo(b.dDate));
     final next = st.bills.where((b) => !b.done && b.dDate.compareTo(t) > 0).toList()
       ..sort((a, b) => a.dDate.compareTo(b.dDate));
-    final rows = [...late.map((b) => (b, true)), ...today.map((b) => (b, false))];
+    final rows = [...lateL.map((b) => (b, true)), ...today.map((b) => (b, false))];
     return Container(
       decoration: cardDeco(16),
       clipBehavior: Clip.antiAlias,
@@ -382,7 +382,7 @@ class _TodayDeliveries extends StatelessWidget {
             const Expanded(
                 child: Text("Today's deliveries", style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv))),
             Chip2.pend('${today.length} today'),
-            if (late.isNotEmpty) ...[const SizedBox(width: 6), Chip2.overdue('${late.length} late')],
+            if (lateL.isNotEmpty) ...[const SizedBox(width: 6), Chip2.overdue('${lateL.length} late')],
           ]),
         ),
         const Divider(height: 1, color: C.line),
@@ -404,7 +404,7 @@ class _TodayDeliveries extends StatelessWidget {
         else
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(height: 1, color: C.line, indent: 14, endIndent: 14),
-            _DeliveryRow(rows[i].$1, late: rows[i].$2),
+            _DeliveryRow(rows[i].$1, isLate: rows[i].$2),
           ],
       ]),
     );
@@ -413,8 +413,8 @@ class _TodayDeliveries extends StatelessWidget {
 
 class _DeliveryRow extends StatelessWidget {
   final Bill b;
-  final bool late;
-  const _DeliveryRow(this.b, {required this.late});
+  final bool isLate;
+  const _DeliveryRow(this.b, {required this.isLate});
   @override
   Widget build(BuildContext context) {
     final what = b.items.where((i) => i.d.trim().isNotEmpty || i.area > 0).map((i) {
@@ -426,7 +426,7 @@ class _DeliveryRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
         child: Row(children: [
-          Avatar(b.cName, red: late),
+          Avatar(b.cName, red: isLate),
           const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -434,7 +434,7 @@ class _DeliveryRow extends StatelessWidget {
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
               Text(what.isEmpty ? 'Bill ${b.billNo}' : what,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.mute)),
-              if (late) Chip2.overdue('Late · was due ${nice(b.dDate)}') else if (b.t.bal > 0) Chip2.due('Collect ${inr0(b.t.bal)}'),
+              if (isLate) Chip2.overdue('Late · was due ${nice(b.dDate)}') else if (b.t.bal > 0) Chip2.due('Collect ${inr0(b.t.bal)}'),
             ]),
           ),
           if (b.phoneDigits.isNotEmpty)
