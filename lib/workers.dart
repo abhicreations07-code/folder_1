@@ -117,7 +117,7 @@ class WStore extends ChangeNotifier {
         Worker(id: 'demo2', name: 'Suresh', role: 'Designer', phone: '9000000002', salary: 13000, att: att(11),
             tx: [WTx(todayStr(), 'adv', 1000, 'Advance')]),
         Worker(id: 'demo3', name: 'Ramesh', role: 'Helper', phone: '9000000003', salary: 9000, emi: 1000, att: att(7),
-            tx: [WTx(todayStr(), 'loan', 5000, 'Loan taken earlier')]),
+            tx: [WTx(todayStr(), 'loan', 5000, 'Appu taken earlier')]),
       ];
       await sp.setBool('workers_demo', true);
       await sp.setString('workers', jsonEncode(list.map((e) => e.toJson()).toList()));
@@ -353,7 +353,7 @@ class _WorkerCard extends StatelessWidget {
                     Text('${w.role.isEmpty ? 'Worker' : w.role} · Salary ${inr0(w.salary)}/month',
                         style: const TextStyle(fontSize: 12.5, color: C.mute)),
                     if (w.loanLeft > 0)
-                      Text('Loan left ${inr0(w.loanLeft)}',
+                      Text('Appu left ${inr0(w.loanLeft)}',
                           style: const TextStyle(fontSize: 12.5, color: _red, fontWeight: FontWeight.w600)),
                   ]),
                 ),
@@ -461,8 +461,8 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               _tf(phone, 'Phone number', kb: TextInputType.phone),
               _tf(upi, 'UPI ID (e.g. 98xxxxxx21@ybl)', kb: TextInputType.emailAddress),
               _tf(sal, 'Monthly salary (₹)', kb: TextInputType.number, num: true),
-              if (isNew) _tf(loan, 'Loan already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
-              _tf(emi, 'Loan cut every month (₹) · optional', kb: TextInputType.number, num: true),
+              if (isNew) _tf(loan, 'Appu already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
+              _tf(emi, 'Appu cut every month (₹) · optional', kb: TextInputType.number, num: true),
               const SizedBox(height: 4),
               PrimaryBtn(isNew ? 'Add worker' : 'Save', onTap: () async {
                 if (name.text.trim().isEmpty) {
@@ -477,7 +477,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
                   ..salary = numOf(sal.text)
                   ..emi = numOf(emi.text);
                 final l = numOf(loan.text);
-                if (isNew && l > 0) w.tx.add(WTx(todayStr(), 'loan', l, 'Loan taken earlier'));
+                if (isNew && l > 0) w.tx.add(WTx(todayStr(), 'loan', l, 'Appu taken earlier'));
                 await ws.put(w);
                 if (c.mounted) Navigator.pop(c);
               }),
@@ -587,16 +587,16 @@ class _WorkerPageState extends State<WorkerPage> {
             ),
             // loan (shown first)
             if (w.sum('loan') > 0) ...[
-              const SecTitle('Loan from owner'),
+              const SecTitle('Appu from owner'),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: cardDeco(16).copyWith(color: const Color(0xFFFFF7F7)),
                 child: Column(children: [
-                  _kv('Loan taken', inr0(w.sum('loan'))),
+                  _kv('Appu taken', inr0(w.sum('loan'))),
                   _kv('Repaid so far', inr0(w.sum('rep')), c: _green),
                   _kv('Cut every month', w.emi > 0 ? inr0(w.emi) : 'Not set'),
                   const Divider(height: 18, color: C.line),
-                  _kv('Loan remaining', inr0(w.loanLeft), c: _red, big: true),
+                  _kv('Appu remaining', inr0(w.loanLeft), c: _red, big: true),
                 ]),
               ),
             ],
@@ -623,7 +623,7 @@ class _WorkerPageState extends State<WorkerPage> {
                 _kv('One day salary', inr(mm.perDay)),
                 _kv('Earned this month', inr0(mm.earned), bold: true),
                 _kv('Advance taken', '− ${inr0(mm.adv)}', c: _amber),
-                if (mm.cut > 0) _kv('Loan cut', '− ${inr0(mm.cut)}', c: _red),
+                if (mm.cut > 0) _kv('Appu cut', '− ${inr0(mm.cut)}', c: _red),
                 _kv('Salary paid', '− ${inr0(mm.paid)}', c: _green),
                 const Divider(height: 18, color: C.line),
                 _kv('Remaining to pay', inr0(max(0, mm.left)), c: C.nv, big: true),
@@ -638,10 +638,10 @@ class _WorkerPageState extends State<WorkerPage> {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: _act(Icons.account_balance_outlined, 'Give loan', _red, () => _pay(context, w, 'loan', mm))),
+              Expanded(child: _act(Icons.account_balance_outlined, 'Give appu', _red, () => _pay(context, w, 'loan', mm))),
               const SizedBox(width: 10),
               Expanded(
-                  child: _act(Icons.content_cut_rounded, 'Loan cut', const Color(0xFF0E7490),
+                  child: _act(Icons.content_cut_rounded, 'Appu cut', const Color(0xFF0E7490),
                       w.loanLeft > 0 ? () => _cut(context, w) : null)),
             ]),
             // attendance calendar
@@ -728,8 +728,8 @@ class _WorkerPageState extends State<WorkerPage> {
     final (l, c, sign) = switch (t.kind) {
       'sal' => ('Salary paid', _green, '−'),
       'adv' => ('Advance', _amber, '−'),
-      'loan' => ('Loan given', _red, '+'),
-      _ => ('Loan cut', const Color(0xFF0E7490), '−'),
+      'loan' => ('Appu given', _red, '+'),
+      _ => ('Appu cut', const Color(0xFF0E7490), '−'),
     };
     return ListTile(
       dense: true,
@@ -766,9 +766,9 @@ class _WorkerPageState extends State<WorkerPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Cut from loan'),
+        title: const Text('Cut from appu'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Loan remaining ${inr0(w.loanLeft)}. This amount is cut from this month\'s salary.',
+          Text('Appu remaining ${inr0(w.loanLeft)}. This amount is cut from this month\'s salary.',
               style: const TextStyle(fontSize: 13, color: C.mute)),
           const SizedBox(height: 12),
           _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
@@ -782,17 +782,17 @@ class _WorkerPageState extends State<WorkerPage> {
     final a = min(numOf(amt.text), w.loanLeft);
     if (ok == true && a > 0) {
       final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
-      w.tx.add(WTx(d, 'rep', a, 'Monthly loan cut'));
+      w.tx.add(WTx(d, 'rep', a, 'Monthly appu cut'));
       await ws.put(w);
     }
   }
 
   Future<void> _pay(BuildContext context, Worker w, String kind, WMonth mm) async {
-    final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give loan' };
+    final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give appu' };
     final suggest = kind == 'sal' ? max(0.0, mm.left) : 0.0;
     final amt = TextEditingController(text: suggest > 0 ? trimNum(suggest.roundToDouble()) : '');
     final note = TextEditingController(
-        text: kind == 'sal' ? '${monFull[int.parse(m.substring(5)) - 1]} salary' : (kind == 'adv' ? 'Advance' : 'Loan'));
+        text: kind == 'sal' ? '${monFull[int.parse(m.substring(5)) - 1]} salary' : (kind == 'adv' ? 'Advance' : 'Appu'));
     var useUpi = w.upi.trim().isNotEmpty;
     final go = await showModalBottomSheet<bool>(
       context: context,
@@ -810,7 +810,7 @@ class _WorkerPageState extends State<WorkerPage> {
                 if (kind == 'sal' && mm.cut == 0 && w.loanLeft > 0 && w.emi > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('Tip: use "Loan cut" first to cut ${inr0(min(w.emi, w.loanLeft))} from salary.',
+                    child: Text('Tip: use "Appu cut" first to cut ${inr0(min(w.emi, w.loanLeft))} from salary.',
                         style: const TextStyle(fontSize: 12.5, color: _red)),
                   ),
                 const SizedBox(height: 14),

@@ -1129,9 +1129,13 @@ class _RollsStripState extends State<RollsStrip> {
           Widget stat(String l, double v, Color c) => Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-                  decoration: BoxDecoration(color: c.withValues(alpha: .07), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(l, style: const TextStyle(fontSize: 11.5, color: C.mute)),
+                    Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500)),
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,

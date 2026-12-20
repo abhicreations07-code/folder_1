@@ -70,7 +70,6 @@ class _HomeTabState extends State<HomeTab> {
         _DateStrip(work: tdl, due: od),
         const RollsStrip(),
         const SizedBox(height: 10),
-        _NewBillCard(onTap: () => openEditor(context)),
         const SizedBox(height: 18),
         Row(children: [
           Expanded(
@@ -1520,15 +1519,15 @@ class _WorkersCardState extends State<_WorkersCard> {
                     Container(
                       width: 46,
                       height: 46,
-                      decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(13)),
-                      child: const Icon(Icons.engineering_outlined, color: C.ok, size: 24),
+                      decoration: BoxDecoration(color: const Color(0xFFE8EFFF), borderRadius: BorderRadius.circular(13)),
+                      child: const Icon(Icons.badge_outlined, color: C.nv, size: 24),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
-                        Text(n == 0 ? 'Add workers · attendance · salary · UPI pay' : 'Today present $pr / $n · salary & attendance',
-                            style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                        Text(n == 0 ? 'Add staff · attendance · salary' : 'Today present $pr of $n',
+                            style: const TextStyle(fontSize: 13, color: Color(0xFF475569), fontWeight: FontWeight.w500)),
                       ]),
                     ),
                     if (n > 0)
@@ -1552,13 +1551,13 @@ class _WorkersCardState extends State<_WorkersCard> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
-                            Text('Came ${trimNum(days)} of ${mm.days} days${w.loanLeft > 0 ? ' · loan ${inr0(w.loanLeft)}' : ''}',
-                                style: const TextStyle(fontSize: 12, color: C.mute)),
+                            Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.ink)),
+                            Text('Came ${trimNum(days)} of ${mm.days} days${w.loanLeft > 0 ? ' · appu ${inr0(w.loanLeft)}' : ''}',
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
                           ]),
                         ),
                         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          const Text('Balance', style: TextStyle(fontSize: 11, color: C.mute)),
+                          const Text('Balance', style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
                           Text(inr0(max(0, mm.left)),
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: C.nv)),
                         ]),
