@@ -63,31 +63,29 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
+        _DateStrip(work: tdl, due: od),
+        const SizedBox(height: 10),
+        _NewBillCard(onTap: () => openEditor(context)),
+        const SizedBox(height: 10),
+        const _TodayDeliveries(),
+        const SizedBox(height: 18),
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_greet(), style: const TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 2),
-              Text(_todayLong(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              const Text('Overview', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
             ]),
           ),
           Container(
             decoration: BoxDecoration(
                 color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
             child: Row(children: [
-              IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _shift(-1),
-                  icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
-              Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 13.5)),
-              IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _shift(1),
-                  icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
+              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
+              Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
             ]),
           ),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
@@ -204,17 +202,6 @@ class _HomeTabState extends State<HomeTab> {
         ),
           ]),
         ),
-        const SizedBox(height: 16),
-        Row(children: [
-          _Action(Icons.add_rounded, 'New bill', primary: true, onTap: () => openEditor(context)),
-          _Action(Icons.local_shipping_outlined, 'Deliveries', badge: tdl, onTap: () {
-            if (!todaySheet(context)) workSheet(context);
-          }),
-          _Action(Icons.currency_rupee_rounded, 'Collect', badge: od, onTap: () => widget.goTab(2)),
-          _Action(Icons.groups_outlined, 'Customers', onTap: () => customersSheet(context)),
-        ]),
-        const SizedBox(height: 16),
-        const _TodayDeliveries(),
         const SecTitle('Quick view'),
         GridView.count(
           crossAxisCount: 3,
@@ -395,42 +382,44 @@ class _NewBillCard extends StatelessWidget {
   final VoidCallback onTap;
   const _NewBillCard({required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: C.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            child: Row(children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(
-                      begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.v]),
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(colors: [C.red, C.v, Color(0xFFE6EDFF)], stops: [0, .45, 1]),
+          boxShadow: shadow,
+        ),
+        padding: const EdgeInsets.all(1.5),
+        child: Material(
+          borderRadius: BorderRadius.circular(21),
+          color: Colors.white,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(21),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(21),
+                gradient: const LinearGradient(colors: [Colors.white, Color(0xFFF1F5FF), Color(0xFFE6EDFF)]),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Make a new bill',
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
+                    const SizedBox(height: 3),
+                    const Text('Flex · Banner · Sign board', style: TextStyle(fontSize: 13, color: C.mute)),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                      decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(99)),
+                      child: const Text('+ Create bill',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                    ),
+                  ]),
                 ),
-                child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
-              ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Create new bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink)),
-                  SizedBox(height: 2),
-                  Text('Flex · Banner · Sign board — size, rate, advance & A4 PDF',
-                      style: TextStyle(fontSize: 12.5, color: C.mute)),
-                ]),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: const BoxDecoration(color: Color(0xFFEEF3FF), shape: BoxShape.circle),
-                child: const Icon(Icons.arrow_forward_rounded, color: C.v, size: 19),
-              ),
-            ]),
+                const SizedBox(width: 120, height: 86, child: CustomPaint(painter: _BoardPainter())),
+              ]),
+            ),
           ),
         ),
       );
@@ -552,21 +541,21 @@ class _BoardPainter extends CustomPainter {
     final k = s.width / 140;
     c.scale(k);
     final p = Paint()..style = PaintingStyle.fill;
-    p.color = const Color(0xFFFFC9CC);
+    p.color = const Color(0xFF94A3B8);
     c.drawRect(const Rect.fromLTWH(22, 70, 5, 26), p);
     c.drawRect(const Rect.fromLTWH(93, 70, 5, 26), p);
     final r = RRect.fromRectAndRadius(const Rect.fromLTWH(8, 14, 104, 58), const Radius.circular(5));
     c.drawRRect(r, Paint()..color = Colors.white);
     c.drawRRect(r, Paint()
-      ..color = const Color(0xFF7A0D12)
+      ..color = C.nv
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2);
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 24, 60, 12), const Radius.circular(3)), Paint()..color = C.nv);
+      ..strokeWidth = 3);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 24, 60, 12), const Radius.circular(3)), Paint()..color = C.red);
     final path = Path()
       ..moveTo(18, 46)
       ..quadraticBezierTo(55, 39, 92, 44);
     c.drawPath(path, Paint()
-      ..color = C.gold
+      ..color = C.v
       ..style = PaintingStyle.stroke
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round);
@@ -582,10 +571,10 @@ class _BoardPainter extends CustomPainter {
       ..lineTo(5.5, 5)
       ..quadraticBezierTo(6, 14, 0, 26)
       ..quadraticBezierTo(-6, 14, -5.5, 5);
-    c.drawPath(br, Paint()..color = C.gold);
+    c.drawPath(br, Paint()..color = C.v);
     c.restore();
-    c.drawCircle(const Offset(128, 78), 3.5, Paint()..color = C.gold);
-    c.drawCircle(const Offset(135, 89), 2.2, Paint()..color = Colors.white);
+    c.drawCircle(const Offset(128, 78), 3, Paint()..color = C.red);
+    c.drawCircle(const Offset(134, 88), 2, Paint()..color = C.v);
   }
 
   @override
