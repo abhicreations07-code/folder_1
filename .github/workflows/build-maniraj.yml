@@ -54,9 +54,10 @@ jobs:
           mkdir -p $R/drawable $R/drawable-v21 $R/values-v31 $R/values-night-v31 $R/values $R/values-night
           printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">' '    <item><color android:color="#000000"/></item>' '</layer-list>' > $R/drawable/launch_background.xml
           cp $R/drawable/launch_background.xml $R/drawable-v21/launch_background.xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#00000000"/><size android:width="1dp" android:height="1dp"/></shape>' > $R/drawable/splash_none.xml
           for v in values values-night values-v31 values-night-v31; do
             EXTRA=""
-            case $v in *v31) EXTRA='        <item name="android:windowSplashScreenBackground">#000000</item>';; esac
+            case $v in *v31) EXTRA='        <item name="android:windowSplashScreenBackground">#000000</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_none</item><item name="android:windowSplashScreenIconBackgroundColor">#000000</item>';; esac
             printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' \
               '    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">' \
               '        <item name="android:windowBackground">@drawable/launch_background</item>' \
