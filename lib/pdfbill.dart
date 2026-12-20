@@ -328,24 +328,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               pw.Expanded(
                 child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                   () {
-                    final paidFull = !b.estimate && t.bal <= 0;
-                    final amt = b.estimate ? t.grand : (paidFull ? t.grand : t.bal);
-                    final col = b.estimate ? _nv : (paidFull ? _green : _brand);
+                    final showBal = !b.estimate && t.bal > 0;
+                    final amt = showBal ? t.bal : t.grand;
                     return pw.Container(
                       width: double.infinity,
-                      padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 10),
-                      decoration: pw.BoxDecoration(
-                        color: b.estimate ? _blue50 : (paidFull ? PdfColor.fromHex('#ECFDF3') : PdfColor.fromHex('#FFF1F1')),
-                        borderRadius: pw.BorderRadius.circular(7),
-                        border: pw.Border.all(color: col, width: .9),
-                      ),
+                      padding: const pw.EdgeInsets.all(10),
+                      decoration: pw.BoxDecoration(color: _blue50, borderRadius: pw.BorderRadius.circular(7)),
                       child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                        pw.Text(b.estimate ? 'ESTIMATED AMOUNT' : (paidFull ? 'PAID IN FULL' : 'AMOUNT TO PAY'),
-                            style: _t(8, f: _F.b, c: col, ls: 1.2)),
-                        pw.SizedBox(height: 2),
-                        pw.Text(inr(amt), style: _t(22, f: _F.x, c: col)),
-                        pw.SizedBox(height: 2),
-                        pw.Text('${words(amt)} Rupees Only', style: _t(10.5, f: _F.s, c: _ink)),
+                        pw.Text(showBal ? 'BALANCE IN WORDS' : 'AMOUNT IN WORDS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                        pw.SizedBox(height: 3),
+                        pw.Text('${words(amt)} Rupees Only', style: _t(11.5, f: _F.b, c: _nv)),
                       ]),
                     );
                   }(),
@@ -379,9 +371,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         else ...[
                           totRow('Total amount', inr(t.grand),
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 12.5),
-                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}', fc: _green),
+                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}',
+                              fc: PdfColor.fromHex('#0E6B30'), f: _F.b, size: 12.5),
                           totRow('Balance due', inr(t.bal),
-                              bg: PdfColor.fromHex('#EEF3FF'), fc: _v, f: _F.x, size: 14.5, last: true),
+                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.x, size: 15.5, last: true),
                         ],
                       ]),
                     ),
