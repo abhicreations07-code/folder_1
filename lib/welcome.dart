@@ -39,7 +39,7 @@ List<_Line> _lines() {
     for (final b in work) {
       l.add(_Line(Icons.flag_outlined, C.v, [
         TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' గారికి బోర్డు ఇవ్వాలి'),
+        const TextSpan(text: ' గారికి board ఇవ్వాలి'),
       ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.'));
     }
   }
@@ -182,7 +182,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('హాయ్ మణిరాజ్, స్వాగతం!',
+                  const Text('Hi Maniraj, welcome!',
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
                   const SizedBox(height: 2),
                   Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
@@ -227,7 +227,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 style: FilledButton.styleFrom(
                     backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: () => Navigator.pop(context),
-                child: const Text('సరే, హోమ్‌కి వెళ్ళండి', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                child: const Text('OK, go to home', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
             ),
           ]),
@@ -240,23 +240,28 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final l = lines[i];
     final now = i == cur;
     final done = i < cur;
-    final col = now ? C.nv : (done ? C.ink : const Color(0xFF94A3B8));
+    final on = now || done;
+    final col = on ? C.v : const Color(0xFF94A3B8);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: now ? const Color(0xFFEEF3FF) : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(children: [
-        Icon(l.ic, size: 19, color: now || done ? l.c : const Color(0xFFCBD5E1)),
-        const SizedBox(width: 10),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: on ? C.v : const Color(0xFFCBD5E1)),
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: Text.rich(TextSpan(children: l.show),
-              style: TextStyle(fontSize: 15, height: 1.35, color: col, fontWeight: now ? FontWeight.w600 : FontWeight.w400)),
+              style: TextStyle(fontSize: 15, height: 1.35, color: col, fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
         ),
-        if (now) const Icon(Icons.volume_up_rounded, size: 16, color: C.v),
+        if (now) const Icon(Icons.volume_up_rounded, size: 17, color: Color(0xFF64748B)),
       ]),
     );
   }
