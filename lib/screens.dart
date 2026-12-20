@@ -1705,7 +1705,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                   ),
                                   const SizedBox(height: 2),
                                   const Text('Today', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
-                                ),
+                                ]),
                               ]),
                             ),
                             Container(
