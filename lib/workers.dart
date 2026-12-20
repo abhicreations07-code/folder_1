@@ -672,6 +672,8 @@ class _WorkerCard extends StatelessWidget {
                 ],
                 const Spacer(),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('Present ${trimNum(mm.p + mm.h / 2)} days',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
                   Text.rich(TextSpan(children: [
                     const TextSpan(text: 'To pay  ', style: TextStyle(fontSize: 12, color: C.mute)),
                     TextSpan(

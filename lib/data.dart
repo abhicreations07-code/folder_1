@@ -120,22 +120,61 @@ class Item {
 }
 
 class Charge {
-  String t, sz, q, r;
-  Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = ''});
+  String t, sz, q, r, d;
+  Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = '', this.d = '1'});
   bool get isRent => t == 'Rent';
-  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting';
+  bool get isSticks => t == 'Sticks rent';
+  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Cutout' || t == 'Flex joint';
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
-  double get amount => qty * numOf(r);
-  String get label => t == 'Other' ? 'Other charges' : (t == 'Labour work' ? 'Labour work charges' : '$t charges');
-  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r};
+  double get days => numOf(d) > 0 ? numOf(d) : 1;
+  double get amount => qty * numOf(r) * (isSticks ? days : 1);
+  String get label => switch (t) {
+        'Other' => 'Other charges',
+        'Iron frame' => 'Iron frame making charges',
+        'Wooden frame' => 'Wooden frame making charges',
+        'Fitting' => 'Fixing labour charges',
+        'Sticks rent' => 'Sticks rent (కర్రల బాడుగ)',
+        'Labour work' => 'Labour work charges',
+        _ => '$t charges',
+      };
+  String get qtyText => isRent
+      ? '${trimNum(qty)} days'
+      : (isSticks ? '${trimNum(qty)} sticks × ${trimNum(days)} days' : '${trimNum(qty)} nos');
+  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r, 'd': d};
   factory Charge.fromJson(Map m) => Charge(
       t: (m['t'] ?? 'Other').toString(),
       sz: (m['sz'] ?? '').toString(),
       q: (m['q'] ?? '1').toString(),
-      r: (m['r'] ?? '').toString());
+      r: (m['r'] ?? '').toString(),
+      d: (m['d'] ?? '1').toString());
 }
 
-const chargeTypes = ['Iron frame', 'Wooden frame', 'Fitting', 'Transport', 'Labour work', 'Rent', 'Removing', 'Other'];
+const chargeTypes = [
+  'Iron frame',
+  'Wooden frame',
+  'Cutout',
+  'Fitting',
+  'Flex joint',
+  'Sticks rent',
+  'Transport',
+  'Labour work',
+  'Rent',
+  'Removing',
+  'Other'
+];
+const chargeNames = {
+  'Iron frame': 'Iron frame making',
+  'Wooden frame': 'Wooden frame making',
+  'Cutout': 'Cutout charges',
+  'Fitting': 'Fixing labour',
+  'Flex joint': 'Flex joint charges',
+  'Sticks rent': 'Sticks rent (కర్రల బాడుగ)',
+  'Transport': 'Transport charges',
+  'Labour work': 'Labour work charges',
+  'Rent': 'Rent charges',
+  'Removing': 'Removing charges',
+  'Other': 'Other',
+};
 
 class Pay {
   double a;

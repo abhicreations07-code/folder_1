@@ -176,6 +176,8 @@ const rentMod = Mod(
     Fd('agree', 'Agreement date', FT.date),
     Fd('renew', 'Renewal date', FT.date),
     Fd('inc', 'Rent increase at renewal', FT.choice, ['No increase', '5%', '10%', '15%', '20%']),
+    Fd('radv', 'Advance given to owner (₹)', FT.num),
+    Fd('period', 'Agreement period', FT.choice, ['11 months', '1 year', '2 years', '3 years', '5 years']),
   ],
   'owner',
 );
@@ -194,6 +196,7 @@ const supplierMod = Mod(
     Fd('phone', 'Cell', FT.phone),
     Fd('upi', 'UPI ID', FT.upi),
     Fd('acc', 'Bank A/c details'),
+    Fd('open', 'Old balance to pay (₹)', FT.num),
   ],
   'dealer',
 );
@@ -204,7 +207,7 @@ double owed(Mod m, Map e) {
     case 'labour':
       return ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(_s(e, k)));
     case 'supplier':
-      return _sumL(e, 'buys');
+      return _n(_s(e, 'open')) + _sumL(e, 'buys');
     case 'rent':
       return _n(_s(e, 'rent'));
   }
@@ -617,7 +620,7 @@ class RecPage extends StatelessWidget {
                 decoration: cardDeco(16),
                 child: Column(children: [
                   for (final d in m.fields)
-                    if (_s(e, d.k).isNotEmpty && !['fitting', 'frame', 'transport', 'extra'].contains(d.k))
+                    if (_s(e, d.k).isNotEmpty && !['fitting', 'frame', 'transport', 'extra', 'open'].contains(d.k))
                       _kv(d.label.replaceAll(' (₹)', ''),
                           d.t == FT.date ? fmtD(_s(e, d.k)) : (d.t == FT.num && d.k != 'day' ? inr0(_n(_s(e, d.k))) : _s(e, d.k))),
                 ]),
@@ -635,10 +638,13 @@ class RecPage extends StatelessWidget {
                         _kv(m.fields.firstWhere((d) => d.k == k).label.replaceAll(' (₹)', ''), inr0(_n(_s(e, k)))),
                     const Divider(height: 18, color: C.line),
                   ],
-                  _kv(m.key == 'rent' ? 'This month rent' : (m.key == 'supplier' ? 'Total purchases' : 'Total amount'),
-                      inr0(owed(m, e)),
-                      bold: true),
                   if (m.key == 'supplier') ...[
+                    _kv('Purchases (bills)', inr0(_sumL(e, 'buys'))),
+                    _kv('Total to pay', inr0(owed(m, e)), bold: true),
+                  ] else
+                    _kv(m.key == 'rent' ? 'This month rent' : 'Total amount', inr0(owed(m, e)), bold: true),
+                  if (m.key == 'supplier') ...[
+                    if (_n(_s(e, 'open')) > 0) _kv('Old balance', inr0(_n(_s(e, 'open')))),
                     _kv('Rolls bought', trimNum(_cnt(e, 'Roll'))),
                     _kv('Inks bought', trimNum(_cnt(e, 'Ink'))),
                     if (_cnt(e, 'Solvent') > 0) _kv('Solvent cans bought', trimNum(_cnt(e, 'Solvent'))),

@@ -632,7 +632,7 @@ class _EditorPageState extends State<EditorPage> {
           value: chargeTypes.contains(c.t) ? c.t : 'Other',
           isExpanded: true,
           decoration: dec('Charge type'),
-          items: [for (final x in chargeTypes) DropdownMenuItem(value: x, child: Text(x == 'Other' ? 'Other' : '$x charges'))],
+          items: [for (final x in chargeTypes) DropdownMenuItem(value: x, child: Text(chargeNames[x] ?? x))],
           onChanged: (v) => setState(() => c.t = v ?? c.t),
         ),
         if (c.hasSize) ...[
@@ -648,27 +648,39 @@ class _EditorPageState extends State<EditorPage> {
         Row(children: [
           Expanded(
             child: TextFormField(
+              key: ValueKey('q${c.t}'),
               initialValue: c.q,
               onChanged: (v) => setState(() => c.q = v),
               keyboardType: TextInputType.number,
               inputFormatters: num,
-              decoration: dec(c.isRent ? 'How many days' : 'How many'),
+              decoration: dec(c.isRent ? 'How many days' : (c.isSticks ? 'How many sticks' : 'How many')),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: TextFormField(
+              key: ValueKey('r${c.t}'),
               initialValue: c.r,
               onChanged: (v) => setState(() => c.r = v),
               keyboardType: TextInputType.number,
               inputFormatters: num,
-              decoration: dec(c.isRent ? '₹ / day' : '₹ each'),
+              decoration: dec(c.isRent ? '₹ / day' : (c.isSticks ? '₹ / stick / day' : '₹ each')),
             ),
           ),
         ]),
+        if (c.isSticks) ...[
+          const SizedBox(height: 12),
+          TextFormField(
+            initialValue: c.d,
+            onChanged: (v) => setState(() => c.d = v),
+            keyboardType: TextInputType.number,
+            inputFormatters: num,
+            decoration: dec('How many days'),
+          ),
+        ],
         const SizedBox(height: 8),
         Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
-          TextSpan(text: '${trimNum(c.qty)} ${c.isRent ? 'days' : 'nos'} × ₹${trimNum(numOf(c.r))} = '),
+          TextSpan(text: '${c.qtyText} × ₹${trimNum(numOf(c.r))} = '),
           TextSpan(text: inr(c.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
         ])),
       ]),
@@ -846,4 +858,5 @@ const workTypes = [
   'Sticker Printing',
   'Canvas Printing',
   'Wall Poster',
+  'Cutout',
 ];

@@ -132,7 +132,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       cell(c.label, f: _F.s, sub: c.hasSize && it.w > 0 ? 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft' : null),
-      cell('${trimNum(c.qty)} ${c.isRent ? 'days' : 'nos'}', right: true),
+      cell(c.qtyText, right: true),
       cell(inr(numOf(c.r)), right: true),
       cell(inr(c.amount), right: true, f: _F.s),
     ]));
