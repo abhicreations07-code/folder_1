@@ -408,6 +408,7 @@ class _EditorPageState extends State<EditorPage> {
           ),
         ]),
         _box('Charges & payment', [
+          _f('Design charges (₹)', b.design, (v) => b.design = v, kb: TextInputType.number),
           _f('Iron frame making charges (₹)', b.iron, (v) => b.iron = v, kb: TextInputType.number),
           _f('Fitting / other charges (₹)', b.other, (v) => b.other = v, kb: TextInputType.number),
           Container(
@@ -426,7 +427,7 @@ class _EditorPageState extends State<EditorPage> {
               ]),
               const SizedBox(height: 2),
               Text(
-                'Boards ${inr(t.flex)}${t.iron > 0 ? ' + Iron ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
+                'Boards ${inr(t.flex)}${t.design > 0 ? ' + Design ${inr(t.design)}' : ''}${t.iron > 0 ? ' + Iron ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
                 style: const TextStyle(fontSize: 12, color: C.mute),
               ),
             ]),

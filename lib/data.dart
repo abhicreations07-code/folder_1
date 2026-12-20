@@ -122,14 +122,14 @@ class Pay {
 }
 
 class Totals {
-  final double flex, iron, other, sub, rate, gst, grand, adv, rec;
-  Totals(this.flex, this.iron, this.other, this.sub, this.rate, this.gst, this.grand, this.adv, this.rec);
+  final double flex, iron, other, sub, rate, gst, grand, adv, rec, design;
+  Totals(this.flex, this.iron, this.other, this.sub, this.rate, this.gst, this.grand, this.adv, this.rec, [this.design = 0]);
   double get paid => adv + rec;
   double get bal => max(0, grand - paid);
 }
 
 class Bill {
-  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, other, sgst, cGstin, adv, pMode, notes, promise;
+  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, other, design, sgst, cGstin, adv, pMode, notes, promise;
   bool gstOn, sigOn, estimate;
   int created;
   List<Item> items;
@@ -145,6 +145,7 @@ class Bill {
     this.dTime = '',
     this.status = 'Pending',
     this.iron = '',
+    this.design = '',
     this.other = '',
     this.sgst = '2.5',
     this.cGstin = '',
@@ -165,18 +166,18 @@ class Bill {
 
   Totals get t {
     final flex = items.fold<double>(0, (s, i) => s + i.amount);
-    final ir = numOf(iron), ot = numOf(other);
-    final sub = flex + ir + ot;
+    final ir = numOf(iron), ot = numOf(other), ds = numOf(design);
+    final sub = flex + ir + ot + ds;
     final rate = gstOn ? numOf(sgst) : 0.0;
     final gst = (sub * rate * 2).round() / 100; // SGST + CGST (same rate each)
     final grand = (sub + gst).roundToDouble();
     final rec = pays.fold<double>(0, (s, p) => s + p.a);
-    return Totals(flex, ir, ot, sub, rate, gst, grand, numOf(adv), rec);
+    return Totals(flex, ir, ot, sub, rate, gst, grand, numOf(adv), rec, ds);
   }
 
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
-        'status': status, 'iron': iron, 'other': other, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
+        'status': status, 'iron': iron, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
         'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'created': created,
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -191,6 +192,7 @@ class Bill {
         dTime: (m['dTime'] ?? '').toString(),
         status: (m['status'] ?? 'Pending').toString(),
         iron: (m['iron'] ?? '').toString(),
+        design: (m['design'] ?? '').toString(),
         other: (m['other'] ?? '').toString(),
         sgst: (m['sgst'] ?? '2.5').toString(),
         cGstin: (m['cGstin'] ?? '').toString(),

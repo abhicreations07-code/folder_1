@@ -93,6 +93,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell(inr(it.amount), right: true, f: _F.s),
     ]));
   }
+  if (t.design > 0) {
+    n++;
+    rows.add(pw.TableRow(children: [
+      cell('$n', center: true),
+      cell('Design charges', f: _F.s),
+      cell('—', right: true),
+      cell('—', right: true),
+      cell(inr(t.design), right: true, f: _F.s),
+    ]));
+  }
   if (t.iron > 0) {
     n++;
     rows.add(pw.TableRow(children: [
