@@ -279,7 +279,15 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
       backgroundColor: C.bg,
       appBar: tab == 3 ? null : PreferredSize(
         preferredSize: const Size.fromHeight(72),
@@ -367,7 +375,7 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ]),
-    );
+    ));
   }
 
   final _spoken = <String>{};
