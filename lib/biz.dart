@@ -1306,7 +1306,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                             ],
                           ]),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Row(children: [
                     Expanded(
                         child: num(qty, cat == 'Inks' ? 'Cans in shop' : (cat == 'Other' ? 'Pieces in shop' : 'Rolls in shop'),
