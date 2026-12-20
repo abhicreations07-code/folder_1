@@ -240,7 +240,6 @@ class _BizGridState extends State<BizGrid> {
           final low = st.where((e) => _n(e['qty']) <= _n(e['low'])).length;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             widget.staffCard,
-            const SizedBox(height: 4),
             GridView.count(
               padding: EdgeInsets.zero,
               crossAxisCount: 2,
@@ -1437,7 +1436,7 @@ class ToPayBox extends StatelessWidget {
           rows.sort((a, b) => b.$3.compareTo(a.$3));
           final tot = rows.fold(0.0, (s, r) => s + r.$3);
           return Container(
-            margin: const EdgeInsets.only(top: 6),
+            margin: const EdgeInsets.only(top: 12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
@@ -1610,11 +1609,32 @@ class BusinessPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FC),
         appBar: _bar(context, 'Business'),
-        body: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 30), children: const [
-          ToPayBox(),
-          SectionLabel('Sections'),
-          BizGrid(staffCard: SizedBox.shrink()),
-          RollsStrip(),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 30), children: [
+          Stack(clipBehavior: Clip.none, children: [
+            Positioned(
+              left: -16,
+              right: -16,
+              top: 0,
+              height: 70,
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF16349A), Color(0xFF0D2470)],
+                  ),
+                  borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: BizGrid(staffCard: SizedBox.shrink()),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          const RollsStrip(),
+          const ToPayBox(),
         ]),
       );
 }
