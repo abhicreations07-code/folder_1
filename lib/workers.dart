@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
 import 'ui.dart';
-import 'biz.dart' show clearAllBtn;
 
 /* ---------------- DATA ---------------- */
 
@@ -447,13 +446,6 @@ class _WorkersPageState extends State<WorkersPage> {
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
         titleSpacing: 0,
         title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
-        actions: [
-          clearAllBtn(context, 'workers', () async {
-            ws.list.clear();
-            await ws.save();
-          }),
-          const SizedBox(width: 4),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: C.nv,
@@ -529,7 +521,37 @@ class _WorkersPageState extends State<WorkersPage> {
                 ),
               ),
             ]),
-            const SectionLabelW('Staff details'),
+            Row(children: [
+              const Expanded(child: SectionLabelW('Staff details')),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: _red, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('Clear all staff?'),
+                        content: const Text('All workers with their attendance and payment records will be removed.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                          FilledButton(
+                              style: FilledButton.styleFrom(backgroundColor: C.red),
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('Clear all')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      ws.list.clear();
+                      await ws.save();
+                    }
+                  },
+                  icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                  label: const Text('Clear all', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                ),
+              ),
+            ]),
             for (final w in ws.list) _WorkerCard(w, today: t, month: m),
           ]);
         },
@@ -589,20 +611,26 @@ class _WorkerCard extends StatelessWidget {
                 WPhoto(w, width: 72),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(w.name.isEmpty ? 'No name' : w.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
-                    Text(w.role.isEmpty ? 'Worker' : w.role,
-                        style: const TextStyle(fontSize: 13, color: C.mute)),
-                    Text(w.upi.isEmpty ? 'UPI not added' : 'UPI  ${w.upi}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : C.mute)),
-                    Text('Salary ${inr0(w.salary)} / month',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv)),
-                  ]),
+                  child: SizedBox(
+                    height: 90,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Text(w.name.isEmpty ? 'No name' : w.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text(w.role.isEmpty ? 'Worker' : w.role,
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text(w.upi.isEmpty ? 'UPI not added' : 'UPI  ${w.upi}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, color: w.upi.isEmpty ? _red : C.mute)),
+                          Text('Salary ${inr0(w.salary)} / month',
+                              style: const TextStyle(fontSize: 13, color: C.mute)),
+                        ]),
+                  ),
                 ),
                 InkWell(
                   customBorder: const CircleBorder(),
