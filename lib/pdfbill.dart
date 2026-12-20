@@ -128,10 +128,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   pw.Widget vline() => pw.Container(width: .8, color: _vl);
 
   pw.Widget totRow(String l, String v,
-          {PdfColor? bg, PdfColor? fc, pw.Font? f, double size = 11.5, bool last = false}) =>
+          {PdfColor? bg, PdfColor? fc, pw.Font? f, double size = 12.5, bool last = false}) =>
       pw.Container(
         color: bg,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 11, vertical: 6.5),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
         decoration: bg == null && !last
             ? pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColor.fromHex('#F1F2F4'), width: .8)))
             : null,
@@ -353,7 +353,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               ),
               pw.SizedBox(width: 16),
               pw.SizedBox(
-                width: 232,
+                width: 252,
                 child: pw.Column(children: [
                   pw.Container(
                     decoration: pw.BoxDecoration(
@@ -367,14 +367,14 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
                         if (b.estimate)
                           totRow('Estimated total', inr(t.grand),
-                              bg: _nv, fc: PdfColors.white, f: _F.x, size: 14.5, last: true)
+                              bg: _nv, fc: PdfColors.white, f: _F.x, size: 17, last: true)
                         else ...[
                           totRow('Total amount', inr(t.grand),
-                              bg: _nv, fc: PdfColors.white, f: _F.b, size: 12.5),
+                              bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
                           totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}',
-                              fc: PdfColor.fromHex('#0E6B30'), f: _F.b, size: 12.5),
+                              fc: PdfColor.fromHex('#0E6B30'), f: _F.b, size: 14),
                           totRow('Balance due', inr(t.bal),
-                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.x, size: 15.5, last: true),
+                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.x, size: 19, last: true),
                         ],
                       ]),
                     ),
