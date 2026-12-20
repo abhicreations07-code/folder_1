@@ -997,22 +997,56 @@ class DueTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
-        const Text('Balance to collect', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(22), boxShadow: shadow),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Total pending', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
-            Text(inr0(tot), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
-            Text(
-                due.isEmpty
-                    ? 'Nothing pending — all collected'
-                    : '$ppl ${ppl == 1 ? 'person' : 'people'} · ${due.length} bill${due.length > 1 ? 's' : ''}',
-                style: const TextStyle(color: Color(0xFFDBE4FF), fontSize: 13)),
-          ]),
-        ),
-        const SizedBox(height: 12),
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: -16,
+            right: -16,
+            top: -14,
+            height: 14 + 60,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF132E88), Color(0xFF0D2470)],
+                ),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE8EDF5)),
+              boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Balance to collect',
+                      style: TextStyle(color: Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 2),
+                  Text(inr0(tot), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 28, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(
+                      due.isEmpty
+                          ? 'Nothing pending — all collected'
+                          : '$ppl ${ppl == 1 ? 'person' : 'people'} · ${due.length} bill${due.length > 1 ? 's' : ''}',
+                      style: const TextStyle(color: Color(0xFF475569), fontSize: 13)),
+                ]),
+              ),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: const Color(0xFFFDE8E8), borderRadius: BorderRadius.circular(16)),
+                child: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFB91C1C), size: 26),
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
         if (due.isEmpty)
           Container(
               padding: const EdgeInsets.all(26),
