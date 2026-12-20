@@ -9,6 +9,7 @@ import 'screens.dart';
 import 'sheets.dart';
 import 'ui.dart';
 import 'avatar.dart';
+import 'welcome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -251,12 +252,17 @@ class _ShellState extends State<Shell> {
       systemNavigationBarIconBrightness: Brightness.dark,
     ));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Timer(const Duration(milliseconds: 350), () {
+      Future<void> show() async {
+        for (var i = 0; i < 40 && !Store.i.loaded; i++) {
+          await Future.delayed(const Duration(milliseconds: 100));
+        }
+        await Future.delayed(const Duration(milliseconds: 300));
         if (mounted && !reminded) {
           reminded = true;
-          todaySummary(context);
+          welcomePopup(context);
         }
-      });
+      }
+      show();
     });
   }
 

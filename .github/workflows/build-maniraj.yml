@@ -33,9 +33,13 @@ jobs:
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="[^"]*"/android:label="Maniraj Flex"/' $M
-          sed -i 's#<queries>#<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent>#' $M
+          sed -i 's#<queries>#<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>#' $M
           grep -n "queries" -A5 $M | head -10
           for d in android/app/src/main/res/mipmap-*; do cp assets/icons/launcher.png "$d/ic_launcher.png"; done
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable
+          cp assets/icons/fg.png android/app/src/main/res/drawable/ic_fg.png
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_bg">#0B2A6B</color></resources>\n' > android/app/src/main/res/values/ic_bg.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@color/ic_bg"/>\n<foreground android:drawable="@drawable/ic_fg"/>\n</adaptive-icon>\n' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
           for g in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$g" ] && sed -i -E 's/applicationId( =)? "[^"]*"/applicationId\1 "com.abhicreations.maniraj"/' "$g" && grep -n applicationId "$g"

@@ -1,0 +1,263 @@
+import 'dart:async';
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'avatar.dart';
+import 'data.dart';
+import 'sheets.dart';
+import 'ui.dart';
+
+const _teDays = ['సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం', 'ఆదివారం'];
+
+class _Line {
+  final IconData ic;
+  final Color c;
+  final List<InlineSpan> show;
+  final String say;
+  _Line(this.ic, this.c, this.show, this.say);
+}
+
+String _rs(double v) => '${v.round()} రూపాయలు';
+
+List<_Line> _lines() {
+  final t = todayStr();
+  final work = st.bills.where((b) => b.dDate == t && !b.done).toList();
+  final lateW = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
+  final pay = st.bills.where((b) => b.t.bal > 0 && b.promise == t).toList();
+  const bold = TextStyle(fontWeight: FontWeight.w700);
+  String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
+  final l = <_Line>[];
+  if (work.isEmpty) {
+    l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
+        'ఈరోజు డెలివరీలు ఏమీ లేవు.'));
+  } else {
+    l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [
+      const TextSpan(text: 'ఈరోజు మీరు '),
+      TextSpan(text: '${work.length} డెలివరీలు', style: bold),
+      const TextSpan(text: ' ఇవ్వాలి'),
+    ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.'));
+    for (final b in work) {
+      l.add(_Line(Icons.flag_outlined, C.v, [
+        TextSpan(text: nm(b), style: bold),
+        const TextSpan(text: ' గారికి బోర్డు ఇవ్వాలి'),
+      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.'));
+    }
+  }
+  if (lateW.isNotEmpty) {
+    l.add(_Line(Icons.schedule_rounded, C.red, [
+      TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
+      const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
+    ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.'));
+  }
+  if (pay.isEmpty) {
+    l.add(_Line(Icons.currency_rupee_rounded, C.ok, [const TextSpan(text: 'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు')],
+        'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.'));
+  } else {
+    for (final b in pay) {
+      l.add(_Line(Icons.currency_rupee_rounded, C.ok, [
+        TextSpan(text: nm(b), style: bold),
+        const TextSpan(text: ' గారు ఈరోజు '),
+        TextSpan(text: inr0(b.t.bal), style: bold),
+        const TextSpan(text: ' ఇస్తామన్నారు'),
+      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.'));
+    }
+  }
+  return l;
+}
+
+Future<void> welcomePopup(BuildContext context) => showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'welcome',
+      barrierColor: const Color(0x8C0A142D),
+      transitionDuration: const Duration(milliseconds: 320),
+      pageBuilder: (_, __, ___) => const _Welcome(),
+      transitionBuilder: (_, a, __, child) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: Tween(begin: .92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: child),
+      ),
+    );
+
+class _Welcome extends StatefulWidget {
+  const _Welcome();
+  @override
+  State<_Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin {
+  final tts = FlutterTts();
+  late final List<_Line> lines = _lines();
+  late final AnimationController wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+  int cur = -1; // -1 = greeting
+  bool talking = false, alive = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  Future<void> _setup() async {
+    try {
+      await tts.awaitSpeakCompletion(true);
+      var lang = 'te-IN';
+      final ok = await tts.isLanguageAvailable(lang);
+      if (ok != true) lang = 'en-IN';
+      await tts.setLanguage(lang);
+      try {
+        final vs = await tts.getVoices;
+        if (vs is List) {
+          final mine = vs
+              .whereType<Map>()
+              .where((v) => '${v['locale']}'.toLowerCase().replaceAll('_', '-') == lang.toLowerCase())
+              .toList();
+          Map? pick;
+          for (final v in mine) {
+            final n = '${v['name']}'.toLowerCase();
+            final g = '${v['gender'] ?? ''}'.toLowerCase();
+            if (g.contains('female') || n.contains('female')) {
+              pick = v;
+              break;
+            }
+          }
+          pick ??= mine.where((v) => !'${v['name']}'.toLowerCase().contains('network')).firstOrNull;
+          if (pick != null) await tts.setVoice({'name': '${pick['name']}', 'locale': '${pick['locale']}'});
+        }
+      } catch (_) {}
+      await tts.setSpeechRate(.45);
+      await tts.setPitch(1.08);
+      await tts.setVolume(1);
+    } catch (_) {}
+  }
+
+  Future<void> _run() async {
+    await _setup();
+    if (!alive) return;
+    setState(() {
+      talking = true;
+      cur = -1;
+    });
+    try {
+      await tts.speak('హాయ్ మణిరాజ్, వెల్కమ్.');
+      for (var i = 0; i < lines.length && alive; i++) {
+        setState(() => cur = i);
+        await tts.speak(lines[i].say);
+      }
+    } catch (_) {}
+    if (alive) {
+      setState(() {
+        talking = false;
+        cur = lines.length;
+      });
+    }
+  }
+
+  Future<void> _replay() async {
+    await tts.stop();
+    _run();
+  }
+
+  @override
+  void dispose() {
+    alive = false;
+    tts.stop();
+    wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = DateTime.now();
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .8),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              const OwnerAvatar(size: 58),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('హాయ్ మణిరాజ్, స్వాగతం!',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
+                  const SizedBox(height: 2),
+                  Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
+                      style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                ]),
+              ),
+              GestureDetector(
+                onTap: talking ? null : _replay,
+                child: SizedBox(
+                  width: 38,
+                  height: 30,
+                  child: talking
+                      ? AnimatedBuilder(
+                          animation: wave,
+                          builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            for (var i = 0; i < 5; i++)
+                              Container(
+                                width: 3,
+                                margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                                height: 6 + 18 * (.5 + .5 * sin(wave.value * 2 * pi + i * 1.3)).abs(),
+                                decoration: BoxDecoration(color: C.v, borderRadius: BorderRadius.circular(2)),
+                              ),
+                          ]),
+                        )
+                      : const Icon(Icons.replay_rounded, color: C.v),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  for (var i = 0; i < lines.length; i++) _row(i),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                    backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                onPressed: () => Navigator.pop(context),
+                child: const Text('సరే, హోమ్‌కి వెళ్ళండి', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(int i) {
+    final l = lines[i];
+    final now = i == cur;
+    final done = i < cur;
+    final col = now ? C.nv : (done ? C.ink : const Color(0xFF94A3B8));
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: now ? const Color(0xFFEEF3FF) : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        Icon(l.ic, size: 19, color: now || done ? l.c : const Color(0xFFCBD5E1)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text.rich(TextSpan(children: l.show),
+              style: TextStyle(fontSize: 15, height: 1.35, color: col, fontWeight: now ? FontWeight.w600 : FontWeight.w400)),
+        ),
+        if (now) const Icon(Icons.volume_up_rounded, size: 16, color: C.v),
+      ]),
+    );
+  }
+}
