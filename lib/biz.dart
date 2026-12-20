@@ -249,7 +249,7 @@ class _BizGridState extends State<BizGrid> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 1.7,
+              childAspectRatio: 1.45,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])
                   CatTile(
