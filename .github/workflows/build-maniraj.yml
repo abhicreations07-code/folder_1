@@ -38,7 +38,7 @@ jobs:
           for d in android/app/src/main/res/mipmap-*; do cp assets/icons/launcher.png "$d/ic_launcher.png"; done
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable
           cp assets/icons/fg.png android/app/src/main/res/drawable/ic_fg.png
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:angle="315" android:startColor="#2563EB" android:endColor="#06B6D4"/></shape>\n' > android/app/src/main/res/drawable/ic_bg.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#040E0D"/></shape>\n' > android/app/src/main/res/drawable/ic_bg.xml
           printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@drawable/ic_bg"/>\n<foreground android:drawable="@drawable/ic_fg"/>\n</adaptive-icon>\n' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
           for g in android/app/build.gradle android/app/build.gradle.kts; do
