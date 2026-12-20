@@ -1560,9 +1560,9 @@ class _StockStatsRowState extends State<StockStatsRow> {
                   child: Column(children: [
                     FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c))),
+                        child: Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c))),
                     const SizedBox(height: 1),
-                    Text(l, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF3F4B5E))),
                   ]),
                 ),
               );

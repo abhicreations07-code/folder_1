@@ -103,7 +103,7 @@ class _HomeTabState extends State<HomeTab> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
@@ -134,7 +134,7 @@ class _HomeTabState extends State<HomeTab> {
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
                                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
-                              const Text('collected', style: TextStyle(fontSize: 8.5, color: Color(0xFF64748B))),
+                              const Text('collected', style: TextStyle(fontSize: 8.5, color: Color(0xFF3F4B5E))),
                             ]),
                           ),
                         ]),
@@ -554,7 +554,7 @@ class _Tile extends StatelessWidget {
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -1532,7 +1532,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                         const TextSpan(text: 'Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
                         TextSpan(
                             text: '  ${monShort[int.parse(t.substring(5, 7)) - 1]}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF64748B))),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF3F4B5E))),
                       ])),
                     ),
                     if (n > 0)
@@ -1574,7 +1574,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                   child: Text(v, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: c)),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                                Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF3F4B5E))),
                               ]),
                             );
                         Widget sep() => Container(width: 1, height: 30, color: const Color(0xFFE2E8F0));
@@ -1598,7 +1598,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
                                     Text(w.role.isEmpty ? 'Staff' : w.role,
-                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                                   ]),
                                 ),
                                 Column(children: [
@@ -1628,7 +1628,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  const Text('Today', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                                  const Text('Today', style: TextStyle(fontSize: 10.5, color: Color(0xFF3F4B5E))),
                                 ]),
                               ]),
                             ),
@@ -1727,7 +1727,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
               ]),
               const SizedBox(height: 12),
               Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-              Text(sub, maxLines: 2, style: TextStyle(fontSize: 11.5, color: subC, height: 1.3)),
+              Text(sub, maxLines: 2, style: TextStyle(fontSize: 12.5, color: subC, height: 1.3)),
               const SizedBox(height: 10),
               SizedBox(height: 30, child: middle),
               const SizedBox(height: 10),
@@ -1740,13 +1740,13 @@ class _ManageBoxesState extends State<ManageBoxes> {
                       fit: BoxFit.scaleDown,
                       child: Text(v1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
                     ),
-                    Text(l1, style: TextStyle(fontSize: 10.5, color: subC)),
+                    Text(l1, style: TextStyle(fontSize: 11.5, color: subC)),
                   ]),
                 ),
                 if (v2 != null)
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Text(v2, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                    Text(l2 ?? '', style: TextStyle(fontSize: 10.5, color: subC)),
+                    Text(l2 ?? '', style: TextStyle(fontSize: 11.5, color: subC)),
                   ]),
               ]),
             ]),
@@ -1779,7 +1779,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 icon: Icons.groups_outlined,
                 title: 'Office Staff',
                 sub: n == 0 ? 'Tap to add staff' : '$n staff · ${monShort[int.parse(t.substring(5, 7)) - 1]}',
-                subC: const Color(0xFFC9D6FF),
+                subC: const Color(0xFFDCE6FF),
                 middle: n == 0
                     ? const SizedBox()
                     : Stack(children: [
@@ -1811,7 +1811,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 icon: Icons.business_center_outlined,
                 title: 'Business',
                 sub: 'Labour · Rent · Supplier · Stock',
-                subC: const Color(0xFFC9F2E3),
+                subC: const Color(0xFFDFF7EE),
                 middle: Row(children: [
                   if (rent.isNotEmpty) chip(rentPaid ? 'Rent paid ✓' : 'Rent due'),
                   chip('${trimNum(rolls)} rolls'),
