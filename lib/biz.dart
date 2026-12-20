@@ -1038,7 +1038,7 @@ class StockPage extends StatelessWidget {
         backgroundColor: const Color(0xFFF6F8FC),
         appBar: _bar(context, 'Stock Material', [clearAllBtn(context, 'stock', () => bz.clear('stock')), const SizedBox(width: 4)]),
         floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: const Color(0xFF0F7A3A),
+          backgroundColor: C.nv,
           foregroundColor: Colors.white,
           onPressed: () => editStock(context),
           icon: const Icon(Icons.add_rounded),
@@ -1262,7 +1262,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                     Expanded(child: num(low, 'Alert when below')),
                   ]),
                   const SizedBox(height: 18),
-                  PrimaryBtn('Save', color: const Color(0xFF0F7A3A), onTap: () async {
+                  PrimaryBtn('Save', color: C.nv, onTap: () async {
                     final nm = auto();
                     if (nm.isEmpty) {
                       toast(c, 'Enter item name');
