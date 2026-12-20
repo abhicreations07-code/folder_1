@@ -374,7 +374,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                           totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}',
                               fc: PdfColor.fromHex('#0E6B30'), f: _F.b, size: 14),
                           totRow('Balance due', inr(t.bal),
-                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.x, size: 19, last: true),
+                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.s, size: 18, last: true),
                         ],
                       ]),
                     ),
