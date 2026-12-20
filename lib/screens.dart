@@ -1709,13 +1709,13 @@ class _WorkersCardState extends State<_WorkersCard> {
                                 ]),
                               ]),
                             ),
+                            const Divider(height: 1, color: Color(0xFFE6EBF3)),
                             Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF7F9FD),
                                 borderRadius:
                                     w.loanLeft > 0 ? null : const BorderRadius.vertical(bottom: Radius.circular(14)),
-                                border: const Border(top: BorderSide(color: Color(0xFFE6EBF3))),
                               ),
                               child: Row(children: [
                                 stat('${mm.p}', 'Came', const Color(0xFF0F7A3A)),
