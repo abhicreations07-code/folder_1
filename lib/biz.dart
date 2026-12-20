@@ -755,10 +755,22 @@ class RecPage extends StatelessWidget {
     final item = TextEditingController(), qty = TextEditingController(text: '1'), rate = TextEditingController();
     final amt = TextEditingController();
     var type = 'Roll';
+    var rcat = rollSpecs.keys.first;
+    var width = rollSpecs[rcat]!.$1[3], lenM = rollSpecs[rcat]!.$2.first, gsm = rollSpecs[rcat]!.$3.first;
+    var ink = 'Cyan', inkSize = '1 L';
     void calc() {
       final q = _n(qty.text), r = _n(rate.text);
       if (q > 0 && r > 0) amt.text = trimNum((q * r).roundToDouble());
     }
+
+    Widget dd(String label, String v, List<String> items, ValueChanged<String> on, {String suf = ''}) =>
+        DropdownButtonFormField<String>(
+          value: items.contains(v) ? v : items.first,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: label),
+          items: [for (final x in items) DropdownMenuItem(value: x, child: Text('$x$suf'))],
+          onChanged: (x) => on(x ?? v),
+        );
 
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -766,77 +778,106 @@ class RecPage extends StatelessWidget {
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Text('Add purchase', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
-                const SizedBox(height: 14),
-                Row(children: [
-                  for (final t in ['Roll', 'Ink', 'Other'])
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: ChoiceChip(
-                          label: SizedBox(width: double.infinity, child: Text(t, textAlign: TextAlign.center)),
-                          selected: type == t,
-                          showCheckmark: false,
-                          selectedColor: C.nv,
-                          labelStyle: TextStyle(color: type == t ? Colors.white : C.ink, fontWeight: FontWeight.w600),
-                          onSelected: (_) => set(() => type = t),
+        builder: (c, set) {
+          final sp = rollSpecs[rcat]!;
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('Add purchase', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    for (final t in ['Roll', 'Ink', 'Other'])
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: ChoiceChip(
+                            label: SizedBox(width: double.infinity, child: Text(t, textAlign: TextAlign.center)),
+                            selected: type == t,
+                            showCheckmark: false,
+                            selectedColor: C.nv,
+                            labelStyle: TextStyle(color: type == t ? Colors.white : C.ink, fontWeight: FontWeight.w600),
+                            onSelected: (_) => set(() => type = t),
+                          ),
                         ),
                       ),
+                  ]),
+                  const SizedBox(height: 16),
+                  if (type == 'Roll') ...[
+                    dd('Roll type', rcat, rollSpecs.keys.toList(), (v) => set(() {
+                          rcat = v;
+                          final n = rollSpecs[v]!;
+                          if (!n.$1.contains(width)) width = n.$1.first;
+                          if (!n.$2.contains(lenM)) lenM = n.$2.first;
+                          if (!n.$3.contains(gsm)) gsm = n.$3.first;
+                        })),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(child: dd('Width', width, sp.$1, (v) => set(() => width = v), suf: ' ft')),
+                      const SizedBox(width: 10),
+                      Expanded(child: dd('Length', lenM, sp.$2, (v) => set(() => lenM = v), suf: ' m')),
+                    ]),
+                    const SizedBox(height: 12),
+                    dd(rcat == 'Highway Radium' ? 'Grade' : (rcat == 'Vinyl' || rcat == 'One-Way Vision' ? 'Thickness' : 'GSM'),
+                        gsm, sp.$3, (v) => set(() => gsm = v)),
+                  ] else if (type == 'Ink') ...[
+                    Row(children: [
+                      Expanded(
+                          child: dd('Ink colour', ink, const ['Cyan', 'Magenta', 'Yellow', 'Black', 'Light Cyan', 'Light Magenta', 'Cleaner'],
+                              (v) => set(() => ink = v))),
+                      const SizedBox(width: 10),
+                      Expanded(child: dd('Size', inkSize, const ['500 ml', '1 L', '2 L', '5 L'], (v) => set(() => inkSize = v))),
+                    ]),
+                  ] else
+                    TextField(controller: item, decoration: const InputDecoration(labelText: 'Item name')),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(
+                      child: TextField(
+                          controller: qty,
+                          onChanged: (_) => set(calc),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                          decoration: InputDecoration(labelText: type == 'Roll' ? 'How many rolls' : 'Quantity')),
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                          controller: rate,
+                          onChanged: (_) => set(calc),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                          decoration: const InputDecoration(labelText: 'Cost of one (₹)')),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  TextField(
+                      controller: amt,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                      decoration: const InputDecoration(labelText: 'Total cost (₹)')),
+                  const SizedBox(height: 14),
+                  PrimaryBtn('Add purchase', color: supplierMod.color, onTap: () => Navigator.pop(c, true)),
                 ]),
-                const SizedBox(height: 14),
-                TextField(
-                    controller: item,
-                    decoration: InputDecoration(
-                        labelText: type == 'Roll'
-                            ? 'Roll details (e.g. Star flex 5 ft × 50 m)'
-                            : (type == 'Ink' ? 'Ink details (e.g. Cyan 1 L)' : 'Item'))),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: TextField(
-                        controller: qty,
-                        onChanged: (_) => set(calc),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                        decoration: InputDecoration(labelText: type == 'Roll' ? 'How many rolls' : 'Quantity')),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                        controller: rate,
-                        onChanged: (_) => set(calc),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                        decoration: const InputDecoration(labelText: 'Cost of one (₹)')),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                TextField(
-                    controller: amt,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
-                    decoration: const InputDecoration(labelText: 'Total cost (₹)')),
-                const SizedBox(height: 14),
-                PrimaryBtn('Add purchase', color: supplierMod.color, onTap: () => Navigator.pop(c, true)),
-              ]),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     if (ok == true && _n(amt.text) > 0) {
+      final what = switch (type) {
+        'Roll' => '$rcat · $width ft × $lenM m · $gsm',
+        'Ink' => '$ink ink · $inkSize',
+        _ => item.text.trim().isEmpty ? 'Other' : item.text.trim(),
+      };
       (e['buys'] ??= []).add({
         'd': todayStr(),
         'a': _n(amt.text),
-        'n': item.text.trim().isEmpty ? type : '$type · ${item.text.trim()}',
+        'n': what,
         't': type,
         'q': _n(qty.text),
         'r': _n(rate.text),
@@ -1096,7 +1137,7 @@ class StockPage extends StatelessWidget {
 
 /// Roll types with standard widths (ft), lengths (m) and GSM / grade.
 const rollSpecs = <String, (List<String>, List<String>, List<String>)>{
-  'Normal Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70', '100'], ['200 GSM', '220 GSM', '240 GSM', '280 GSM', '340 GSM', '440 GSM Star']),
+  'Normal Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70', '100'], ['190 GSM', '200 GSM', '220 GSM', '240 GSM', '280 GSM', '340 GSM', '440 GSM Star']),
   'Backlit Flex': (['3.2', '4', '5', '6', '8', '10'], ['45', '50', '70'], ['440 GSM', '470 GSM', '510 GSM', '610 GSM']),
   'Vinyl': (['3', '3.5', '4', '4.5', '5'], ['30', '50'], ['80 µm', '100 µm', '120 µm']),
   'Black Star Flex': (['3.2', '4', '5', '6', '8', '10'], ['50'], ['280 GSM', '300 GSM', '320 GSM', '340 GSM']),
