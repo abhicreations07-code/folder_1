@@ -201,7 +201,7 @@ Future<T?> sheet<T>(BuildContext context, {required String title, String? sub, r
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv)),
+                  Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
                   if (sub != null)
                     Padding(
                         padding: const EdgeInsets.only(top: 2),

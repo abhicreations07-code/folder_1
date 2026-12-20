@@ -157,7 +157,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Hi Maniraj, welcome!',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
                   const SizedBox(height: 2),
                   Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
                       style: const TextStyle(fontSize: 12.5, color: C.mute)),

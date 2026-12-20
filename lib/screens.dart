@@ -852,7 +852,7 @@ class _BillsTabState extends State<BillsTab> {
       children: [
         Row(children: [
           const Expanded(
-              child: Text('All bills', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv))),
+              child: Text('All bills', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv))),
           Container(
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: shadow),
             child: Row(children: [
