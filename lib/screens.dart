@@ -780,7 +780,7 @@ class _BillsTabState extends State<BillsTab> {
             left: -16,
             right: -16,
             top: -14,
-            height: 14 + 54 + 12 + 70,
+            height: 14 + 28,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
