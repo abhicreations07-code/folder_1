@@ -121,7 +121,7 @@ class _HomeTabState extends State<HomeTab> {
                       style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
                   const SizedBox(height: 2),
                   TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: tot),
+                    tween: Tween(begin: tot, end: tot),
                     duration: const Duration(milliseconds: 700),
                     curve: Curves.easeOutCubic,
                     builder: (_, v, __) => FittedBox(
@@ -140,7 +140,7 @@ class _HomeTabState extends State<HomeTab> {
                 width: 96,
                 height: 96,
                 child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: pc),
+                  tween: Tween(begin: pc, end: pc),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
                   builder: (_, v, __) => Stack(fit: StackFit.expand, children: [
@@ -179,7 +179,7 @@ class _HomeTabState extends State<HomeTab> {
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0, end: max(.06, vals[i] / mx)),
+                            tween: Tween(begin: max(.06, vals[i] / mx), end: max(.06, vals[i] / mx)),
                             duration: Duration(milliseconds: 500 + i * 60),
                             curve: Curves.easeOutBack,
                             builder: (_, v, __) => FractionallySizedBox(
