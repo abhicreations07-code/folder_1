@@ -1643,11 +1643,12 @@ class _WorkersCardState extends State<_WorkersCard> {
                                 TextSpan(text: ' $l', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: c)),
                               ])),
                             );
-                        Widget stat(String v, String l, Color c) => Expanded(
+                        Widget stat(String v, String l, Color c, [int f = 2]) => Expanded(
+                              flex: f,
                               child: Column(children: [
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
+                                  child: Text(v, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: c)),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
@@ -1710,10 +1711,11 @@ class _WorkersCardState extends State<_WorkersCard> {
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF7F9FD),
-                                borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
-                                border: Border(top: BorderSide(color: Color(0xFFE6EBF3))),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7F9FD),
+                                borderRadius:
+                                    w.loanLeft > 0 ? null : const BorderRadius.vertical(bottom: Radius.circular(14)),
+                                border: const Border(top: BorderSide(color: Color(0xFFE6EBF3))),
                               ),
                               child: Row(children: [
                                 stat('${mm.p}', 'Came', const Color(0xFF0F7A3A)),
@@ -1722,9 +1724,21 @@ class _WorkersCardState extends State<_WorkersCard> {
                                 sep(),
                                 stat('${mm.h}', 'Half', const Color(0xFFD97706)),
                                 sep(),
-                                stat(inr0(max(0, mm.left)), w.loanLeft > 0 ? 'Bal · borrow ${inr0(w.loanLeft)}' : 'Balance', C.nv),
+                                stat(inr0(max(0, mm.left)), 'Balance', C.nv, 3),
                               ]),
                             ),
+                            if (w.loanLeft > 0)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(vertical: 6),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
+                                ),
+                                child: Text('Borrow left ${inr0(w.loanLeft)}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+                              ),
                           ]),
                         );
                       }),
