@@ -390,6 +390,25 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
       );
 }
 
+Future<bool> removeWorkerAsk(BuildContext context, Worker w) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Remove ${w.name.isEmpty ? 'this worker' : w.name}?'),
+      content: const Text('All attendance and payment records of this worker will be removed.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.red),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Remove')),
+      ],
+    ),
+  );
+  if (ok == true) await ws.remove(w);
+  return ok == true;
+}
+
 String _upiLink(Worker w, double amt, String note) {
   final q = {
     'pa': w.upi.trim(),
@@ -584,6 +603,17 @@ class _WorkerCard extends StatelessWidget {
                     Text('Salary ${inr0(w.salary)} / month',
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv)),
                   ]),
+                ),
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => removeWorkerAsk(context, w),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE2E8F0))),
+                    child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF94A3B8)),
+                  ),
                 ),
               ]),
               const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
