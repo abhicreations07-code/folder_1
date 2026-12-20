@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
 import 'ui.dart';
+import 'biz.dart' show clearAllBtn;
 
 /* ---------------- DATA ---------------- */
 
@@ -229,6 +230,13 @@ class _WorkersPageState extends State<WorkersPage> {
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
         titleSpacing: 0,
         title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 20)),
+        actions: [
+          clearAllBtn(context, 'workers', () async {
+            ws.list.clear();
+            await ws.save();
+          }),
+          const SizedBox(width: 4),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: C.nv,

@@ -44,6 +44,11 @@ class BizStore extends ChangeNotifier {
     await save(k);
   }
 
+  Future<void> clear(String k) async {
+    of(k).clear();
+    await save(k);
+  }
+
   Future<void> remove(String k, Map<String, dynamic> e) async {
     of(k).removeWhere((x) => x['id'] == e['id']);
     await save(k);
@@ -310,7 +315,7 @@ class ModPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FC),
-        appBar: _bar(context, m.title),
+        appBar: _bar(context, m.title, [clearAllBtn(context, m.title, () => bz.clear(m.key)), const SizedBox(width: 4)]),
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: m.color,
           foregroundColor: Colors.white,
@@ -725,6 +730,31 @@ class RecPage extends StatelessWidget {
   }
 }
 
+Widget clearAllBtn(BuildContext context, String what, Future<void> Function() onClear) => IconButton(
+      tooltip: 'Clear all',
+      icon: const Icon(Icons.delete_sweep_outlined, color: C.red),
+      onPressed: () async {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text('Clear all $what?'),
+            content: const Text('Everything in this section will be removed. This cannot be undone.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+              FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: C.red),
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('Clear all')),
+            ],
+          ),
+        );
+        if (ok == true) {
+          await onClear();
+          if (context.mounted) toast(context, 'Cleared');
+        }
+      },
+    );
+
 Future<bool> _confirm(BuildContext context, String t) async =>
     await showDialog<bool>(
       context: context,
@@ -814,7 +844,7 @@ class StockPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FC),
-        appBar: _bar(context, 'Stock Material'),
+        appBar: _bar(context, 'Stock Material', [clearAllBtn(context, 'stock', () => bz.clear('stock')), const SizedBox(width: 4)]),
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: const Color(0xFF16A34A),
           foregroundColor: Colors.white,
