@@ -1253,7 +1253,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 padding: EdgeInsets.fromLTRB(14, 14, 14, 4),
                 child: Text('Backup & data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
               ),
-              tile(Icons.record_voice_over_outlined, 'Voice', 'Choose the female Telugu voice for welcome & reminders',
+              tile(Icons.record_voice_over_outlined, 'Voice language', 'Telugu or English',
                   () => voiceSheet(context)),
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.mic_none_rounded, 'Recorded voice', 'Upload your own female voice recordings',

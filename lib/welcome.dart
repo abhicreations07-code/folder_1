@@ -32,29 +32,29 @@ List<_Line> _lines() {
   final l = <_Line>[];
   if (work.isEmpty) {
     l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
-        'ఈరోజు డెలివరీలు ఏమీ లేవు.', [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery')]));
+        'ఈరోజు డెలివరీలు ఏమీ లేవు.', [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery', 'No deliveries today.')]));
   } else {
     l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [
       const TextSpan(text: 'ఈరోజు మీరు '),
       TextSpan(text: '${work.length} డెలివరీలు', style: bold),
       const TextSpan(text: ' ఇవ్వాలి'),
-    ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries')]));
+    ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
     for (final b in work) {
       l.add(_Line(Icons.flag_outlined, C.v, [
         TextSpan(text: nm(b), style: bold),
         const TextSpan(text: ' గారికి board ఇవ్వాలి'),
-      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.', [P(nm(b)), const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board')]));
+      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.', [P(nm(b)), const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.')]));
     }
   }
   if (lateW.isNotEmpty) {
     l.add(_Line(Icons.schedule_rounded, C.red, [
       TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
-    ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late')]));
+    ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
   }
   if (pay.isEmpty) {
     l.add(_Line(Icons.currency_rupee_rounded, C.ok, [const TextSpan(text: 'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు')],
-        'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', [const P('ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', 'no_pay')]));
+        'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', [const P('ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', 'no_pay', 'Nobody promised to pay today.')]));
   } else {
     for (final b in pay) {
       l.add(_Line(Icons.currency_rupee_rounded, C.ok, [
@@ -62,7 +62,7 @@ List<_Line> _lines() {
         const TextSpan(text: ' గారు ఈరోజు '),
         TextSpan(text: inr0(b.t.bal), style: bold),
         const TextSpan(text: ' ఇస్తామన్నారు'),
-      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [P(nm(b)), P(_rs(b.t.bal)), const P('గారు ఈరోజు డబ్బులు ఇస్తామన్నారు.', 'will_pay')]));
+      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [P(nm(b)), P(_rs(b.t.bal), null, '${b.t.bal.round()} rupees'), const P('గారు ఈరోజు డబ్బులు ఇస్తామన్నారు.', 'will_pay', 'promised to pay today.')]));
     }
   }
   return l;
@@ -110,7 +110,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       cur = -1;
     });
     try {
-      await playParts([const P('హాయ్ మణిరాజ్, వెల్కమ్.', 'hi')], tts, alive: () => alive);
+      await playParts([const P('హాయ్ మణిరాజ్, వెల్కమ్.', 'hi', 'Hi Maniraj, welcome.')], tts, alive: () => alive);
       for (var i = 0; i < lines.length && alive; i++) {
         setState(() => cur = i);
         await playParts(lines[i].parts, tts, alive: () => alive);
@@ -250,7 +250,10 @@ Future<void> setupTts(FlutterTts tts) async {
         }
       } catch (_) {}
       await tts.awaitSpeakCompletion(true);
-      var lang = 'te-IN';
+      try {
+        voiceLang = (await SharedPreferences.getInstance()).getString('voice_lang') ?? 'te';
+      } catch (_) {}
+      var lang = voiceLang == 'en' ? 'en-IN' : 'te-IN';
       final ok = await tts.isLanguageAvailable(lang);
       if (ok != true) lang = 'en-IN';
       await tts.setLanguage(lang);
@@ -281,7 +284,7 @@ Future<void> setupTts(FlutterTts tts) async {
       } catch (_) {}
       try {
         final sp = await SharedPreferences.getInstance();
-        final sv = sp.getString('tts_voice');
+        final sv = sp.getString('tts_voice_$lang');
         if (sv != null && sv.contains('|')) {
           final p = sv.split('|');
           await tts.setVoice({'name': p[0], 'locale': p[1]});
@@ -358,63 +361,56 @@ Future<void> saveVoice(Map<String, String> v) async {
 Future<String?> savedVoice() async => (await SharedPreferences.getInstance()).getString('tts_voice')?.split('|').first;
 
 Future<void> voiceSheet(BuildContext context) async {
-  final list = await phoneVoices();
-  var sel = await savedVoice();
+  final sp = await SharedPreferences.getInstance();
+  var sel = sp.getString('voice_lang') ?? 'te';
   if (!context.mounted) return;
   await showModalBottomSheet(
     context: context,
-    isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => StatefulBuilder(
-      builder: (c, set) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .75),
+      builder: (c, set) {
+        Widget opt(String k, String title, String sample) => Container(
+              margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: sel == k ? C.v : const Color(0xFFD5DCE6), width: sel == k ? 1.6 : 1),
+              ),
+              child: ListTile(
+                onTap: () async {
+                  await sp.setString('voice_lang', k);
+                  voiceLang = k;
+                  _voiceReady = false;
+                  set(() => sel = k);
+                  speakTe(sample);
+                },
+                leading: Icon(sel == k ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                    color: sel == k ? C.v : C.mute),
+                title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.play_circle_outline_rounded, color: C.v, size: 30),
+                  onPressed: () async {
+                    await sp.setString('voice_lang', k);
+                    voiceLang = k;
+                    _voiceReady = false;
+                    set(() => sel = k);
+                    speakTe(sample);
+                  },
+                ),
+              ),
+            );
+        return SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(18, 18, 18, 2),
-              child: Text('Voice', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              padding: EdgeInsets.fromLTRB(18, 18, 18, 6),
+              child: Text('Voice language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
-              child: Text('Tap ▶ to hear each voice. Pick the female voice you like.',
-                  style: TextStyle(fontSize: 12.5, color: C.mute)),
-            ),
-            if (list.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text(
-                    'No Telugu voice on this phone. Open phone Settings → Text-to-speech → Google → download Telugu (India).',
-                    style: TextStyle(fontSize: 14)),
-              ),
-            Flexible(
-              child: ListView(shrinkWrap: true, children: [
-                for (var i = 0; i < list.length; i++)
-                  ListTile(
-                    leading: IconButton(
-                      icon: const Icon(Icons.play_circle_outline_rounded, color: C.v, size: 30),
-                      onPressed: () => testVoice(list[i]),
-                    ),
-                    title: Text(
-                        '${list[i]['locale']!.toLowerCase().startsWith('te') ? 'Telugu' : 'English (India)'} voice ${i + 1}',
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(list[i]['name']!, style: const TextStyle(fontSize: 11.5, color: C.mute)),
-                    trailing: Icon(
-                        sel == list[i]['name'] ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                        color: sel == list[i]['name'] ? C.v : C.mute),
-                    onTap: () async {
-                      await saveVoice(list[i]);
-                      _voiceReady = false;
-                      set(() => sel = list[i]['name']);
-                      testVoice(list[i]);
-                    },
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 10),
+            opt('te', 'Telugu', 'హాయ్ మణిరాజ్, ఈరోజు మీరు రెండు డెలివరీలు ఇవ్వాలి.'),
+            opt('en', 'English', 'Hi Maniraj, you have two deliveries today.'),
+            const SizedBox(height: 12),
           ]),
-        ),
-      ),
+        );
+      },
     ),
   );
 }

@@ -23,8 +23,25 @@ const clipList = <(String, String)>[
 class P {
   final String? clip;
   final String text;
-  const P(this.text, [this.clip]);
+  final String? en;
+  const P(this.text, [this.clip, this.en]);
 }
+
+/// 'te' = Telugu, 'en' = English. Saved in Profile → Voice.
+String voiceLang = 'te';
+
+const clipEn = <String, String>{
+  'hi': 'Hi Maniraj, welcome',
+  'deliveries': 'You have deliveries today',
+  'no_delivery': 'No deliveries today',
+  'give_board': 'board to be delivered',
+  'late': 'Some orders are late',
+  'will_pay': 'promised to pay today',
+  'no_pay': 'Nobody promised to pay today',
+  'delivery_now': 'It is delivery time now',
+};
+
+String clipKey(String k) => voiceLang == 'en' ? '${k}_en' : k;
 
 Future<Directory> _dir() async {
   final d = Directory('${(await getApplicationDocumentsDirectory()).path}/clips');
@@ -68,12 +85,13 @@ Future<void> stopClips() async {
 Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive}) async {
   for (final p in parts) {
     if (alive != null && !alive()) return;
-    final f = p.clip == null ? null : await clipFile(p.clip!);
+    final f = p.clip == null ? null : await clipFile(clipKey(p.clip!));
+    final txt = voiceLang == 'en' && p.en != null ? p.en! : p.text;
     if (f != null) {
       await playFile(f);
-    } else if (p.text.trim().isNotEmpty) {
+    } else if (txt.trim().isNotEmpty) {
       try {
-        await tts.speak(p.text);
+        await tts.speak(txt);
       } catch (_) {}
     }
   }
@@ -83,7 +101,7 @@ Future<void> clipsSheet(BuildContext context) async {
   final have = <String, bool>{};
   Future<void> refresh() async {
     for (final c in clipList) {
-      have[c.$1] = await clipFile(c.$1) != null;
+      have[c.$1] = await clipFile(clipKey(c.$1)) != null;
     }
   }
 
@@ -101,7 +119,7 @@ Future<void> clipsSheet(BuildContext context) async {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 18, 18, 2),
-              child: Text('Recorded voice', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              child: Text(voiceLang == 'en' ? 'Recorded voice · English' : 'Recorded voice · Telugu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
@@ -124,19 +142,19 @@ Future<void> clipsSheet(BuildContext context) async {
                       const SizedBox(width: 10),
                       Expanded(
                           child: Text(
-                              cl.$1 == 'give_board' || cl.$1 == 'will_pay' ? '(name) ${cl.$2}' : cl.$2,
+                              '${cl.$1 == 'give_board' || cl.$1 == 'will_pay' ? '(name) ' : ''}${voiceLang == 'en' ? clipEn[cl.$1] : cl.$2}',
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
                       if (have[cl.$1] == true) ...[
                         IconButton(
                             icon: const Icon(Icons.play_arrow_rounded, color: C.v),
                             onPressed: () async {
-                              final f = await clipFile(cl.$1);
+                              final f = await clipFile(clipKey(cl.$1));
                               if (f != null) playFile(f);
                             }),
                         IconButton(
                             icon: const Icon(Icons.delete_outline_rounded, color: C.red),
                             onPressed: () async {
-                              (await clipFile(cl.$1))?.deleteSync();
+                              (await clipFile(clipKey(cl.$1)))?.deleteSync();
                               await refresh();
                               set(() {});
                             }),
@@ -151,9 +169,9 @@ Future<void> clipsSheet(BuildContext context) async {
                               ]);
                               if (x == null) return;
                               final ext = x.name.contains('.') ? x.name.split('.').last.toLowerCase() : 'm4a';
-                              (await clipFile(cl.$1))?.deleteSync();
+                              (await clipFile(clipKey(cl.$1)))?.deleteSync();
                               final d = await _dir();
-                              await File('${d.path}/${cl.$1}.$ext').writeAsBytes(await x.readAsBytes());
+                              await File('${d.path}/${clipKey(cl.$1)}.$ext').writeAsBytes(await x.readAsBytes());
                               await refresh();
                               set(() {});
                               if (c.mounted) toast(c, 'Voice saved');

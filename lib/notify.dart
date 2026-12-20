@@ -33,9 +33,9 @@ class Notify {
   static String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
 
   static List<P> sayParts(Bill b) => [
-        const P('హాయ్ మణిరాజ్.', 'hi'),
-        const P('ఇప్పుడు డెలివరీ సమయం అయ్యింది.', 'delivery_now'),
-        P('${nm(b)} గారికి board ఇవ్వాలి.'),
+        const P('హాయ్ మణిరాజ్.', 'hi', 'Hi Maniraj.'),
+        const P('ఇప్పుడు డెలివరీ సమయం అయ్యింది.', 'delivery_now', 'It is delivery time now.'),
+        P('${nm(b)} గారికి board ఇవ్వాలి.', null, 'Deliver the board to ${nm(b)}.'),
       ];
 
   static String sayText(Bill b) => 'హాయ్ మణిరాజ్. ఇప్పుడు ${nm(b)} గారికి board డెలివరీ ఇవ్వాలి.';
