@@ -576,11 +576,21 @@ class _EditorPageState extends State<EditorPage> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-                child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                child: Text('Choose ${title.toLowerCase()}',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+              ),
+              Container(
+                height: 3,
+                margin: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  gradient: const LinearGradient(colors: [C.red, C.v, Color(0x002563EB)]),
+                ),
               ),
               Flexible(
                 child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
-                  for (final w in list)
+                  for (final w in list) ...[
+                    if (w != list.first) const Divider(height: 1, indent: 20, endIndent: 20, color: Color(0xFFE6EBF3)),
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                       title: Text(labels == null ? w : labels[list.indexOf(w)],
@@ -592,6 +602,7 @@ class _EditorPageState extends State<EditorPage> {
                       tileColor: w == cur ? const Color(0xFFEEF3FF) : null,
                       onTap: () => Navigator.pop(c, w),
                     ),
+                  ],
                 ]),
               ),
             ]),
