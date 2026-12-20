@@ -232,7 +232,7 @@ class _EditorPageState extends State<EditorPage> {
   Widget _f(String label, String value, ValueChanged<String> on,
       {TextInputType? kb, String? hint, TextCapitalization cap = TextCapitalization.none, int lines = 1}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         initialValue: value,
         onChanged: (v) => setState(() => on(v)),
@@ -255,7 +255,7 @@ class _EditorPageState extends State<EditorPage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 16),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
@@ -285,7 +285,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _date(String label, String value, ValueChanged<String> set) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 16),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => _pickDate(value, set),
@@ -463,7 +463,9 @@ class _EditorPageState extends State<EditorPage> {
   Widget _dd(String label, String value, List<String> vals, List<String> labels, ValueChanged<String> on,
       {bool dark = false}) {
     final fg = dark ? Colors.white : C.ink;
-    return LayoutBuilder(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: LayoutBuilder(
       builder: (c, cons) => DropdownMenu<String>(
         width: cons.maxWidth,
         initialSelection: value,
@@ -498,7 +500,7 @@ class _EditorPageState extends State<EditorPage> {
             ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _itemCard(int i) {
@@ -506,8 +508,8 @@ class _EditorPageState extends State<EditorPage> {
     final c = _items[i];
     final a = it.area;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
       decoration: BoxDecoration(
         color: const Color(0xFFFCFDFF),
         borderRadius: BorderRadius.circular(16),
@@ -529,16 +531,30 @@ class _EditorPageState extends State<EditorPage> {
               child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
             ),
         ]),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         TextField(
           controller: c.$1,
           onChanged: (v) => setState(() => it.d = v),
           textCapitalization: TextCapitalization.sentences,
           autocorrect: false,
           enableSuggestions: false,
-          decoration: const InputDecoration(hintText: 'e.g. Shop name board'),
+          decoration: InputDecoration(
+            labelText: 'Work type',
+            hintText: 'Pick from list or type',
+            suffixIcon: PopupMenuButton<String>(
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              color: Colors.white,
+              position: PopupMenuPosition.under,
+              onSelected: (v) => setState(() {
+                it.d = v;
+                c.$1.text = v;
+              }),
+              itemBuilder: (_) => [for (final w in workTypes) PopupMenuItem(value: w, child: Text(w))],
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Row(children: [
           Expanded(
             flex: 13,
@@ -551,7 +567,7 @@ class _EditorPageState extends State<EditorPage> {
               decoration: const InputDecoration(labelText: 'Size in feet', hintText: '3 x 4'),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
             flex: 10,
             child: TextField(
@@ -579,3 +595,19 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 }
+
+
+const workTypes = [
+  'Flex Banner',
+  'Star Flex',
+  'Backlit Flex',
+  'Vinyl Printing',
+  'One Way Vision',
+  'Sun Board Printing',
+  'ACP Board',
+  'Glow Sign Board',
+  'LED Board',
+  'Sticker Printing',
+  'Canvas Printing',
+  'Wall Poster',
+];
