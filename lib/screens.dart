@@ -225,6 +225,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SecTitle('Quick view'),
         GridView.count(
+          padding: EdgeInsets.zero,
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -1607,7 +1608,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                       child: Text.rich(TextSpan(children: [
                         const TextSpan(text: 'Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
                         TextSpan(
-                            text: '  ·  ${monShort[int.parse(t.substring(5, 7)) - 1]} ${t.substring(0, 4)}',
+                            text: '  ${monShort[int.parse(t.substring(5, 7)) - 1]}',
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF64748B))),
                       ])),
                     ),
@@ -1627,74 +1628,75 @@ class _WorkersCardState extends State<_WorkersCard> {
                           style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
                     )
                   else ...[
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: 168,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: n,
-                        separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (_, i) {
-                          final w = ws.list[i];
-                          final mm = w.month(t.substring(0, 7));
-                          final days = mm.p + mm.h * .5;
-                          final today = w.att[t];
-                          return Container(
-                            width: 132,
-                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF7F9FD),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE6EBF3)),
-                            ),
-                            child: Column(children: [
-                              Stack(clipBehavior: Clip.none, children: [
-                                WAvatar(w, size: 54),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Container(
-                                    width: 14,
-                                    height: 14,
-                                    decoration: BoxDecoration(
-                                      color: attColor(today),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white, width: 2),
-                                    ),
+                    const SizedBox(height: 6),
+                    for (final w in ws.list)
+                      Builder(builder: (_) {
+                        final mm = w.month(t.substring(0, 7));
+                        final today = w.att[t];
+                        Widget pill(String n, String l, Color c) => Container(
+                              margin: const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                  color: c.withValues(alpha: .09), borderRadius: BorderRadius.circular(8)),
+                              child: Text.rich(TextSpan(children: [
+                                TextSpan(text: n, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c)),
+                                TextSpan(text: ' $l', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: c)),
+                              ])),
+                            );
+                        return Container(
+                          margin: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F9FD),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE6EBF3)),
+                          ),
+                          child: Row(children: [
+                            Stack(clipBehavior: Clip.none, children: [
+                              WAvatar(w, size: 48),
+                              Positioned(
+                                right: -1,
+                                bottom: -1,
+                                child: Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: attColor(today),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2),
                                   ),
                                 ),
-                              ]),
-                              const SizedBox(height: 8),
-                              Text(w.name.split(' ').last,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
-                              Text(w.role.isEmpty ? 'Staff' : w.role,
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                              const Spacer(),
-                              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                                Text.rich(TextSpan(children: [
-                                  TextSpan(
-                                      text: trimNum(days),
-                                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.nv)),
-                                  TextSpan(
-                                      text: '/${mm.days} ${monShort[int.parse(t.substring(5, 7)) - 1]}',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                                ])),
-                                Text(inr0(max(0, mm.left)),
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
-                              ]),
-                              if (w.loanLeft > 0)
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text('Borrow ${inr0(w.loanLeft)}',
-                                      style: const TextStyle(fontSize: 11, color: C.red, fontWeight: FontWeight.w600)),
-                                ),
+                              ),
                             ]),
-                          );
-                        },
-                      ),
-                    ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(w.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
+                                Text('${w.role.isEmpty ? 'Staff' : w.role} · today ${attLabel(today).toLowerCase()}',
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                const SizedBox(height: 6),
+                                Wrap(runSpacing: 4, children: [
+                                  pill(trimNum(mm.p.toDouble()), 'came', const Color(0xFF0F7A3A)),
+                                  pill('${mm.a}', 'absent', const Color(0xFFDC2626)),
+                                  if (mm.h > 0) pill('${mm.h}', 'half', const Color(0xFFD97706)),
+                                ]),
+                              ]),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                              const Text('Balance', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                              Text(inr0(max(0, mm.left)),
+                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv)),
+                              if (w.loanLeft > 0)
+                                Text('Borrow ${inr0(w.loanLeft)}',
+                                    style: const TextStyle(fontSize: 11.5, color: C.red, fontWeight: FontWeight.w600)),
+                            ]),
+                          ]),
+                        );
+                      }),
                   ],
                 ]),
                 ),
