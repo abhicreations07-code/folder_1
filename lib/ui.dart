@@ -114,7 +114,7 @@ class SecTitle extends StatelessWidget {
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.red, C.v])),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv))),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -212,7 +212,7 @@ Future<T?> sheet<T>(BuildContext context, {required String title, String? sub, r
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
+                  Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   if (sub != null)
                     Padding(
                         padding: const EdgeInsets.only(top: 2),

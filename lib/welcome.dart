@@ -157,7 +157,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Hi Maniraj, welcome!',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 2),
                   Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
                       style: const TextStyle(fontSize: 12.5, color: C.mute)),
@@ -403,7 +403,7 @@ Future<void> voiceSheet(BuildContext context) async {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 18, 18, 6),
-              child: Text('Voice language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              child: Text('Voice language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
             ),
             opt('te', 'Telugu', 'హాయ్ మణిరాజ్, ఈరోజు మీరు రెండు డెలివరీలు ఇవ్వాలి.'),
             opt('en', 'English', 'Hi Maniraj, you have two deliveries today.'),

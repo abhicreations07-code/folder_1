@@ -119,7 +119,7 @@ Future<void> clipsSheet(BuildContext context) async {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 2),
-              child: Text(voiceLang == 'en' ? 'Recorded voice · English' : 'Recorded voice · Telugu', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              child: Text(voiceLang == 'en' ? 'Recorded voice · English' : 'Recorded voice · Telugu', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 0, 18, 8),

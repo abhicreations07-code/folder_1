@@ -490,7 +490,7 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text('${old == null ? 'Add' : 'Edit'} · ${m.title}',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
                   for (final d in m.fields) _field(c, d, ctl[d.k]!, () => set(() {})),
                   if (m.key == 'labour')
@@ -789,7 +789,7 @@ class RecPage extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Text('Add purchase', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                  const Text('Add purchase', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
                   Row(children: [
                     for (final t in ['Roll', 'Ink', 'Solvent', 'Other'])
@@ -955,7 +955,7 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Pay · $name', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              Text('Pay · $name', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
               if (m.key == 'supplier') ...[
                 const SizedBox(height: 4),
                 Text('Balance to pay ${inr0(bal)}', style: const TextStyle(fontSize: 13, color: C.mute)),
@@ -1226,7 +1226,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(old == null ? 'Add stock' : 'Edit stock',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
                     value: cat,
@@ -1360,7 +1360,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-        child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+        child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
       );
 }
 

@@ -487,7 +487,7 @@ class _WorkersPageState extends State<WorkersPage> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.groups_2_outlined, size: 56, color: C.mute),
                   SizedBox(height: 10),
-                  Text('No workers yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                  Text('No workers yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   SizedBox(height: 4),
                   Text('Tap "Add worker" to add your shop workers.', style: TextStyle(color: C.mute)),
                 ]),
@@ -729,7 +729,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(isNew ? 'Add worker' : 'Edit worker',
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
               const SizedBox(height: 14),
               Center(
                 child: GestureDetector(
@@ -1211,7 +1211,7 @@ class _WorkerPageState extends State<WorkerPage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('$title · ${w.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                Text('$title · ${w.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                 if (kind == 'sal' && mm.cut == 0 && w.loanLeft > 0 && w.emi > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -1306,7 +1306,7 @@ class SectionLabelW extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
-        child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+        child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
       );
 }
 

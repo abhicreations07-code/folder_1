@@ -276,7 +276,7 @@ class _EditorPageState extends State<EditorPage> {
         padding: const EdgeInsets.all(16),
         decoration: cardDeco(20).copyWith(color: bg),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: C.nv)),
+          Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
           const SizedBox(height: 12),
           ...children,
         ]),
@@ -587,7 +587,7 @@ class _EditorPageState extends State<EditorPage> {
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 14, 20, 8),
-                child: Text('Work type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                child: Text('Work type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
               ),
               Flexible(
                 child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [

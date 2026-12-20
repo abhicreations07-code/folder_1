@@ -1245,14 +1245,14 @@ class _ProfileTabState extends State<ProfileTab> {
                 Row(children: [
                   Expanded(
                     child: Column(children: [
-                      Text('${yb.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                      Text('${yb.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                       const Text('Bills this year', style: TextStyle(fontSize: 12, color: C.mute)),
                     ]),
                   ),
                   Container(width: 1, height: 34, color: C.line),
                   Expanded(
                     child: Column(children: [
-                      Text(inr0(yamt), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                      Text(inr0(yamt), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                       const Text('Billed this year', style: TextStyle(fontSize: 12, color: C.mute)),
                     ]),
                   ),
