@@ -1677,17 +1677,34 @@ class _WorkersCardState extends State<_WorkersCard> {
                                         style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
                                   ]),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: attColor(today).withValues(alpha: .12),
-                                    borderRadius: BorderRadius.circular(99),
+                                Column(children: [
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: today == 'P'
+                                          ? const Color(0xFF16A34A)
+                                          : today == 'A'
+                                              ? const Color(0xFFDC2626)
+                                              : today == 'H'
+                                                  ? const Color(0xFFD97706)
+                                                  : const Color(0xFFE2E8F0),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      today == 'P'
+                                          ? Icons.check_rounded
+                                          : today == 'A'
+                                              ? Icons.close_rounded
+                                              : today == 'H'
+                                                  ? Icons.timelapse_rounded
+                                                  : Icons.remove_rounded,
+                                      size: 19,
+                                      color: today == null ? const Color(0xFF94A3B8) : Colors.white,
+                                    ),
                                   ),
-                                  child: Text(today == null ? 'Not marked' : attLabel(today),
-                                      style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: today == null ? const Color(0xFF64748B) : attColor(today))),
+                                  const SizedBox(height: 2),
+                                  const Text('Today', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
                                 ),
                               ]),
                             ),
