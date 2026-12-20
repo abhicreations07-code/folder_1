@@ -333,13 +333,8 @@ class _ShellState extends State<Shell> {
         Expanded(child: AnimatedBuilder(
         animation: Store.i,
         builder: (context, _) => PageTransitionSwitcher(
-          duration: const Duration(milliseconds: 280),
-          transitionBuilder: (c, a, b) => FadeThroughTransition(
-            animation: a,
-            secondaryAnimation: b,
-            fillColor: const Color(0xFFF6F8FC),
-            child: c,
-          ),
+          duration: Duration.zero,
+          transitionBuilder: (c, a, b) => c,
           child: KeyedSubtree(
             key: ValueKey(tab),
             child: switch (tab) {

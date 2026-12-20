@@ -36,7 +36,7 @@ ThemeData appTheme() {
     colorScheme: ColorScheme.fromSeed(seedColor: C.nv, primary: C.nv, surface: Colors.white),
     scaffoldBackgroundColor: C.bg,
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: SharedAxisPageTransitionsBuilder(transitionType: SharedAxisTransitionType.horizontal),
+      TargetPlatform.android: SoftFadeTransitions(),
     }),
   );
   return base.copyWith(
@@ -285,4 +285,14 @@ class WaIcon extends StatelessWidget {
         ),
         child: Icon(Icons.call_rounded, size: size * .58, color: onGreen ? const Color(0xFF25D366) : Colors.white),
       );
+}
+
+
+/// Plain fade between pages: the blue top bar stays in place, nothing slides or gets cut.
+class SoftFadeTransitions extends PageTransitionsBuilder {
+  const SoftFadeTransitions();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+          Animation<double> secondaryAnimation, Widget child) =>
+      FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child);
 }
