@@ -159,9 +159,21 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                   pw.Text('WE TRUST IN JESUS', style: _t(6.8, f: _F.s, c: _g7, ls: 1.5)),
                   pw.SizedBox(height: 3),
-                  pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4)),
-                  pw.SizedBox(height: 3),
-                  pw.Text('FLEX PRINTING', style: _t(11.2, f: _F.b, c: _ink, ls: 4.1)),
+                  pw.SizedBox(
+                    width: 172,
+                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+                      pw.FittedBox(
+                          fit: pw.BoxFit.fitWidth,
+                          child: pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4))),
+                      pw.SizedBox(height: 2),
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(vertical: 3),
+                        decoration: pw.BoxDecoration(color: _nv, borderRadius: pw.BorderRadius.circular(2)),
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('FLEX PRINTING', style: _t(11, f: _F.b, c: PdfColors.white, ls: 4.2)),
+                      ),
+                    ]),
+                  ),
                   pw.SizedBox(height: 4),
                   pw.RichText(
                       text: pw.TextSpan(text: 'Prop.: ', style: _t(9, c: _g7), children: [
