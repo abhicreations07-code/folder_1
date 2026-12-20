@@ -645,6 +645,7 @@ class RecPage extends StatelessWidget {
                   if (m.key == 'supplier') ...[
                     _kv('Rolls bought', trimNum(_cnt(e, 'Roll'))),
                     _kv('Inks bought', trimNum(_cnt(e, 'Ink'))),
+                    if (_cnt(e, 'Solvent') > 0) _kv('Solvent cans bought', trimNum(_cnt(e, 'Solvent'))),
                     _kv('Advance paid', '− ${inr0(_paidKind(e, 'Advance'))}', c: C.ok),
                     _kv('Other payments', '− ${inr0(paidOf(m, e) - _paidKind(e, 'Advance'))}', c: C.ok),
                   ] else
@@ -757,7 +758,7 @@ class RecPage extends StatelessWidget {
     var type = 'Roll';
     var rcat = rollSpecs.keys.first;
     var width = rollSpecs[rcat]!.$1[3], lenM = rollSpecs[rcat]!.$2.first, gsm = rollSpecs[rcat]!.$3.first;
-    var ink = 'Cyan', inkSize = '1 L';
+    var ink = 'Cyan', inkSize = '1 L', solv = '20 L';
     void calc() {
       final q = _n(qty.text), r = _n(rate.text);
       if (q > 0 && r > 0) amt.text = trimNum((q * r).roundToDouble());
@@ -789,7 +790,7 @@ class RecPage extends StatelessWidget {
                   const Text('Add purchase', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
                   const SizedBox(height: 14),
                   Row(children: [
-                    for (final t in ['Roll', 'Ink', 'Other'])
+                    for (final t in ['Roll', 'Ink', 'Solvent', 'Other'])
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -830,6 +831,8 @@ class RecPage extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(child: dd('Size', inkSize, const ['1 L', '3 L', '5 L', '8 L'], (v) => set(() => inkSize = v))),
                     ]),
+                  ] else if (type == 'Solvent') ...[
+                    dd('Solvent can', solv, const ['5 L', '10 L', '20 L', '25 L'], (v) => set(() => solv = v)),
                   ] else
                     TextField(controller: item, decoration: const InputDecoration(labelText: 'Item name')),
                   const SizedBox(height: 12),
@@ -872,6 +875,7 @@ class RecPage extends StatelessWidget {
       final what = switch (type) {
         'Roll' => '$rcat · $width ft × $lenM m · $gsm',
         'Ink' => '$ink ink · $inkSize',
+        'Solvent' => 'Solvent · $solv can',
         _ => item.text.trim().isEmpty ? 'Other' : item.text.trim(),
       };
       (e['buys'] ??= []).add({
@@ -1155,12 +1159,9 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
   var lenM = old != null && _n(e['lenM']) > 0 ? trimNum(_n(e['lenM'])) : (sp0?.$2.first ?? '50');
   var gsm = '${e['gsm'] ?? (sp0?.$3.first ?? '')}';
   var color = 'Cyan', size = '5 L';
-  String dealer = '${e['dealer'] ?? ''}';
   final name = TextEditingController(text: '${e['name'] ?? ''}');
   final qty = TextEditingController(text: old == null ? '' : trimNum(_n(e['qty'])));
   final low = TextEditingController(text: old == null ? '1' : trimNum(_n(e['low'])));
-  final rate = TextEditingController(text: _n(e['rate']) > 0 ? trimNum(_n(e['rate'])) : '');
-  final dealers = bz.of('supplier').map((d) => _s(d, 'dealer')).where((x) => x.isNotEmpty).toList();
 
   String auto() {
     if (rollSpecs.containsKey(cat)) return '$cat · $width ft · $lenM m · $gsm';
@@ -1201,7 +1202,6 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
     builder: (c) => StatefulBuilder(
       builder: (c, set) {
         final spec = rollSpecs[cat];
-        final total = _n(rate.text) * _n(qty.text);
         return Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
           child: SafeArea(
@@ -1255,28 +1255,12 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                   ),
                   const SizedBox(height: 14),
                   Row(children: [
-                    Expanded(child: num(qty, 'Quantity (${e['unit']})')),
+                    Expanded(
+                        child: num(qty,
+                            'How many in shop (${cat == 'Inks' ? 'cans' : (cat == 'Other' ? 'pieces' : 'rolls')})')),
                     const SizedBox(width: 12),
-                    Expanded(child: num(rate, 'Price per ${cat == 'Inks' ? 'can' : (cat == 'Other' ? 'piece' : 'roll')} (₹)')),
+                    Expanded(child: num(low, 'Alert when below')),
                   ]),
-                  if (total > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text('Total ${inr0(total)}',
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink)),
-                    ),
-                  const SizedBox(height: 14),
-                  num(low, 'Alert when below'),
-                  if (dealers.isNotEmpty) ...[
-                    lab('Bought from (material dealer)'),
-                    chips(dealers, dealer, (v) => set(() => dealer = dealer == v ? '' : v)),
-                    if (old == null && dealer.isNotEmpty && total > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text('${inr0(total)} will be added to $dealer\'s purchases',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
-                      ),
-                  ],
                   const SizedBox(height: 18),
                   PrimaryBtn('Save', color: const Color(0xFF0F7A3A), onTap: () async {
                     final nm = auto();
@@ -1288,8 +1272,6 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                     e['cat'] = cat;
                     e['qty'] = _n(qty.text);
                     e['low'] = _n(low.text);
-                    e['rate'] = _n(rate.text);
-                    e['dealer'] = dealer;
                     if (rollSpecs.containsKey(cat)) {
                       e['w'] = _n(width);
                       e['lenM'] = _n(lenM);
@@ -1297,13 +1279,6 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                       e['gsm'] = gsm;
                     }
                     await bz.put('stock', e);
-                    if (old == null && dealer.isNotEmpty && total > 0) {
-                      final d = bz.of('supplier').where((x) => _s(x, 'dealer') == dealer).firstOrNull;
-                      if (d != null) {
-                        (d['buys'] ??= []).add({'d': todayStr(), 'a': total, 'n': '$nm × ${trimNum(_n(qty.text))}'});
-                        await bz.put('supplier', d);
-                      }
-                    }
                     if (c.mounted) Navigator.pop(c);
                   }),
                   if (old != null)
