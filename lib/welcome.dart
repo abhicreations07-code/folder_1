@@ -97,49 +97,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     _run();
   }
 
-  Future<void> _setup() async {
-    try {
-      try {
-        final engines = await tts.getEngines;
-        if (engines is List && engines.contains('com.google.android.tts')) {
-          await tts.setEngine('com.google.android.tts');
-        }
-      } catch (_) {}
-      await tts.awaitSpeakCompletion(true);
-      var lang = 'te-IN';
-      final ok = await tts.isLanguageAvailable(lang);
-      if (ok != true) lang = 'en-IN';
-      await tts.setLanguage(lang);
-      try {
-        final vs = await tts.getVoices;
-        if (vs is List) {
-          final mine = vs
-              .whereType<Map>()
-              .where((v) => '${v['locale']}'.toLowerCase().replaceAll('_', '-') == lang.toLowerCase())
-              .toList();
-          int score(Map v) {
-            final n = '${v['name']}'.toLowerCase();
-            final g = '${v['gender'] ?? ''}'.toLowerCase();
-            var sc = 0;
-            if (g.contains('female') || n.contains('female')) sc += 100;
-            if (g == 'male' || n.contains('-male') || n.endsWith('male') && !n.contains('female')) sc -= 100;
-            if (n.contains('local')) sc += 20;
-            if ('${v['network_required']}' == '1' || '${v['network_required']}' == 'true') sc -= 10;
-            final q = int.tryParse('${v['quality'] ?? ''}') ?? 0;
-            sc += q ~/ 50;
-            return sc;
-          }
-          mine.sort((a, b) => score(b).compareTo(score(a)));
-          if (mine.isNotEmpty) {
-            await tts.setVoice({'name': '${mine.first['name']}', 'locale': '${mine.first['locale']}'});
-          }
-        }
-      } catch (_) {}
-      await tts.setSpeechRate(.46);
-      await tts.setPitch(1.12);
-      await tts.setVolume(1);
-    } catch (_) {}
-  }
+  Future<void> _setup() => setupTts(tts);
 
   Future<void> _run() async {
     await _setup();
@@ -276,4 +234,63 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       ]),
     );
   }
+}
+
+Future<void> setupTts(FlutterTts tts) async {
+    try {
+      try {
+        final engines = await tts.getEngines;
+        if (engines is List && engines.contains('com.google.android.tts')) {
+          await tts.setEngine('com.google.android.tts');
+        }
+      } catch (_) {}
+      await tts.awaitSpeakCompletion(true);
+      var lang = 'te-IN';
+      final ok = await tts.isLanguageAvailable(lang);
+      if (ok != true) lang = 'en-IN';
+      await tts.setLanguage(lang);
+      try {
+        final vs = await tts.getVoices;
+        if (vs is List) {
+          final mine = vs
+              .whereType<Map>()
+              .where((v) => '${v['locale']}'.toLowerCase().replaceAll('_', '-') == lang.toLowerCase())
+              .toList();
+          int score(Map v) {
+            final n = '${v['name']}'.toLowerCase();
+            final g = '${v['gender'] ?? ''}'.toLowerCase();
+            var sc = 0;
+            if (g.contains('female') || n.contains('female')) sc += 100;
+            if (g == 'male' || n.contains('-male') || n.endsWith('male') && !n.contains('female')) sc -= 100;
+            if (n.contains('local')) sc += 20;
+            if ('${v['network_required']}' == '1' || '${v['network_required']}' == 'true') sc -= 10;
+            final q = int.tryParse('${v['quality'] ?? ''}') ?? 0;
+            sc += q ~/ 50;
+            return sc;
+          }
+          mine.sort((a, b) => score(b).compareTo(score(a)));
+          if (mine.isNotEmpty) {
+            await tts.setVoice({'name': '${mine.first['name']}', 'locale': '${mine.first['locale']}'});
+          }
+        }
+      } catch (_) {}
+      await tts.setSpeechRate(.46);
+      await tts.setPitch(1.12);
+      await tts.setVolume(1);
+    } catch (_) {}
+  }
+
+
+final _voice = FlutterTts();
+bool _voiceReady = false;
+
+/// Speak a Telugu sentence (used for delivery-time reminders).
+Future<void> speakTe(String text) async {
+  if (!_voiceReady) {
+    await setupTts(_voice);
+    _voiceReady = true;
+  }
+  try {
+    await _voice.speak(text);
+  } catch (_) {}
 }

@@ -234,6 +234,43 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 
+  Widget _time() {
+    String show(String v) {
+      if (v.isEmpty) return 'Set time (for reminder)';
+      final h = int.parse(v.substring(0, 2)), m = v.substring(3, 5);
+      return '${h % 12 == 0 ? 12 : h % 12}:$m ${h < 12 ? 'AM' : 'PM'}';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          final init = b.dTime.isEmpty
+              ? const TimeOfDay(hour: 10, minute: 0)
+              : TimeOfDay(hour: int.parse(b.dTime.substring(0, 2)), minute: int.parse(b.dTime.substring(3, 5)));
+          final r = await showTimePicker(context: context, initialTime: init);
+          if (r != null) {
+            setState(() => b.dTime = '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}');
+          }
+        },
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Delivery time · app only, not in PDF',
+            suffixIcon: b.dTime.isEmpty
+                ? const Icon(Icons.schedule_rounded, color: C.nv)
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded, color: C.mute),
+                    onPressed: () => setState(() => b.dTime = '')),
+          ),
+          child: Text(show(b.dTime),
+              style: TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w500, color: b.dTime.isEmpty ? const Color(0xFF94A3B8) : C.ink)),
+        ),
+      ),
+    );
+  }
+
   Widget _date(String label, String value, ValueChanged<String> set) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: InkWell(
@@ -329,6 +366,7 @@ class _EditorPageState extends State<EditorPage> {
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
           _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
           _date('Delivery date', b.dDate, (v) => b.dDate = v),
+          _time(),
           _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),

@@ -263,6 +263,7 @@ class _ShellState extends State<Shell> {
           welcomePopup(context);
         }
         Notify.init();
+        Timer.periodic(const Duration(seconds: 20), (_) => _checkTime());
       }
       show();
     });
@@ -361,6 +362,19 @@ class _ShellState extends State<Shell> {
         ),
       ]),
     );
+  }
+
+  final _spoken = <String>{};
+  void _checkTime() {
+    final n = DateTime.now();
+    final d = todayStr();
+    final hm = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}';
+    for (final b in Store.i.bills) {
+      if (b.done || b.dDate != d || b.dTime != hm || _spoken.contains(b.id)) continue;
+      _spoken.add(b.id);
+      speakTe(Notify.sayText(b));
+      if (mounted) toast(context, '⏰ ${Notify.nm(b)} గారికి board డెలివరీ ఇవ్వాలి');
+    }
   }
 
   Widget _nav(IconData off, IconData on, String l, int i) {

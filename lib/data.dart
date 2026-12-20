@@ -129,7 +129,7 @@ class Totals {
 }
 
 class Bill {
-  String id, billNo, billDate, cName, cPhone, dDate, status, iron, other, sgst, cGstin, adv, pMode, notes, promise;
+  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, other, sgst, cGstin, adv, pMode, notes, promise;
   bool gstOn, sigOn;
   int created;
   List<Item> items;
@@ -142,6 +142,7 @@ class Bill {
     this.cName = '',
     this.cPhone = '',
     this.dDate = '',
+    this.dTime = '',
     this.status = 'Pending',
     this.iron = '',
     this.other = '',
@@ -173,7 +174,7 @@ class Bill {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate,
+        'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'other': other, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
         'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'created': created,
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
@@ -186,6 +187,7 @@ class Bill {
         cName: (m['cName'] ?? '').toString(),
         cPhone: (m['cPhone'] ?? '').toString(),
         dDate: (m['dDate'] ?? '').toString(),
+        dTime: (m['dTime'] ?? '').toString(),
         status: (m['status'] ?? 'Pending').toString(),
         iron: (m['iron'] ?? '').toString(),
         other: (m['other'] ?? '').toString(),

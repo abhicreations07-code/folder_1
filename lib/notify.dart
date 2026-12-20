@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'data.dart';
+import 'welcome.dart';
 
 /// Daily 9 AM phone notification (outside the app) in Telugu: deliveries + promised payments.
 class Notify {
@@ -13,7 +14,12 @@ class Notify {
     try {
       tzdata.initializeTimeZones();
       tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
-      await _p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      await _p.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+          onDidReceiveNotificationResponse: (r) => _sayFor(r.payload));
+      final launch = await _p.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true) {
+        Future.delayed(const Duration(seconds: 6), () => _sayFor(launch!.notificationResponse?.payload));
+      }
       await _p
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
@@ -23,9 +29,18 @@ class Notify {
     } catch (_) {}
   }
 
+  static String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
+
+  static String sayText(Bill b) => 'హాయ్ మణిరాజ్. ఇప్పుడు ${nm(b)} గారికి board డెలివరీ ఇవ్వాలి.';
+
+  static void _sayFor(String? id) {
+    if (id == null || !id.startsWith('bill:')) return;
+    final b = Store.i.bills.where((x) => x.id == id.substring(5)).firstOrNull;
+    if (b != null) speakTe(sayText(b));
+  }
+
   static List<String> _lines(String d) {
     final bills = Store.i.bills;
-    String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
     final work = bills.where((b) => b.dDate == d && !b.done).toList();
     final pay = bills.where((b) => b.t.bal > 0 && b.promise == d).toList();
     final l = <String>[];
@@ -71,6 +86,38 @@ class Notify {
                   contentTitle: 'మణిరాజ్ — ఈరోజు పనులు', summaryText: 'Maniraj Flex Printing'),
             ),
           ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+      // delivery-time reminders
+      var k = 0;
+      for (final b in Store.i.bills) {
+        if (b.done || b.dDate.isEmpty || b.dTime.length != 5 || k > 40) continue;
+        final dt = parseYmd(b.dDate);
+        final at = tz.TZDateTime(tz.local, dt.year, dt.month, dt.day, int.parse(b.dTime.substring(0, 2)),
+            int.parse(b.dTime.substring(3, 5)));
+        if (at.isBefore(now)) continue;
+        final msg = 'ఇప్పుడు ${nm(b)} గారికి board డెలివరీ ఇవ్వాలి';
+        await _p.zonedSchedule(
+          1000 + k++,
+          'హాయ్ మణిరాజ్ ⏰ డెలివరీ సమయం',
+          msg,
+          at,
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              'delivery_time',
+              'డెలివరీ సమయం',
+              channelDescription: 'డెలివరీ సమయానికి గుర్తు',
+              importance: Importance.max,
+              priority: Priority.max,
+              color: const Color(0xFF0B2A6B),
+              largeIcon: const DrawableResourceAndroidBitmap('owner_photo'),
+              styleInformation: BigTextStyleInformation('$msg\nBill ${b.billNo}${b.cPhone.isNotEmpty ? ' · ${b.cPhone}' : ''}',
+                  contentTitle: 'హాయ్ మణిరాజ్ ⏰ డెలివరీ సమయం', summaryText: 'Maniraj Flex Printing'),
+            ),
+          ),
+          payload: 'bill:${b.id}',
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         );
