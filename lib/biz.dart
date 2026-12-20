@@ -13,6 +13,43 @@ class BizStore extends ChangeNotifier {
   BizStore._();
   final Map<String, List<Map<String, dynamic>>> data = {};
   bool loaded = false;
+  double usedSq = 0;
+  Set<String> counted = {};
+  bool baseline = false;
+
+  /// Deduct printed sq.ft from roll stock when bills get completed (once per bill).
+  void syncUsage() {
+    if (!loaded) return;
+    final done = Store.i.bills.where((b) => b.done);
+    if (!baseline) {
+      counted = done.map((b) => b.id).toSet();
+      baseline = true;
+      _saveUsage();
+      return;
+    }
+    var add = 0.0;
+    for (final b in done) {
+      if (counted.add(b.id)) add += b.items.fold(0.0, (s, i) => s + i.area);
+    }
+    if (add > 0) {
+      usedSq += add;
+      _saveUsage();
+      notifyListeners();
+    }
+  }
+
+  Future<void> resetUsage() async {
+    usedSq = 0;
+    await _saveUsage();
+    notifyListeners();
+  }
+
+  Future<void> _saveUsage() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setDouble('stock_used', usedSq);
+    await sp.setStringList('stock_counted', counted.toList());
+    await sp.setBool('stock_base', baseline);
+  }
 
   Future<void> load() async {
     if (loaded) return;
@@ -21,6 +58,9 @@ class BizStore extends ChangeNotifier {
       final s = sp.getString('biz_$k');
       data[k] = s == null ? [] : (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
+    usedSq = sp.getDouble('stock_used') ?? 0;
+    counted = (sp.getStringList('stock_counted') ?? []).toSet();
+    baseline = sp.getBool('stock_base') ?? false;
     loaded = true;
     notifyListeners();
   }
@@ -858,6 +898,25 @@ class StockPage extends StatelessWidget {
             final l = bz.of('stock');
             final cats = ['Rolls', 'Vinyl', 'Inks', 'Other'];
             return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
+              if (bz.usedSq > 0)
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+                  decoration: cardDeco(14),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text('Used in printing: ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        await bz.resetUsage();
+                        if (context.mounted) toast(context, 'Reset · update roll counts below');
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ]),
+                ),
               if (l.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(30),
@@ -1124,15 +1183,17 @@ class _RollsStripState extends State<RollsStrip> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: bz,
+        listenable: Listenable.merge([bz, Store.i]),
         builder: (_, __) {
+          Future.microtask(bz.syncUsage);
           final rolls = bz.of('stock').where((e) => e['cat'] == 'Rolls' || e['cat'] == 'Vinyl').toList();
           final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
           final m = todayStr().substring(0, 7);
-          var stockSq = 0.0;
+          var stockAll = 0.0;
           for (final e in rolls) {
-            stockSq += rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+            stockAll += rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
           }
+          final stockSq = max(0.0, stockAll - bz.usedSq);
           var all = 0.0, mon = 0.0, pend = 0.0;
           for (final b in Store.i.bills) {
             final a = b.items.fold(0.0, (s, i) => s + i.area);
@@ -1165,7 +1226,7 @@ class _RollsStripState extends State<RollsStrip> {
                 ),
               );
           return Container(
-            margin: const EdgeInsets.only(top: 10),
+            margin: EdgeInsets.zero,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
@@ -1180,13 +1241,39 @@ class _RollsStripState extends State<RollsStrip> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      stat('Stock rolls', stockSq, const Color(0xFF16A34A)),
-                      const SizedBox(width: 8),
-                      stat('Orders to print', pend, const Color(0xFFD97706)),
-                    ]),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFBBE5C9), width: 1.2),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.layers_rounded, color: Color(0xFF16A34A), size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('Stock rolls left',
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.ink)),
+                            Text(
+                                bz.usedSq > 0
+                                    ? 'Used in printing ${trimNum(bz.usedSq.roundToDouble())} sq.ft'
+                                    : 'Reduces automatically as bills are completed',
+                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                          ]),
+                        ),
+                        Text.rich(TextSpan(children: [
+                          TextSpan(
+                              text: trimNum(stockSq.roundToDouble()),
+                              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                          const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
+                        ])),
+                      ]),
+                    ),
                     const SizedBox(height: 8),
                     Row(children: [
+                      stat('Orders to print', pend, const Color(0xFFD97706)),
+                      const SizedBox(width: 8),
                       stat('Completed', all, C.nv),
                       const SizedBox(width: 8),
                       stat('Required', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF16A34A)),

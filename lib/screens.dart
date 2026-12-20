@@ -67,8 +67,9 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
-        _DateStrip(work: tdl, due: od),
         const RollsStrip(),
+        const SizedBox(height: 10),
+        _DateStrip(work: tdl, due: od),
         const SizedBox(height: 10),
         const SizedBox(height: 18),
         Row(children: [
