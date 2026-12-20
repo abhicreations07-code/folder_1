@@ -379,7 +379,7 @@ class _ShellState extends State<Shell> {
               height: 62,
               child: Row(children: [
                 _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
-                _nav(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Bills', 1),
+                _nav(Icons.description_outlined, Icons.description_rounded, 'Bills', 1),
                 const Expanded(child: SizedBox()),
                 _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
                 _nav(Icons.person_outline_rounded, Icons.person_rounded, 'Profile', 3),
@@ -435,7 +435,7 @@ class _ShellState extends State<Shell> {
                     shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: C.v.withValues(alpha: .18), blurRadius: 18, spreadRadius: 1)])
                 : null,
-            child: Icon(off, size: 25, color: sel ? C.nv : const Color(0xFF94A3B8)),
+            child: Icon(sel ? on : off, size: 25, color: sel ? C.nv : const Color(0xFF94A3B8)),
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
