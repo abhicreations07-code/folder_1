@@ -205,9 +205,9 @@ class _BizGridState extends State<BizGrid> {
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.08,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.5,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])
                   CatTile(
@@ -267,24 +267,24 @@ class CatTile extends StatelessWidget {
             onTap: onTap,
             child: Stack(children: [
               Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                           begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .85), color]),
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Icon(icon, color: Colors.white, size: 23),
+                    child: Icon(icon, color: Colors.white, size: 21),
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 10),
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.ink)),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 2),
                   Text(info,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
