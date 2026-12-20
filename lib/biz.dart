@@ -1092,6 +1092,30 @@ class _RollsStripState extends State<RollsStrip> {
         builder: (_, __) {
           final rolls = bz.of('stock').where((e) => e['cat'] == 'Rolls' || e['cat'] == 'Vinyl').toList();
           final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
+          final m = todayStr().substring(0, 7);
+          var all = 0.0, mon = 0.0;
+          for (final b in Store.i.bills) {
+            final a = b.items.fold(0.0, (s, i) => s + i.area);
+            all += a;
+            if (b.billDate.startsWith(m)) mon += a;
+          }
+          Widget stat(String l, double v, Color c) => Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                  decoration: BoxDecoration(color: c.withValues(alpha: .07), borderRadius: BorderRadius.circular(12)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l, style: const TextStyle(fontSize: 11.5, color: C.mute)),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text.rich(TextSpan(children: [
+                        TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c)),
+                        const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
+                      ])),
+                    ),
+                  ]),
+                ),
+              );
           return Container(
             margin: const EdgeInsets.only(top: 10),
             decoration: BoxDecoration(
@@ -1108,6 +1132,12 @@ class _RollsStripState extends State<RollsStrip> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      stat('Printed so far', all, C.nv),
+                      const SizedBox(width: 10),
+                      stat('This month', mon, const Color(0xFF0E7490)),
+                    ]),
+                    const Divider(height: 22, color: C.line),
                     Row(children: [
                       Container(
                         width: 34,
