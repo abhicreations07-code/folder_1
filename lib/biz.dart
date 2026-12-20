@@ -129,6 +129,11 @@ class Mod {
   const Mod(this.key, this.title, this.te, this.sub, this.icon, this.color, this.tint, this.fields, this.nameKey);
 }
 
+const rentDays = [
+  '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16',
+  '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31'
+];
+
 const labourMod = Mod(
   'labour',
   'Flex Labour',
@@ -141,7 +146,8 @@ const labourMod = Mod(
     Fd('leader', 'Team leader name'),
     Fd('phone', 'Phone', FT.phone),
     Fd('upi', 'UPI ID', FT.upi),
-    Fd('work', 'Work name'),
+    Fd('work', 'Work', FT.choice,
+        ['Flex fitting', 'Frame making', 'Fitting + frame', 'Board removing', 'Transport', 'Labour work', 'Other']),
     Fd('size', 'Flex size (e.g. 20 x 10)'),
     Fd('place', 'Place / site'),
     Fd('date', 'Work date', FT.date),
@@ -166,10 +172,10 @@ const rentMod = Mod(
     Fd('phone', 'Cell', FT.phone),
     Fd('upi', 'UPI ID', FT.upi),
     Fd('rent', 'Monthly rent (₹)', FT.num),
-    Fd('day', 'Rent date every month (1 – 31)', FT.num),
+    Fd('day', 'Rent date every month', FT.choice, rentDays),
     Fd('agree', 'Agreement date', FT.date),
     Fd('renew', 'Renewal date', FT.date),
-    Fd('inc', 'Rent increase at renewal', FT.choice, ['10%', '15%', '20%']),
+    Fd('inc', 'Rent increase at renewal', FT.choice, ['No increase', '5%', '10%', '15%', '20%']),
   ],
   'owner',
 );
@@ -521,27 +527,17 @@ Widget _field(BuildContext c, Fd d, TextEditingController t, VoidCallback change
     case FT.choice:
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(d.label, style: const TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final o in d.opts)
-              ChoiceChip(
-                label: Text(o),
-                selected: t.text == o,
-                showCheckmark: false,
-                selectedColor: C.nv,
-                labelStyle: TextStyle(color: t.text == o ? Colors.white : C.ink, fontWeight: FontWeight.w600),
-                backgroundColor: Colors.white,
-                side: BorderSide(color: t.text == o ? C.nv : const Color(0xFFC9D2DE)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                onSelected: (_) {
-                  t.text = o;
-                  changed();
-                },
-              ),
-          ]),
-        ]),
+        child: DropdownButtonFormField<String>(
+          value: d.opts.contains(t.text) ? t.text : null,
+          isExpanded: true,
+          hint: const Text('Select'),
+          decoration: InputDecoration(labelText: d.label),
+          items: [for (final o in d.opts) DropdownMenuItem(value: o, child: Text(o))],
+          onChanged: (o) {
+            t.text = o ?? '';
+            changed();
+          },
+        ),
       );
     case FT.date:
       return Padding(
