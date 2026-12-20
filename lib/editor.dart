@@ -30,7 +30,11 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _addCtl(Item it) {
-    _items.add((TextEditingController(text: it.d), TextEditingController(text: it.sz), TextEditingController(text: it.r)));
+    _items.add((
+      TextEditingController(text: it.d),
+      TextEditingController(text: it.offset ? it.q : it.sz),
+      TextEditingController(text: it.r)
+    ));
   }
 
   @override
@@ -432,27 +436,25 @@ class _EditorPageState extends State<EditorPage> {
           _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
-        _box('Flex boards / signs', [
+        _box('Flex & offset work', [
           for (var i = 0; i < b.items.length; i++) _itemCard(i),
-          OutlinedButton.icon(
-            onPressed: () => setState(() {
-              final it = Item(r: b.items.isNotEmpty ? b.items.last.r : '');
-              b.items.add(it);
-              _addCtl(it);
-            }),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add another board', style: TextStyle(fontWeight: FontWeight.w700)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: C.v,
-              minimumSize: const Size.fromHeight(48),
-              side: const BorderSide(color: C.v, width: 1.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          Row(children: [
+            Expanded(
+              child: _addBtn('Flex board', () {
+                final last = b.items.where((x) => !x.offset).lastOrNull;
+                return Item(r: last?.r ?? '');
+              }),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(child: _addBtn('Offset work', () => Item(k: 'offset'))),
+          ]),
         ]),
         _box('Charges & payment', [
           _f('Design charges (₹)', b.design, (v) => b.design = v, kb: TextInputType.number),
-          _f('Iron frame making charges (₹)', b.iron, (v) => b.iron = v, kb: TextInputType.number),
+          _dd('Frame', b.frame == 'Wooden frame' ? 'Wooden frame' : 'Iron frame', const ['Iron frame', 'Wooden frame'],
+              const ['Iron frame', 'Wooden frame'], (v) => b.frame = v),
+          _f('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges (₹)', b.iron, (v) => b.iron = v,
+              kb: TextInputType.number),
           _f('Fitting / other charges (₹)', b.other, (v) => b.other = v, kb: TextInputType.number),
           Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -470,7 +472,7 @@ class _EditorPageState extends State<EditorPage> {
               ]),
               const SizedBox(height: 2),
               Text(
-                'Boards ${inr(t.flex)}${t.design > 0 ? ' + Design ${inr(t.design)}' : ''}${t.iron > 0 ? ' + Iron ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
+                'Boards ${inr(t.flex)}${t.design > 0 ? ' + Design ${inr(t.design)}' : ''}${t.iron > 0 ? ' + ${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
                 style: const TextStyle(fontSize: 12, color: C.mute),
               ),
             ]),
@@ -553,6 +555,22 @@ class _EditorPageState extends State<EditorPage> {
     ));
   }
 
+  Widget _addBtn(String l, Item Function() make) => OutlinedButton.icon(
+        onPressed: () => setState(() {
+          final it = make();
+          b.items.add(it);
+          _addCtl(it);
+        }),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: Text(l, style: const TextStyle(fontWeight: FontWeight.w700)),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: C.v,
+          minimumSize: const Size.fromHeight(48),
+          side: const BorderSide(color: C.v, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      );
+
   Widget _itemCard(int i) {
     final it = b.items[i];
     final c = _items[i];
@@ -567,7 +585,8 @@ class _EditorPageState extends State<EditorPage> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text('Board / sign ${i + 1}', style: const TextStyle(color: C.mute, fontWeight: FontWeight.w600)),
+          Text(it.offset ? 'Offset work ${i + 1}' : 'Flex board ${i + 1}',
+              style: TextStyle(color: it.offset ? const Color(0xFF7C3AED) : C.mute, fontWeight: FontWeight.w600)),
           const Spacer(),
           if (b.items.length > 1)
             TextButton(
@@ -600,10 +619,42 @@ class _EditorPageState extends State<EditorPage> {
                 it.d = v;
                 c.$1.text = v;
               }),
-              itemBuilder: (_) => [for (final w in workTypes) PopupMenuItem(value: w, child: Text(w))],
+              itemBuilder: (_) => [for (final w in it.offset ? offsetTypes : workTypes) PopupMenuItem(value: w, child: Text(w))],
             ),
           ),
         ),
+        if (it.offset) ...[
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: c.$2,
+              onChanged: (v) => setState(() => it.q = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              decoration: const InputDecoration(labelText: 'Quantity', hintText: '1000'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: c.$3,
+              onChanged: (v) => setState(() => it.r = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              decoration: const InputDecoration(labelText: '₹ / piece'),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        numOf(it.q) > 0 && numOf(it.r) > 0
+            ? Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
+                TextSpan(text: '${trimNum(numOf(it.q))} × ₹${trimNum(numOf(it.r))} = '),
+                TextSpan(text: inr(it.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+              ]))
+            : const Text('Type quantity and rate — it calculates automatically',
+                style: TextStyle(color: C.mute, fontSize: 13)),
+        ] else ...[
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
@@ -641,11 +692,26 @@ class _EditorPageState extends State<EditorPage> {
               ]))
             : const Text('Type size like 3 x 4 — it calculates automatically',
                 style: TextStyle(color: C.mute, fontSize: 13)),
+        ],
       ]),
     );
   }
 }
 
+
+const offsetTypes = [
+  'Visiting Cards',
+  'Calendars',
+  'Brochures',
+  'Pamphlets',
+  'Letter Heads',
+  'Bill Books',
+  'Wedding Cards',
+  'Envelopes',
+  'ID Cards',
+  'Stickers',
+  'Posters',
+];
 
 const workTypes = [
   'Flex Banner',

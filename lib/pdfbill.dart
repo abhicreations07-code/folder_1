@@ -87,9 +87,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell(it.d.trim().isEmpty ? 'Flex printing' : it.d.trim(),
-          f: _F.s, sub: 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft'),
-      cell('${trimNum(it.area)} sq.ft', right: true),
+      cell(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(),
+          f: _F.s, sub: it.offset ? 'Offset printing' : 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft'),
+      cell(it.offset ? '${trimNum(numOf(it.q))} nos' : '${trimNum(it.area)} sq.ft', right: true),
       cell(inr(numOf(it.r)), right: true),
       cell(inr(it.amount), right: true, f: _F.s),
     ]));
@@ -108,7 +108,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell('Iron frame making charges', f: _F.s),
+      cell('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges', f: _F.s),
       cell('—', right: true),
       cell('—', right: true),
       cell(inr(t.iron), right: true, f: _F.s),

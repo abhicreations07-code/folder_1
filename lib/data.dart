@@ -92,8 +92,9 @@ String words(double value) {
 }
 
 class Item {
-  String d, sz, r;
-  Item({this.d = '', this.sz = '', this.r = ''});
+  String d, sz, r, k, q;
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = ''});
+  bool get offset => k == 'offset';
   double get w => _parse().$1;
   double get h => _parse().$2;
   (double, double) _parse() {
@@ -103,13 +104,18 @@ class Item {
     return (o != null ? numOf(o.group(0)) : 0, 0);
   }
 
-  double get area => w * h;
-  double get amount => area * numOf(r);
-  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r};
+  double get area => offset ? 0 : w * h;
+  double get amount => offset ? numOf(q) * numOf(r) : area * numOf(r);
+  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
-    return Item(d: (m['d'] ?? '').toString(), sz: sz, r: (m['r'] ?? '').toString());
+    return Item(
+        d: (m['d'] ?? '').toString(),
+        sz: sz,
+        r: (m['r'] ?? '').toString(),
+        k: (m['k'] ?? 'flex').toString(),
+        q: (m['q'] ?? '').toString());
   }
 }
 
@@ -129,7 +135,7 @@ class Totals {
 }
 
 class Bill {
-  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, other, design, sgst, cGstin, adv, pMode, notes, promise;
+  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise;
   bool gstOn, sigOn, estimate;
   int created;
   List<Item> items;
@@ -145,6 +151,7 @@ class Bill {
     this.dTime = '',
     this.status = 'Pending',
     this.iron = '',
+    this.frame = 'Iron frame',
     this.design = '',
     this.other = '',
     this.sgst = '2.5',
@@ -177,7 +184,7 @@ class Bill {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
-        'status': status, 'iron': iron, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
+        'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
         'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'created': created,
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -192,6 +199,7 @@ class Bill {
         dTime: (m['dTime'] ?? '').toString(),
         status: (m['status'] ?? 'Pending').toString(),
         iron: (m['iron'] ?? '').toString(),
+        frame: (m['frame'] ?? 'Iron frame').toString(),
         design: (m['design'] ?? '').toString(),
         other: (m['other'] ?? '').toString(),
         sgst: (m['sgst'] ?? '2.5').toString(),
