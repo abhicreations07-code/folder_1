@@ -281,7 +281,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: tab == 3 ? Colors.white : const Color(0xFF1E4ED8),
+        statusBarColor: tab == 3 ? Colors.white : const Color(0xFF1A3EAE),
         statusBarIconBrightness: tab == 3 ? Brightness.dark : Brightness.light,
         statusBarBrightness: tab == 3 ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Colors.white,
@@ -296,7 +296,7 @@ class _ShellState extends State<Shell> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF1E4ED8), Color(0xFF1840B8)],
+              colors: [Color(0xFF1A3EAE), Color(0xFF15359A)],
             ),
           ),
           child: SafeArea(

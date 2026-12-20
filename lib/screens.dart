@@ -78,9 +78,9 @@ class _HomeTabState extends State<HomeTab> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF1840B8), Color(0xFF0F2C80)],
+                  colors: [Color(0xFF15359A), Color(0xFF0F2878)],
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(220, 40)),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
               ),
             ),
           ),
