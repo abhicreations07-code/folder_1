@@ -393,9 +393,9 @@ class _ShellState extends State<Shell> {
 
   Widget _headRow() => SizedBox(
         height: 72,
-        child: Row(children: [
-          GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48)),
-          const SizedBox(width: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 52)),
+          const SizedBox(width: 12),
           const _TeluguTitle(),
           const Spacer(),
           ColorFiltered(
@@ -481,19 +481,31 @@ class _TeluguTitle extends StatelessWidget {
   const _TeluguTitle();
   @override
   Widget build(BuildContext context) {
-    const title = TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: Colors.white, height: 1.05);
-    final tp = TextPainter(text: const TextSpan(text: 'మణిరాజ్', style: title), textDirection: TextDirection.ltr)..layout();
-    final sub0 = TextPainter(
-        text: const TextSpan(
-            text: 'FLEX & OFFSET', style: TextStyle(fontFamily: 'Inter', fontSize: 9.5, fontWeight: FontWeight.w700)),
-        textDirection: TextDirection.ltr)
+    const ls = 3.2;
+    const subStyle = TextStyle(
+        fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: ls);
+    final sp = TextPainter(text: const TextSpan(text: 'FLEX & OFFSET', style: subStyle), textDirection: TextDirection.ltr)
       ..layout();
-    final ls = ((tp.width - sub0.width) / 12).clamp(0.0, 8.0);
-    return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('మణిరాజ్', style: title),
-      const SizedBox(height: 2),
-      Text('FLEX & OFFSET',
-          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFFDCE6FF), letterSpacing: ls)),
-    ]);
+    final w = sp.width - ls; // drop trailing spacing so both lines end together
+    return Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: w,
+            child: const FittedBox(
+              fit: BoxFit.fitWidth,
+              alignment: Alignment.centerLeft,
+              child: Text('మణిరాజ్',
+                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: Colors.white, height: 1.05)),
+            ),
+          ),
+          const SizedBox(height: 3),
+          SizedBox(
+            width: w + ls,
+            child: const Text('FLEX & OFFSET', maxLines: 1, softWrap: false, style: subStyle),
+          ),
+        ]);
   }
 }
