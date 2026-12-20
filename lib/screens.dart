@@ -312,10 +312,6 @@ class _DateStrip extends StatelessWidget {
             Text('${n.day} ${monFull[n.month - 1]} ${n.year}', style: const TextStyle(fontSize: 13, color: C.mute)),
           ]),
         ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Chip2.pend('$work delivery today'),
-          if (due > 0) Chip2.due('$due follow-up${due > 1 ? 's' : ''}') else Chip2.paid('No overdue'),
-        ]),
       ]),
     );
   }
