@@ -88,7 +88,7 @@ class _HomeTabState extends State<HomeTab> {
           Column(children: [
             if (widget.header != null) widget.header!,
             Padding(
-              padding: const EdgeInsets.only(top: 2),
+              padding: const EdgeInsets.only(top: 14),
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -153,8 +153,8 @@ class _HomeTabState extends State<HomeTab> {
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
+          mainAxisSpacing: 6,
+          crossAxisSpacing: 6,
           childAspectRatio: .98,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
@@ -775,19 +775,70 @@ class _BillsTabState extends State<BillsTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
-        Row(children: [
-          const Expanded(
-              child: Text('All bills', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv))),
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: -16,
+            right: -16,
+            top: -14,
+            height: 14 + 78,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF132E88), Color(0xFF0D2470)],
+                ),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+              ),
+            ),
+          ),
           Container(
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: shadow),
-            child: Row(children: [
-              IconButton(onPressed: () => setState(() => yr--), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
-              Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-              IconButton(onPressed: () => setState(() => yr++), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE6EBF3)),
+              boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text('Total billed in $yr',
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E)))),
+                Container(
+                  height: 34,
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        onPressed: () => setState(() => yr--),
+                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 20)),
+                    Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 13.5)),
+                    IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        onPressed: () => setState(() => yr++),
+                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 20)),
+                  ]),
+                ),
+              ]),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(inr0(yt), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
+              ),
+              const Padding(
+                  padding: EdgeInsets.only(top: 10, bottom: 10, right: 8), child: Divider(color: C.line, height: 1)),
+              Row(children: [
+                _hs('This month', inr0(mt), C.ink),
+                _hs('Received', inr0(mr), const Color(0xFF0F7A3A)),
+                _hs('Due in $yr', inr0(yd), const Color(0xFFB91C1C)),
+              ]),
             ]),
           ),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Container(
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: shadow),
           child: TextField(
@@ -805,21 +856,6 @@ class _BillsTabState extends State<BillsTab> {
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(22), boxShadow: shadow),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Total billed in $yr', style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
-            Text(inr0(yt), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
-            Row(children: [
-              _hs('This month', inr0(mt), Colors.white),
-              _hs('Received', inr0(mr), const Color(0xFF86EFAC)),
-              _hs('Due in $yr', inr0(yd), const Color(0xFFFCA5A5)),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 12),
         if (yb.isEmpty)
           Container(
             padding: const EdgeInsets.all(26),
@@ -834,7 +870,8 @@ class _BillsTabState extends State<BillsTab> {
 
   Widget _hs(String l, String v, Color c) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFAEBDE6), fontSize: 11.5)),
+          Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF3F4B5E), fontSize: 12)),
+          const SizedBox(height: 2),
           FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(v, style: TextStyle(color: c, fontSize: 16, fontWeight: FontWeight.w700))),
