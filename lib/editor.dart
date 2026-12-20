@@ -84,8 +84,8 @@ class _EditorPageState extends State<EditorPage> {
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF16349A),
-        surfaceTintColor: const Color(0xFF16349A),
+        backgroundColor: const Color(0xFF0F2A78),
+        surfaceTintColor: const Color(0xFF0F2A78),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: Padding(

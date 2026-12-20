@@ -324,7 +324,7 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
     return Scaffold(
       backgroundColor: const Color(0xFF0B1220),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF16349A),
+        backgroundColor: const Color(0xFF0F2A78),
         foregroundColor: Colors.white,
         title: const Text('Adjust photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
         actions: [
@@ -462,8 +462,8 @@ class _WorkersPageState extends State<WorkersPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF16349A),
-        surfaceTintColor: const Color(0xFF16349A),
+        backgroundColor: const Color(0xFF0F2A78),
+        surfaceTintColor: const Color(0xFF0F2A78),
         elevation: 0,
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
         titleSpacing: 0,
@@ -511,7 +511,7 @@ class _WorkersPageState extends State<WorkersPage> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF16349A), Color(0xFF0D2470)],
+                      colors: [Color(0xFF0F2A78), Color(0xFF081A52)],
                     ),
                     borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
                   ),
@@ -856,8 +856,8 @@ class _WorkerPageState extends State<WorkerPage> {
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FC),
           appBar: AppBar(
-            backgroundColor: const Color(0xFF16349A),
-            surfaceTintColor: const Color(0xFF16349A),
+            backgroundColor: const Color(0xFF0F2A78),
+            surfaceTintColor: const Color(0xFF0F2A78),
             elevation: 0,
             leading:
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
@@ -902,7 +902,7 @@ class _WorkerPageState extends State<WorkerPage> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF16349A), Color(0xFF0D2470)],
+                      colors: [Color(0xFF0F2A78), Color(0xFF081A52)],
                     ),
                     borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
                   ),
@@ -1027,7 +1027,7 @@ class _WorkerPageState extends State<WorkerPage> {
               height: 52,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF16349A),
+                    backgroundColor: const Color(0xFF0F2A78),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: () => shareWorkerReport(w, m),
                 icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),

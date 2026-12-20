@@ -42,7 +42,7 @@ ThemeData appTheme() {
   return base.copyWith(
     appBarTheme: base.appBarTheme.copyWith(
       systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Color(0xFF16349A),
+        statusBarColor: Color(0xFF0F2A78),
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,

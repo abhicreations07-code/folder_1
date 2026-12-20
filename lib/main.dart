@@ -254,7 +254,7 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Color(0xFF16349A),
+      statusBarColor: Color(0xFF0F2A78),
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
       systemNavigationBarColor: Colors.white,
@@ -283,7 +283,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: const Color(0xFF16349A),
+        statusBarColor: const Color(0xFF0F2A78),
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,
@@ -298,7 +298,7 @@ class _ShellState extends State<Shell> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF16349A), Color(0xFF132E88)],
+              colors: [Color(0xFF0F2A78), Color(0xFF0C2468)],
             ),
           ),
           child: SafeArea(
@@ -321,7 +321,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: Column(children: [
-        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: const Color(0xFF16349A)),
+        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: const Color(0xFF0F2A78)),
         Expanded(child: AnimatedBuilder(
         animation: Store.i,
         builder: (context, _) => PageTransitionSwitcher(

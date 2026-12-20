@@ -79,7 +79,7 @@ class _HomeTabState extends State<HomeTab> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF16349A), Color(0xFF132E88), Color(0xFF0D2470)],
+                  colors: [Color(0xFF0F2A78), Color(0xFF0C2468), Color(0xFF081A52)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
@@ -786,7 +786,7 @@ class _BillsTabState extends State<BillsTab> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF132E88), Color(0xFF0D2470)],
+                  colors: [Color(0xFF0C2468), Color(0xFF081A52)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
@@ -974,7 +974,7 @@ class DueTab extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF132E88), Color(0xFF0D2470)],
+                  colors: [Color(0xFF0C2468), Color(0xFF081A52)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
@@ -1190,7 +1190,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF16349A), Color(0xFF132E88), Color(0xFF0D2470)],
+                  colors: [Color(0xFF0F2A78), Color(0xFF0C2468), Color(0xFF081A52)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
@@ -1816,7 +1816,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
           return IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _box(
-                grad: const [Color(0xFF2A55E0), Color(0xFF0D2470)],
+                grad: const [Color(0xFF2A55E0), Color(0xFF081A52)],
                 icon: Icons.groups_outlined,
                 title: 'Office Staff',
                 sub: n == 0 ? 'Tap to add staff' : '$n staff · ${monShort[int.parse(t.substring(5, 7)) - 1]}',
