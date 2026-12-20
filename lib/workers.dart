@@ -628,7 +628,7 @@ class _WorkerCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 13, color: w.upi.isEmpty ? _red : C.mute)),
                           Text('Salary ${inr0(w.salary)} / month',
-                              style: const TextStyle(fontSize: 13, color: C.mute)),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.nv)),
                         ]),
                   ),
                 ),

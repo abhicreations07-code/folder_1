@@ -27,6 +27,7 @@ final _nv = PdfColor.fromHex('#0B2A6B');
 final _v = PdfColor.fromHex('#1D4ED8');
 final _gold = PdfColor.fromHex('#F5B400');
 final _ink = PdfColor.fromHex('#111827');
+final _brand = PdfColor.fromHex('#D7141A');
 final _g7 = PdfColor.fromHex('#374151');
 final _g5 = PdfColor.fromHex('#6B7280');
 final _ln = PdfColor.fromHex('#E5E7EB');
@@ -158,7 +159,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                   pw.Text('WE TRUST IN JESUS', style: _t(6.8, f: _F.s, c: _g7, ls: 1.5)),
                   pw.SizedBox(height: 3),
-                  pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _nv, ls: -.4)),
+                  pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4)),
                   pw.SizedBox(height: 3),
                   pw.Text('FLEX PRINTING', style: _t(11.2, f: _F.b, c: _ink, ls: 4.1)),
                   pw.SizedBox(height: 4),
@@ -351,7 +352,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.RichText(
                         text: pw.TextSpan(text: 'For ', style: _t(9, c: _g7), children: [
-                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b)),
+                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b, c: _brand)),
                     ])),
                     pw.SizedBox(height: 4),
                     pw.SizedBox(
