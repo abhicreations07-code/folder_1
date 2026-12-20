@@ -157,6 +157,20 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   }
 
   Future<void> _video(Lesson l) async {
+    try {
+      await _videoRun(l);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = null;
+          _packing = false;
+        });
+        _showErr(e);
+      }
+    }
+  }
+
+  Future<void> _videoRun(Lesson l) async {
     final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
     if (x == null) return;
     // ముందు video ని 720p కి చిన్నగా చేస్తాం — upload వేగంగా, app లో YouTube లాగా త్వరగా play
@@ -170,7 +184,11 @@ class _LessonsAdminState extends State<LessonsAdmin> {
       if (mounted) setState(() => _prog = (p / 100).clamp(0.0, 1.0));
     });
     try {
-      final info = await VideoCompress.compressVideo(x.path, quality: VideoQuality.Res1280x720Quality, deleteOrigin: false, includeAudio: true, frameRate: 30);
+      // 4 నిమిషాల్లో కాకపోతే ఆపేసి అసలు video నే పంపుతాం (ఆగిపోకుండా)
+      final info = await VideoCompress.compressVideo(x.path, quality: VideoQuality.Res1280x720Quality, deleteOrigin: false, includeAudio: true, frameRate: 30).timeout(const Duration(minutes: 4), onTimeout: () {
+        VideoCompress.cancelCompression();
+        return null;
+      });
       final f = info?.file;
       if (f != null && await f.exists() && await f.length() > 0 && await f.length() < await File(x.path).length()) path = f.path;
     } catch (_) {
@@ -190,6 +208,20 @@ class _LessonsAdminState extends State<LessonsAdmin> {
 
   // Tables → Audio: mp3 / m4a (app లో video లాగే play అవుతుంది)
   Future<void> _audio(Lesson l) async {
+    try {
+      await _audioRun(l);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = null;
+          _packing = false;
+        });
+        _showErr(e);
+      }
+    }
+  }
+
+  Future<void> _audioRun(Lesson l) async {
     final x = await openFile(acceptedTypeGroups: [const XTypeGroup(label: 'audio', extensions: ['mp3', 'm4a', 'aac', 'wav'])]);
     if (x == null) return;
     // phone లోకి copy (సరైన extension తో — upload type కోసం)
@@ -204,6 +236,20 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   }
 
   Future<void> _pdf(Lesson l) async {
+    try {
+      await _pdfRun(l);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = null;
+          _packing = false;
+        });
+        _showErr(e);
+      }
+    }
+  }
+
+  Future<void> _pdfRun(Lesson l) async {
     final x = await openFile(acceptedTypeGroups: [const XTypeGroup(label: 'pdf', extensions: ['pdf'], mimeTypes: ['application/pdf'])]);
     if (x == null) return;
     // phone లోకి copy (పేరులో .pdf తో)
