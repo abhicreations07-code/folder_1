@@ -207,9 +207,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 pw.Container(width: 3, height: 15, color: _v),
                 pw.SizedBox(width: 8),
                 pw.Text(b.estimate ? 'ESTIMATE' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
+                pw.SizedBox(width: 10),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: _brand, width: .9), borderRadius: pw.BorderRadius.circular(3)),
+                  child: pw.Text('ORIGINAL COPY', style: _t(7.5, f: _F.b, c: _brand, ls: 1.2)),
+                ),
                 pw.Spacer(),
                 pw.Text(b.estimate ? 'Estimate No. ' : 'Bill No. ', style: _t(10.5, c: _g7)),
-                pw.Text(b.billNo, style: _t(12, f: _F.s)),
+                pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
                 pw.SizedBox(width: 16),
                 pw.Text('Date ', style: _t(10.5, c: _g7)),
                 pw.Text(fmtD(b.billDate), style: _t(12, f: _F.s)),
@@ -320,16 +327,28 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
               pw.Expanded(
                 child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  pw.Container(
-                    width: double.infinity,
-                    padding: const pw.EdgeInsets.all(10),
-                    decoration: pw.BoxDecoration(color: _blue50, borderRadius: pw.BorderRadius.circular(7)),
-                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('AMOUNT IN WORDS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
-                      pw.SizedBox(height: 3),
-                      pw.Text('${words(t.grand)} Rupees Only', style: _t(11, f: _F.s, c: _nv)),
-                    ]),
-                  ),
+                  () {
+                    final paidFull = !b.estimate && t.bal <= 0;
+                    final amt = b.estimate ? t.grand : (paidFull ? t.grand : t.bal);
+                    final col = b.estimate ? _nv : (paidFull ? _green : _brand);
+                    return pw.Container(
+                      width: double.infinity,
+                      padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: pw.BoxDecoration(
+                        color: b.estimate ? _blue50 : (paidFull ? PdfColor.fromHex('#ECFDF3') : PdfColor.fromHex('#FFF1F1')),
+                        borderRadius: pw.BorderRadius.circular(7),
+                        border: pw.Border.all(color: col, width: .9),
+                      ),
+                      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                        pw.Text(b.estimate ? 'ESTIMATED AMOUNT' : (paidFull ? 'PAID IN FULL' : 'AMOUNT TO PAY'),
+                            style: _t(8, f: _F.b, c: col, ls: 1.2)),
+                        pw.SizedBox(height: 2),
+                        pw.Text(inr(amt), style: _t(22, f: _F.x, c: col)),
+                        pw.SizedBox(height: 2),
+                        pw.Text('${words(amt)} Rupees Only', style: _t(10.5, f: _F.s, c: _ink)),
+                      ]),
+                    );
+                  }(),
                   pw.SizedBox(height: 10),
                   pw.Text(b.estimate ? 'Estimate note' : 'Terms & conditions', style: _t(9.5, f: _F.s)),
                   pw.SizedBox(height: 2),
