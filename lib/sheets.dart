@@ -70,9 +70,9 @@ class BillRow extends StatelessWidget {
   }
 }
 
-Widget actBtn(String t, VoidCallback on, {Color? bg, Color? fg, bool outline = true}) => Padding(
+Widget actBtn(String t, VoidCallback on, {Color? bg, Color? fg, bool outline = true, Widget? icon}) => Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: PrimaryBtn(t, onTap: on, color: bg, fg: fg, outline: outline),
+      child: PrimaryBtn(t, onTap: on, color: bg, fg: fg, outline: outline, icon: icon),
     );
 
 Future<void> billSheet(BuildContext context, Bill b) {
@@ -221,7 +221,7 @@ Future<void> paySheet(BuildContext context, Bill b) {
           Row(children: [
             Expanded(
                 child: actBtn('WhatsApp', () => openUrl('https://wa.me/${waNum(ph)}?text=${Uri.encodeComponent(msg)}'),
-                    bg: const Color(0xFF25D366), fg: const Color(0xFF06301A), outline: false)),
+                    bg: const Color(0xFF25D366), fg: Colors.white, outline: false, icon: const WaIcon())),
             const SizedBox(width: 8),
             Expanded(child: actBtn('Call', () => openUrl('tel:$ph'))),
           ]),
@@ -273,7 +273,7 @@ Future<void> custSheet(BuildContext context, Bill b) {
             const SizedBox(width: 8),
             Expanded(
                 child: actBtn('WhatsApp', () => openUrl('https://wa.me/${waNum(ph)}'),
-                    bg: const Color(0xFF25D366), fg: const Color(0xFF06301A), outline: false)),
+                    bg: const Color(0xFF25D366), fg: Colors.white, outline: false, icon: const WaIcon())),
           ]),
       ]);
 }

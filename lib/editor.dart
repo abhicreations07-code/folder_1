@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'data.dart';
 import 'pdfbill.dart';
@@ -200,6 +201,18 @@ class _EditorPageState extends State<EditorPage> {
           allowPrinting: true,
           allowSharing: true,
           pdfFileName: billFileName(b),
+          actions: [
+            PdfPreviewAction(
+              icon: const WaIcon(size: 30, onGreen: false),
+              onPressed: (ctx, build, fmt) async {
+                final bytes = await build(fmt);
+                await Share.shareXFiles(
+                  [XFile.fromData(bytes, name: billFileName(b), mimeType: 'application/pdf')],
+                  text: 'Maniraj Flex Printing · Bill ${b.billNo}',
+                );
+              },
+            ),
+          ],
           maxPageWidth: 700,
           loadingWidget: const CircularProgressIndicator(color: C.nv),
         ),

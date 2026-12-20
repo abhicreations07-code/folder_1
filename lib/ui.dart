@@ -152,7 +152,8 @@ class PrimaryBtn extends StatelessWidget {
   final Color? color;
   final Color? fg;
   final bool outline;
-  const PrimaryBtn(this.t, {super.key, this.onTap, this.color, this.fg, this.outline = false});
+  final Widget? icon;
+  const PrimaryBtn(this.t, {super.key, this.onTap, this.color, this.fg, this.outline = false, this.icon});
   @override
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
@@ -174,7 +175,10 @@ class PrimaryBtn extends StatelessWidget {
                   foregroundColor: fg ?? Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (icon != null) ...[icon!, const SizedBox(width: 8)],
+                  Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                ]),
               ),
       );
 }
@@ -252,4 +256,22 @@ class Trio extends StatelessWidget {
     }
     return '₹$b';
   }
+}
+
+
+/// Round green chat-with-phone icon for WhatsApp buttons.
+class WaIcon extends StatelessWidget {
+  final double size;
+  final bool onGreen;
+  const WaIcon({super.key, this.size = 22, this.onGreen = true});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: onGreen ? Colors.white : const Color(0xFF25D366),
+        ),
+        child: Icon(Icons.call_rounded, size: size * .58, color: onGreen ? const Color(0xFF25D366) : Colors.white),
+      );
 }
