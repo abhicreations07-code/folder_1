@@ -525,7 +525,7 @@ class _WorkersPageState extends State<WorkersPage> {
               const Expanded(child: SectionLabelW('Staff details')),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: TextButton.icon(
+                child: TextButton(
                   style: TextButton.styleFrom(foregroundColor: _red, padding: const EdgeInsets.symmetric(horizontal: 8)),
                   onPressed: () async {
                     final ok = await showDialog<bool>(
@@ -547,8 +547,7 @@ class _WorkersPageState extends State<WorkersPage> {
                       await ws.save();
                     }
                   },
-                  icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                  label: const Text('Clear all', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                  child: const Text('Clear all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                 ),
               ),
             ]),
