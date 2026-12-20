@@ -21,7 +21,8 @@ Future<String?> _pickImage([double maxW = 1080, int q = 85]) async {
 }
 
 Future<String?> _pickAudio() async {
-  const group = XTypeGroup(label: 'audio', mimeTypes: ['audio/*'], extensions: ['mp3', 'm4a', 'aac', 'wav', 'ogg']);
+  // కొన్ని phones లో mp3 'audio/*' గా రాదు — అందుకే అన్ని files చూపిస్తాం
+  const group = XTypeGroup(label: 'audio', mimeTypes: ['audio/*', 'application/octet-stream', '*/*']);
   final XFile? x = await openFile(acceptedTypeGroups: [group]);
   if (x == null) return null;
   return Store.I.keepXFile(x);
@@ -836,8 +837,12 @@ class _AdminPanelState extends State<_AdminPanel> {
         await File(local).delete();
       } catch (_) {}
       return url;
-    } catch (_) {
-      if (mounted) await showDone(context, 'Upload failed', message: 'Check internet and try again.', ok: false);
+    } catch (e) {
+      final m = '$e';
+      final why = m.contains('unauthorized') || m.contains('permission')
+          ? 'Server permission denied — Firebase Storage rules block this upload.'
+          : (m.contains('network') || m.contains('host') ? 'No internet. Check internet and try again.' : m);
+      if (mounted) await showDone(context, 'Upload failed', message: why, ok: false);
       return null;
     }
   }
