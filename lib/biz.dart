@@ -1093,15 +1093,19 @@ class _RollsStripState extends State<RollsStrip> {
           final rolls = bz.of('stock').where((e) => e['cat'] == 'Rolls' || e['cat'] == 'Vinyl').toList();
           final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
           final m = todayStr().substring(0, 7);
-          var all = 0.0, mon = 0.0;
+          var all = 0.0, mon = 0.0, pend = 0.0;
           for (final b in Store.i.bills) {
             final a = b.items.fold(0.0, (s, i) => s + i.area);
-            all += a;
+            if (b.done) {
+              all += a;
+            } else {
+              pend += a;
+            }
             if (b.billDate.startsWith(m)) mon += a;
           }
           Widget stat(String l, double v, Color c) => Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                   decoration: BoxDecoration(color: c.withValues(alpha: .07), borderRadius: BorderRadius.circular(12)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(l, style: const TextStyle(fontSize: 11.5, color: C.mute)),
@@ -1109,7 +1113,7 @@ class _RollsStripState extends State<RollsStrip> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text.rich(TextSpan(children: [
-                        TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c)),
+                        TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c)),
                         const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
                       ])),
                     ),
@@ -1134,8 +1138,10 @@ class _RollsStripState extends State<RollsStrip> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       stat('Printed so far', all, C.nv),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       stat('This month', mon, const Color(0xFF0E7490)),
+                      const SizedBox(width: 8),
+                      stat('Orders to print', pend, const Color(0xFFD97706)),
                     ]),
                     const Divider(height: 22, color: C.line),
                     Row(children: [
