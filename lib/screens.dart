@@ -311,42 +311,55 @@ class _NewBillCard extends StatelessWidget {
   final VoidCallback onTap;
   const _NewBillCard({required this.onTap});
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(colors: [C.red, C.v, Color(0xFFE6EDFF)], stops: [0, .45, 1]),
-          boxShadow: shadow,
-        ),
-        padding: const EdgeInsets.all(1.5),
-        child: Material(
-          borderRadius: BorderRadius.circular(21),
-          color: Colors.white,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(21),
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(21),
-                gradient: const LinearGradient(colors: [Colors.white, Color(0xFFF1F5FF), Color(0xFFE6EDFF)]),
+  Widget build(BuildContext context) => Material(
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFE5323A), Color(0xFFB3141B)],
               ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
+                      child: const Text('NEW ORDER',
+                          style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                    ),
+                    const SizedBox(height: 8),
                     const Text('Make a new bill',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
-                    const SizedBox(height: 3),
-                    const Text('Flex · Banner · Sign board', style: TextStyle(fontSize: 13, color: C.mute)),
+                        style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white)),
+                    const SizedBox(height: 2),
+                    const Text('Flex · Banner · Sign board · A4 PDF',
+                        style: TextStyle(fontSize: 12.5, color: Color(0xFFFFE1E2))),
                     const SizedBox(height: 12),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                      decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(99)),
-                      child: const Text('+ Create bill',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                      padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle),
+                          child: const Icon(Icons.add_rounded, color: Colors.white, size: 19),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text('Create bill', style: TextStyle(color: C.red, fontWeight: FontWeight.w800, fontSize: 14)),
+                      ]),
                     ),
                   ]),
                 ),
-                const SizedBox(width: 120, height: 86, child: CustomPaint(painter: _BoardPainter())),
+                const SizedBox(width: 118, height: 92, child: CustomPaint(painter: _BoardPainter())),
               ]),
             ),
           ),
@@ -361,21 +374,21 @@ class _BoardPainter extends CustomPainter {
     final k = s.width / 140;
     c.scale(k);
     final p = Paint()..style = PaintingStyle.fill;
-    p.color = const Color(0xFF94A3B8);
+    p.color = const Color(0xFFFFC9CC);
     c.drawRect(const Rect.fromLTWH(22, 70, 5, 26), p);
     c.drawRect(const Rect.fromLTWH(93, 70, 5, 26), p);
     final r = RRect.fromRectAndRadius(const Rect.fromLTWH(8, 14, 104, 58), const Radius.circular(5));
     c.drawRRect(r, Paint()..color = Colors.white);
     c.drawRRect(r, Paint()
-      ..color = C.nv
+      ..color = const Color(0xFF7A0D12)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3);
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 24, 60, 12), const Radius.circular(3)), Paint()..color = C.red);
+      ..strokeWidth = 2);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 24, 60, 12), const Radius.circular(3)), Paint()..color = C.nv);
     final path = Path()
       ..moveTo(18, 46)
       ..quadraticBezierTo(55, 39, 92, 44);
     c.drawPath(path, Paint()
-      ..color = C.v
+      ..color = C.gold
       ..style = PaintingStyle.stroke
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round);
@@ -391,10 +404,10 @@ class _BoardPainter extends CustomPainter {
       ..lineTo(5.5, 5)
       ..quadraticBezierTo(6, 14, 0, 26)
       ..quadraticBezierTo(-6, 14, -5.5, 5);
-    c.drawPath(br, Paint()..color = C.v);
+    c.drawPath(br, Paint()..color = C.gold);
     c.restore();
-    c.drawCircle(const Offset(128, 78), 3, Paint()..color = C.red);
-    c.drawCircle(const Offset(134, 88), 2, Paint()..color = C.v);
+    c.drawCircle(const Offset(128, 78), 3.5, Paint()..color = C.gold);
+    c.drawCircle(const Offset(135, 89), 2.2, Paint()..color = Colors.white);
   }
 
   @override
