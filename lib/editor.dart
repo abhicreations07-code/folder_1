@@ -530,48 +530,37 @@ class _EditorPageState extends State<EditorPage> {
 
   Widget _dd(String label, String value, List<String> vals, List<String> labels, ValueChanged<String> on,
       {bool dark = false}) {
-    final fg = dark ? Colors.white : C.ink;
+    final i = vals.indexOf(value);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: LayoutBuilder(
-      builder: (c, cons) => DropdownMenu<String>(
-        width: cons.maxWidth,
-        initialSelection: value,
-        label: Text(label),
-        textStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: fg),
-        trailingIcon: Icon(Icons.keyboard_arrow_down_rounded, color: dark ? Colors.white : C.nv),
-        selectedTrailingIcon: Icon(Icons.keyboard_arrow_up_rounded, color: dark ? Colors.white : C.nv),
-        requestFocusOnTap: false,
-        menuHeight: 260,
-        inputDecorationTheme: Theme.of(c).inputDecorationTheme,
-        menuStyle: MenuStyle(
-          backgroundColor: const WidgetStatePropertyAll(Colors.white),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.white),
-          elevation: const WidgetStatePropertyAll(6),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
-        ),
-        onSelected: (v) {
-          if (v != null) setState(() => on(v));
-        },
-        dropdownMenuEntries: [
-          for (var i = 0; i < vals.length; i++)
-            DropdownMenuEntry(
-              value: vals[i],
-              label: labels[i],
-              style: ButtonStyle(
-                foregroundColor: const WidgetStatePropertyAll(C.ink),
-                textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
-                padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-                shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-              ),
-            ),
-        ],
-      ),
-    ));
+      child: _pickField(label, i >= 0 ? labels[i] : value, () async {
+        final v = await _pickList(label, vals, value, labels: labels);
+        if (v != null) setState(() => on(v));
+      }, dark: dark),
+    );
   }
 
-  Future<String?> _pickWork(List<String> list, String cur) => showModalBottomSheet<String>(
+  Widget _pickField(String label, String shown, VoidCallback tap, {bool dark = false}) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          tap();
+        },
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: label,
+            suffixIcon: Icon(Icons.keyboard_arrow_down_rounded, color: dark ? Colors.white : C.nv, size: 28),
+          ),
+          child: Text(shown,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: dark ? Colors.white : C.ink)),
+        ),
+      );
+
+
+  Future<String?> _pickWork(List<String> list, String cur) => _pickList('Work type', list, cur);
+
+  Future<String?> _pickList(String title, List<String> list, String cur, {List<String>? labels}) =>
+      showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,
@@ -585,16 +574,16 @@ class _EditorPageState extends State<EditorPage> {
                 child: Container(
                     width: 40, height: 4, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9))),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 14, 20, 8),
-                child: Text('Work type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
               ),
               Flexible(
                 child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
                   for (final w in list)
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                      title: Text(w,
+                      title: Text(labels == null ? w : labels[list.indexOf(w)],
                           style: TextStyle(
                               fontSize: 16,
                               fontWeight: w == cur ? FontWeight.w700 : FontWeight.w500,
@@ -667,13 +656,11 @@ class _EditorPageState extends State<EditorPage> {
             child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
           ),
         ]),
-        DropdownButtonFormField<String>(
-          value: chargeTypes.contains(c.t) ? c.t : 'Other',
-          isExpanded: true,
-          decoration: dec('Charge type'),
-          items: [for (final x in chargeTypes) DropdownMenuItem(value: x, child: Text(chargeNames[x] ?? x))],
-          onChanged: (v) => setState(() => c.t = v ?? c.t),
-        ),
+        _pickField('Charge type', chargeNames[c.t] ?? c.t, () async {
+          final v = await _pickList('Charge type', chargeTypes, c.t,
+              labels: [for (final x in chargeTypes) chargeNames[x] ?? x]);
+          if (v != null) setState(() => c.t = v);
+        }),
         if (c.hasSize) ...[
           const SizedBox(height: 12),
           TextFormField(
