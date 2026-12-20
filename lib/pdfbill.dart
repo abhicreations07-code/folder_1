@@ -44,7 +44,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
   // column widths (points) for S.No, Qty, Rate, Amount; particulars flexes
-  const wNo = 39.0, wQ = 82.0, wR = 79.0, wA = 98.0;
+  const wNo = 46.0, wQ = 82.0, wR = 79.0, wA = 98.0;
 
   pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c}) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
@@ -249,7 +249,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                         decoration: pw.BoxDecoration(
                             color: b.done ? PdfColor.fromHex('#DCFCE7') : PdfColor.fromHex('#FEF3C7'),
-                            borderRadius: pw.BorderRadius.circular(99)),
+                            borderRadius: pw.BorderRadius.circular(5)),
                         child: pw.Text(b.done ? 'Completed' : 'Pending',
                             style: _t(9, f: _F.s, c: b.done ? PdfColor.fromHex('#166534') : PdfColor.fromHex('#92400E'))),
                       ),

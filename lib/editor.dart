@@ -121,10 +121,12 @@ class _EditorPageState extends State<EditorPage> {
                     ),
                   ),
                 ),
-                Row(children: [
-                  _tabBtn(Icons.edit_note_rounded, 'Bill details', 0),
-                  _tabBtn(Icons.picture_as_pdf_outlined, 'PDF preview', 1),
-                ]),
+                Positioned.fill(
+                  child: Row(children: [
+                    _tabBtn(Icons.edit_note_rounded, 'Bill details', 0),
+                    _tabBtn(Icons.picture_as_pdf_outlined, 'PDF preview', 1),
+                  ]),
+                ),
               ]),
             ),
           ),
