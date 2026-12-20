@@ -208,6 +208,24 @@ class WPhoto extends StatelessWidget {
 Widget phoneLine(String phone, {double size = 14}) =>
     Text(phone, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .3));
 
+Widget phoneRow(String phone) => Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(color: const Color(0xFFF4F7FC), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        const Icon(Icons.smartphone_rounded, color: C.nv, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Mobile', style: TextStyle(fontSize: 11.5, color: C.mute)),
+            Text(phone,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .5)),
+          ]),
+        ),
+        callBtn(phone, size: 42),
+      ]),
+    );
+
 Widget callBtn(String phone, {double size = 40}) => InkWell(
       customBorder: const CircleBorder(),
       onTap: () => openUrl('tel:$phone'),
@@ -393,9 +411,7 @@ class _WorkerCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                     Text('Salary ${inr0(w.salary)} / month',
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv)),
-                    const SizedBox(height: 6),
-                    if (w.phone.isNotEmpty) phoneLine(w.phone, size: 13.5),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Row(children: [
                       const Text('To pay ', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                       Text(inr0(max(0, mm.left)),
@@ -408,8 +424,8 @@ class _WorkerCard extends StatelessWidget {
                     ]),
                   ]),
                 ),
-                if (w.phone.isNotEmpty) ...[const SizedBox(width: 8), callBtn(w.phone, size: 38)],
               ]),
+              if (w.phone.isNotEmpty) phoneRow(w.phone),
               const SizedBox(height: 12),
               Row(children: [
                 const Text('Today', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
@@ -616,7 +632,8 @@ class _WorkerPageState extends State<WorkerPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: cardDeco(16),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child: Column(children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 WPhoto(w, width: 96),
                 const SizedBox(width: 14),
                 Expanded(
@@ -624,8 +641,6 @@ class _WorkerPageState extends State<WorkerPage> {
                     Text(w.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
                     Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                     const SizedBox(height: 8),
-                    if (w.phone.isNotEmpty) phoneLine(w.phone),
-                    const SizedBox(height: 6),
                     Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI  ${w.upi}',
                         style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : const Color(0xFF3F4B5E))),
                     const SizedBox(height: 2),
@@ -633,7 +648,8 @@ class _WorkerPageState extends State<WorkerPage> {
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.nv)),
                   ]),
                 ),
-                if (w.phone.isNotEmpty) callBtn(w.phone, size: 44),
+                ]),
+                if (w.phone.isNotEmpty) phoneRow(w.phone),
               ]),
             ),
             // loan (shown first)
