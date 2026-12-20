@@ -66,8 +66,6 @@ class _HomeTabState extends State<HomeTab> {
         _DateStrip(work: tdl, due: od),
         const SizedBox(height: 10),
         _NewBillCard(onTap: () => openEditor(context)),
-        const SizedBox(height: 10),
-        const _TodayDeliveries(),
         const SizedBox(height: 18),
         Row(children: [
           Expanded(
