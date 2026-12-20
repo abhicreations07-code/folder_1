@@ -24,6 +24,15 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void initState() {
     super.initState();
+    if (numOf(b.iron) > 0) {
+      b.charges.add(Charge(t: b.frame == 'Wooden frame' ? 'Wooden frame' : 'Iron frame', r: b.iron));
+      b.iron = '';
+    }
+    if (numOf(b.other) > 0) {
+      b.charges.add(Charge(t: 'Fitting', r: b.other));
+      b.other = '';
+    }
+    if (!b.items.any((x) => x.offset)) b.items.add(Item(k: 'offset'));
     for (final it in b.items) {
       _addCtl(it);
     }
@@ -437,25 +446,32 @@ class _EditorPageState extends State<EditorPage> {
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
         _box('Flex & offset work', [
-          for (var i = 0; i < b.items.length; i++) _itemCard(i),
-          Row(children: [
-            Expanded(
-              child: _addBtn('Flex board', () {
-                final last = b.items.where((x) => !x.offset).lastOrNull;
-                return Item(r: last?.r ?? '');
-              }),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: _addBtn('Offset work', () => Item(k: 'offset'))),
-          ]),
+          _workSwitch('Flex printing', 'Boards · size × ₹/sq.ft', Icons.panorama_outlined, b.flexOn, (v) => b.flexOn = v),
+          if (b.flexOn) ...[
+            const SizedBox(height: 10),
+            for (var i = 0; i < b.items.length; i++)
+              if (!b.items[i].offset) _itemCard(i),
+            _addBtn('Flex board', () {
+              final last = b.items.where((x) => !x.offset).lastOrNull;
+              return Item(r: last?.r ?? '');
+            }),
+          ],
+          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
+          _workSwitch('Offset printing', 'Cards, calendars · qty × ₹/piece', Icons.style_outlined, b.offOn, (v) => b.offOn = v),
+          if (b.offOn) ...[
+            const SizedBox(height: 10),
+            for (var i = 0; i < b.items.length; i++)
+              if (b.items[i].offset) _itemCard(i),
+            _addBtn('Offset work', () => Item(k: 'offset')),
+          ],
         ]),
         _box('Charges & payment', [
           _f('Design charges (₹)', b.design, (v) => b.design = v, kb: TextInputType.number),
-          _dd('Frame', b.frame == 'Wooden frame' ? 'Wooden frame' : 'Iron frame', const ['Iron frame', 'Wooden frame'],
-              const ['Iron frame', 'Wooden frame'], (v) => b.frame = v),
-          _f('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges (₹)', b.iron, (v) => b.iron = v,
-              kb: TextInputType.number),
-          _f('Fitting / other charges (₹)', b.other, (v) => b.other = v, kb: TextInputType.number),
+          for (var i = 0; i < b.charges.length; i++) _chargeCard(i),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _plainAdd('Add charge (frame, fitting, transport…)', () => b.charges.add(Charge())),
+          ),
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
@@ -472,7 +488,7 @@ class _EditorPageState extends State<EditorPage> {
               ]),
               const SizedBox(height: 2),
               Text(
-                'Boards ${inr(t.flex)}${t.design > 0 ? ' + Design ${inr(t.design)}' : ''}${t.iron > 0 ? ' + ${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
+                'Work ${inr(t.flex)}${t.design > 0 ? ' + Design ${inr(t.design)}' : ''}${t.ch + t.iron + t.other > 0 ? ' + Charges ${inr(t.ch + t.iron + t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
                 style: const TextStyle(fontSize: 12, color: C.mute),
               ),
             ]),
@@ -553,6 +569,110 @@ class _EditorPageState extends State<EditorPage> {
         ],
       ),
     ));
+  }
+
+  Widget _workSwitch(String t, String sub, IconData ic, bool v, ValueChanged<bool> on) => Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+              color: v ? const Color(0xFFE8EFFF) : const Color(0xFFF1F4F8), borderRadius: BorderRadius.circular(12)),
+          child: Icon(ic, color: v ? C.nv : C.mute, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+            Text(v ? 'ON · $sub' : 'OFF', style: const TextStyle(fontSize: 12.5, color: C.mute)),
+          ]),
+        ),
+        Switch(
+          value: v,
+          onChanged: (x) => setState(() => on(x)),
+          activeColor: Colors.white,
+          activeTrackColor: const Color(0xFF22C55E),
+        ),
+      ]);
+
+  Widget _plainAdd(String l, VoidCallback f) => OutlinedButton.icon(
+        onPressed: () => setState(f),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: Text(l, style: const TextStyle(fontWeight: FontWeight.w700)),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: C.v,
+          minimumSize: const Size.fromHeight(48),
+          side: const BorderSide(color: C.v, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      );
+
+  Widget _chargeCard(int i) {
+    final c = b.charges[i];
+    InputDecoration dec(String l, [String? h]) => InputDecoration(labelText: l, hintText: h);
+    final num = [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))];
+    return Container(
+      key: ObjectKey(c),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFCFDFF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text('Charge ${i + 1}', style: const TextStyle(color: C.mute, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          TextButton(
+            onPressed: () => setState(() => b.charges.removeAt(i)),
+            child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+        DropdownButtonFormField<String>(
+          value: chargeTypes.contains(c.t) ? c.t : 'Other',
+          isExpanded: true,
+          decoration: dec('Charge type'),
+          items: [for (final x in chargeTypes) DropdownMenuItem(value: x, child: Text(x == 'Other' ? 'Other' : '$x charges'))],
+          onChanged: (v) => setState(() => c.t = v ?? c.t),
+        ),
+        if (c.hasSize) ...[
+          const SizedBox(height: 12),
+          TextFormField(
+            initialValue: c.sz,
+            onChanged: (v) => setState(() => c.sz = v),
+            keyboardType: TextInputType.visiblePassword,
+            decoration: dec('Size in feet', '10 x 4'),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextFormField(
+              initialValue: c.q,
+              onChanged: (v) => setState(() => c.q = v),
+              keyboardType: TextInputType.number,
+              inputFormatters: num,
+              decoration: dec(c.isRent ? 'How many days' : 'How many'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextFormField(
+              initialValue: c.r,
+              onChanged: (v) => setState(() => c.r = v),
+              keyboardType: TextInputType.number,
+              inputFormatters: num,
+              decoration: dec(c.isRent ? '₹ / day' : '₹ each'),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
+          TextSpan(text: '${trimNum(c.qty)} ${c.isRent ? 'days' : 'nos'} × ₹${trimNum(numOf(c.r))} = '),
+          TextSpan(text: inr(c.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+        ])),
+      ]),
+    );
   }
 
   Widget _addBtn(String l, Item Function() make) => OutlinedButton.icon(

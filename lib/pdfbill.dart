@@ -83,7 +83,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   ];
   var n = 0;
   for (final it in b.items) {
-    if (it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0) continue;
+    if (!b.useItem(it)) continue;
+    if (it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && numOf(it.q) == 0) continue;
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
@@ -122,6 +123,18 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('—', right: true),
       cell('—', right: true),
       cell(inr(t.other), right: true, f: _F.s),
+    ]));
+  }
+  for (final c in b.charges) {
+    if (c.amount <= 0) continue;
+    n++;
+    final it = Item(sz: c.sz);
+    rows.add(pw.TableRow(children: [
+      cell('$n', center: true),
+      cell(c.label, f: _F.s, sub: c.hasSize && it.w > 0 ? 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft' : null),
+      cell('${trimNum(c.qty)} ${c.isRent ? 'days' : 'nos'}', right: true),
+      cell(inr(numOf(c.r)), right: true),
+      cell(inr(c.amount), right: true, f: _F.s),
     ]));
   }
 

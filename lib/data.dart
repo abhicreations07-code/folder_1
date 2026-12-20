@@ -119,6 +119,24 @@ class Item {
   }
 }
 
+class Charge {
+  String t, sz, q, r;
+  Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = ''});
+  bool get isRent => t == 'Rent';
+  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting';
+  double get qty => numOf(q) > 0 ? numOf(q) : 1;
+  double get amount => qty * numOf(r);
+  String get label => t == 'Other' ? 'Other charges' : (t == 'Labour work' ? 'Labour work charges' : '$t charges');
+  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r};
+  factory Charge.fromJson(Map m) => Charge(
+      t: (m['t'] ?? 'Other').toString(),
+      sz: (m['sz'] ?? '').toString(),
+      q: (m['q'] ?? '1').toString(),
+      r: (m['r'] ?? '').toString());
+}
+
+const chargeTypes = ['Iron frame', 'Wooden frame', 'Fitting', 'Transport', 'Labour work', 'Rent', 'Removing', 'Other'];
+
 class Pay {
   double a;
   String d;
@@ -128,17 +146,19 @@ class Pay {
 }
 
 class Totals {
-  final double flex, iron, other, sub, rate, gst, grand, adv, rec, design;
-  Totals(this.flex, this.iron, this.other, this.sub, this.rate, this.gst, this.grand, this.adv, this.rec, [this.design = 0]);
+  final double flex, iron, other, sub, rate, gst, grand, adv, rec, design, ch;
+  Totals(this.flex, this.iron, this.other, this.sub, this.rate, this.gst, this.grand, this.adv, this.rec,
+      [this.design = 0, this.ch = 0]);
   double get paid => adv + rec;
   double get bal => max(0, grand - paid);
 }
 
 class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise;
-  bool gstOn, sigOn, estimate;
+  bool gstOn, sigOn, estimate, flexOn, offOn;
   int created;
   List<Item> items;
+  List<Charge> charges;
   List<Pay> pays;
 
   Bill({
@@ -163,29 +183,36 @@ class Bill {
     this.gstOn = false,
     this.sigOn = true,
     this.estimate = false,
+    this.flexOn = true,
+    this.offOn = false,
     this.created = 0,
     List<Item>? items,
     List<Pay>? pays,
+    List<Charge>? charges,
   })  : items = items ?? [Item()],
+        charges = charges ?? [],
         pays = pays ?? [];
 
   bool get done => status == 'Completed';
+  bool useItem(Item i) => i.offset ? offOn : flexOn;
 
   Totals get t {
-    final flex = items.fold<double>(0, (s, i) => s + i.amount);
+    final flex = items.where(useItem).fold<double>(0, (s, i) => s + i.amount);
     final ir = numOf(iron), ot = numOf(other), ds = numOf(design);
-    final sub = flex + ir + ot + ds;
+    final ch = charges.fold<double>(0, (s, c) => s + c.amount);
+    final sub = flex + ir + ot + ds + ch;
     final rate = gstOn ? numOf(sgst) : 0.0;
     final gst = (sub * rate * 2).round() / 100; // SGST + CGST (same rate each)
     final grand = (sub + gst).roundToDouble();
     final rec = pays.fold<double>(0, (s, p) => s + p.a);
-    return Totals(flex, ir, ot, sub, rate, gst, grand, numOf(adv), rec, ds);
+    return Totals(flex, ir, ot, sub, rate, gst, grand, numOf(adv), rec, ds, ch);
   }
 
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'created': created,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'created': created,
+        'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
 
@@ -211,6 +238,9 @@ class Bill {
         gstOn: m['gstOn'] == true,
         sigOn: m['sigOn'] != false,
         estimate: m['estimate'] == true,
+        flexOn: m['flexOn'] != false,
+        offOn: m['offOn'] == true || ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset'),
+        charges: ((m['charges'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList(),
         created: (m['created'] is int) ? m['created'] as int : 0,
         items: ((m['items'] as List?) ?? []).map((e) => Item.fromJson(e as Map)).toList(),
         pays: ((m['pays'] as List?) ?? []).map((e) => Pay.fromJson(e as Map)).toList(),
