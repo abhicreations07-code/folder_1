@@ -136,16 +136,13 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     pageFormat: PdfPageFormat.a4,
     margin: pw.EdgeInsets.zero,
     build: (ctx) => pw.Column(children: [
-      pw.Container(
-          height: 5,
-          decoration: pw.BoxDecoration(gradient: pw.LinearGradient(colors: [_nv, _v, _gold], stops: [0, .7, 1]))),
       pw.Expanded(
         child: pw.Padding(
           padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 0),
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
             // header
             pw.Container(
-              padding: const pw.EdgeInsets.only(top: 15, bottom: 12),
+              padding: const pw.EdgeInsets.only(top: 24, bottom: 12),
               decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ln, width: .8))),
               child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -165,12 +162,15 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   if (shop.gstin.isNotEmpty)
                     pw.Padding(
                         padding: const pw.EdgeInsets.only(bottom: 2),
-                        child: pw.Text('GSTIN: ${shop.gstin}', style: _t(10.5, f: _F.b, ls: .2))),
+                        child: pw.RichText(
+                            text: pw.TextSpan(text: 'GSTIN: ', style: _t(11, f: _F.s, c: _ink), children: [
+                          pw.TextSpan(text: shop.gstin, style: _t(12.5, f: _F.x, c: _nv, ls: .3)),
+                        ]))),
                   pw.Text(addr, textAlign: pw.TextAlign.right, style: _t(10, c: _ink).copyWith(lineSpacing: 2.5)),
                   pw.SizedBox(height: 2),
                   pw.RichText(
-                      text: pw.TextSpan(text: 'Cell: ', style: _t(10), children: [
-                    pw.TextSpan(text: shop.phone, style: _t(10, f: _F.s)),
+                      text: pw.TextSpan(text: 'Cell: ', style: _t(11, f: _F.s), children: [
+                    pw.TextSpan(text: shop.phone, style: _t(12.5, f: _F.x, c: _ink)),
                   ])),
                   pw.SizedBox(height: 2),
                   pw.Text(shop.mail, style: _t(10)),
@@ -215,12 +215,13 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     pw.SizedBox(height: 3),
                     pw.Row(children: [
                       if (b.cPhone.isNotEmpty) ...[
-                        pw.Text('Mobile: ', style: _t(10.5)),
-                        pw.Text(b.cPhone, style: _t(12, f: _F.b)),
+                        pw.Text('Mobile: ', style: _t(11, f: _F.s)),
+                        pw.Text(b.cPhone, style: _t(13.5, f: _F.x, c: _ink)),
                       ],
-                      if (b.gstOn && b.cGstin.isNotEmpty) ...[
-                        pw.SizedBox(width: 10),
-                        pw.Text('GSTIN: ${b.cGstin}', style: _t(9.5, c: _g7)),
+                      if (b.cGstin.isNotEmpty) ...[
+                        pw.SizedBox(width: 12),
+                        pw.Text('GSTIN: ', style: _t(11, f: _F.s)),
+                        pw.Text(b.cGstin, style: _t(12, f: _F.x, c: _ink)),
                       ],
                     ]),
                   ]),
@@ -358,7 +359,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         ),
       ),
       pw.Container(
-          height: 4,
+          height: 12,
           decoration: pw.BoxDecoration(gradient: pw.LinearGradient(colors: [_gold, _v, _nv], stops: [0, .3, 1]))),
     ]),
   ));
