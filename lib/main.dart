@@ -303,7 +303,7 @@ class _ShellState extends State<Shell> {
               0 => HomeTab(goTab: go),
               1 => const BillsTab(),
               2 => const DueTab(),
-              _ => ProfileTab(onBack: () => go(0)),
+              _ => SafeArea(bottom: false, child: ProfileTab(onBack: () => go(0))),
             },
           ),
         ),
