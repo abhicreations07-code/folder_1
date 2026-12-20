@@ -35,8 +35,6 @@ class BillRow extends StatelessWidget {
       chip = b.done ? Chip2.paid('Completed') : Chip2.pend('Pending work');
     }
     final body = Row(children: [
-      Avatar(b.cName, red: due),
-      const SizedBox(width: 11),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(b.cName.isEmpty ? 'No name' : b.cName,

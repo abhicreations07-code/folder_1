@@ -492,8 +492,6 @@ class _DeliveryRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
         child: Row(children: [
-          Avatar(b.cName, red: isLate),
-          const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(b.cName.isEmpty ? 'No name' : b.cName,
