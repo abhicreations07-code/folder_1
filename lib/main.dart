@@ -122,16 +122,16 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                         opacity: (_seg(ms, 500, 2000) * (1 - .6 * _seg(ms, 2000, 3700))).clamp(0.0, 1.0),
                         child: Container(
                           decoration: const BoxDecoration(
-                            gradient: RadialGradient(colors: [Color(0x8CFF9628), Color(0x00FF9628)]),
+                            gradient: RadialGradient(colors: [Color(0x40FF9628), Color(0x00FF9628)]),
                           ),
                         ),
                       ),
                     ),
                     // logo
                     Positioned(
-                      left: w * .1626,
-                      top: h * .6625,
-                      width: w * .691,
+                      left: w * .1643,
+                      top: h * .6798,
+                      width: w * .6866,
                       child: Opacity(
                         opacity: logo,
                         child: Transform.scale(
@@ -156,7 +156,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                     Positioned(
                       left: w * .2,
                       width: w * .6,
-                      top: h * .816,
+                      top: h * .833,
                       height: 2,
                       child: Transform.scale(
                         scaleX: line,
@@ -177,7 +177,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                     // flare
                     Positioned(
                       left: w / 2 - 40,
-                      top: h * .816 - 40,
+                      top: h * .833 - 40,
                       width: 80,
                       height: 80,
                       child: Opacity(
