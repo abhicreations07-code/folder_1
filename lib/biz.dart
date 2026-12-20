@@ -828,7 +828,7 @@ class RecPage extends StatelessWidget {
                           child: dd('Ink colour', ink, const ['Cyan', 'Magenta', 'Yellow', 'Black', 'Light Cyan', 'Light Magenta', 'Cleaner'],
                               (v) => set(() => ink = v))),
                       const SizedBox(width: 10),
-                      Expanded(child: dd('Size', inkSize, const ['500 ml', '1 L', '2 L', '5 L'], (v) => set(() => inkSize = v))),
+                      Expanded(child: dd('Size', inkSize, const ['1 L', '3 L', '5 L', '8 L'], (v) => set(() => inkSize = v))),
                     ]),
                   ] else
                     TextField(controller: item, decoration: const InputDecoration(labelText: 'Item name')),
