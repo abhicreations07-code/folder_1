@@ -87,157 +87,81 @@ class _HomeTabState extends State<HomeTab> {
           ),
           Column(children: [
             if (widget.header != null) widget.header!,
-            const Padding(padding: EdgeInsets.only(top: 2), child: RollsStrip()),
-          ]),
-        ]),
-        SecTitle('Overview',
-            trailing: Container(
-              height: 36,
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
-              child: Row(children: [
-                IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () => _shift(-1),
-                    icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
-                Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 13.5)),
-                IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () => _shift(1),
-                    icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 22)),
-              ]),
-            )),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
-          child: Stack(children: [
             Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${mv == t.substring(0, 7) ? 'This month · ' : ''}${monFull[m - 1]} total',
-                      style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13)),
-                  const SizedBox(height: 2),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: tot, end: tot),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, v, __) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(inr0(v),
-                          style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _leg(const Color(0xFF7DD3A0), 'Received ', inr0(rec)),
-                  const SizedBox(height: 4),
-                  _leg(const Color(0xFFFF9A9A), 'Balance ', inr0(bal)),
-                ]),
-              ),
-              SizedBox(
-                width: 96,
-                height: 96,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: pc, end: pc),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => Stack(fit: StackFit.expand, children: [
-                    CircularProgressIndicator(
-                      value: v,
-                      strokeWidth: 9,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: Colors.white.withValues(alpha: .15),
-                      valueColor: const AlwaysStoppedAnimation(Color(0xFF7DD3A0)),
-                    ),
-                    Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${(v * 100).round()}%',
-                            style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                        const Text('collected', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 10)),
-                      ]),
-                    ),
-                  ]),
+              padding: const EdgeInsets.only(top: 2),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE6EBF3)),
+                  boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
                 ),
-              ),
-            ]),
-            const SizedBox(height: 16),
-            Row(children: [
-              const Expanded(child: Text('Last 7 days', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 12.5))),
-              Text(inr0(vals.fold<double>(0, (a, b) => a + b)),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-            ]),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 70,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                child: Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    child: Row(children: [
                       Expanded(
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: max(.06, vals[i] / mx), end: max(.06, vals[i] / mx)),
-                            duration: Duration(milliseconds: 500 + i * 60),
-                            curve: Curves.easeOutBack,
-                            builder: (_, v, __) => FractionallySizedBox(
-                              heightFactor: v.clamp(0.0, 1.0),
-                              child: Container(
-                                width: 20,
-                                decoration: BoxDecoration(
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6), bottom: Radius.circular(3)),
-                                  gradient: days[i] == t
-                                      ? const LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [Color(0xFFFFD24D), C.gold])
-                                      : null,
-                                  color: days[i] == t ? null : Colors.white.withValues(alpha: .22),
-                                ),
-                              ),
-                            ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${monFull[m - 1]} · total billed',
+                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(inr0(tot),
+                                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
                           ),
-                        ),
+                          const SizedBox(height: 2),
+                          Wrap(spacing: 10, children: [
+                            Text('● ${inr0(rec)} received',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
+                            Text('● ${inr0(bal)} due',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+                          ]),
+                        ]),
                       ),
-                      const SizedBox(height: 4),
-                      Text(weekDays[parseYmd(days[i]).weekday - 1].substring(0, 2),
-                          style: TextStyle(
-                              fontSize: 10.5,
-                              color: days[i] == t ? Colors.white : const Color(0xFFAEBDE6),
-                              fontWeight: days[i] == t ? FontWeight.w700 : FontWeight.w400)),
+                      SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Stack(fit: StackFit.expand, children: [
+                          CircularProgressIndicator(
+                            value: pc,
+                            strokeWidth: 7,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: const Color(0xFFE8EDF5),
+                            valueColor: const AlwaysStoppedAnimation(Color(0xFF16A34A)),
+                          ),
+                          Center(
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Text('${(pc * 100).round()}%',
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                              const Text('collected', style: TextStyle(fontSize: 8.5, color: Color(0xFF64748B))),
+                            ]),
+                          ),
+                        ]),
+                      ),
                     ]),
                   ),
-              ]),
+                  const StockStatsRow(),
+                ]),
+              ),
             ),
-            const Padding(padding: EdgeInsets.only(top: 12), child: Divider(color: Colors.white24, height: 1)),
-            const SizedBox(height: 10),
-            Text.rich(TextSpan(style: const TextStyle(color: Color(0xFFC9D6FF), fontSize: 13), children: [
-              TextSpan(text: '${ms.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              const TextSpan(text: ' bills     '),
-              TextSpan(text: '${ppl.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              TextSpan(text: ppl.length == 1 ? ' person to pay' : ' people to pay'),
-            ])),
           ]),
-        ),
-          ]),
-        ),
+        ]),
         const SecTitle('Quick view'),
         GridView.count(
           padding: EdgeInsets.zero,
-          crossAxisCount: 2,
+          crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.85,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: .98,
           children: [
-            _Tile(Icons.local_shipping_outlined, 'Today delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
+            _Tile(Icons.local_shipping_outlined, 'Delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
                 dot: tdl > 0, onTap: () {
               if (!todaySheet(context)) toast(context, 'No deliveries today');
             }),
-            _Tile(Icons.handyman_outlined, 'Work pending', '$pw', const Color(0xFFE8EFFF), C.v,
+            _Tile(Icons.handyman_outlined, 'Pending', '$pw', const Color(0xFFE8EFFF), C.v,
                 onTap: () => workSheet(context)),
             _Tile(Icons.currency_rupee_rounded, 'Balance due', inr0(dueSum), const Color(0xFFFDE8E8),
                 const Color(0xFFB91C1C), valColor: const Color(0xFFB91C1C), dot: od > 0, onTap: () => widget.goTab(2)),
@@ -249,8 +173,8 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
-        const SecTitle('Business'),
-        const BizGrid(staffCard: _WorkersCard()),
+        const SecTitle('Manage'),
+        const ManageBoxes(),
         SecTitle('Recent bills',
             trailing: TextButton(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
@@ -617,30 +541,25 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.all(11),
               child: Stack(children: [
-                Row(children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(ic, color: fg, size: 22),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(ic, color: fg, size: 20),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(value,
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: valColor ?? C.ink)),
-                      ),
-                    ]),
+                  const Spacer(),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(value,
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: valColor ?? fg)),
                   ),
                 ]),
                 if (dot)
@@ -1751,6 +1670,157 @@ class _WorkersCardState extends State<_WorkersCard> {
                 ),
               ),
             ),
+          );
+        },
+      );
+}
+
+
+/* ---------------- MANAGE: STAFF + BUSINESS ---------------- */
+class ManageBoxes extends StatefulWidget {
+  const ManageBoxes({super.key});
+  @override
+  State<ManageBoxes> createState() => _ManageBoxesState();
+}
+
+class _ManageBoxesState extends State<ManageBoxes> {
+  @override
+  void initState() {
+    super.initState();
+    ws.load();
+    bz.load();
+  }
+
+  Widget _box({
+    required List<Color> grad,
+    required IconData icon,
+    required String title,
+    required String sub,
+    required Widget middle,
+    required String v1,
+    required String l1,
+    String? v2,
+    String? l2,
+    required Color subC,
+    required VoidCallback onTap,
+  }) =>
+      Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: grad),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [BoxShadow(color: grad.last.withValues(alpha: .28), blurRadius: 14, offset: const Offset(0, 6))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: Colors.white, size: 21),
+                ),
+                const Spacer(),
+                const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+              ]),
+              const SizedBox(height: 12),
+              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+              Text(sub, maxLines: 2, style: TextStyle(fontSize: 11.5, color: subC, height: 1.3)),
+              const SizedBox(height: 10),
+              SizedBox(height: 30, child: middle),
+              const SizedBox(height: 10),
+              Container(height: 1, color: Colors.white.withValues(alpha: .15)),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(v1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                    ),
+                    Text(l1, style: TextStyle(fontSize: 10.5, color: subC)),
+                  ]),
+                ),
+                if (v2 != null)
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(v2, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                    Text(l2 ?? '', style: TextStyle(fontSize: 10.5, color: subC)),
+                  ]),
+              ]),
+            ]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([ws, bz]),
+        builder: (_, __) {
+          final t = todayStr();
+          final n = ws.list.length;
+          final pr = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
+          final due = ws.list.fold(0.0, (s, w) => s + max(0.0, w.month(t.substring(0, 7)).left));
+          final toPay = bizToPay();
+          final rolls = bz.of('stock').where(isRoll).fold(0.0, (s, e) => s + numOf(e['qty']));
+          final rent = bz.of('rent');
+          final rentPaid = rent.isNotEmpty && rent.every((e) => balOf(rentMod, e) <= 0);
+          Widget chip(String x) => Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(7)),
+                child: Text(x, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white)),
+              );
+          return IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _box(
+                grad: const [Color(0xFF2A55E0), Color(0xFF0D2470)],
+                icon: Icons.groups_outlined,
+                title: 'Office Staff',
+                sub: n == 0 ? 'Tap to add staff' : '$n staff · ${monShort[int.parse(t.substring(5, 7)) - 1]}',
+                subC: const Color(0xFFC9D6FF),
+                middle: n == 0
+                    ? const SizedBox()
+                    : Stack(children: [
+                        for (var i = 0; i < min(n, 4); i++)
+                          Positioned(
+                            left: i * 20.0,
+                            child: Container(
+                              padding: const EdgeInsets.all(1.5),
+                              decoration: const BoxDecoration(color: Color(0xFF1B3FB0), shape: BoxShape.circle),
+                              child: WAvatar(ws.list[i], size: 27),
+                            ),
+                          ),
+                        if (n > 4)
+                          Positioned(
+                            left: 4 * 20.0 + 4,
+                            top: 6,
+                            child: Text('+${n - 4}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          ),
+                      ]),
+                v1: n == 0 ? '—' : '$pr/$n',
+                l1: 'Present today',
+                v2: inr0(due),
+                l2: 'Salary due',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkersPage())),
+              ),
+              const SizedBox(width: 10),
+              _box(
+                grad: const [Color(0xFF0E8A6A), Color(0xFF065F46)],
+                icon: Icons.business_center_outlined,
+                title: 'Business',
+                sub: 'Labour · Rent · Supplier · Stock',
+                subC: const Color(0xFFC9F2E3),
+                middle: Row(children: [
+                  if (rent.isNotEmpty) chip(rentPaid ? 'Rent paid ✓' : 'Rent due'),
+                  chip('${trimNum(rolls)} rolls'),
+                ]),
+                v1: inr0(toPay),
+                l1: 'To pay',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessPage())),
+              ),
+            ]),
           );
         },
       );

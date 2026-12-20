@@ -240,8 +240,7 @@ class _BizGridState extends State<BizGrid> {
           final low = st.where((e) => _n(e['qty']) <= _n(e['low'])).length;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             widget.staffCard,
-            const ToPayBox(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
             GridView.count(
               padding: EdgeInsets.zero,
               crossAxisCount: 2,
@@ -1442,7 +1441,7 @@ class ToPayBox extends StatelessWidget {
           rows.sort((a, b) => b.$3.compareTo(a.$3));
           final tot = rows.fold(0.0, (s, r) => s + r.$3);
           return Container(
-            margin: const EdgeInsets.only(top: 12),
+            margin: const EdgeInsets.only(top: 6),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
@@ -1520,5 +1519,106 @@ class ToPayBox extends StatelessWidget {
             ]),
           );
         },
+      );
+}
+
+
+/* ======================= HOME: STOCK STATS ROW ======================= */
+
+class StockStatsRow extends StatefulWidget {
+  const StockStatsRow({super.key});
+  @override
+  State<StockStatsRow> createState() => _StockStatsRowState();
+}
+
+class _StockStatsRowState extends State<StockStatsRow> {
+  @override
+  void initState() {
+    super.initState();
+    bz.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([bz, Store.i]),
+        builder: (_, __) {
+          Future.microtask(bz.syncUsage);
+          var stockAll = 0.0;
+          for (final e in bz.of('stock').where(isRoll)) {
+            stockAll += rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+          }
+          final stockSq = max(0.0, stockAll - bz.usedSq);
+          var done = 0.0, pend = 0.0;
+          for (final b in Store.i.bills) {
+            final a = b.items.fold(0.0, (s, i) => s + i.area);
+            if (b.done) {
+              done += a;
+            } else {
+              pend += a;
+            }
+          }
+          final need = max(0.0, pend - stockSq);
+          Widget cell(String v, String l, Color c) => Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(children: [
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c))),
+                    const SizedBox(height: 1),
+                    Text(l, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                  ]),
+                ),
+              );
+          Widget sep() => Container(width: 1, height: 30, color: const Color(0xFFEEF1F6));
+          return InkWell(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAFBFE),
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
+              ),
+              child: Column(children: [
+                const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                Row(children: [
+                  cell(trimNum(stockSq.roundToDouble()), 'Stock sq.ft', const Color(0xFF0F7A3A)),
+                  sep(),
+                  cell(trimNum(pend.roundToDouble()), 'To print', const Color(0xFFD97706)),
+                  sep(),
+                  cell(trimNum(done.roundToDouble()), 'Printed', C.nv),
+                  sep(),
+                  cell(trimNum(need.roundToDouble()), 'Need', need > 0 ? C.red : const Color(0xFF0F7A3A)),
+                ]),
+              ]),
+            ),
+          );
+        },
+      );
+}
+
+/* ======================= BUSINESS PAGE ======================= */
+
+double bizToPay() {
+  var t = 0.0;
+  for (final m in [labourMod, supplierMod, rentMod]) {
+    for (final e in bz.of(m.key)) {
+      t += balOf(m, e);
+    }
+  }
+  return t;
+}
+
+class BusinessPage extends StatelessWidget {
+  const BusinessPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF6F8FC),
+        appBar: _bar(context, 'Business'),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 30), children: const [
+          ToPayBox(),
+          SectionLabel('Sections'),
+          BizGrid(staffCard: SizedBox.shrink()),
+          RollsStrip(),
+        ]),
       );
 }
