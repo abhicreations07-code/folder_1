@@ -1593,62 +1593,102 @@ class _WorkersCardState extends State<_WorkersCard> {
                   child: Column(children: [
                   Row(children: [
                     Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(color: const Color(0xFFE8EFFF), borderRadius: BorderRadius.circular(13)),
-                      child: const Icon(Icons.badge_outlined, color: C.nv, size: 24),
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF2F63FF), C.nv]),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.badge_outlined, color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
-                        Text(n == 0 ? 'Add staff · attendance · salary' : 'Today present $pr of $n',
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF475569), fontWeight: FontWeight.w500)),
-                      ]),
+                    const Expanded(
+                      child: Text('Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
                     ),
                     if (n > 0)
-                      SizedBox(
-                        width: min(n, 3) * 22.0 + 10,
-                        height: 32,
-                        child: Stack(children: [
-                          for (var i = 0; i < min(n, 3); i++)
-                            Positioned(left: i * 22.0, child: WAvatar(ws.list[i], size: 32)),
-                        ]),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(99)),
+                        child: Text('Present $pr/$n',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
                       ),
                     const Icon(Icons.chevron_right_rounded, color: C.mute),
                   ]),
-                  for (final w in ws.list) ...[
-                    const Divider(height: 18, color: C.line),
-                    Builder(builder: (_) {
-                      final mm = w.month(t.substring(0, 7));
-                      final days = mm.p + mm.h * .5;
-                      return Row(children: [
-                        WAvatar(w, size: 38),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.ink)),
-                            const SizedBox(height: 2),
-                            Text.rich(TextSpan(children: [
-                              TextSpan(
-                                  text: trimNum(days),
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: C.nv)),
-                              TextSpan(
-                                  text: '/${mm.days} days',
-                                  style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
-                            ])),
-                            if (w.loanLeft > 0)
-                              Text('Borrow ${inr0(w.loanLeft)}',
-                                  style: const TextStyle(fontSize: 12.5, color: C.red, fontWeight: FontWeight.w600)),
-                          ]),
-                        ),
-                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          const Text('Balance', style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
-                          Text(inr0(max(0, mm.left)),
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: C.nv)),
-                        ]),
-                      ]);
-                    }),
+                  if (n == 0)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text('Add staff · attendance · salary',
+                          style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                    )
+                  else ...[
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 168,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: n,
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
+                        itemBuilder: (_, i) {
+                          final w = ws.list[i];
+                          final mm = w.month(t.substring(0, 7));
+                          final days = mm.p + mm.h * .5;
+                          final today = w.att[t];
+                          return Container(
+                            width: 132,
+                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF7F9FD),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFFE6EBF3)),
+                            ),
+                            child: Column(children: [
+                              Stack(clipBehavior: Clip.none, children: [
+                                WAvatar(w, size: 54),
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    width: 14,
+                                    height: 14,
+                                    decoration: BoxDecoration(
+                                      color: attColor(today),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                  ),
+                                ),
+                              ]),
+                              const SizedBox(height: 8),
+                              Text(w.name.split(' ').last,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
+                              Text(w.role.isEmpty ? 'Staff' : w.role,
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                              const Spacer(),
+                              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                                Text.rich(TextSpan(children: [
+                                  TextSpan(
+                                      text: trimNum(days),
+                                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.nv)),
+                                  TextSpan(
+                                      text: '/${mm.days}',
+                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                ])),
+                                Text(inr0(max(0, mm.left)),
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
+                              ]),
+                              if (w.loanLeft > 0)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text('Borrow ${inr0(w.loanLeft)}',
+                                      style: const TextStyle(fontSize: 11, color: C.red, fontWeight: FontWeight.w600)),
+                                ),
+                            ]),
+                          );
+                        },
+                      ),
+                    ),
                   ],
                 ]),
                 ),
