@@ -1037,7 +1037,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
       ]);
   Widget lab(String t) => Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 8),
-      child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF475569), fontWeight: FontWeight.w600)));
+      child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w600)));
   TextField num(TextEditingController c, String l) => TextField(
       controller: c,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1101,7 +1101,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                           style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 14.5)),
                       if (spec != null)
                         Text('1 roll = ${trimNum(sqft().roundToDouble())} sq.ft',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                     ]),
                   ),
                   const SizedBox(height: 14),
@@ -1125,7 +1125,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text('${inr0(total)} will be added to $dealer\'s purchases',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                       ),
                   ],
                   const SizedBox(height: 18),
@@ -1253,7 +1253,7 @@ class _RollsStripState extends State<RollsStrip> {
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500)),
+                    Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -1299,7 +1299,7 @@ class _RollsStripState extends State<RollsStrip> {
                                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
                             if (bz.usedSq > 0)
                               Text('Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF3F4B5E))),
                           ]),
                         ),
                         Text.rich(TextSpan(children: [
@@ -1382,7 +1382,7 @@ class _RollsStripState extends State<RollsStrip> {
                                               style: TextStyle(
                                                   fontSize: 14, fontWeight: FontWeight.w600, color: low ? C.red : C.nv)),
                                           Text('${trimNum(sq.roundToDouble())} sq.ft',
-                                              style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                                              style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                                         ]),
                                       ]),
                                     );
@@ -1490,7 +1490,7 @@ class ToPayBox extends StatelessWidget {
                                   : (r.$1.key == 'rent' ? 'Shop rent · this month' : 'Material · ${_s(r.$2, 'type')}'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                         ]),
                       ),
                       Text(inr0(r.$3), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),

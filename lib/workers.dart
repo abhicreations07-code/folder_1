@@ -390,14 +390,14 @@ class _WorkerCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
                     Text(w.role.isEmpty ? 'Worker' : w.role,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                     Text('Salary ${inr0(w.salary)} / month',
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv)),
                     const SizedBox(height: 6),
                     if (w.phone.isNotEmpty) phoneLine(w.phone, size: 13.5),
                     const SizedBox(height: 6),
                     Row(children: [
-                      const Text('To pay ', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      const Text('To pay ', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                       Text(inr0(max(0, mm.left)),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
                       if (w.loanLeft > 0) ...[
@@ -412,7 +412,7 @@ class _WorkerCard extends StatelessWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                const Text('Today', style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                const Text('Today', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
                 const SizedBox(width: 6),
                 chip('P', 'Present'),
                 chip('H', 'Half'),
@@ -622,12 +622,12 @@ class _WorkerPageState extends State<WorkerPage> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(w.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
                     const SizedBox(height: 8),
                     if (w.phone.isNotEmpty) phoneLine(w.phone),
                     const SizedBox(height: 6),
                     Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI  ${w.upi}',
-                        style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : const Color(0xFF475569))),
+                        style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : const Color(0xFF3F4B5E))),
                     const SizedBox(height: 2),
                     Text('Salary ${inr0(w.salary)} / month',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.nv)),
@@ -926,7 +926,7 @@ class _WorkerPageState extends State<WorkerPage> {
 Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(children: [
-        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 14.5 : 13, color: big ? C.ink : const Color(0xFF64748B), fontWeight: big ? FontWeight.w600 : FontWeight.w400))),
+        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 14.5 : 13, color: big ? C.ink : const Color(0xFF3F4B5E), fontWeight: big ? FontWeight.w600 : FontWeight.w400))),
         Text(v,
             style: TextStyle(
                 fontSize: big ? 18 : 13.5,
