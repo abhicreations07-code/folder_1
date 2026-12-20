@@ -307,6 +307,15 @@ class _ShellState extends State<Shell> {
               height: 72,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(tab == 1 ? Icons.description_outlined : Icons.account_balance_wallet_outlined,
+                      color: Colors.white, size: 23),
+                ),
+                const SizedBox(width: 12),
                 Text(tab == 1 ? 'Bills' : 'Due',
                     style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                 const Spacer(),
