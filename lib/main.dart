@@ -307,7 +307,9 @@ class _ShellState extends State<Shell> {
               height: 72,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
-                GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48)),
+                Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48))),
                 const SizedBox(width: 10),
                 const _TeluguTitle(),
                 const Spacer(),
@@ -394,7 +396,9 @@ class _ShellState extends State<Shell> {
   Widget _headRow() => SizedBox(
         height: 72,
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 52)),
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 52))),
           const SizedBox(width: 12),
           const _TeluguTitle(),
           const Spacer(),
