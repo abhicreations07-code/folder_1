@@ -361,7 +361,22 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             if (!b.estimate) ...[
               pw.SizedBox(height: 18),
               pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                // owner (left)
+                // customer (left)
+                pw.SizedBox(
+                  width: 210,
+                  child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                    pw.SizedBox(height: 50),
+                    pw.Container(
+                      width: 180,
+                      padding: const pw.EdgeInsets.only(top: 4),
+                      decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
+                      alignment: pw.Alignment.center,
+                      child: pw.Text('Customer signature', style: _t(9, f: _F.s)),
+                    ),
+                  ]),
+                ),
+                pw.Spacer(),
+                // owner (right)
                 pw.SizedBox(
                   width: 210,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
@@ -381,21 +396,6 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
                       child: pw.Text('Authorised signature', style: _t(9, f: _F.s)),
-                    ),
-                  ]),
-                ),
-                pw.Spacer(),
-                // customer (right)
-                pw.SizedBox(
-                  width: 210,
-                  child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-                    pw.SizedBox(height: 50),
-                    pw.Container(
-                      width: 180,
-                      padding: const pw.EdgeInsets.only(top: 4),
-                      decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
-                      alignment: pw.Alignment.center,
-                      child: pw.Text('Customer signature', style: _t(9, f: _F.s)),
                     ),
                   ]),
                 ),
