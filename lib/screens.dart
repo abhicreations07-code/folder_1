@@ -67,8 +67,26 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
-        const RollsStrip(),
-        const SizedBox(height: 10),
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: -16,
+            right: -16,
+            top: -14,
+            height: 96,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF2350D6), Color(0xFF173A9E)],
+                ),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(220, 40)),
+              ),
+            ),
+          ),
+          const Padding(padding: EdgeInsets.only(top: 2), child: RollsStrip()),
+        ]),
+        const SizedBox(height: 12),
         _DateStrip(work: tdl, due: od),
         const SizedBox(height: 10),
         const SizedBox(height: 18),

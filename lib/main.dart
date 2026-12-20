@@ -280,10 +280,10 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.white,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+      value: SystemUiOverlayStyle(
+        statusBarColor: tab == 3 ? Colors.white : const Color(0xFF3A6BFF),
+        statusBarIconBrightness: tab == 3 ? Brightness.dark : Brightness.light,
+        statusBarBrightness: tab == 3 ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -292,19 +292,27 @@ class _ShellState extends State<Shell> {
       appBar: tab == 3 ? null : PreferredSize(
         preferredSize: const Size.fromHeight(72),
         child: Container(
-          color: Colors.white,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF3A6BFF), Color(0xFF2350D6)],
+            ),
+          ),
           child: SafeArea(
             bottom: false,
             child: Container(
               height: 72,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
               child: Row(children: [
                 GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48)),
                 const SizedBox(width: 10),
                 const _TeluguTitle(),
                 const Spacer(),
-                Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
+                ColorFiltered(
+                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                  child: Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
+                ),
               ]),
             ),
           ),
@@ -454,7 +462,7 @@ class _TeluguTitle extends StatelessWidget {
   const _TeluguTitle();
   @override
   Widget build(BuildContext context) {
-    const title = TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: C.nv, height: 1.05);
+    const title = TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: Colors.white, height: 1.05);
     final tp = TextPainter(text: const TextSpan(text: 'మణిరాజ్', style: title), textDirection: TextDirection.ltr)..layout();
     final sub0 = TextPainter(
         text: const TextSpan(
@@ -466,7 +474,7 @@ class _TeluguTitle extends StatelessWidget {
       const Text('మణిరాజ్', style: title),
       const SizedBox(height: 2),
       Text('FLEX PRINTING',
-          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.black, letterSpacing: ls)),
+          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFFDCE6FF), letterSpacing: ls)),
     ]);
   }
 }
