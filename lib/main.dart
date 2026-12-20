@@ -333,51 +333,85 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+      bottomNavigationBar: Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 0, right: 0, top: -4, height: 5, child: CustomPaint(painter: _ArcLine())),
+        Container(
           color: Colors.white,
-          border: Border(top: BorderSide(color: C.line)),
-          boxShadow: [BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 18, offset: Offset(0, -4))],
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 66,
-            child: Row(children: [
-              _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
-              _nav(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Bills', 1),
-              const Expanded(child: SizedBox()),
-              _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
-              _nav(Icons.person_outline_rounded, Icons.person_rounded, 'Profile', 3),
-            ]),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 62,
+              child: Row(children: [
+                _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
+                _nav(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Bills', 1),
+                const Expanded(child: SizedBox()),
+                _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
+                _nav(Icons.person_outline_rounded, Icons.person_rounded, 'Profile', 3),
+              ]),
+            ),
           ),
         ),
-      ),
+      ]),
     );
   }
 
   Widget _nav(IconData off, IconData on, String l, int i) {
     final sel = tab == i;
     return Expanded(
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => go(i),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: sel ? 22 : 0,
-            height: 3,
-            margin: const EdgeInsets.only(bottom: 6),
-            decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(3)),
+            duration: const Duration(milliseconds: 220),
+            width: 44,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: sel
+                ? BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: C.v.withValues(alpha: .18), blurRadius: 18, spreadRadius: 1)])
+                : null,
+            child: Icon(sel ? on : off, size: sel ? 26 : 25, color: sel ? C.nv : const Color(0xFF94A3B8)),
           ),
-          Icon(off, color: sel ? C.nv : const Color(0xFF475569), size: 24, weight: 300),
-          const SizedBox(height: 3),
-          Text(l,
-              style: TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w500, color: sel ? C.nv : const Color(0xFF475569))),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            child: sel
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(l, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: C.nv)),
+                  )
+                : const SizedBox(width: 0, height: 0),
+          ),
         ]),
       ),
     );
   }
+}
+
+class _ArcLine extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    const rise = 4.0;
+    final r = (w * w / 4 + rise * rise) / (2 * rise);
+    final arc = Path()
+      ..moveTo(0, h)
+      ..arcToPoint(Offset(w, h), radius: Radius.circular(r), clockwise: true);
+    canvas.drawPath(Path.from(arc)..lineTo(w, h + 1)..lineTo(0, h + 1)..close(), Paint()..color = Colors.white);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..isAntiAlias = true
+      ..shader = const LinearGradient(
+        colors: [Color(0xFF105A99), Color(0xFF1372C6), Color(0xFF1262A8), Color(0xFFBFD2F5), Color(0xFFE3EBF8), Color(0xFFE3EBF8)],
+        stops: [0, .06, .22, .32, .42, 1],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(arc, paint);
+  }
+
+  @override
+  bool shouldRepaint(_ArcLine o) => false;
 }
 
 class _TeluguTitle extends StatelessWidget {
