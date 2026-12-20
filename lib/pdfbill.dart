@@ -196,7 +196,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 pw.SizedBox(width: 8),
                 pw.Text(b.estimate ? 'ESTIMATE' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
                 pw.Spacer(),
-                pw.Text('Bill No. ', style: _t(10.5, c: _g7)),
+                pw.Text(b.estimate ? 'Estimate No. ' : 'Bill No. ', style: _t(10.5, c: _g7)),
                 pw.Text(b.billNo, style: _t(12, f: _F.s)),
                 pw.SizedBox(width: 16),
                 pw.Text('Date ', style: _t(10.5, c: _g7)),
@@ -220,7 +220,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         bottom: pw.BorderSide(color: _ln, width: .8)),
                   ),
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                    pw.Text('BILLED TO', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                    pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
                     pw.SizedBox(height: 2),
                     pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
                     pw.SizedBox(height: 3),
@@ -249,10 +249,18 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('DELIVERY DATE', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.Text(b.estimate ? 'DELIVERY (APPROX.)' : 'DELIVERY DATE', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
                       pw.SizedBox(height: 3),
                       pw.Text(fmtD(b.dDate), style: _t(12, f: _F.s)),
                     ])),
+                    if (b.estimate)
+                      pw.Expanded(
+                          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                        pw.Text('VALID TILL', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                        pw.SizedBox(height: 3),
+                        pw.Text(_validTill(b.billDate), style: _t(12, f: _F.s, c: _v)),
+                      ]))
+                    else
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.Text('WORK STATUS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
@@ -310,11 +318,13 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.Text('${words(t.grand)} Rupees Only', style: _t(11, f: _F.s, c: _nv)),
                     ]),
                   ),
-                  if (!b.estimate) pw.SizedBox(height: 10),
-                  if (!b.estimate) pw.Text('Terms & conditions', style: _t(9.5, f: _F.s)),
-                  if (!b.estimate) pw.SizedBox(height: 2),
-                  if (!b.estimate) pw.Text(
-                      'Balance to be paid at the time of delivery.\nPlease check spelling & design before printing.\nGoods once delivered will not be taken back.',
+                  pw.SizedBox(height: 10),
+                  pw.Text(b.estimate ? 'Estimate note' : 'Terms & conditions', style: _t(9.5, f: _F.s)),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                      b.estimate
+                          ? 'This is only an estimate, not a bill.\nFinal amount may change with size, material and design.\nRates valid for 15 days. Advance to be paid to start the work.'
+                          : 'Balance to be paid at the time of delivery.\nPlease check spelling & design before printing.\nGoods once delivered will not be taken back.',
                       style: _t(9, c: _g7).copyWith(lineSpacing: 3)),
                 ]),
               ),
@@ -332,11 +342,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         totRow('Sub total', inr(t.sub)),
                         if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
                         if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
-                        totRow('Total amount', inr(t.grand),
-                            bg: _nv, fc: PdfColors.white, f: _F.b, size: 12.5),
-                        totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}', fc: _green),
-                        totRow('Balance due', inr(t.bal),
-                            bg: PdfColor.fromHex('#EEF3FF'), fc: _v, f: _F.x, size: 14.5, last: true),
+                        if (b.estimate)
+                          totRow('Estimated total', inr(t.grand),
+                              bg: _nv, fc: PdfColors.white, f: _F.x, size: 14.5, last: true)
+                        else ...[
+                          totRow('Total amount', inr(t.grand),
+                              bg: _nv, fc: PdfColors.white, f: _F.b, size: 12.5),
+                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}', fc: _green),
+                          totRow('Balance due', inr(t.bal),
+                              bg: PdfColor.fromHex('#EEF3FF'), fc: _v, f: _F.x, size: 14.5, last: true),
+                        ],
                       ]),
                     ),
                   ),
@@ -398,7 +413,18 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   return doc.save();
 }
 
+String _validTill(String d) {
+  if (d.isEmpty) return '15 days';
+  try {
+    final p = d.split('-').map(int.parse).toList();
+    final v = DateTime(p[0], p[1], p[2]).add(const Duration(days: 15));
+    return '${v.day.toString().padLeft(2, '0')}/${v.month.toString().padLeft(2, '0')}/${v.year}';
+  } catch (_) {
+    return '15 days';
+  }
+}
+
 String billFileName(Bill b) {
-  final n = 'Maniraj Bill ${b.billNo} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
+  final n = 'Maniraj ${b.estimate ? 'Estimate' : 'Bill'} ${b.billNo} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
   return '${n.replaceAll(RegExp(r'\s+'), ' ')}.pdf';
 }

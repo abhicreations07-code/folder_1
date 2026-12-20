@@ -359,6 +359,22 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ]);
 
+  Widget _kindBtn(String l, IconData ic, bool on, VoidCallback f) => Expanded(
+        child: GestureDetector(
+          onTap: () => setState(f),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 42,
+            decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(11)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(ic, size: 18, color: on ? C.nv : Colors.white),
+              const SizedBox(width: 6),
+              Text(l, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? C.nv : Colors.white)),
+            ]),
+          ),
+        ),
+      );
+
   Widget _form(Totals t) {
     return ListView(
       key: const ValueKey('form'),
@@ -374,6 +390,19 @@ class _EditorPageState extends State<EditorPage> {
             boxShadow: const [BoxShadow(color: Color(0x4D0B1D4D), blurRadius: 22, offset: Offset(0, 8))],
           ),
           child: Column(children: [
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                _kindBtn('Bill', Icons.receipt_long_outlined, !b.estimate, () => b.estimate = false),
+                _kindBtn('Estimate', Icons.request_quote_outlined, b.estimate, () {
+                  b.estimate = true;
+                  b.gstOn = false;
+                }),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            if (!b.estimate) ...[
             _switchRow(Icons.receipt_long_rounded, 'GST',
                 b.gstOn ? 'ON · SGST ${b.sgst}% + CGST ${b.sgst}%' : 'OFF · Without GST bill', b.gstOn, (x) => b.gstOn = x),
             AnimatedSize(
@@ -411,17 +440,19 @@ class _EditorPageState extends State<EditorPage> {
             const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
             _switchRow(Icons.draw_rounded, 'Owner signature',
                 b.sigOn ? 'ON · Signature on the bill' : 'OFF · No signature', b.sigOn, (x) => b.sigOn = x),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
-            _switchRow(Icons.request_quote_outlined, 'Estimate',
-                b.estimate ? 'ON · Simple estimate (no GST, no signatures)' : 'OFF · Normal bill', b.estimate, (x) {
-              b.estimate = x;
-              if (x) b.gstOn = false;
-            }),
+            ] else
+              const Row(children: [
+                Icon(Icons.info_outline_rounded, color: Color(0xFFAEBDE6), size: 18),
+                SizedBox(width: 8),
+                Expanded(
+                    child: Text('Estimate PDF: no GST, valid 15 days, estimated total only',
+                        style: TextStyle(color: Color(0xFFD6DEF5), fontSize: 12.5))),
+              ]),
           ]),
         ),
         _box('Customer', [
-          _f('Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
-          _date('Bill date', b.billDate, (v) => b.billDate = v),
+          _f(b.estimate ? 'Estimate no.' : 'Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
+          _date(b.estimate ? 'Estimate date' : 'Bill date', b.billDate, (v) => b.billDate = v),
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
           _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
           _date('Delivery date', b.dDate, (v) => b.dDate = v),
