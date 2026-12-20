@@ -255,6 +255,22 @@ Future<Uint8List?> pickWorkerPhoto(BuildContext context) async {
   return Uint8List.fromList(img.encodeJpg(img.copyResize(cut, width: 400, height: 500), quality: 88));
 }
 
+class _GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = Colors.white.withValues(alpha: .55)
+      ..strokeWidth = 1;
+    for (var i = 1; i < 3; i++) {
+      c.drawLine(Offset(s.width * i / 3, 0), Offset(s.width * i / 3, s.height), p);
+      c.drawLine(Offset(0, s.height * i / 3), Offset(s.width, s.height * i / 3), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
 /// Move + pinch-zoom the photo inside a 2 : 2.5 frame and choose how much shows.
 class PhotoAdjustPage extends StatefulWidget {
   final Uint8List bytes;
@@ -339,15 +355,18 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: InteractiveViewer(
-                      transformationController: tc,
-                      constrained: false,
-                      minScale: 1,
-                      maxScale: 6,
-                      boundaryMargin: EdgeInsets.zero,
-                      child: Image.memory(widget.bytes,
-                          width: widget.iw * s0, height: widget.ih * s0, fit: BoxFit.fill, gaplessPlayback: true),
-                    ),
+                    child: Stack(children: [
+                      InteractiveViewer(
+                        transformationController: tc,
+                        constrained: false,
+                        minScale: 1,
+                        maxScale: 6,
+                        boundaryMargin: EdgeInsets.zero,
+                        child: Image.memory(widget.bytes,
+                            width: widget.iw * s0, height: widget.ih * s0, fit: BoxFit.fill, gaplessPlayback: true),
+                      ),
+                      Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _GridPainter()))),
+                    ]),
                   ),
                 ),
               );
@@ -872,7 +891,7 @@ class _WorkerPageState extends State<WorkerPage> {
                 left: -16,
                 right: -16,
                 top: 0,
-                height: 64,
+                height: 110,
                 child: Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(

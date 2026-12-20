@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
+import 'dart:io';
 import 'package:share_plus/share_plus.dart';
 
 import 'data.dart';
@@ -134,13 +135,31 @@ class _EditorPageState extends State<EditorPage> {
         duration: const Duration(milliseconds: 250),
         child: tab == 0 ? _form(t) : _preview(),
       ),
-      bottomNavigationBar: tab == 0
-          ? Container(
-              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
-              padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
-              child: PrimaryBtn('Save bill', onTap: _save),
-            )
-          : null,
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
+        padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
+        child: tab == 0
+            ? PrimaryBtn('Save bill', onTap: _save)
+            : Row(children: [
+                Expanded(child: _pdfBtn(Icons.download_rounded, 'Download', C.nv, _download)),
+                const SizedBox(width: 10),
+                Expanded(child: _pdfBtn(Icons.share_outlined, 'Share', const Color(0xFF0E7490), _share)),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 54,
+                  height: 50,
+                  child: Material(
+                    color: const Color(0xFF16A34A),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _share(wa: true),
+                      child: const Center(child: WaIcon(size: 26)),
+                    ),
+                  ),
+                ),
+              ]),
+      ),
     );
   }
 
@@ -190,6 +209,39 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  Widget _pdfBtn(IconData ic, String l, Color c, VoidCallback f) => SizedBox(
+        height: 50,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+              backgroundColor: c, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          onPressed: f,
+          icon: Icon(ic, size: 20),
+          label: Text(l, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        ),
+      );
+
+  Future<void> _download() async {
+    final bytes = await buildBillPdf(b, Store.i.shop);
+    final name = billFileName(b);
+    try {
+      final dir = Directory('/storage/emulated/0/Download/Maniraj');
+      await dir.create(recursive: true);
+      await File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
+      if (mounted) toast(context, 'Saved in Download / Maniraj');
+    } catch (_) {
+      // older phones: system "Save as PDF"
+      await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+    }
+  }
+
+  Future<void> _share({bool wa = false}) async {
+    final bytes = await buildBillPdf(b, Store.i.shop);
+    await Share.shareXFiles(
+      [XFile.fromData(bytes, name: billFileName(b), mimeType: 'application/pdf')],
+      text: 'Maniraj Flex Printing · Bill ${b.billNo}',
+    );
+  }
+
   Widget _preview() => Container(
         key: const ValueKey('pv'),
         color: const Color(0xFFE9EEF7),
@@ -198,21 +250,10 @@ class _EditorPageState extends State<EditorPage> {
           canChangeOrientation: false,
           canChangePageFormat: false,
           canDebug: false,
-          allowPrinting: true,
-          allowSharing: true,
+          allowPrinting: false,
+          allowSharing: false,
+          useActions: false,
           pdfFileName: billFileName(b),
-          actions: [
-            PdfPreviewAction(
-              icon: const WaIcon(size: 30, onGreen: false),
-              onPressed: (ctx, build, fmt) async {
-                final bytes = await build(fmt);
-                await Share.shareXFiles(
-                  [XFile.fromData(bytes, name: billFileName(b), mimeType: 'application/pdf')],
-                  text: 'Maniraj Flex Printing · Bill ${b.billNo}',
-                );
-              },
-            ),
-          ],
           maxPageWidth: 700,
           loadingWidget: const CircularProgressIndicator(color: C.nv),
         ),
