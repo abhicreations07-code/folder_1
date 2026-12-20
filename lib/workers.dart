@@ -105,6 +105,22 @@ class WStore extends ChangeNotifier {
         list = (jsonDecode(s) as List).map((e) => Worker.fromJson(e as Map)).toList();
       } catch (_) {}
     }
+    if (list.isEmpty && sp.getBool('workers_demo') != true) {
+      final t = DateTime.now();
+      Map<String, String> att(int miss) => {
+            for (var d = 1; d <= t.day; d++)
+              ymd(DateTime(t.year, t.month, d)): d % miss == 0 ? 'A' : (d % (miss + 3) == 0 ? 'H' : 'P'),
+          };
+      list = [
+        Worker(id: 'demo1', name: 'Mangala Ajay Kumar', role: 'Operator', phone: '9000000001', salary: 15000, att: att(9)),
+        Worker(id: 'demo2', name: 'Suresh', role: 'Designer', phone: '9000000002', salary: 13000, att: att(11),
+            tx: [WTx(todayStr(), 'adv', 1000, 'Advance')]),
+        Worker(id: 'demo3', name: 'Ramesh', role: 'Helper', phone: '9000000003', salary: 9000, emi: 1000, att: att(7),
+            tx: [WTx(todayStr(), 'loan', 5000, 'Loan taken earlier')]),
+      ];
+      await sp.setBool('workers_demo', true);
+      await sp.setString('workers', jsonEncode(list.map((e) => e.toJson()).toList()));
+    }
     loaded = true;
     notifyListeners();
   }

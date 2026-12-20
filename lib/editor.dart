@@ -335,7 +335,7 @@ class _EditorPageState extends State<EditorPage> {
           ),
           child: Column(children: [
             _switchRow(Icons.receipt_long_rounded, 'GST',
-                b.gstOn ? 'ON · SGST ${b.sgst}% · CGST 0%' : 'OFF · Without GST bill', b.gstOn, (x) => b.gstOn = x),
+                b.gstOn ? 'ON · SGST ${b.sgst}% + CGST ${b.sgst}%' : 'OFF · Without GST bill', b.gstOn, (x) => b.gstOn = x),
             AnimatedSize(
               duration: const Duration(milliseconds: 220),
               child: b.gstOn
@@ -352,8 +352,8 @@ class _EditorPageState extends State<EditorPage> {
                               ),
                         ),
                         child: Column(children: [
-                          _dd('SGST %', ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5', const ['2.5', '6', '9', '14'],
-                              const ['SGST 2.5%', 'SGST 6%', 'SGST 9%', 'SGST 14%'], (v) => b.sgst = v,
+                          _dd('GST', ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5', const ['2.5', '6', '9', '14'],
+                              const ['SGST 2.5% + CGST 2.5% = 5%', 'SGST 6% + CGST 6% = 12%', 'SGST 9% + CGST 9% = 18%', 'SGST 14% + CGST 14% = 28%'], (v) => b.sgst = v,
                               dark: true),
                           const SizedBox(height: 12),
                           TextFormField(
@@ -371,6 +371,12 @@ class _EditorPageState extends State<EditorPage> {
             const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
             _switchRow(Icons.draw_rounded, 'Owner signature',
                 b.sigOn ? 'ON · Signature on the bill' : 'OFF · No signature', b.sigOn, (x) => b.sigOn = x),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
+            _switchRow(Icons.request_quote_outlined, 'Estimate',
+                b.estimate ? 'ON · Simple estimate (no GST, no signatures)' : 'OFF · Normal bill', b.estimate, (x) {
+              b.estimate = x;
+              if (x) b.gstOn = false;
+            }),
           ]),
         ),
         _box('Customer', [
@@ -420,7 +426,7 @@ class _EditorPageState extends State<EditorPage> {
               ]),
               const SizedBox(height: 2),
               Text(
-                'Boards ${inr(t.flex)}${t.iron > 0 ? ' + Iron ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + SGST ${inr(t.gst)}' : ''}',
+                'Boards ${inr(t.flex)}${t.iron > 0 ? ' + Iron ${inr(t.iron)}' : ''}${t.other > 0 ? ' + Other ${inr(t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
                 style: const TextStyle(fontSize: 12, color: C.mute),
               ),
             ]),

@@ -130,7 +130,7 @@ class Totals {
 
 class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, other, sgst, cGstin, adv, pMode, notes, promise;
-  bool gstOn, sigOn;
+  bool gstOn, sigOn, estimate;
   int created;
   List<Item> items;
   List<Pay> pays;
@@ -154,6 +154,7 @@ class Bill {
     this.promise = '',
     this.gstOn = false,
     this.sigOn = true,
+    this.estimate = false,
     this.created = 0,
     List<Item>? items,
     List<Pay>? pays,
@@ -167,7 +168,7 @@ class Bill {
     final ir = numOf(iron), ot = numOf(other);
     final sub = flex + ir + ot;
     final rate = gstOn ? numOf(sgst) : 0.0;
-    final gst = (sub * rate).round() / 100;
+    final gst = (sub * rate * 2).round() / 100; // SGST + CGST (same rate each)
     final grand = (sub + gst).roundToDouble();
     final rec = pays.fold<double>(0, (s, p) => s + p.a);
     return Totals(flex, ir, ot, sub, rate, gst, grand, numOf(adv), rec);
@@ -176,7 +177,7 @@ class Bill {
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'other': other, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'created': created,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'created': created,
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
 
@@ -199,6 +200,7 @@ class Bill {
         promise: (m['promise'] ?? '').toString(),
         gstOn: m['gstOn'] == true,
         sigOn: m['sigOn'] != false,
+        estimate: m['estimate'] == true,
         created: (m['created'] is int) ? m['created'] as int : 0,
         items: ((m['items'] as List?) ?? []).map((e) => Item.fromJson(e as Map)).toList(),
         pays: ((m['pays'] as List?) ?? []).map((e) => Pay.fromJson(e as Map)).toList(),

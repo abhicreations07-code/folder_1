@@ -183,7 +183,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               child: pw.Row(children: [
                 pw.Container(width: 3, height: 15, color: _v),
                 pw.SizedBox(width: 8),
-                pw.Text(b.gstOn ? 'TAX INVOICE' : 'BILL / ESTIMATE', style: _t(13, f: _F.x, c: _nv, ls: 3)),
+                pw.Text(b.estimate ? 'ESTIMATE' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
                 pw.Spacer(),
                 pw.Text('Bill No. ', style: _t(10.5, c: _g7)),
                 pw.Text(b.billNo, style: _t(12, f: _F.s)),
@@ -299,10 +299,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.Text('${words(t.grand)} Rupees Only', style: _t(11, f: _F.s, c: _nv)),
                     ]),
                   ),
-                  pw.SizedBox(height: 10),
-                  pw.Text('Terms & conditions', style: _t(9.5, f: _F.s)),
-                  pw.SizedBox(height: 2),
-                  pw.Text(
+                  if (!b.estimate) pw.SizedBox(height: 10),
+                  if (!b.estimate) pw.Text('Terms & conditions', style: _t(9.5, f: _F.s)),
+                  if (!b.estimate) pw.SizedBox(height: 2),
+                  if (!b.estimate) pw.Text(
                       'Balance to be paid at the time of delivery.\nPlease check spelling & design before printing.\nGoods once delivered will not be taken back.',
                       style: _t(9, c: _g7).copyWith(lineSpacing: 3)),
                 ]),
@@ -319,8 +319,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       verticalRadius: 8,
                       child: pw.Column(children: [
                         totRow('Sub total', inr(t.sub)),
-                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', inr(t.gst)),
-                        if (b.gstOn) totRow('CGST 0%', inr(0)),
+                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
+                        if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
                         totRow('Total amount', inr(t.grand),
                             bg: _nv, fc: PdfColors.white, f: _F.b, size: 12.5),
                         totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}', fc: _green),
@@ -329,31 +329,52 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ]),
                     ),
                   ),
-                  pw.SizedBox(height: 9),
-                  pw.RichText(
-                      text: pw.TextSpan(text: 'For ', style: _t(9, c: _g7), children: [
-                    pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b)),
-                  ])),
-                  pw.SizedBox(height: 4),
-                  pw.SizedBox(
-                    height: 44,
-                    child: b.sigOn
-                        ? pw.Padding(
-                            padding: const pw.EdgeInsets.only(right: 24),
-                            child: pw.Image(sigImg, height: 44, fit: pw.BoxFit.contain))
-                        : pw.SizedBox(),
-                  ),
-                  pw.SizedBox(height: 2),
-                  pw.Container(
-                    margin: const pw.EdgeInsets.symmetric(horizontal: 28),
-                    padding: const pw.EdgeInsets.only(top: 4),
-                    decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
-                    alignment: pw.Alignment.center,
-                    child: pw.Text('Authorised signature', style: _t(9, f: _F.s)),
-                  ),
                 ]),
               ),
             ]),
+            if (!b.estimate) ...[
+              pw.SizedBox(height: 18),
+              pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                // owner (left)
+                pw.SizedBox(
+                  width: 210,
+                  child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                    pw.RichText(
+                        text: pw.TextSpan(text: 'For ', style: _t(9, c: _g7), children: [
+                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b)),
+                    ])),
+                    pw.SizedBox(height: 4),
+                    pw.SizedBox(
+                      height: 44,
+                      child: b.sigOn ? pw.Image(sigImg, height: 44, fit: pw.BoxFit.contain) : pw.SizedBox(),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Container(
+                      width: 180,
+                      padding: const pw.EdgeInsets.only(top: 4),
+                      decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
+                      alignment: pw.Alignment.center,
+                      child: pw.Text('Authorised signature', style: _t(9, f: _F.s)),
+                    ),
+                  ]),
+                ),
+                pw.Spacer(),
+                // customer (right)
+                pw.SizedBox(
+                  width: 210,
+                  child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                    pw.SizedBox(height: 50),
+                    pw.Container(
+                      width: 180,
+                      padding: const pw.EdgeInsets.only(top: 4),
+                      decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
+                      alignment: pw.Alignment.center,
+                      child: pw.Text('Customer signature', style: _t(9, f: _F.s)),
+                    ),
+                  ]),
+                ),
+              ]),
+            ],
             pw.SizedBox(height: 14),
           ]),
         ),
