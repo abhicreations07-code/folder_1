@@ -63,25 +63,31 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
-        _DateStrip(work: tdl, due: od),
-        const SizedBox(height: 10),
-        _NewBillCard(onTap: () => openEditor(context)),
-        const SizedBox(height: 10),
-        const _TodayDeliveries(),
-        const SizedBox(height: 18),
         Row(children: [
-          const Expanded(
-              child: Text('Overview', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv))),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_greet(), style: const TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 2),
+              Text(_todayLong(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+            ]),
+          ),
           Container(
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: shadow),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
             child: Row(children: [
-              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
-              Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
+              IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _shift(-1),
+                  icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
+              Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 13.5)),
+              IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _shift(1),
+                  icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
             ]),
           ),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
@@ -198,6 +204,17 @@ class _HomeTabState extends State<HomeTab> {
         ),
           ]),
         ),
+        const SizedBox(height: 16),
+        Row(children: [
+          _Action(Icons.add_rounded, 'New bill', primary: true, onTap: () => openEditor(context)),
+          _Action(Icons.local_shipping_outlined, 'Deliveries', badge: tdl, onTap: () {
+            if (!todaySheet(context)) workSheet(context);
+          }),
+          _Action(Icons.currency_rupee_rounded, 'Collect', badge: od, onTap: () => widget.goTab(2)),
+          _Action(Icons.groups_outlined, 'Customers', onTap: () => customersSheet(context)),
+        ]),
+        const SizedBox(height: 16),
+        const _TodayDeliveries(),
         const SecTitle('Quick view'),
         GridView.count(
           crossAxisCount: 3,
@@ -250,6 +267,16 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ],
     );
+  }
+
+  String _greet() {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  }
+
+  String _todayLong() {
+    final n = DateTime.now();
+    return '${weekDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}';
   }
 
   Widget _leg(Color c, String l, String v) => Row(children: [
@@ -307,6 +334,61 @@ class _DateStrip extends StatelessWidget {
       ]),
     );
   }
+}
+
+class _Action extends StatelessWidget {
+  final IconData ic;
+  final String label;
+  final bool primary;
+  final int badge;
+  final VoidCallback onTap;
+  const _Action(this.ic, this.label, {this.primary = false, this.badge = 0, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(children: [
+              Stack(clipBehavior: Clip.none, children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: primary ? null : Colors.white,
+                    border: primary ? null : Border.all(color: C.line),
+                    gradient: primary
+                        ? const LinearGradient(
+                            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])
+                        : null,
+                  ),
+                  child: Icon(ic, color: primary ? Colors.white : C.nv, size: primary ? 30 : 25),
+                ),
+                if (badge > 0)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 20,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                          color: C.red, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2)),
+                      child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 7),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 12.5, fontWeight: primary ? FontWeight.w700 : FontWeight.w500, color: primary ? C.nv : C.ink)),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _NewBillCard extends StatelessWidget {
