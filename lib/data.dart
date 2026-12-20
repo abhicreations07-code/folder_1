@@ -214,6 +214,7 @@ class Bill {
 class Shop {
   String owner, addr, phone, gstin, mail;
   Uint8List? sig;
+  Uint8List? photo;
   Shop({
     this.owner = 'P. Nagaraju',
     this.addr = 'Five Lamps Centre, Ongole Bustand, Trunk Road, KAVALI - 524 201',
@@ -255,6 +256,8 @@ class Store extends ChangeNotifier {
         shop.mail = (m['mail'] ?? shop.mail).toString();
         final sg = m['sig'];
         if (sg is String && sg.isNotEmpty) shop.sig = base64Decode(sg);
+        final pf = m['photo'];
+        if (pf is String && pf.isNotEmpty) shop.photo = base64Decode(pf);
       } catch (_) {}
     }
     loaded = true;
@@ -273,6 +276,7 @@ class Store extends ChangeNotifier {
           'gstin': shop.gstin,
           'mail': shop.mail,
           'sig': shop.sig == null ? '' : base64Encode(shop.sig!),
+          'photo': shop.photo == null ? '' : base64Encode(shop.photo!),
         }));
     notifyListeners();
   }

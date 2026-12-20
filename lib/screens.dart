@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'avatar.dart';
 import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -62,6 +63,8 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
+        _DateStrip(work: tdl, due: od),
+        const SizedBox(height: 12),
         _NewBillCard(onTap: () => openEditor(context)),
         const SizedBox(height: 18),
         Row(children: [
@@ -255,6 +258,53 @@ class _HomeTabState extends State<HomeTab> {
           TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ])),
       ]);
+}
+
+class _DateStrip extends StatelessWidget {
+  final int work, due;
+  const _DateStrip({required this.work, required this.due});
+  @override
+  Widget build(BuildContext context) {
+    final n = DateTime.now();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: cardDeco(14),
+      child: Row(children: [
+        Container(
+          width: 52,
+          height: 56,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            Container(
+              height: 18,
+              width: double.infinity,
+              color: C.red,
+              alignment: Alignment.center,
+              child: Text(monShort[n.month - 1].toUpperCase(),
+                  style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1)),
+            ),
+            Expanded(
+              child: Center(
+                child: Text('${n.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, height: 1)),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(weekDays[n.weekday - 1], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+            Text('${n.day} ${monFull[n.month - 1]} ${n.year}', style: const TextStyle(fontSize: 13, color: C.mute)),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Chip2.pend('$work delivery today'),
+          if (due > 0) Chip2.due('$due follow-up${due > 1 ? 's' : ''}') else Chip2.paid('No overdue'),
+        ]),
+      ]),
+    );
+  }
 }
 
 class _NewBillCard extends StatelessWidget {
@@ -845,6 +895,18 @@ class _ProfileTabState extends State<ProfileTab> {
     if (mounted) toast(context, 'Signature saved');
   }
 
+  Future<void> _photo() async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400);
+    if (x == null) return;
+    final src = img.decodeImage(await x.readAsBytes());
+    if (src == null) return;
+    final side = min(src.width, src.height);
+    final sq = img.copyCrop(src, x: (src.width - side) ~/ 2, y: (src.height - side) ~/ 3, width: side, height: side);
+    sh.photo = Uint8List.fromList(img.encodeJpg(img.copyResize(sq, width: 400), quality: 88));
+    await st.saveShop();
+    if (mounted) toast(context, 'Profile photo saved');
+  }
+
   Future<void> _backup() async {
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/Maniraj-backup-${todayStr()}.json');
@@ -930,48 +992,49 @@ class _ProfileTabState extends State<ProfileTab> {
         ]),
         const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
           decoration: cardDeco(14),
           child: Column(children: [
-            Row(children: [
-              Container(
-                width: 64,
-                height: 64,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFEEF3FF),
-                  border: Border.all(color: const Color(0xFFDBE5FB), width: 1.5),
+            Stack(clipBehavior: Clip.none, children: [
+              const OwnerAvatar(size: 104),
+              Positioned(
+                right: 0,
+                bottom: 2,
+                child: Material(
+                  color: C.nv,
+                  shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 3)),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _photo,
+                    child: const Padding(
+                      padding: EdgeInsets.all(7),
+                      child: Icon(Icons.photo_camera_outlined, color: Colors.white, size: 17),
+                    ),
+                  ),
                 ),
-                child: Image.asset('assets/img/mark.png', fit: BoxFit.contain),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(sh.owner, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
-                  const SizedBox(height: 2),
-                  const Text('Maniraj Flex Printing · Owner', style: TextStyle(fontSize: 12.5, color: C.mute)),
-                  const SizedBox(height: 2),
-                  Text(sh.phone, style: const TextStyle(fontSize: 12.5, color: C.mute)),
-                ]),
               ),
             ]),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            Text(sh.owner, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
+            const SizedBox(height: 2),
+            const Text('Owner · Maniraj Flex Printing', style: TextStyle(fontSize: 12.5, color: C.mute)),
+            const SizedBox(height: 2),
+            Text(sh.phone, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+            const SizedBox(height: 16),
             const Divider(height: 1, color: C.line),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(children: [
+                  Text('${yb.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
                   const Text('Bills this year', style: TextStyle(fontSize: 12, color: C.mute)),
-                  Text('${yb.length}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
                 ]),
               ),
-              Container(width: 1, height: 32, color: C.line),
-              const SizedBox(width: 14),
+              Container(width: 1, height: 34, color: C.line),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(children: [
+                  Text(inr0(yamt), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
                   const Text('Billed this year', style: TextStyle(fontSize: 12, color: C.mute)),
-                  Text(inr0(yamt), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
                 ]),
               ),
             ]),

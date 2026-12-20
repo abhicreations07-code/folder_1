@@ -8,6 +8,7 @@ import 'data.dart';
 import 'screens.dart';
 import 'sheets.dart';
 import 'ui.dart';
+import 'avatar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -263,10 +264,9 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
     return Scaffold(
       backgroundColor: C.bg,
-      appBar: PreferredSize(
+      appBar: tab == 3 ? null : PreferredSize(
         preferredSize: const Size.fromHeight(72),
         child: Container(
           color: Colors.white,
@@ -277,25 +277,11 @@ class _ShellState extends State<Shell> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
               child: Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEEF3FF),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFDBE5FB)),
-                  ),
-                  child: Image.asset('assets/img/mark.png', fit: BoxFit.contain),
-                ),
+                GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48)),
                 const SizedBox(width: 10),
                 const _TeluguTitle(),
                 const Spacer(),
-                Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('${now.day} ${monShort[now.month - 1]} ${now.year}',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 14)),
-                  Text(weekDays[now.weekday - 1], style: const TextStyle(color: C.mute, fontSize: 13)),
-                ]),
+                Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
               ]),
             ),
           ),

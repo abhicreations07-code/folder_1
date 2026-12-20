@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+
+import 'data.dart';
+
+/// Round owner photo with an Instagram-style gradient ring.
+class OwnerAvatar extends StatelessWidget {
+  final double size;
+  const OwnerAvatar({super.key, this.size = 48});
+  @override
+  Widget build(BuildContext context) {
+    final ph = Store.i.shop.photo;
+    final img = ph != null ? MemoryImage(ph) as ImageProvider : const AssetImage('assets/img/owner.jpg');
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * .05),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: SweepGradient(colors: [
+          Color(0xFFF5B400),
+          Color(0xFFD61F26),
+          Color(0xFF1D4ED8),
+          Color(0xFF0B2A6B),
+          Color(0xFFF5B400),
+        ]),
+      ),
+      child: Container(
+        padding: EdgeInsets.all(size * .045),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+        child: ClipOval(child: Image(image: img, fit: BoxFit.cover, width: size, height: size)),
+      ),
+    );
+  }
+}
