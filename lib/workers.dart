@@ -498,8 +498,8 @@ class _WorkersPageState extends State<WorkersPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: cardDeco(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+                  decoration: cardDeco(18),
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
