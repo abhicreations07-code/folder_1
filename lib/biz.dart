@@ -249,7 +249,7 @@ class _BizGridState extends State<BizGrid> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 2.15,
+              childAspectRatio: 1.7,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])
                   CatTile(
@@ -311,27 +311,27 @@ class CatTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                         begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .85), color]),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 21),
+                  child: Icon(icon, color: Colors.white, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink)),
-                    const SizedBox(height: 2),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink, height: 1.2)),
+                    const SizedBox(height: 4),
                     Text(info,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: alert ? C.red : color)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: alert ? C.red : color)),
                   ]),
                 ),
               ]),
