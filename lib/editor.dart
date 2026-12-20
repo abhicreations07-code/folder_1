@@ -93,16 +93,15 @@ class _EditorPageState extends State<EditorPage> {
           const SizedBox(width: 6),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(58),
+          preferredSize: const Size.fromHeight(56),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: Container(
-              height: 48,
+              height: 44,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: const Color(0xFFC9D2DE), width: 1.2),
+                color: const Color(0xFFEEF2F9),
+                borderRadius: BorderRadius.circular(13),
               ),
               child: Stack(children: [
                 AnimatedAlign(
@@ -114,9 +113,8 @@ class _EditorPageState extends State<EditorPage> {
                     heightFactor: 1,
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26),
-                        gradient: const LinearGradient(
-                            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
+                        color: C.nv,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
@@ -148,7 +146,7 @@ class _EditorPageState extends State<EditorPage> {
 
   Widget _tabBtn(IconData ic, String l, int i) {
     final sel = tab == i;
-    final c = sel ? Colors.white : const Color(0xFF64748B);
+    final c = sel ? Colors.white : const Color(0xFF475569);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -157,11 +155,11 @@ class _EditorPageState extends State<EditorPage> {
           setState(() => tab = i);
         },
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(ic, size: 19, color: c),
+          Icon(ic, size: 17, color: c),
           const SizedBox(width: 6),
           AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 200),
-            style: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: c),
+            style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600, color: c),
             child: Text(l),
           ),
         ]),
