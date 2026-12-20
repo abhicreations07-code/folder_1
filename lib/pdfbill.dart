@@ -162,7 +162,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 ]),
                 pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 112))),
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                  if (b.gstOn && shop.gstin.isNotEmpty)
+                  if (shop.gstin.isNotEmpty)
                     pw.Padding(
                         padding: const pw.EdgeInsets.only(bottom: 2),
                         child: pw.Text('GSTIN: ${shop.gstin}', style: _t(10.5, f: _F.b, ls: .2))),
