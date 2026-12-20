@@ -202,12 +202,12 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SecTitle('Quick view'),
         GridView.count(
-          crossAxisCount: 3,
+          crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: .95,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.4,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Today delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
                 dot: tdl > 0, onTap: () {
@@ -595,24 +595,24 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
-                    child: Icon(ic, color: fg, size: 21),
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
+                    child: Icon(ic, color: fg, size: 24),
                   ),
                   const Spacer(),
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)),
+                      style: const TextStyle(fontSize: 13.5, color: C.mute, fontWeight: FontWeight.w500)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(value,
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: valColor ?? C.ink)),
+                        style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: valColor ?? C.ink)),
                   ),
                 ]),
                 if (dot)
