@@ -483,14 +483,14 @@ class _TeluguTitle extends StatelessWidget {
     final tp = TextPainter(text: const TextSpan(text: 'మణిరాజ్', style: title), textDirection: TextDirection.ltr)..layout();
     final sub0 = TextPainter(
         text: const TextSpan(
-            text: 'FLEX PRINTING', style: TextStyle(fontFamily: 'Inter', fontSize: 9.5, fontWeight: FontWeight.w700)),
+            text: 'FLEX & OFFSET', style: TextStyle(fontFamily: 'Inter', fontSize: 9.5, fontWeight: FontWeight.w700)),
         textDirection: TextDirection.ltr)
       ..layout();
     final ls = ((tp.width - sub0.width) / 12).clamp(0.0, 8.0);
     return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('మణిరాజ్', style: title),
       const SizedBox(height: 2),
-      Text('FLEX PRINTING',
+      Text('FLEX & OFFSET',
           style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFFDCE6FF), letterSpacing: ls)),
     ]);
   }
