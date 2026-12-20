@@ -16,6 +16,7 @@ import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
 import 'welcome.dart';
+import 'clips.dart';
 
 /* ---------------- HOME ---------------- */
 class HomeTab extends StatefulWidget {
@@ -1254,6 +1255,9 @@ class _ProfileTabState extends State<ProfileTab> {
               ),
               tile(Icons.record_voice_over_outlined, 'Voice', 'Choose the female Telugu voice for welcome & reminders',
                   () => voiceSheet(context)),
+              const Divider(height: 1, indent: 66, color: C.line),
+              tile(Icons.mic_none_rounded, 'Recorded voice', 'Upload your own female voice recordings',
+                  () => clipsSheet(context)),
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.cloud_upload_outlined, 'Backup all bills',
                   '${st.bills.length} bills · send the file to WhatsApp, Drive or Email', _backup),

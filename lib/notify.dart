@@ -4,6 +4,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'data.dart';
 import 'welcome.dart';
+import 'clips.dart';
 
 /// Daily 9 AM phone notification (outside the app) in Telugu: deliveries + promised payments.
 class Notify {
@@ -31,12 +32,18 @@ class Notify {
 
   static String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
 
+  static List<P> sayParts(Bill b) => [
+        const P('హాయ్ మణిరాజ్.', 'hi'),
+        const P('ఇప్పుడు డెలివరీ సమయం అయ్యింది.', 'delivery_now'),
+        P('${nm(b)} గారికి board ఇవ్వాలి.'),
+      ];
+
   static String sayText(Bill b) => 'హాయ్ మణిరాజ్. ఇప్పుడు ${nm(b)} గారికి board డెలివరీ ఇవ్వాలి.';
 
   static void _sayFor(String? id) {
     if (id == null || !id.startsWith('bill:')) return;
     final b = Store.i.bills.where((x) => x.id == id.substring(5)).firstOrNull;
-    if (b != null) speakTe(sayText(b));
+    if (b != null) speakParts(sayParts(b));
   }
 
   static List<String> _lines(String d) {

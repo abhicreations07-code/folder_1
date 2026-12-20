@@ -386,7 +386,7 @@ class _ShellState extends State<Shell> {
     for (final b in Store.i.bills) {
       if (b.done || b.dDate != d || b.dTime != hm || _spoken.contains(b.id)) continue;
       _spoken.add(b.id);
-      speakTe(Notify.sayText(b));
+      speakParts(Notify.sayParts(b));
       if (mounted) toast(context, '⏰ ${Notify.nm(b)} గారికి board డెలివరీ ఇవ్వాలి');
     }
   }

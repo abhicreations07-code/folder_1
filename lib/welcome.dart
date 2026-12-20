@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'avatar.dart';
+import 'clips.dart';
 import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -15,7 +16,8 @@ class _Line {
   final Color c;
   final List<InlineSpan> show;
   final String say;
-  _Line(this.ic, this.c, this.show, this.say);
+  final List<P> parts;
+  _Line(this.ic, this.c, this.show, this.say, this.parts);
 }
 
 String _rs(double v) => '${v.round()} రూపాయలు';
@@ -30,29 +32,29 @@ List<_Line> _lines() {
   final l = <_Line>[];
   if (work.isEmpty) {
     l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
-        'ఈరోజు డెలివరీలు ఏమీ లేవు.'));
+        'ఈరోజు డెలివరీలు ఏమీ లేవు.', [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery')]));
   } else {
     l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [
       const TextSpan(text: 'ఈరోజు మీరు '),
       TextSpan(text: '${work.length} డెలివరీలు', style: bold),
       const TextSpan(text: ' ఇవ్వాలి'),
-    ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.'));
+    ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries')]));
     for (final b in work) {
       l.add(_Line(Icons.flag_outlined, C.v, [
         TextSpan(text: nm(b), style: bold),
         const TextSpan(text: ' గారికి board ఇవ్వాలి'),
-      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.'));
+      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.', [P(nm(b)), const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board')]));
     }
   }
   if (lateW.isNotEmpty) {
     l.add(_Line(Icons.schedule_rounded, C.red, [
       TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
-    ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.'));
+    ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late')]));
   }
   if (pay.isEmpty) {
     l.add(_Line(Icons.currency_rupee_rounded, C.ok, [const TextSpan(text: 'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు')],
-        'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.'));
+        'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', [const P('ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', 'no_pay')]));
   } else {
     for (final b in pay) {
       l.add(_Line(Icons.currency_rupee_rounded, C.ok, [
@@ -60,7 +62,7 @@ List<_Line> _lines() {
         const TextSpan(text: ' గారు ఈరోజు '),
         TextSpan(text: inr0(b.t.bal), style: bold),
         const TextSpan(text: ' ఇస్తామన్నారు'),
-      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.'));
+      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [P(nm(b)), P(_rs(b.t.bal)), const P('గారు ఈరోజు డబ్బులు ఇస్తామన్నారు.', 'will_pay')]));
     }
   }
   return l;
@@ -108,10 +110,10 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       cur = -1;
     });
     try {
-      await tts.speak('హాయ్ మణిరాజ్, వెల్కమ్.');
+      await playParts([const P('హాయ్ మణిరాజ్, వెల్కమ్.', 'hi')], tts, alive: () => alive);
       for (var i = 0; i < lines.length && alive; i++) {
         setState(() => cur = i);
-        await tts.speak(lines[i].say);
+        await playParts(lines[i].parts, tts, alive: () => alive);
       }
     } catch (_) {}
     if (alive) {
@@ -124,6 +126,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
 
   Future<void> _replay() async {
     await tts.stop();
+    await stopClips();
     _run();
   }
 
@@ -131,6 +134,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   void dispose() {
     alive = false;
     tts.stop();
+    stopClips();
     wave.dispose();
     super.dispose();
   }
@@ -294,6 +298,14 @@ final _voice = FlutterTts();
 bool _voiceReady = false;
 
 /// Speak a Telugu sentence (used for delivery-time reminders).
+Future<void> speakParts(List<P> parts) async {
+  if (!_voiceReady) {
+    await setupTts(_voice);
+    _voiceReady = true;
+  }
+  await playParts(parts, _voice);
+}
+
 Future<void> speakTe(String text) async {
   if (!_voiceReady) {
     await setupTts(_voice);
