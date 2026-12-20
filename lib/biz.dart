@@ -247,7 +247,7 @@ class _BizGridState extends State<BizGrid> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
-              childAspectRatio: 1.5,
+              childAspectRatio: 1.38,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])
                   CatTile(
@@ -319,7 +319,7 @@ class CatTile extends StatelessWidget {
                     ),
                     child: Icon(icon, color: Colors.white, size: 21),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1217,11 +1217,11 @@ class _RollsStripState extends State<RollsStrip> {
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text.rich(TextSpan(children: [
-                        TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c)),
-                        const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
-                      ])),
+                      alignment: Alignment.centerLeft,
+                      child: Text(trimNum(v.roundToDouble()),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c, height: 1.15)),
                     ),
+                    const Text('sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: C.mute)),
                   ]),
                 ),
               );
@@ -1253,12 +1253,12 @@ class _RollsStripState extends State<RollsStrip> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Text('Stock rolls left',
+                            const Text('Stock left',
                                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.ink)),
                             Text(
                                 bz.usedSq > 0
-                                    ? 'Used in printing ${trimNum(bz.usedSq.roundToDouble())} sq.ft'
-                                    : 'Reduces automatically as bills are completed',
+                                    ? 'Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft'
+                                    : 'Auto reduces on print',
                                 style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
                           ]),
                         ),
@@ -1271,13 +1271,15 @@ class _RollsStripState extends State<RollsStrip> {
                       ]),
                     ),
                     const SizedBox(height: 8),
-                    Row(children: [
-                      stat('Orders to print', pend, const Color(0xFFD97706)),
-                      const SizedBox(width: 8),
-                      stat('Completed', all, C.nv),
-                      const SizedBox(width: 8),
-                      stat('Required', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF16A34A)),
-                    ]),
+                    IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        stat('To print', pend, const Color(0xFFD97706)),
+                        const SizedBox(width: 8),
+                        stat('Printed', all, C.nv),
+                        const SizedBox(width: 8),
+                        stat('Need', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF16A34A)),
+                      ]),
+                    ),
                     const Divider(height: 22, color: C.line),
                     Row(children: [
                       Container(

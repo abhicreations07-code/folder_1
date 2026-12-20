@@ -78,7 +78,7 @@ class _HomeTabState extends State<HomeTab> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF2350D6), Color(0xFF173A9E)],
+                  colors: [Color(0xFF1840B8), Color(0xFF0F2C80)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(220, 40)),
               ),
@@ -1571,8 +1571,18 @@ class _WorkersCardState extends State<_WorkersCard> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.ink)),
-                            Text('Came ${trimNum(days)} of ${mm.days} days${w.loanLeft > 0 ? ' · appu ${inr0(w.loanLeft)}' : ''}',
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                            const SizedBox(height: 2),
+                            Text.rich(TextSpan(children: [
+                              TextSpan(
+                                  text: trimNum(days),
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: C.nv)),
+                              TextSpan(
+                                  text: '/${mm.days} days',
+                                  style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                            ])),
+                            if (w.loanLeft > 0)
+                              Text('Borrow ${inr0(w.loanLeft)}',
+                                  style: const TextStyle(fontSize: 12.5, color: C.red, fontWeight: FontWeight.w600)),
                           ]),
                         ),
                         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
