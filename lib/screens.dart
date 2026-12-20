@@ -225,6 +225,9 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
+        _MonthGlance(bills: ms, label: '${monFull[m - 1]} $y'),
+        _TopCustomers(bills: ms),
+        _CollectFrom(bills: dueAll),
         const SizedBox(height: 4),
         SecTitle('Recent bills',
             trailing: TextButton(
@@ -1396,6 +1399,171 @@ class _ClockState extends State<_Clock> {
         Text(n.hour < 12 ? 'AM' : 'PM', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: C.red)),
       ]),
       Text(g, style: const TextStyle(fontSize: 12, color: C.mute)),
+    ]);
+  }
+}
+
+
+class _MonthGlance extends StatelessWidget {
+  final List<Bill> bills;
+  final String label;
+  const _MonthGlance({required this.bills, required this.label});
+  @override
+  Widget build(BuildContext context) {
+    var sq = 0.0, tot = 0.0;
+    final ppl = <String>{};
+    for (final b in bills) {
+      for (final i in b.items) {
+        sq += i.area;
+      }
+      tot += b.t.grand;
+      if (b.cName.trim().isNotEmpty) ppl.add(b.custKey);
+    }
+    final avg = bills.isEmpty ? 0.0 : tot / bills.length;
+    Widget cell(IconData ic, Color c, String v, String l) => Expanded(
+          child: Column(children: [
+            Icon(ic, size: 20, color: c),
+            const SizedBox(height: 6),
+            FittedBox(
+                child: Text(v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv))),
+            const SizedBox(height: 2),
+            Text(l, style: const TextStyle(fontSize: 11.5, color: C.mute)),
+          ]),
+        );
+    Widget sep() => Container(width: 1, height: 44, color: C.line);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SecTitle('$label at a glance'),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: cardDeco(14),
+        child: Row(children: [
+          cell(Icons.square_foot_rounded, const Color(0xFF0E7490), trimNum(sq.roundToDouble()), 'Sq.ft printed'),
+          sep(),
+          cell(Icons.receipt_outlined, C.v, '${bills.length}', 'Bills'),
+          sep(),
+          cell(Icons.person_outline_rounded, const Color(0xFF5B3FD1), '${ppl.length}', 'Customers'),
+          sep(),
+          cell(Icons.trending_up_rounded, C.ok, inr0(avg), 'Avg bill'),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _TopCustomers extends StatelessWidget {
+  final List<Bill> bills;
+  const _TopCustomers({required this.bills});
+  @override
+  Widget build(BuildContext context) {
+    final m = <String, List<Bill>>{};
+    for (final b in bills) {
+      if (b.cName.trim().isEmpty) continue;
+      m.putIfAbsent(b.custKey, () => []).add(b);
+    }
+    if (m.isEmpty) return const SizedBox.shrink();
+    final rows = m.values.map((l) => (l.first, l.length, l.fold<double>(0, (s, b) => s + b.t.grand))).toList()
+      ..sort((a, b) => b.$3.compareTo(a.$3));
+    const medal = [Color(0xFFE0A100), Color(0xFF94A3B8), Color(0xFFB4693C)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SecTitle('Top customers this month'),
+      Container(
+        decoration: cardDeco(14),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var i = 0; i < min(3, rows.length); i++) ...[
+            if (i > 0) const Divider(height: 1, color: C.line),
+            InkWell(
+              onTap: () => custSheet(context, rows[i].$1),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                child: Row(children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: medal[i], width: 1.6)),
+                    child: Text('${i + 1}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: medal[i])),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(rows[i].$1.cName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                      Text('${rows[i].$2} bill${rows[i].$2 > 1 ? 's' : ''}',
+                          style: const TextStyle(fontSize: 12, color: C.mute)),
+                    ]),
+                  ),
+                  Text(inr0(rows[i].$3), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+                ]),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _CollectFrom extends StatelessWidget {
+  final List<Bill> bills;
+  const _CollectFrom({required this.bills});
+  @override
+  Widget build(BuildContext context) {
+    if (bills.isEmpty) return const SizedBox.shrink();
+    final l = [...bills]..sort((a, b) => b.t.bal.compareTo(a.t.bal));
+    Widget btn(IconData ic, Color c, VoidCallback f) => InkWell(
+          customBorder: const CircleBorder(),
+          onTap: f,
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.withValues(alpha: .5))),
+            child: Icon(ic, size: 18, color: c),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SecTitle('Collect money from'),
+      Container(
+        decoration: cardDeco(14),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var i = 0; i < min(3, l.length); i++) ...[
+            if (i > 0) const Divider(height: 1, color: C.line),
+            InkWell(
+              onTap: () => paySheet(context, l[i]),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l[i].cName.isEmpty ? 'No name' : l[i].cName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                      Text('Bill ${l[i].billNo} · ${nice(l[i].billDate)}',
+                          style: const TextStyle(fontSize: 12, color: C.mute)),
+                    ]),
+                  ),
+                  Text(inr0(l[i].t.bal),
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB91C1C))),
+                  if (l[i].cPhone.isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    btn(Icons.chat_outlined, const Color(0xFF16A34A), () {
+                      final msg = 'Namaste ${l[i].cName} garu, Maniraj Flex Printing nundi. '
+                          'Bill ${l[i].billNo} balance ${inr0(l[i].t.bal)} undi. Dayachesi chellinchandi. Dhanyavadalu.';
+                      openUrl('https://wa.me/${waNum(l[i].cPhone)}?text=${Uri.encodeComponent(msg)}');
+                    }),
+                    const SizedBox(width: 6),
+                    btn(Icons.call_outlined, C.v, () => openUrl('tel:${l[i].cPhone}')),
+                  ],
+                ]),
+              ),
+            ),
+          ],
+        ]),
+      ),
     ]);
   }
 }
