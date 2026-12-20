@@ -92,12 +92,12 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-analyze.log; test ${PIPESTATUS[0]} -eq 0
 
       - name: Build APK
-        run: flutter build apk --release --split-per-abi --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }} 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
+        run: flutter build apk --release --build-number=$((10000 + ${{ github.run_number }})) --build-name=2.0.${{ github.run_number }} 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
 
       - name: Rename APK
         run: |
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk Maniraj.apk
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk Maniraj-old-phones.apk
+          cp build/app/outputs/flutter-apk/app-release.apk Maniraj.apk
+          cp Maniraj.apk Maniraj-old-phones.apk
 
       - name: Save APK to branch
         run: |
