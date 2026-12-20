@@ -824,21 +824,23 @@ class _BillsTabState extends State<BillsTab> {
                     child: Text('Total billed in $yr',
                         style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E)))),
                 Container(
-                  height: 34,
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
                       color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
                         visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
                         onPressed: () => setState(() => yr--),
-                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 20)),
-                    Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 13.5)),
+                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 14.5)),
+                    ),
                     IconButton(
                         visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
                         onPressed: () => setState(() => yr++),
-                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 20)),
+                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 22)),
                   ]),
                 ),
               ]),
