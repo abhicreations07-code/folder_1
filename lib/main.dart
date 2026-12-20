@@ -435,7 +435,7 @@ class _ShellState extends State<Shell> {
                     shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: C.v.withValues(alpha: .18), blurRadius: 18, spreadRadius: 1)])
                 : null,
-            child: Icon(sel ? on : off, size: sel ? 26 : 25, color: sel ? C.nv : const Color(0xFF94A3B8)),
+            child: Icon(off, size: 25, color: sel ? C.nv : const Color(0xFF94A3B8)),
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
