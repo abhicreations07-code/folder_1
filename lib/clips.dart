@@ -117,9 +117,9 @@ Future<void> clipsSheet(BuildContext context) async {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .85),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 18, 18, 2),
-              child: Text(voiceLang == 'en' ? 'Recorded voice · English' : 'Recorded voice · Telugu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 2),
+              child: Text(voiceLang == 'en' ? 'Recorded voice · English' : 'Recorded voice · Telugu', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
