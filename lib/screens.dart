@@ -225,6 +225,7 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
+        _MonthGlance(bills: ms, received: rec, label: '${monFull[m - 1]} $y'),
         const SizedBox(height: 4),
         SecTitle('Recent bills',
             trailing: TextButton(
@@ -1400,3 +1401,48 @@ class _ClockState extends State<_Clock> {
 }
 
 
+
+
+class _MonthGlance extends StatelessWidget {
+  final List<Bill> bills;
+  final double received;
+  final String label;
+  const _MonthGlance({required this.bills, required this.received, required this.label});
+  @override
+  Widget build(BuildContext context) {
+    var sq = 0.0;
+    final ppl = <String>{};
+    for (final b in bills) {
+      for (final i in b.items) {
+        sq += i.area;
+      }
+      if (b.cName.trim().isNotEmpty) ppl.add(b.custKey);
+    }
+    Widget cell(IconData ic, Color c, String v, String l) => Expanded(
+          child: Column(children: [
+            Icon(ic, size: 21, color: c),
+            const SizedBox(height: 6),
+            FittedBox(child: Text(v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv))),
+            const SizedBox(height: 2),
+            Text(l, style: const TextStyle(fontSize: 11.5, color: C.mute)),
+          ]),
+        );
+    Widget sep() => Container(width: 1, height: 46, color: C.line);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SecTitle(label),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: cardDeco(14),
+        child: Row(children: [
+          cell(Icons.square_foot_rounded, const Color(0xFF0E7490), trimNum(sq.roundToDouble()), 'Total sq.ft'),
+          sep(),
+          cell(Icons.receipt_outlined, C.v, '${bills.length}', 'Bills'),
+          sep(),
+          cell(Icons.person_outline_rounded, const Color(0xFF5B3FD1), '${ppl.length}', 'Customers'),
+          sep(),
+          cell(Icons.payments_outlined, C.ok, inr0(received), 'Received'),
+        ]),
+      ),
+    ]);
+  }
+}
