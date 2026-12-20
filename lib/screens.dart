@@ -534,11 +534,11 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(20),
+        decoration: cardDeco(15),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(15),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(11),
