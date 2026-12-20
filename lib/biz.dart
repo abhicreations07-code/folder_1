@@ -188,7 +188,7 @@ const supplierMod = Mod(
   'మెటీరియల్ సప్లయర్',
   'Rolls · inks · dealer balance',
   Icons.local_shipping_outlined,
-  Color(0xFF7C3AED),
+  Color(0xFF5B21B6),
   Color(0xFFF1EBFF),
   [
     Fd('dealer', 'Dealer name'),

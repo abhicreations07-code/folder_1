@@ -718,7 +718,7 @@ class _EditorPageState extends State<EditorPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Text(it.offset ? 'Offset work ${i + 1}' : 'Flex board ${i + 1}',
-              style: TextStyle(color: it.offset ? const Color(0xFF7C3AED) : C.mute, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.mute, fontWeight: FontWeight.w600)),
           const Spacer(),
           if (b.items.length > 1)
             TextButton(
