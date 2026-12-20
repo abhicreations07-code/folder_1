@@ -261,7 +261,7 @@ class _BizGridState extends State<BizGrid> {
                   ),
                 CatTile(
                   icon: Icons.inventory_2_rounded,
-                  color: const Color(0xFF16A34A),
+                  color: const Color(0xFF0F7A3A),
                   tint: const Color(0xFFE6F6EC),
                   title: 'Stock Material',
                   te: 'స్టాక్ మెటీరియల్',
@@ -886,7 +886,7 @@ class StockPage extends StatelessWidget {
         backgroundColor: const Color(0xFFF6F8FC),
         appBar: _bar(context, 'Stock Material', [clearAllBtn(context, 'stock', () => bz.clear('stock')), const SizedBox(width: 4)]),
         floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: const Color(0xFF16A34A),
+          backgroundColor: const Color(0xFF0F7A3A),
           foregroundColor: Colors.white,
           onPressed: () => editStock(context),
           icon: const Icon(Icons.add_rounded),
@@ -1102,7 +1102,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                 const SizedBox(height: 14),
                 TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (dealer, rate…)')),
                 const SizedBox(height: 16),
-                PrimaryBtn('Save', color: const Color(0xFF16A34A), onTap: () async {
+                PrimaryBtn('Save', color: const Color(0xFF0F7A3A), onTap: () async {
                   e['name'] = old == null ? auto() : name.text.trim();
                   if ('${e['name']}'.trim().isEmpty) {
                     toast(c, 'Enter item name');
@@ -1246,10 +1246,10 @@ class _RollsStripState extends State<RollsStrip> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFBBE5C9), width: 1.2),
+                        border: Border.all(color: const Color(0xFF9FD3B2), width: 1.2),
                       ),
                       child: Row(children: [
-                        const Icon(Icons.layers_rounded, color: Color(0xFF16A34A), size: 28),
+                        const Icon(Icons.layers_rounded, color: Color(0xFF0F7A3A), size: 28),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1263,7 +1263,7 @@ class _RollsStripState extends State<RollsStrip> {
                         Text.rich(TextSpan(children: [
                           TextSpan(
                               text: trimNum(stockSq.roundToDouble()),
-                              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
                           const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
                         ])),
                       ]),
@@ -1275,7 +1275,7 @@ class _RollsStripState extends State<RollsStrip> {
                         const SizedBox(width: 8),
                         stat('Printed', all, C.nv),
                         const SizedBox(width: 8),
-                        stat('Need', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF16A34A)),
+                        stat('Need', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF0F7A3A)),
                       ]),
                     ),
                     const Divider(height: 22, color: C.line),
@@ -1284,14 +1284,14 @@ class _RollsStripState extends State<RollsStrip> {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(10)),
-                        child: const Icon(Icons.layers_rounded, color: Color(0xFF16A34A), size: 19),
+                        child: const Icon(Icons.layers_rounded, color: Color(0xFF0F7A3A), size: 19),
                       ),
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text('Rolls in shop', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.ink)),
                       ),
                       Text(rolls.isEmpty ? 'Add' : '${trimNum(total)} rolls',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
                       const Icon(Icons.chevron_right_rounded, color: C.mute, size: 20),
                     ]),
                     if (rolls.isEmpty)
