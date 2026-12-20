@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:share_plus/share_plus.dart';
 import 'data.dart';
 import 'ui.dart';
 
@@ -968,7 +971,7 @@ class _WorkerPageState extends State<WorkerPage> {
             // month
             const SizedBox(height: 6),
             Row(children: [
-              const Expanded(child: SecTitle('Salary')),
+              const Expanded(child: SecTitle('Attendance summary')),
               Container(
                 decoration: BoxDecoration(
                     color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
@@ -981,10 +984,20 @@ class _WorkerPageState extends State<WorkerPage> {
             ]),
             const SizedBox(height: 8),
             Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: cardDeco(16),
+              child: Row(children: [
+                _sumBox(Icons.check_circle_rounded, const Color(0xFF16A34A), '${mm.p}', 'Present'),
+                _sumBox(Icons.timelapse_rounded, const Color(0xFFD97706), '${mm.h}', 'Half day'),
+                _sumBox(Icons.cancel_rounded, const Color(0xFFDC2626), '${mm.a}', 'Absent'),
+                _sumBox(Icons.event_available_rounded, C.nv, trimNum(mm.p + mm.h / 2), 'Worked days'),
+              ]),
+            ),
+            const SecTitle('Payment summary'),
+            Container(
               padding: const EdgeInsets.all(14),
               decoration: cardDeco(16),
               child: Column(children: [
-                _kv('Present days', '${mm.p} full · ${mm.h} half · ${mm.a} absent'),
                 _kv('One day salary', inr0(mm.perDay.roundToDouble())),
                 _kv('Earned this month', inr0(mm.earned), bold: true),
                 _kv('Advance taken', '− ${inr0(mm.adv)}', c: _amber),
@@ -1009,6 +1022,18 @@ class _WorkerPageState extends State<WorkerPage> {
                   child: _act(Icons.content_cut_rounded, 'Borrow cut', const Color(0xFF0E7490),
                       w.loanLeft > 0 ? () => _cut(context, w) : null)),
             ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 52,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF16349A),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                onPressed: () => shareWorkerReport(w, m),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+                label: const Text('Share report PDF', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              ),
+            ),
             // attendance calendar
             const SecTitle('Attendance'),
             Container(
@@ -1236,6 +1261,16 @@ class _WorkerPageState extends State<WorkerPage> {
     if (context.mounted) toast(context, 'Saved');
   }
 
+  Widget _sumBox(IconData ic, Color c, String v, String l) => Expanded(
+        child: Column(children: [
+          Icon(ic, color: c, size: 26),
+          const SizedBox(height: 6),
+          Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c)),
+          const SizedBox(height: 2),
+          Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
+        ]),
+      );
+
   Widget _act(IconData ic, String l, Color c, VoidCallback? on) => SizedBox(
         height: 50,
         child: OutlinedButton.icon(
@@ -1273,4 +1308,117 @@ class SectionLabelW extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
         child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
       );
+}
+
+
+/* ---------------- STAFF REPORT PDF ---------------- */
+
+Future<void> shareWorkerReport(Worker w, String m) async {
+  Future<pw.Font> f(String n) async => pw.Font.ttf(await rootBundle.load('assets/fonts/$n.ttf'));
+  final r = await f('Inter-Regular'), sb = await f('Inter-SemiBold'), bd = await f('Inter-Bold'), bk = await f('Inter-Black');
+  final nv = PdfColor.fromHex('#0B2A6B'), red = PdfColor.fromHex('#D7141A'), g7 = PdfColor.fromHex('#374151');
+  final ln = PdfColor.fromHex('#E5E7EB');
+  pw.TextStyle t(double s, {pw.Font? fo, PdfColor? c}) => pw.TextStyle(font: fo ?? r, fontSize: s, color: c ?? PdfColors.black);
+  final mm = w.month(m);
+  final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5, 7));
+  final title = '${monFull[mo - 1]} $y';
+  pw.Widget row(String k, String v, {PdfColor? c, bool big = false}) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(vertical: 7),
+        decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: ln, width: .8))),
+        child: pw.Row(children: [
+          pw.Expanded(child: pw.Text(k, style: t(big ? 13 : 11.5, fo: big ? sb : r, c: big ? PdfColors.black : g7))),
+          pw.Text(v, style: t(big ? 15 : 12, fo: big ? bd : sb, c: c)),
+        ]),
+      );
+  pw.Widget stat(String v, String l, PdfColor c) => pw.Expanded(
+        child: pw.Column(children: [
+          pw.Text(v, style: t(20, fo: bd, c: c)),
+          pw.SizedBox(height: 2),
+          pw.Text(l, style: t(10, c: g7)),
+        ]),
+      );
+  final days = <pw.Widget>[];
+  for (var d = 1; d <= mm.days; d++) {
+    final v = w.att[ymd(DateTime(y, mo, d))];
+    final (txt, col) = switch (v) {
+      'P' => ('P', PdfColor.fromHex('#16A34A')),
+      'H' => ('½', PdfColor.fromHex('#D97706')),
+      'A' => ('A', PdfColor.fromHex('#DC2626')),
+      _ => ('–', PdfColor.fromHex('#9CA3AF')),
+    };
+    days.add(pw.Container(
+      width: 62,
+      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      margin: const pw.EdgeInsets.all(2),
+      decoration: pw.BoxDecoration(border: pw.Border.all(color: ln, width: .8), borderRadius: pw.BorderRadius.circular(4)),
+      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: [
+        pw.Text('$d  ', style: t(9.5, c: g7)),
+        pw.Text(txt, style: t(10.5, fo: bd, c: col)),
+      ]),
+    ));
+  }
+  final doc = pw.Document(title: '${w.name} report $title', author: 'Maniraj Flex Printing');
+  doc.addPage(pw.Page(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.fromLTRB(32, 30, 32, 30),
+    build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text('MANIRAJ', style: t(28, fo: bk, c: red)),
+          pw.Text('FLEX PRINTING', style: t(10, fo: bd, c: nv).copyWith(letterSpacing: 3.5)),
+        ]),
+        pw.Spacer(),
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+          pw.Text('STAFF REPORT', style: t(13, fo: bd, c: nv).copyWith(letterSpacing: 2)),
+          pw.Text(title, style: t(12, fo: sb)),
+        ]),
+      ]),
+      pw.Divider(color: ln, height: 22),
+      pw.Container(
+        padding: const pw.EdgeInsets.all(12),
+        decoration: pw.BoxDecoration(color: PdfColor.fromHex('#F3F6FB'), borderRadius: pw.BorderRadius.circular(8)),
+        child: pw.Column(children: [
+          row('Name', w.name),
+          row('Work', w.role.isEmpty ? 'Worker' : w.role),
+          if (w.phone.isNotEmpty) row('Phone', w.phone),
+          row('Salary', '${inr0(w.salary)} per month'),
+        ]),
+      ),
+      pw.SizedBox(height: 16),
+      pw.Text('Attendance summary', style: t(13, fo: bd, c: nv)),
+      pw.SizedBox(height: 8),
+      pw.Container(
+        padding: const pw.EdgeInsets.symmetric(vertical: 10),
+        decoration: pw.BoxDecoration(border: pw.Border.all(color: ln), borderRadius: pw.BorderRadius.circular(8)),
+        child: pw.Row(children: [
+          stat('${mm.p}', 'Present', PdfColor.fromHex('#16A34A')),
+          stat('${mm.h}', 'Half day', PdfColor.fromHex('#D97706')),
+          stat('${mm.a}', 'Absent', PdfColor.fromHex('#DC2626')),
+          stat(trimNum(mm.p + mm.h / 2), 'Worked days', nv),
+        ]),
+      ),
+      pw.SizedBox(height: 8),
+      pw.Wrap(children: days),
+      pw.SizedBox(height: 16),
+      pw.Text('Payment summary', style: t(13, fo: bd, c: nv)),
+      pw.SizedBox(height: 4),
+      row('One day salary', inr0(mm.perDay.roundToDouble())),
+      row('Earned this month', inr0(mm.earned)),
+      row('Advance taken', '- ${inr0(mm.adv)}', c: PdfColor.fromHex('#B45309')),
+      if (mm.cut > 0) row('Borrow cut', '- ${inr0(mm.cut)}', c: PdfColor.fromHex('#DC2626')),
+      row('Salary paid', '- ${inr0(mm.paid)}', c: PdfColor.fromHex('#15803D')),
+      row('Remaining to pay', inr0(max(0, mm.left)), c: nv, big: true),
+      if (w.loanLeft > 0) row('Borrow remaining', inr0(w.loanLeft), c: PdfColor.fromHex('#DC2626')),
+      pw.Spacer(),
+      pw.Row(children: [
+        pw.Text('Maniraj Flex Printing, Kavali', style: t(9, c: g7)),
+        pw.Spacer(),
+        pw.Text('Generated ${fmtD(todayStr())}', style: t(9, c: g7)),
+      ]),
+    ]),
+  ));
+  final bytes = await doc.save();
+  final n = 'Maniraj Staff ${w.name} $title'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
+  await Share.shareXFiles([XFile.fromData(bytes, name: '$n.pdf', mimeType: 'application/pdf')],
+      text: '${w.name} · Staff report · $title');
 }
