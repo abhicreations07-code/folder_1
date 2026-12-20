@@ -15,6 +15,7 @@ import 'avatar.dart';
 import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
+import 'welcome.dart';
 
 /* ---------------- HOME ---------------- */
 class HomeTab extends StatefulWidget {
@@ -313,7 +314,7 @@ class _DateStrip extends StatelessWidget {
             Text('${n.day} ${monFull[n.month - 1]} ${n.year}', style: const TextStyle(fontSize: 13, color: C.mute)),
           ]),
         ),
-        const _Clock(),
+        const _TodayMini(),
       ]),
     );
   }
@@ -1251,6 +1252,9 @@ class _ProfileTabState extends State<ProfileTab> {
                 padding: EdgeInsets.fromLTRB(14, 14, 14, 4),
                 child: Text('Backup & data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
               ),
+              tile(Icons.record_voice_over_outlined, 'Voice', 'Choose the female Telugu voice for welcome & reminders',
+                  () => voiceSheet(context)),
+              const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.cloud_upload_outlined, 'Backup all bills',
                   '${st.bills.length} bills · send the file to WhatsApp, Drive or Email', _backup),
               const Divider(height: 1, indent: 66, color: C.line),
@@ -1444,5 +1448,25 @@ class _MonthGlance extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+
+class _TodayMini extends StatelessWidget {
+  const _TodayMini();
+  @override
+  Widget build(BuildContext context) {
+    final t = todayStr();
+    final got = st.receivedIn(t);
+    final nb = st.bills.where((b) => b.billDate == t).length;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => collectedSheet(context),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        const Text('Today collected', style: TextStyle(fontSize: 11.5, color: C.mute)),
+        Text(inr0(got), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.ok, height: 1.2)),
+        Text('$nb new bill${nb == 1 ? '' : 's'} today', style: const TextStyle(fontSize: 11.5, color: C.mute)),
+      ]),
+    );
   }
 }

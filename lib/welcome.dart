@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'avatar.dart';
 import 'data.dart';
 import 'sheets.dart';
@@ -274,6 +275,14 @@ Future<void> setupTts(FlutterTts tts) async {
           }
         }
       } catch (_) {}
+      try {
+        final sp = await SharedPreferences.getInstance();
+        final sv = sp.getString('tts_voice');
+        if (sv != null && sv.contains('|')) {
+          final p = sv.split('|');
+          await tts.setVoice({'name': p[0], 'locale': p[1]});
+        }
+      } catch (_) {}
       await tts.setSpeechRate(.46);
       await tts.setPitch(1.12);
       await tts.setVolume(1);
@@ -293,4 +302,107 @@ Future<void> speakTe(String text) async {
   try {
     await _voice.speak(text);
   } catch (_) {}
+}
+
+
+/// Telugu (and Indian English) voices on this phone.
+Future<List<Map<String, String>>> phoneVoices() async {
+  final t = FlutterTts();
+  try {
+    final engines = await t.getEngines;
+    if (engines is List && engines.contains('com.google.android.tts')) await t.setEngine('com.google.android.tts');
+  } catch (_) {}
+  final out = <Map<String, String>>[];
+  try {
+    final vs = await t.getVoices;
+    if (vs is List) {
+      for (final v in vs.whereType<Map>()) {
+        final loc = '${v['locale']}'.toLowerCase().replaceAll('_', '-');
+        if (loc == 'te-in' || loc == 'en-in') out.add({'name': '${v['name']}', 'locale': '${v['locale']}'});
+      }
+    }
+  } catch (_) {}
+  out.sort((a, b) => (a['locale']!.toLowerCase().startsWith('te') ? 0 : 1)
+      .compareTo(b['locale']!.toLowerCase().startsWith('te') ? 0 : 1));
+  return out;
+}
+
+Future<void> testVoice(Map<String, String> v) async {
+  await _voice.stop();
+  if (!_voiceReady) {
+    await setupTts(_voice);
+    _voiceReady = true;
+  }
+  await _voice.setVoice({'name': v['name']!, 'locale': v['locale']!});
+  final te = v['locale']!.toLowerCase().startsWith('te');
+  await _voice.speak(te ? 'హాయ్ మణిరాజ్, ఈరోజు మీరు రెండు డెలివరీలు ఇవ్వాలి.' : 'Hi Maniraj, today you have two deliveries.');
+}
+
+Future<void> saveVoice(Map<String, String> v) async {
+  final sp = await SharedPreferences.getInstance();
+  await sp.setString('tts_voice', '${v['name']}|${v['locale']}');
+}
+
+Future<String?> savedVoice() async => (await SharedPreferences.getInstance()).getString('tts_voice')?.split('|').first;
+
+Future<void> voiceSheet(BuildContext context) async {
+  final list = await phoneVoices();
+  var sel = await savedVoice();
+  if (!context.mounted) return;
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .75),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 18, 18, 2),
+              child: Text('Voice', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
+              child: Text('Tap ▶ to hear each voice. Pick the female voice you like.',
+                  style: TextStyle(fontSize: 12.5, color: C.mute)),
+            ),
+            if (list.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text(
+                    'No Telugu voice on this phone. Open phone Settings → Text-to-speech → Google → download Telugu (India).',
+                    style: TextStyle(fontSize: 14)),
+              ),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: [
+                for (var i = 0; i < list.length; i++)
+                  ListTile(
+                    leading: IconButton(
+                      icon: const Icon(Icons.play_circle_outline_rounded, color: C.v, size: 30),
+                      onPressed: () => testVoice(list[i]),
+                    ),
+                    title: Text(
+                        '${list[i]['locale']!.toLowerCase().startsWith('te') ? 'Telugu' : 'English (India)'} voice ${i + 1}',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(list[i]['name']!, style: const TextStyle(fontSize: 11.5, color: C.mute)),
+                    trailing: Icon(
+                        sel == list[i]['name'] ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                        color: sel == list[i]['name'] ? C.v : C.mute),
+                    onTap: () async {
+                      await saveVoice(list[i]);
+                      _voiceReady = false;
+                      set(() => sel = list[i]['name']);
+                      testVoice(list[i]);
+                    },
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+          ]),
+        ),
+      ),
+    ),
+  );
 }
