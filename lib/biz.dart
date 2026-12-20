@@ -1069,3 +1069,100 @@ Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) 
         ),
       ]),
     );
+
+
+/* ======================= HOME: ROLLS IN SHOP ======================= */
+
+class RollsStrip extends StatefulWidget {
+  const RollsStrip({super.key});
+  @override
+  State<RollsStrip> createState() => _RollsStripState();
+}
+
+class _RollsStripState extends State<RollsStrip> {
+  @override
+  void initState() {
+    super.initState();
+    bz.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: bz,
+        builder: (_, __) {
+          final rolls = bz.of('stock').where((e) => e['cat'] == 'Rolls' || e['cat'] == 'Vinyl').toList();
+          final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
+          return Container(
+            margin: const EdgeInsets.only(top: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE8EDF5)),
+              boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(10)),
+                        child: const Icon(Icons.layers_rounded, color: Color(0xFF16A34A), size: 19),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text('Rolls in shop', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.ink)),
+                      ),
+                      Text(rolls.isEmpty ? 'Add' : '${trimNum(total)} rolls',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                      const Icon(Icons.chevron_right_rounded, color: C.mute, size: 20),
+                    ]),
+                    if (rolls.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6, left: 44),
+                        child: Text('Tap to add your flex & vinyl rolls', style: TextStyle(fontSize: 12.5, color: C.mute)),
+                      )
+                    else ...[
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final e in rolls)
+                          Builder(builder: (_) {
+                            final q = _n(e['qty']);
+                            final low = q <= _n(e['low']);
+                            final nm = '${e['name']}'.replaceFirst('Flex roll · ', '').replaceFirst('Vinyl roll · ', 'Vinyl · ');
+                            return Container(
+                              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                              decoration: BoxDecoration(
+                                color: low ? const Color(0xFFFEF2F2) : const Color(0xFFF4F7FC),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: low ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0)),
+                              ),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Text(nm, style: const TextStyle(fontSize: 12.5, color: C.ink)),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                      color: low ? C.red : C.nv, borderRadius: BorderRadius.circular(8)),
+                                  child: Text(trimNum(q),
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                                ),
+                              ]),
+                            );
+                          }),
+                      ]),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}

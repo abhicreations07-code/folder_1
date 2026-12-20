@@ -68,6 +68,7 @@ class _HomeTabState extends State<HomeTab> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
         _DateStrip(work: tdl, due: od),
+        const RollsStrip(),
         const SizedBox(height: 10),
         _NewBillCard(onTap: () => openEditor(context)),
         const SizedBox(height: 18),
