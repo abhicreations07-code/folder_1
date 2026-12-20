@@ -913,16 +913,26 @@ class _WorkerPageState extends State<WorkerPage> {
                 WPhoto(w, width: 96),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(w.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
-                    const SizedBox(height: 8),
-                    Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI  ${w.upi}',
-                        style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : const Color(0xFF3F4B5E))),
-                    const SizedBox(height: 2),
-                    Text('Salary ${inr0(w.salary)} / month',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.nv)),
-                  ]),
+                  child: SizedBox(
+                    height: 120,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Text(w.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text(w.role.isEmpty ? 'Worker' : w.role,
+                              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI  ${w.upi}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.5, color: w.upi.isEmpty ? _red : C.mute)),
+                          Text('Salary ${inr0(w.salary)} / month',
+                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                        ]),
+                  ),
                 ),
                 ]),
                 if (w.phone.isNotEmpty) ...[
