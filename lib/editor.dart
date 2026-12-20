@@ -97,11 +97,34 @@ class _EditorPageState extends State<EditorPage> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: Container(
+              height: 48,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: const Color(0xFFE8EEF9), borderRadius: BorderRadius.circular(14)),
-              child: Row(children: [
-                _tabBtn('Bill details', 0),
-                _tabBtn('PDF preview', 1),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: const Color(0xFFC9D2DE), width: 1.2),
+              ),
+              child: Stack(children: [
+                AnimatedAlign(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  alignment: tab == 0 ? Alignment.centerLeft : Alignment.centerRight,
+                  child: FractionallySizedBox(
+                    widthFactor: .5,
+                    heightFactor: 1,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(26),
+                        gradient: const LinearGradient(
+                            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(children: [
+                  _tabBtn(Icons.edit_note_rounded, 'Bill details', 0),
+                  _tabBtn(Icons.picture_as_pdf_outlined, 'PDF preview', 1),
+                ]),
               ]),
             ),
           ),
@@ -121,25 +144,28 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 
-  Widget _tabBtn(String l, int i) => Expanded(
-        child: GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus();
-            setState(() => tab = i);
-          },
-          child: AnimatedContainer(
+  Widget _tabBtn(IconData ic, String l, int i) {
+    final sel = tab == i;
+    final c = sel ? Colors.white : const Color(0xFF64748B);
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          setState(() => tab = i);
+        },
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(ic, size: 19, color: c),
+          const SizedBox(width: 6),
+          AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 200),
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: tab == i ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(11),
-              boxShadow: tab == i ? shadow : null,
-            ),
-            child: Text(l, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+            style: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: c),
+            child: Text(l),
           ),
-        ),
-      );
+        ]),
+      ),
+    );
+  }
 
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
