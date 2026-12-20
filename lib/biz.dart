@@ -240,6 +240,7 @@ class _BizGridState extends State<BizGrid> {
           final low = st.where((e) => _n(e['qty']) <= _n(e['low'])).length;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             widget.staffCard,
+            const ToPayBox(),
             const SizedBox(height: 12),
             GridView.count(
               padding: EdgeInsets.zero,
@@ -1417,4 +1418,105 @@ double rollWidth(Map e) {
   if (_n(e['w']) > 0) return _n(e['w']);
   final m = RegExp(r'(\d+(?:\.\d+)?)\s*ft').firstMatch('${e['name']}');
   return m == null ? 0 : double.parse(m.group(1)!);
+}
+
+
+/* ======================= HOME: TO PAY ======================= */
+
+class ToPayBox extends StatelessWidget {
+  const ToPayBox({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: bz,
+        builder: (_, __) {
+          final rows = <(Mod, Map<String, dynamic>, double)>[];
+          for (final m in [labourMod, supplierMod, rentMod]) {
+            for (final e in bz.of(m.key)) {
+              final b = balOf(m, e);
+              if (b > 0) rows.add((m, e, b));
+            }
+          }
+          if (rows.isEmpty) return const SizedBox.shrink();
+          rows.sort((a, b) => b.$3.compareTo(a.$3));
+          final tot = rows.fold(0.0, (s, r) => s + r.$3);
+          return Container(
+            margin: const EdgeInsets.only(top: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE8EDF5)),
+              boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+            ),
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                child: Row(children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFFEF4444), Color(0xFFB91C1C)]),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.outbox_rounded, color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text('To pay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                  ),
+                  Text(inr0(tot), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C))),
+                ]),
+              ),
+              for (final (i, r) in rows.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecPage(r.$1, '${r.$2['id']}'))),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                    child: Row(children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(color: r.$1.tint, borderRadius: BorderRadius.circular(10)),
+                        child: Icon(r.$1.icon, color: r.$1.color, size: 18),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_s(r.$2, r.$1.nameKey),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text(
+                              r.$1.key == 'labour'
+                                  ? 'Labour · ${_s(r.$2, 'work')}'
+                                  : (r.$1.key == 'rent' ? 'Shop rent · this month' : 'Material · ${_s(r.$2, 'type')}'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        ]),
+                      ),
+                      Text(inr0(r.$3), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        height: 32,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: r.$1.color,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: () => payFlow(context, r.$1, r.$2, r.$3),
+                          child: const Text('Pay', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+            ]),
+          );
+        },
+      );
 }
