@@ -230,7 +230,7 @@ class _HomeTabState extends State<HomeTab> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 1.4,
+          childAspectRatio: 1.25,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Today delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
                 dot: tdl > 0, onTap: () {
@@ -626,6 +626,7 @@ class _Tile extends StatelessWidget {
                     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
                     child: Icon(ic, color: fg, size: 24),
                   ),
+                  const SizedBox(height: 12),
                   const Spacer(),
                   Text(label,
                       maxLines: 1,
