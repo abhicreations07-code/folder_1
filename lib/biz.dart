@@ -1753,7 +1753,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
             child: Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFFAFBFE),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
               ),
               child: Column(children: [
                 const Divider(height: 1, color: Color(0xFFEEF1F6)),

@@ -92,7 +92,7 @@ class _HomeTabState extends State<HomeTab> {
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: const Color(0xFFE6EBF3)),
                   boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
                 ),
@@ -534,11 +534,11 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(14),
+        decoration: cardDeco(20),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(11),
@@ -1752,7 +1752,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: grad),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(24),
               boxShadow: [BoxShadow(color: grad.last.withValues(alpha: .28), blurRadius: 14, offset: const Offset(0, 6))],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
