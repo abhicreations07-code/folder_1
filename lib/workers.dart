@@ -237,14 +237,157 @@ Widget callBtn(String phone, {double size = 40}) => InkWell(
       ),
     );
 
-Future<Uint8List?> pickWorkerPhoto() async {
-  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
+Future<Uint8List?> pickWorkerPhoto(BuildContext context) async {
+  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600);
   if (x == null) return null;
-  final src = img.decodeImage(await x.readAsBytes());
-  if (src == null) return null;
-  final side = min(src.width, src.height);
-  final sq = img.copyCrop(src, x: (src.width - side) ~/ 2, y: (src.height - side) ~/ 3, width: side, height: side);
-  return Uint8List.fromList(img.encodeJpg(img.copyResize(sq, width: 320), quality: 85));
+  final bytes = await x.readAsBytes();
+  final src = img.decodeImage(bytes);
+  if (src == null || !context.mounted) return null;
+  final r = await Navigator.of(context).push<Rect>(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => PhotoAdjustPage(bytes: bytes, iw: src.width, ih: src.height),
+  ));
+  if (r == null) return null;
+  final cx = r.left.round().clamp(0, src.width - 1);
+  final cy = r.top.round().clamp(0, src.height - 1);
+  final cw = r.width.round().clamp(1, src.width - cx);
+  final ch = r.height.round().clamp(1, src.height - cy);
+  final cut = img.copyCrop(src, x: cx, y: cy, width: cw, height: ch);
+  return Uint8List.fromList(img.encodeJpg(img.copyResize(cut, width: 400, height: 500), quality: 88));
+}
+
+/// Move + pinch-zoom the photo inside a 2 : 2.5 frame and choose how much shows.
+class PhotoAdjustPage extends StatefulWidget {
+  final Uint8List bytes;
+  final int iw, ih;
+  const PhotoAdjustPage({super.key, required this.bytes, required this.iw, required this.ih});
+  @override
+  State<PhotoAdjustPage> createState() => _PhotoAdjustPageState();
+}
+
+class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
+  final tc = TransformationController();
+  double fw = 0, fh = 0, s0 = 1;
+  bool ready = false;
+
+  void _setup(double w, double h) {
+    if (ready) return;
+    fw = w;
+    fh = h;
+    s0 = max(fw / widget.iw, fh / widget.ih);
+    final cw = widget.iw * s0, ch = widget.ih * s0;
+    tc.value = Matrix4.identity()..translate(-(cw - fw) / 2, -(ch - fh) / 2);
+    ready = true;
+  }
+
+  void _zoom(double f) {
+    final k = tc.value.getMaxScaleOnAxis();
+    final nk = (k * f).clamp(1.0, 6.0);
+    final t = tc.value.getTranslation();
+    // keep frame centre fixed
+    final px = (fw / 2 - t.x) / k, py = (fh / 2 - t.y) / k;
+    var nx = fw / 2 - px * nk, ny = fh / 2 - py * nk;
+    nx = nx.clamp(fw - widget.iw * s0 * nk, 0.0);
+    ny = ny.clamp(fh - widget.ih * s0 * nk, 0.0);
+    setState(() => tc.value = Matrix4.identity()
+      ..translate(nx, ny)
+      ..scale(nk));
+  }
+
+  void _done() {
+    final k = tc.value.getMaxScaleOnAxis();
+    final t = tc.value.getTranslation();
+    final sc = k * s0;
+    Navigator.pop(context, Rect.fromLTWH(-t.x / sc, -t.y / sc, fw / sc, fh / sc));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B1220),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF16349A),
+        foregroundColor: Colors.white,
+        title: const Text('Adjust photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+        actions: [
+          TextButton(
+              onPressed: _done,
+              child: const Text('Done', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700))),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(children: [
+          const SizedBox(height: 18),
+          const Text('Drag to move  •  Pinch to zoom',
+              style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5)),
+          const SizedBox(height: 16),
+          Expanded(
+            child: LayoutBuilder(builder: (c, bc) {
+              var w = bc.maxWidth - 64;
+              var h = w * 1.25;
+              if (h > bc.maxHeight - 10) {
+                h = bc.maxHeight - 10;
+                w = h / 1.25;
+              }
+              _setup(w, h);
+              return Center(
+                child: Container(
+                  width: w + 4,
+                  height: h + 4,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.white, width: 2),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: InteractiveViewer(
+                      transformationController: tc,
+                      constrained: false,
+                      minScale: 1,
+                      maxScale: 6,
+                      boundaryMargin: EdgeInsets.zero,
+                      child: Image.memory(widget.bytes,
+                          width: widget.iw * s0, height: widget.ih * s0, fit: BoxFit.fill, gaplessPlayback: true),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 18),
+            child: Row(children: [
+              _zb(Icons.zoom_out_rounded, 'Smaller', () => _zoom(1 / 1.15)),
+              const SizedBox(width: 12),
+              _zb(Icons.zoom_in_rounded, 'Bigger', () => _zoom(1.15)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      minimumSize: const Size(0, 50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: _done,
+                  child: const Text('Use photo', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _zb(IconData ic, String t, VoidCallback f) => OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Color(0xFF475569)),
+            minimumSize: const Size(0, 50),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        onPressed: f,
+        icon: Icon(ic, size: 20),
+        label: Text(t),
+      );
 }
 
 String _upiLink(Worker w, double amt, String note) {
@@ -510,7 +653,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               Center(
                 child: GestureDetector(
                   onTap: () async {
-                    final p = await pickWorkerPhoto();
+                    final p = await pickWorkerPhoto(c);
                     if (p != null) set(() => w.photo = p);
                   },
                   child: Stack(clipBehavior: Clip.none, children: [
@@ -665,9 +808,28 @@ class _WorkerPageState extends State<WorkerPage> {
                   icon: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
             ],
           ),
-          body: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
-            // profile
-            Container(
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 30), children: [
+            // profile over blue curve
+            Stack(clipBehavior: Clip.none, children: [
+              Positioned(
+                left: -16,
+                right: -16,
+                top: 0,
+                height: 64,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF16349A), Color(0xFF0D2470)],
+                    ),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                  ),
+                ),
+              ),
+              Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Container(
               padding: const EdgeInsets.all(12),
               decoration: cardDeco(16),
               child: Column(children: [
@@ -687,9 +849,19 @@ class _WorkerPageState extends State<WorkerPage> {
                   ]),
                 ),
                 ]),
-                if (w.phone.isNotEmpty) phoneRow(w.phone),
+                if (w.phone.isNotEmpty) ...[
+                  const Divider(height: 22, thickness: 1, color: C.line),
+                  Row(children: [
+                    callBtn(w.phone, size: 32),
+                    const SizedBox(width: 12),
+                    Text(w.phone,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .5)),
+                  ]),
+                ],
               ]),
             ),
+            ),
+            ]),
             // loan (shown first)
             if (w.sum('loan') > 0) ...[
               const SecTitle('Borrow from owner'),
@@ -774,7 +946,7 @@ class _WorkerPageState extends State<WorkerPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text('Tap a day: Present → Absent → Half day → clear',
+                const Text('Tap a day: ✓ Present → ✕ Absent → ½ Half day → clear',
                     style: TextStyle(fontSize: 11.5, color: C.mute)),
               ]),
             ),
@@ -802,6 +974,21 @@ class _WorkerPageState extends State<WorkerPage> {
     final key = ymd(DateTime(y, mo, d));
     final v = w.att[key];
     final isToday = key == todayStr();
+    const dg = Color(0xFF0F7A3A);
+    final (Color bg, Color bd, Color fg, IconData? ic) = isToday
+        ? (dg, const Color(0xFF111111), Colors.white,
+            v == 'P' ? Icons.check_rounded : v == 'A' ? Icons.close_rounded : null)
+        : switch (v) {
+            'P' => (const Color(0xFFF0FBF4), const Color(0xFF86D9A5), C.ink, Icons.check_rounded),
+            'A' => (const Color(0xFFFFF5F5), const Color(0xFFF5A3A3), C.ink, Icons.close_rounded),
+            'H' => (const Color(0xFFFFF8EC), const Color(0xFFF5C77E), C.ink, null),
+            _ => (Colors.white, const Color(0xFFE2E8F0), C.ink, null),
+          };
+    final mark = isToday
+        ? Colors.white
+        : v == 'P'
+            ? const Color(0xFF16A34A)
+            : const Color(0xFFDC2626);
     return GestureDetector(
       onTap: () async {
         const order = [null, 'P', 'A', 'H'];
@@ -816,14 +1003,14 @@ class _WorkerPageState extends State<WorkerPage> {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: v == null ? Colors.white : attColor(v),
+          color: bg,
           borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: isToday ? C.nv : (v == null ? const Color(0xFFE2E8F0) : attColor(v)), width: isToday ? 1.6 : 1),
+          border: Border.all(color: bd, width: isToday ? 1.2 : 1.1),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('$d',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: v == null ? C.ink : Colors.white)),
-          if (v != null) Text(v == 'H' ? '½' : v, style: const TextStyle(fontSize: 9.5, color: Colors.white)),
+          Text('$d', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+          if (ic != null) Icon(ic, size: 13, color: mark),
+          if (v == 'H') Text('½', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? Colors.white : const Color(0xFFB45309))),
         ]),
       ),
     );
