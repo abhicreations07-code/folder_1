@@ -134,7 +134,7 @@ const labourMod = Mod(
   'Flex Work Labour',
   'ఫ్లెక్స్ పని కూలీలు',
   'Team leader · fitting · frame · transport',
-  Icons.construction_rounded,
+  Icons.construction_outlined,
   Color(0xFFD97706),
   Color(0xFFFFF4E0),
   [
@@ -158,7 +158,7 @@ const rentMod = Mod(
   'Shop Rent',
   'షాప్ అద్దె',
   'Monthly rent · agreement · renewal',
-  Icons.storefront_rounded,
+  Icons.storefront_outlined,
   Color(0xFF0E7490),
   Color(0xFFE2F5F9),
   [
@@ -179,7 +179,7 @@ const supplierMod = Mod(
   'Material Supplier',
   'మెటీరియల్ సప్లయర్',
   'Rolls · inks · dealer balance',
-  Icons.local_shipping_rounded,
+  Icons.local_shipping_outlined,
   Color(0xFF7C3AED),
   Color(0xFFF1EBFF),
   [
@@ -262,7 +262,7 @@ class _BizGridState extends State<BizGrid> {
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ModPage(m))),
                   ),
                 CatTile(
-                  icon: Icons.inventory_2_rounded,
+                  icon: Icons.inventory_2_outlined,
                   color: const Color(0xFF0F7A3A),
                   tint: const Color(0xFFE6F6EC),
                   title: 'Stock Material',
@@ -1460,7 +1460,7 @@ class ToPayBox extends StatelessWidget {
                       gradient: const LinearGradient(colors: [Color(0xFFEF4444), Color(0xFFB91C1C)]),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.outbox_rounded, color: Colors.white, size: 22),
+                    child: const Icon(Icons.outbox_outlined, color: Colors.white, size: 22),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
