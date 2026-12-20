@@ -1158,10 +1158,9 @@ class _ProfileTabState extends State<ProfileTab> {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
       children: [
         Row(children: [
-          IconButton.filledTonal(
+          IconButton(
             onPressed: widget.onBack,
             icon: const Icon(Icons.arrow_back_rounded, color: C.nv),
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFFEEF3FF)),
           ),
           const SizedBox(width: 8),
           const Text('Profile', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
@@ -1172,10 +1171,10 @@ class _ProfileTabState extends State<ProfileTab> {
           decoration: cardDeco(14),
           child: Column(children: [
             Stack(clipBehavior: Clip.none, children: [
-              GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 104)),
+              GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 130, plain: true)),
               Positioned(
-                right: -2,
-                bottom: 0,
+                right: 2,
+                bottom: 4,
                 child: GestureDetector(
                   onTap: _photo,
                   child: Container(

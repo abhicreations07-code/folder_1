@@ -194,7 +194,7 @@ Future<T?> sheet<T>(BuildContext context, {required String title, String? sub, r
                         child: Text(sub, style: const TextStyle(fontSize: 13.5, color: C.mute))),
                 ]),
               ),
-              IconButton.filledTonal(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
+              IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
             ]),
             const SizedBox(height: 14),
             ...children,

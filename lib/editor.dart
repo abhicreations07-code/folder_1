@@ -75,10 +75,9 @@ class _EditorPageState extends State<EditorPage> {
         scrolledUnderElevation: 0,
         leading: Padding(
           padding: const EdgeInsets.only(left: 8),
-          child: IconButton.filledTonal(
+          child: IconButton(
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back_rounded, color: C.nv),
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFFEEF3FF)),
           ),
         ),
         title: Text(widget.isNew ? 'New bill' : 'Bill ${b.billNo}',
