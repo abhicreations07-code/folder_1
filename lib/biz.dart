@@ -249,7 +249,7 @@ class _BizGridState extends State<BizGrid> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 1.38,
+              childAspectRatio: 2.15,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])
                   CatTile(
@@ -298,42 +298,44 @@ class CatTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFFE8EDF5)),
-          boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+          boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            child: Stack(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .85), color]),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(icon, color: Colors.white, size: 21),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .85), color]),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(height: 14),
-                  Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.ink)),
-                  const SizedBox(height: 2),
-                  Text(info,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: alert ? C.red : color)),
-                ]),
-              ),
-            ]),
+                  child: Icon(icon, color: Colors.white, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink)),
+                    const SizedBox(height: 2),
+                    Text(info,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: alert ? C.red : color)),
+                  ]),
+                ),
+              ]),
+            ),
           ),
         ),
       );

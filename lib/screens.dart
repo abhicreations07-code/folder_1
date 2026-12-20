@@ -63,7 +63,7 @@ class _HomeTabState extends State<HomeTab> {
     final od = dueAll.where((b) => b.promise.isNotEmpty && b.promise.compareTo(t) < 0).length;
     final ctd = st.receivedIn(t);
     final custs = st.bills.where((b) => b.cName.trim().isNotEmpty).map((b) => b.custKey).toSet().length;
-    final recent = st.sorted(st.bills).take(5).toList();
+    final recent = st.sorted(st.bills).take(3).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
@@ -231,7 +231,7 @@ class _HomeTabState extends State<HomeTab> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 1.25,
+          childAspectRatio: 2.15,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Today delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
                 dot: tdl > 0, onTap: () {
@@ -251,7 +251,6 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SecTitle('Business'),
         const BizGrid(staffCard: _WorkersCard()),
-        _MonthGlance(bills: ms, received: rec, label: '${monFull[m - 1]} $y'),
         SecTitle('Recent bills',
             trailing: TextButton(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
@@ -618,25 +617,30 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Stack(children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
                   Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
-                    child: Icon(ic, color: fg, size: 24),
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(ic, color: fg, size: 22),
                   ),
-                  const SizedBox(height: 12),
-                  const Spacer(),
-                  Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5, color: C.mute, fontWeight: FontWeight.w500)),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(value,
-                        style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: valColor ?? C.ink)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(value,
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: valColor ?? C.ink)),
+                      ),
+                    ]),
                   ),
                 ]),
                 if (dot)
