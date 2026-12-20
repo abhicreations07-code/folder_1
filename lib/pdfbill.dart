@@ -258,9 +258,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 ),
               ),
             ]),
-            // table with full-height column lines
-            pw.Expanded(
-              child: pw.Container(
+            // table only as tall as its rows
+            pw.Container(
                 margin: const pw.EdgeInsets.only(top: 12, bottom: 12),
                 decoration: pw.BoxDecoration(
                     border: pw.Border.all(color: _nv, width: 1), borderRadius: pw.BorderRadius.circular(6)),
@@ -282,23 +281,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ),
                       children: rows,
                     ),
-                    pw.Container(height: .8, color: PdfColor.fromHex('#E6EBF3')),
-                    pw.Expanded(
-                      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-                        pw.SizedBox(width: wNo - .4),
-                        vline(),
-                        pw.Expanded(child: pw.SizedBox()),
-                        vline(),
-                        pw.SizedBox(width: wQ - .8),
-                        vline(),
-                        pw.SizedBox(width: wR - .8),
-                        vline(),
-                        pw.SizedBox(width: wA - .4),
-                      ]),
-                    ),
                   ]),
                 ),
-              ),
             ),
             // bottom
             pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
