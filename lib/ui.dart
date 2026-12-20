@@ -93,7 +93,7 @@ class SecTitle extends StatelessWidget {
   const SecTitle(this.t, {super.key, this.trailing});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+        padding: const EdgeInsets.fromLTRB(2, 24, 2, 12),
         child: Row(children: [
           Container(
             width: 4,
@@ -103,7 +103,7 @@ class SecTitle extends StatelessWidget {
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.red, C.v])),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv))),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv))),
           if (trailing != null) trailing!,
         ]),
       );

@@ -245,8 +245,8 @@ class _BizGridState extends State<BizGrid> {
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
               childAspectRatio: 1.38,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])

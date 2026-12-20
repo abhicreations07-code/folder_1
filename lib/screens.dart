@@ -90,27 +90,23 @@ class _HomeTabState extends State<HomeTab> {
             const Padding(padding: EdgeInsets.only(top: 2), child: RollsStrip()),
           ]),
         ]),
-        const SizedBox(height: 12),
-        _DateStrip(work: tdl, due: od),
-        const SizedBox(height: 10),
-        const SizedBox(height: 18),
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Overview', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
-            ]),
-          ),
-          Container(
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
-            child: Row(children: [
-              IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
-              Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-              IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 12),
+        SecTitle('Overview',
+            trailing: Container(
+              height: 36,
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
+              child: Row(children: [
+                IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _shift(-1),
+                    icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
+                Text('${monShort[m - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 13.5)),
+                IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _shift(1),
+                    icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 22)),
+              ]),
+            )),
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
@@ -232,8 +228,8 @@ class _HomeTabState extends State<HomeTab> {
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
           childAspectRatio: 1.4,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Today delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
@@ -255,7 +251,6 @@ class _HomeTabState extends State<HomeTab> {
         const SecTitle('Business'),
         const BizGrid(staffCard: _WorkersCard()),
         _MonthGlance(bills: ms, received: rec, label: '${monFull[m - 1]} $y'),
-        const SizedBox(height: 4),
         SecTitle('Recent bills',
             trailing: TextButton(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
