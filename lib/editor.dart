@@ -359,93 +359,69 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ]);
 
-  Widget _typeTile(String l, String sub, IconData ic, bool on, VoidCallback f) => Expanded(
-        child: GestureDetector(
-          onTap: () => setState(f),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 92,
-            decoration: BoxDecoration(
-              color: on ? C.nv : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: on ? C.nv : const Color(0xFFDDE3EC), width: 1.2),
-              boxShadow: on ? const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))] : null,
-            ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(ic, size: 26, color: on ? Colors.white : C.nv),
-              const SizedBox(height: 6),
-              Text(l, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? Colors.white : C.ink)),
-              const SizedBox(height: 1),
-              Text(sub, style: TextStyle(fontSize: 11.5, color: on ? const Color(0xFFC9D4F2) : C.mute)),
-            ]),
-          ),
-        ),
-      );
-
   Widget _form(Totals t) {
     return ListView(
       key: const ValueKey('form'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
-        // bill type: GST bill / Bill / Estimate
-        Row(children: [
-          _typeTile('GST Bill', 'Tax invoice', Icons.receipt_long_outlined, b.gstOn && !b.estimate, () {
-            b.estimate = false;
-            b.gstOn = true;
-          }),
-          const SizedBox(width: 10),
-          _typeTile('Bill', 'Without GST', Icons.description_outlined, !b.gstOn && !b.estimate, () {
-            b.estimate = false;
-            b.gstOn = false;
-          }),
-          const SizedBox(width: 10),
-          _typeTile('Estimate', 'Quotation', Icons.request_quote_outlined, b.estimate, () {
-            b.estimate = true;
-            b.gstOn = false;
-          }),
-        ]),
-        const SizedBox(height: 14),
-        if (!b.estimate)
-          Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(colors: [Color(0xFF132F7A), Color(0xFF0B1D4D)]),
-              boxShadow: const [BoxShadow(color: Color(0x330B1D4D), blurRadius: 16, offset: Offset(0, 6))],
-            ),
-            child: Column(children: [
-              if (b.gstOn) ...[
-                Theme(
-                  data: Theme.of(context).copyWith(
-                    inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
-                          fillColor: Colors.white.withValues(alpha: .08),
-                          labelStyle: const TextStyle(color: Color(0xFFAEBDE6)),
-                          enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.white24)),
-                        ),
-                  ),
-                  child: Column(children: [
-                    _dd('GST', ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5', const ['2.5', '6', '9', '14'],
-                        const ['SGST 2.5% + CGST 2.5% = 5%', 'SGST 6% + CGST 6% = 12%', 'SGST 9% + CGST 9% = 18%', 'SGST 14% + CGST 14% = 28%'],
-                        (v) => b.sgst = v,
-                        dark: true),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      initialValue: b.cGstin,
-                      onChanged: (v) => b.cGstin = v,
-                      style: const TextStyle(color: Colors.white),
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(labelText: 'Customer GSTIN (optional)'),
-                    ),
-                  ]),
-                ),
-                const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
-              ],
-              _switchRow(Icons.draw_rounded, 'Owner signature',
-                  b.sigOn ? 'ON · Signature on the bill' : 'OFF · No signature', b.sigOn, (x) => b.sigOn = x),
-            ]),
+        // GST + signature switches
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(colors: [Color(0xFF132F7A), Color(0xFF0B1D4D)]),
+            boxShadow: const [BoxShadow(color: Color(0x4D0B1D4D), blurRadius: 22, offset: Offset(0, 8))],
           ),
+          child: Column(children: [
+            _switchRow(Icons.receipt_long_rounded, 'GST',
+                b.gstOn ? 'ON · SGST ${b.sgst}% + CGST ${b.sgst}%' : 'OFF · Without GST bill', b.gstOn, (x) {
+              b.gstOn = x;
+              if (x) b.estimate = false;
+            }),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              child: b.gstOn
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Theme(
+                        data: Theme.of(context).copyWith(
+                          inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+                                fillColor: Colors.white.withValues(alpha: .08),
+                                labelStyle: const TextStyle(color: Color(0xFFAEBDE6)),
+                                enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: Colors.white24)),
+                              ),
+                        ),
+                        child: Column(children: [
+                          _dd('GST', ['2.5', '6', '9', '14'].contains(b.sgst) ? b.sgst : '2.5', const ['2.5', '6', '9', '14'],
+                              const ['SGST 2.5% + CGST 2.5% = 5%', 'SGST 6% + CGST 6% = 12%', 'SGST 9% + CGST 9% = 18%', 'SGST 14% + CGST 14% = 28%'], (v) => b.sgst = v,
+                              dark: true),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            initialValue: b.cGstin,
+                            onChanged: (v) => b.cGstin = v,
+                            style: const TextStyle(color: Colors.white),
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: const InputDecoration(labelText: 'Customer GSTIN (optional)'),
+                          ),
+                        ]),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
+            _switchRow(Icons.draw_rounded, 'Owner signature',
+                b.sigOn ? 'ON · Signature on the bill' : 'OFF · No signature', b.sigOn, (x) => b.sigOn = x),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(color: Colors.white24, height: 1)),
+            _switchRow(Icons.request_quote_outlined, 'Estimate',
+                b.estimate ? 'ON · Estimate PDF (quotation)' : 'OFF · Normal bill', b.estimate, (x) {
+              b.estimate = x;
+              if (x) b.gstOn = false;
+            }),
+          ]),
+        ),
         _box('Customer', [
           _f(b.estimate ? 'Estimate no.' : 'Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
           _date(b.estimate ? 'Estimate date' : 'Bill date', b.billDate, (v) => b.billDate = v),
