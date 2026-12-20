@@ -133,7 +133,7 @@ class Charge {
         'Iron frame' => 'Iron frame making charges',
         'Wooden frame' => 'Wooden frame making charges',
         'Fitting' => 'Fixing labour charges',
-        'Sticks rent' => 'Sticks rent (కర్రల బాడుగ)',
+        'Sticks rent' => 'Sticks rent charges',
         'Labour work' => 'Labour work charges',
         _ => '$t charges',
       };
