@@ -504,17 +504,17 @@ class _WorkersPageState extends State<WorkersPage> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('Today present', style: TextStyle(color: C.mute, fontSize: 12.5)),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 10),
                         Text('$present / ${ws.list.length}',
                             style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 22, fontWeight: FontWeight.w700)),
                       ]),
                     ),
-                    Container(width: 1, height: 40, color: C.line),
+                    Container(width: 1, height: 50, color: C.line),
                     const SizedBox(width: 16),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
                           style: const TextStyle(color: C.mute, fontSize: 12.5)),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 10),
                       Text(inr0(totLeft), style: const TextStyle(color: C.nv, fontSize: 22, fontWeight: FontWeight.w700)),
                     ]),
                   ]),
