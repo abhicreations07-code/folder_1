@@ -281,7 +281,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: tab == 3 ? Colors.white : const Color(0xFF1A3EAE),
+        statusBarColor: tab == 3 ? Colors.white : (tab == 0 ? Colors.transparent : const Color(0xFF16349A)),
         statusBarIconBrightness: tab == 3 ? Brightness.dark : Brightness.light,
         statusBarBrightness: tab == 3 ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Colors.white,
@@ -296,7 +296,7 @@ class _ShellState extends State<Shell> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF1A3EAE), Color(0xFF15359A)],
+              colors: [Color(0xFF16349A), Color(0xFF132E88)],
             ),
           ),
           child: SafeArea(
@@ -331,7 +331,10 @@ class _ShellState extends State<Shell> {
           child: KeyedSubtree(
             key: ValueKey(tab),
             child: switch (tab) {
-              0 => SafeArea(bottom: false, child: HomeTab(goTab: go, header: _headRow())),
+              0 => Column(children: [
+                  Container(height: MediaQuery.of(context).padding.top, color: const Color(0xFF16349A)),
+                  Expanded(child: HomeTab(goTab: go, header: _headRow())),
+                ]),
               1 => const BillsTab(),
               2 => const DueTab(),
               _ => SafeArea(bottom: false, child: ProfileTab(onBack: () => go(0))),
