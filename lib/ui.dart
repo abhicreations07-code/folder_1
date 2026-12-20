@@ -83,6 +83,16 @@ Future<void> openUrl(String u) async {
   } catch (_) {}
 }
 
+/// Opens PhonePe directly with the UPI payment filled in; falls back to any UPI app.
+Future<void> openUpiPay(String upiLink) async {
+  final q = upiLink.substring(upiLink.indexOf('?'));
+  for (final u in ['phonepe://pay$q', upiLink]) {
+    try {
+      if (await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+  }
+}
+
 String waNum(String phone) {
   final p = phone.replaceAll(RegExp(r'\D'), '');
   return p.length == 10 ? '91$p' : p;

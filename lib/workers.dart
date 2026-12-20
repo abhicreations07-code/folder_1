@@ -205,20 +205,19 @@ class WPhoto extends StatelessWidget {
       );
 }
 
-Widget phoneLine(String phone, {double size = 14}) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(phone, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .3)),
-      const SizedBox(width: 8),
-      InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => openUrl('tel:$phone'),
-        child: Container(
-          width: 30,
-          height: 30,
-          decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
-          child: const Icon(Icons.call_rounded, color: Colors.white, size: 16),
-        ),
+Widget phoneLine(String phone, {double size = 14}) =>
+    Text(phone, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .3));
+
+Widget callBtn(String phone, {double size = 40}) => InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () => openUrl('tel:$phone'),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
+        child: Icon(Icons.call_rounded, color: Colors.white, size: size * .5),
       ),
-    ]);
+    );
 
 Future<Uint8List?> pickWorkerPhoto() async {
   final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
@@ -409,6 +408,7 @@ class _WorkerCard extends StatelessWidget {
                     ]),
                   ]),
                 ),
+                if (w.phone.isNotEmpty) ...[const SizedBox(width: 8), callBtn(w.phone, size: 38)],
               ]),
               const SizedBox(height: 12),
               Row(children: [
@@ -633,6 +633,7 @@ class _WorkerPageState extends State<WorkerPage> {
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.nv)),
                   ]),
                 ),
+                if (w.phone.isNotEmpty) callBtn(w.phone, size: 44),
               ]),
             ),
             // loan (shown first)
@@ -870,7 +871,7 @@ class _WorkerPageState extends State<WorkerPage> {
                   contentPadding: EdgeInsets.zero,
                   value: useUpi,
                   onChanged: w.upi.trim().isEmpty ? null : (v) => set(() => useUpi = v),
-                  title: const Text('Pay by PhonePe / GPay (UPI)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: const Text('Pay by PhonePe', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(w.upi.trim().isEmpty ? 'Add UPI ID in Edit worker to pay by UPI' : 'Opens your UPI app · ${w.upi}',
                       style: const TextStyle(fontSize: 12)),
                 ),
@@ -885,7 +886,7 @@ class _WorkerPageState extends State<WorkerPage> {
     final a = numOf(amt.text);
     if (go != true || a <= 0 || !context.mounted) return;
     if (useUpi) {
-      await openUrl(_upiLink(w, a, note.text));
+      await openUpiPay(_upiLink(w, a, note.text));
       if (!context.mounted) return;
       final done = await showDialog<bool>(
         context: context,

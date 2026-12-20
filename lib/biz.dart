@@ -841,7 +841,7 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
                 contentPadding: EdgeInsets.zero,
                 value: useUpi,
                 onChanged: upi.isEmpty ? null : (v) => set(() => useUpi = v),
-                title: const Text('Pay by PhonePe / GPay (UPI)', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: const Text('Pay by PhonePe', style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(upi.isEmpty ? 'Add UPI ID (Edit) to pay by UPI' : 'Opens your UPI app · $upi',
                     style: const TextStyle(fontSize: 12)),
               ),
@@ -856,7 +856,7 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
   final a = _n(amt.text);
   if (go != true || a <= 0 || !context.mounted) return;
   if (useUpi) {
-    await openUrl(upiLink(upi, name, a, note.text));
+    await openUpiPay(upiLink(upi, name, a, note.text));
     if (!context.mounted) return;
     final done = await showDialog<bool>(
       context: context,
