@@ -33,7 +33,7 @@ jobs:
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="[^"]*"/android:label="Maniraj Flex"/' $M
-          sed -i 's#<queries>#<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>#' $M
+          sed -i 's#<queries>#<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent>\n        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent>#' $M
           grep -n "queries" -A5 $M | head -10
           for d in android/app/src/main/res/mipmap-*; do cp assets/icons/launcher.png "$d/ic_launcher.png"; done
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable

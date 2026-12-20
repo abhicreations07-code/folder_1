@@ -17,6 +17,7 @@ import 'sheets.dart';
 import 'ui.dart';
 import 'welcome.dart';
 import 'clips.dart';
+import 'workers.dart';
 
 /* ---------------- HOME ---------------- */
 class HomeTab extends StatefulWidget {
@@ -227,6 +228,7 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
+        const _WorkersCard(),
         _MonthGlance(bills: ms, received: rec, label: '${monFull[m - 1]} $y'),
         const SizedBox(height: 4),
         SecTitle('Recent bills',
@@ -1473,4 +1475,70 @@ class _TodayMini extends StatelessWidget {
       ]),
     );
   }
+}
+
+
+class _WorkersCard extends StatefulWidget {
+  const _WorkersCard();
+  @override
+  State<_WorkersCard> createState() => _WorkersCardState();
+}
+
+class _WorkersCardState extends State<_WorkersCard> {
+  @override
+  void initState() {
+    super.initState();
+    ws.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: ws,
+        builder: (_, __) {
+          final t = todayStr();
+          final n = ws.list.length;
+          final pr = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
+          return Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE6EBF3))),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkersPage())),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(13)),
+                      child: const Icon(Icons.engineering_outlined, color: C.ok, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Workers', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                        Text(n == 0 ? 'Add workers · attendance · salary · UPI pay' : 'Today present $pr / $n · salary & attendance',
+                            style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                      ]),
+                    ),
+                    if (n > 0)
+                      SizedBox(
+                        width: min(n, 3) * 22.0 + 10,
+                        height: 32,
+                        child: Stack(children: [
+                          for (var i = 0; i < min(n, 3); i++)
+                            Positioned(left: i * 22.0, child: WAvatar(ws.list[i], size: 32)),
+                        ]),
+                      ),
+                    const Icon(Icons.chevron_right_rounded, color: C.mute),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      );
 }

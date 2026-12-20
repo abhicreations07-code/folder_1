@@ -1,0 +1,861 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'data.dart';
+import 'ui.dart';
+
+/* ---------------- DATA ---------------- */
+
+/// kind: adv = advance (cut from this month's salary), sal = salary paid,
+/// loan = loan given by owner, rep = loan repaid (monthly cut)
+class WTx {
+  String date, kind, note;
+  double amt;
+  WTx(this.date, this.kind, this.amt, [this.note = '']);
+  Map<String, dynamic> toJson() => {'d': date, 'k': kind, 'a': amt, 'n': note};
+  factory WTx.fromJson(Map m) =>
+      WTx('${m['d']}', '${m['k']}', (m['a'] as num?)?.toDouble() ?? 0, '${m['n'] ?? ''}');
+}
+
+class Worker {
+  String id, name, phone, upi, role;
+  double salary, emi;
+  Uint8List? photo;
+  Map<String, String> att; // ymd -> P / A / H
+  List<WTx> tx;
+  Worker({
+    required this.id,
+    this.name = '',
+    this.phone = '',
+    this.upi = '',
+    this.role = '',
+    this.salary = 0,
+    this.emi = 0,
+    this.photo,
+    Map<String, String>? att,
+    List<WTx>? tx,
+  })  : att = att ?? {},
+        tx = tx ?? [];
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'name': name, 'phone': phone, 'upi': upi, 'role': role, 'salary': salary, 'emi': emi,
+        'photo': photo == null ? null : base64Encode(photo!), 'att': att,
+        'tx': tx.map((e) => e.toJson()).toList(),
+      };
+
+  factory Worker.fromJson(Map m) => Worker(
+        id: '${m['id']}',
+        name: '${m['name'] ?? ''}',
+        phone: '${m['phone'] ?? ''}',
+        upi: '${m['upi'] ?? ''}',
+        role: '${m['role'] ?? ''}',
+        salary: (m['salary'] as num?)?.toDouble() ?? 0,
+        emi: (m['emi'] as num?)?.toDouble() ?? 0,
+        photo: m['photo'] == null ? null : base64Decode('${m['photo']}'),
+        att: (m['att'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
+        tx: ((m['tx'] as List?) ?? []).map((e) => WTx.fromJson(e as Map)).toList(),
+      );
+
+  double sum(String kind, [String? month]) =>
+      tx.where((t) => t.kind == kind && (month == null || t.date.startsWith(month))).fold(0.0, (s, t) => s + t.amt);
+
+  double get loanLeft => max(0, sum('loan') - sum('rep'));
+
+  WMonth month(String m) {
+    final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5, 7));
+    final days = DateTime(y, mo + 1, 0).day;
+    var p = 0, a = 0, h = 0;
+    att.forEach((d, v) {
+      if (!d.startsWith(m)) return;
+      if (v == 'P') p++;
+      if (v == 'A') a++;
+      if (v == 'H') h++;
+    });
+    final perDay = salary / days;
+    final earned = (p + h * .5) * perDay;
+    final adv = sum('adv', m), paid = sum('sal', m), cut = sum('rep', m);
+    final left = earned - adv - paid - cut;
+    return WMonth(days, p, a, h, perDay, earned, adv, paid, cut, left);
+  }
+}
+
+class WMonth {
+  final int days, p, a, h;
+  final double perDay, earned, adv, paid, cut, left;
+  WMonth(this.days, this.p, this.a, this.h, this.perDay, this.earned, this.adv, this.paid, this.cut, this.left);
+}
+
+class WStore extends ChangeNotifier {
+  static final WStore i = WStore._();
+  WStore._();
+  List<Worker> list = [];
+  bool loaded = false;
+
+  Future<void> load() async {
+    if (loaded) return;
+    final sp = await SharedPreferences.getInstance();
+    final s = sp.getString('workers');
+    if (s != null) {
+      try {
+        list = (jsonDecode(s) as List).map((e) => Worker.fromJson(e as Map)).toList();
+      } catch (_) {}
+    }
+    loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> save() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('workers', jsonEncode(list.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> put(Worker w) async {
+    final i = list.indexWhere((x) => x.id == w.id);
+    if (i >= 0) {
+      list[i] = w;
+    } else {
+      list.add(w);
+    }
+    await save();
+  }
+
+  Future<void> remove(Worker w) async {
+    list.removeWhere((x) => x.id == w.id);
+    await save();
+  }
+}
+
+WStore get ws => WStore.i;
+
+/* ---------------- HELPERS ---------------- */
+
+const workerRoles = ['Operator', 'Designer', 'Helper'];
+
+const _green = Color(0xFF16A34A), _amber = Color(0xFFD97706), _red = Color(0xFFDC2626);
+
+Color attColor(String? v) => v == 'P' ? _green : v == 'A' ? _red : v == 'H' ? _amber : const Color(0xFFCBD5E1);
+String attLabel(String? v) => v == 'P' ? 'Present' : v == 'A' ? 'Absent' : v == 'H' ? 'Half day' : 'Not marked';
+
+class WAvatar extends StatelessWidget {
+  final Worker w;
+  final double size;
+  const WAvatar(this.w, {super.key, this.size = 48});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFD5DCE6))),
+        child: ClipOval(
+          child: w.photo != null
+              ? Image.memory(w.photo!, fit: BoxFit.cover, width: size, height: size)
+              : Container(
+                  color: const Color(0xFFE8EFFF),
+                  alignment: Alignment.center,
+                  child: Text(w.name.trim().isEmpty ? '?' : w.name.trim()[0].toUpperCase(),
+                      style: TextStyle(fontSize: size * .4, fontWeight: FontWeight.w700, color: C.nv)),
+                ),
+        ),
+      );
+}
+
+Future<Uint8List?> pickWorkerPhoto() async {
+  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
+  if (x == null) return null;
+  final src = img.decodeImage(await x.readAsBytes());
+  if (src == null) return null;
+  final side = min(src.width, src.height);
+  final sq = img.copyCrop(src, x: (src.width - side) ~/ 2, y: (src.height - side) ~/ 3, width: side, height: side);
+  return Uint8List.fromList(img.encodeJpg(img.copyResize(sq, width: 320), quality: 85));
+}
+
+String _upiLink(Worker w, double amt, String note) {
+  final q = {
+    'pa': w.upi.trim(),
+    'pn': w.name.trim().isEmpty ? 'Worker' : w.name.trim(),
+    'am': amt.toStringAsFixed(2),
+    'cu': 'INR',
+    'tn': note.isEmpty ? 'Maniraj Flex' : note,
+  };
+  return 'upi://pay?${q.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
+}
+
+/* ---------------- WORKERS LIST PAGE ---------------- */
+
+class WorkersPage extends StatefulWidget {
+  const WorkersPage({super.key});
+  @override
+  State<WorkersPage> createState() => _WorkersPageState();
+}
+
+class _WorkersPageState extends State<WorkersPage> {
+  @override
+  void initState() {
+    super.initState();
+    ws.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = todayStr(), m = t.substring(0, 7);
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8FC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+        titleSpacing: 0,
+        title: const Text('Workers', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 20)),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: C.nv,
+        foregroundColor: Colors.white,
+        onPressed: () => editWorker(context),
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Add worker', style: TextStyle(fontWeight: FontWeight.w600)),
+      ),
+      body: ListenableBuilder(
+        listenable: ws,
+        builder: (_, __) {
+          if (!ws.loaded) return const Center(child: CircularProgressIndicator(color: C.nv));
+          if (ws.list.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(30),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.groups_2_outlined, size: 56, color: C.mute),
+                  SizedBox(height: 10),
+                  Text('No workers yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                  SizedBox(height: 4),
+                  Text('Tap "Add worker" to add your shop workers.', style: TextStyle(color: C.mute)),
+                ]),
+              ),
+            );
+          }
+          var totLeft = 0.0;
+          for (final w in ws.list) {
+            totLeft += max(0, w.month(m).left);
+          }
+          final present = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 100), children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Today present', style: TextStyle(color: Color(0xFFBFD0F5), fontSize: 12.5)),
+                    Text('$present / ${ws.list.length}',
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                      style: const TextStyle(color: Color(0xFFBFD0F5), fontSize: 12.5)),
+                  Text(inr0(totLeft), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            for (final w in ws.list) _WorkerCard(w, today: t, month: m),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class _WorkerCard extends StatelessWidget {
+  final Worker w;
+  final String today, month;
+  const _WorkerCard(this.w, {required this.today, required this.month});
+  @override
+  Widget build(BuildContext context) {
+    final mm = w.month(month);
+    final v = w.att[today];
+    Widget chip(String k, String l) {
+      final on = v == k;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () async {
+            if (on) {
+              w.att.remove(today);
+            } else {
+              w.att[today] = k;
+            }
+            await ws.put(w);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 36,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? attColor(k) : Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: on ? attColor(k) : const Color(0xFFD5DCE6)),
+            ),
+            child: Text(l, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: on ? Colors.white : C.ink)),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: cardDeco(16),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(children: [
+              Row(children: [
+                WAvatar(w, size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(w.name.isEmpty ? 'No name' : w.name,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                    Text('${w.role.isEmpty ? 'Worker' : w.role} · Salary ${inr0(w.salary)}/month',
+                        style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                    if (w.loanLeft > 0)
+                      Text('Loan left ${inr0(w.loanLeft)}',
+                          style: const TextStyle(fontSize: 12.5, color: _red, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  const Text('To pay', style: TextStyle(fontSize: 11.5, color: C.mute)),
+                  Text(inr0(max(0, mm.left)),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: C.nv)),
+                ]),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Text('Today', style: TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 6),
+                chip('P', 'Present'),
+                chip('H', 'Half'),
+                chip('A', 'Absent'),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* ---------------- ADD / EDIT WORKER ---------------- */
+
+Future<void> editWorker(BuildContext context, [Worker? old]) async {
+  final w = old == null ? Worker(id: DateTime.now().microsecondsSinceEpoch.toString()) : Worker.fromJson(old.toJson());
+  final name = TextEditingController(text: w.name),
+      phone = TextEditingController(text: w.phone),
+      upi = TextEditingController(text: w.upi),
+      role = TextEditingController(text: w.role.isEmpty ? 'Helper' : w.role),
+      sal = TextEditingController(text: w.salary > 0 ? trimNum(w.salary) : ''),
+      emi = TextEditingController(text: w.emi > 0 ? trimNum(w.emi) : '');
+  final isNew = old == null;
+  final loan = TextEditingController();
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(isNew ? 'Add worker' : 'Edit worker',
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.nv)),
+              const SizedBox(height: 14),
+              Center(
+                child: GestureDetector(
+                  onTap: () async {
+                    final p = await pickWorkerPhoto();
+                    if (p != null) set(() => w.photo = p);
+                  },
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    WAvatar(w, size: 96),
+                    Positioned(
+                      right: 0,
+                      bottom: 2,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                            color: C.v, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                        child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 15),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Center(child: Text('Tap to upload photo', style: TextStyle(fontSize: 12, color: C.mute))),
+              const SizedBox(height: 16),
+              _tf(name, 'Worker name', cap: TextCapitalization.words),
+              const Text('Work', style: TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Row(children: [
+                for (final r in workerRoles) ...[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => set(() => role.text = r),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: role.text == r ? C.nv : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: role.text == r ? C.nv : const Color(0xFFC9D2DE), width: 1.2),
+                        ),
+                        child: Text(r,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600, color: role.text == r ? Colors.white : C.ink, fontSize: 14)),
+                      ),
+                    ),
+                  ),
+                  if (r != workerRoles.last) const SizedBox(width: 8),
+                ],
+              ]),
+              const SizedBox(height: 16),
+              _tf(phone, 'Phone number', kb: TextInputType.phone),
+              _tf(upi, 'UPI ID (e.g. 98xxxxxx21@ybl)', kb: TextInputType.emailAddress),
+              _tf(sal, 'Monthly salary (₹)', kb: TextInputType.number, num: true),
+              if (isNew) _tf(loan, 'Loan already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
+              _tf(emi, 'Loan cut every month (₹) · optional', kb: TextInputType.number, num: true),
+              const SizedBox(height: 4),
+              PrimaryBtn(isNew ? 'Add worker' : 'Save', onTap: () async {
+                if (name.text.trim().isEmpty) {
+                  toast(c, 'Enter worker name');
+                  return;
+                }
+                w
+                  ..name = name.text.trim()
+                  ..role = role.text.trim()
+                  ..phone = phone.text.trim()
+                  ..upi = upi.text.trim()
+                  ..salary = numOf(sal.text)
+                  ..emi = numOf(emi.text);
+                final l = numOf(loan.text);
+                if (isNew && l > 0) w.tx.add(WTx(todayStr(), 'loan', l, 'Loan taken earlier'));
+                await ws.put(w);
+                if (c.mounted) Navigator.pop(c);
+              }),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _tf(TextEditingController c, String l, {TextInputType? kb, bool num = false, TextCapitalization cap = TextCapitalization.none}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: c,
+        keyboardType: kb,
+        textCapitalization: cap,
+        inputFormatters: num ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))] : null,
+        decoration: InputDecoration(labelText: l),
+      ),
+    );
+
+/* ---------------- WORKER DETAIL ---------------- */
+
+class WorkerPage extends StatefulWidget {
+  final String id;
+  const WorkerPage({super.key, required this.id});
+  @override
+  State<WorkerPage> createState() => _WorkerPageState();
+}
+
+class _WorkerPageState extends State<WorkerPage> {
+  String m = todayStr().substring(0, 7);
+
+  void _shift(int d) {
+    final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5, 7));
+    setState(() => m = ymd(DateTime(y, mo + d, 1)).substring(0, 7));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: ws,
+      builder: (_, __) {
+        final w = ws.list.where((x) => x.id == widget.id).firstOrNull;
+        if (w == null) return const Scaffold(body: SizedBox());
+        final mm = w.month(m);
+        final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5, 7));
+        final hist = [...w.tx]..sort((a, b) => b.date.compareTo(a.date));
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F8FC),
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            elevation: 0,
+            leading:
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+            titleSpacing: 0,
+            title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 19)),
+            actions: [
+              IconButton(onPressed: () => editWorker(context, w), icon: const Icon(Icons.edit_outlined, color: C.nv)),
+              IconButton(
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text('Remove ${w.name}?'),
+                        content: const Text('All attendance and payment records of this worker will be removed.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                          FilledButton(
+                              style: FilledButton.styleFrom(backgroundColor: C.red),
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('Remove')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      await ws.remove(w);
+                      if (context.mounted) Navigator.pop(context);
+                    }
+                  },
+                  icon: const Icon(Icons.delete_outline_rounded, color: C.red)),
+            ],
+          ),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
+            // profile
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: cardDeco(16),
+              child: Row(children: [
+                WAvatar(w, size: 76),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(w.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink)),
+                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 13, color: C.mute)),
+                    const SizedBox(height: 4),
+                    if (w.phone.isNotEmpty) Text('📞 ${w.phone}', style: const TextStyle(fontSize: 13)),
+                    Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI: ${w.upi}',
+                        style: TextStyle(fontSize: 13, color: w.upi.isEmpty ? _red : C.ink)),
+                    Text('Salary ${inr0(w.salary)} / month', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              ]),
+            ),
+            // loan (shown first)
+            if (w.sum('loan') > 0) ...[
+              const SecTitle('Loan from owner'),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: cardDeco(16).copyWith(color: const Color(0xFFFFF7F7)),
+                child: Column(children: [
+                  _kv('Loan taken', inr0(w.sum('loan'))),
+                  _kv('Repaid so far', inr0(w.sum('rep')), c: _green),
+                  _kv('Cut every month', w.emi > 0 ? inr0(w.emi) : 'Not set'),
+                  const Divider(height: 18, color: C.line),
+                  _kv('Loan remaining', inr0(w.loanLeft), c: _red, big: true),
+                ]),
+              ),
+            ],
+            // month
+            const SizedBox(height: 6),
+            Row(children: [
+              const Expanded(child: SecTitle('Salary')),
+              Container(
+                decoration: BoxDecoration(
+                    color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
+                child: Row(children: [
+                  IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
+                  Text('${monShort[mo - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+                  IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: cardDeco(16),
+              child: Column(children: [
+                _kv('Present days', '${mm.p} full · ${mm.h} half · ${mm.a} absent'),
+                _kv('One day salary', inr(mm.perDay)),
+                _kv('Earned this month', inr0(mm.earned), bold: true),
+                _kv('Advance taken', '− ${inr0(mm.adv)}', c: _amber),
+                if (mm.cut > 0) _kv('Loan cut', '− ${inr0(mm.cut)}', c: _red),
+                _kv('Salary paid', '− ${inr0(mm.paid)}', c: _green),
+                const Divider(height: 18, color: C.line),
+                _kv('Remaining to pay', inr0(max(0, mm.left)), c: C.nv, big: true),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: _act(Icons.payments_outlined, 'Pay salary', C.nv, () => _pay(context, w, 'sal', mm))),
+              const SizedBox(width: 10),
+              Expanded(child: _act(Icons.bolt_rounded, 'Give advance', _amber, () => _pay(context, w, 'adv', mm))),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: _act(Icons.account_balance_outlined, 'Give loan', _red, () => _pay(context, w, 'loan', mm))),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: _act(Icons.content_cut_rounded, 'Loan cut', const Color(0xFF0E7490),
+                      w.loanLeft > 0 ? () => _cut(context, w) : null)),
+            ]),
+            // attendance calendar
+            const SecTitle('Attendance'),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: cardDeco(16),
+              child: Column(children: [
+                Row(children: [
+                  for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+                    Expanded(
+                        child: Center(
+                            child: Text(d, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w600)))),
+                ]),
+                const SizedBox(height: 6),
+                GridView.count(
+                  crossAxisCount: 7,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                  children: [
+                    for (var i = 1; i < DateTime(y, mo, 1).weekday; i++) const SizedBox(),
+                    for (var d = 1; d <= mm.days; d++) _day(w, y, mo, d),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Text('Tap a day: Present → Absent → Half day → clear',
+                    style: TextStyle(fontSize: 11.5, color: C.mute)),
+              ]),
+            ),
+            // history
+            if (hist.isNotEmpty) ...[
+              const SecTitle('Payment history'),
+              Container(
+                decoration: cardDeco(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(children: [
+                  for (var i = 0; i < hist.length; i++) ...[
+                    if (i > 0) const Divider(height: 1, color: C.line),
+                    _histRow(context, w, hist[i]),
+                  ]
+                ]),
+              ),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+
+  Widget _day(Worker w, int y, int mo, int d) {
+    final key = ymd(DateTime(y, mo, d));
+    final v = w.att[key];
+    final isToday = key == todayStr();
+    return GestureDetector(
+      onTap: () async {
+        const order = [null, 'P', 'A', 'H'];
+        final n = order[(order.indexOf(v) + 1) % order.length];
+        if (n == null) {
+          w.att.remove(key);
+        } else {
+          w.att[key] = n;
+        }
+        await ws.put(w);
+      },
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: v == null ? Colors.white : attColor(v),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: isToday ? C.nv : (v == null ? const Color(0xFFE2E8F0) : attColor(v)), width: isToday ? 1.6 : 1),
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('$d',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: v == null ? C.ink : Colors.white)),
+          if (v != null) Text(v == 'H' ? '½' : v, style: const TextStyle(fontSize: 9.5, color: Colors.white)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _histRow(BuildContext context, Worker w, WTx t) {
+    final (l, c, sign) = switch (t.kind) {
+      'sal' => ('Salary paid', _green, '−'),
+      'adv' => ('Advance', _amber, '−'),
+      'loan' => ('Loan given', _red, '+'),
+      _ => ('Loan cut', const Color(0xFF0E7490), '−'),
+    };
+    return ListTile(
+      dense: true,
+      title: Text(l, style: TextStyle(fontWeight: FontWeight.w600, color: c, fontSize: 14)),
+      subtitle: Text('${nice(t.date)}${t.note.isNotEmpty ? ' · ${t.note}' : ''}',
+          style: const TextStyle(fontSize: 12, color: C.mute)),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text('$sign ${inr0(t.amt)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+        IconButton(
+          icon: const Icon(Icons.close_rounded, size: 18, color: C.mute),
+          onPressed: () async {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: const Text('Delete this entry?'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                ],
+              ),
+            );
+            if (ok == true) {
+              w.tx.remove(t);
+              await ws.put(w);
+            }
+          },
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _cut(BuildContext context, Worker w) async {
+    final amt = TextEditingController(text: trimNum(min(w.emi > 0 ? w.emi : w.loanLeft, w.loanLeft)));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Cut from loan'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Loan remaining ${inr0(w.loanLeft)}. This amount is cut from this month\'s salary.',
+              style: const TextStyle(fontSize: 13, color: C.mute)),
+          const SizedBox(height: 12),
+          _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Cut')),
+        ],
+      ),
+    );
+    final a = min(numOf(amt.text), w.loanLeft);
+    if (ok == true && a > 0) {
+      final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
+      w.tx.add(WTx(d, 'rep', a, 'Monthly loan cut'));
+      await ws.put(w);
+    }
+  }
+
+  Future<void> _pay(BuildContext context, Worker w, String kind, WMonth mm) async {
+    final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give loan' };
+    final suggest = kind == 'sal' ? max(0.0, mm.left) : 0.0;
+    final amt = TextEditingController(text: suggest > 0 ? trimNum(suggest.roundToDouble()) : '');
+    final note = TextEditingController(
+        text: kind == 'sal' ? '${monFull[int.parse(m.substring(5)) - 1]} salary' : (kind == 'adv' ? 'Advance' : 'Loan'));
+    var useUpi = w.upi.trim().isNotEmpty;
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('$title · ${w.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                if (kind == 'sal' && mm.cut == 0 && w.loanLeft > 0 && w.emi > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('Tip: use "Loan cut" first to cut ${inr0(min(w.emi, w.loanLeft))} from salary.',
+                        style: const TextStyle(fontSize: 12.5, color: _red)),
+                  ),
+                const SizedBox(height: 14),
+                _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
+                _tf(note, 'Note'),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: useUpi,
+                  onChanged: w.upi.trim().isEmpty ? null : (v) => set(() => useUpi = v),
+                  title: const Text('Pay by PhonePe / GPay (UPI)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(w.upi.trim().isEmpty ? 'Add UPI ID in Edit worker to pay by UPI' : 'Opens your UPI app · ${w.upi}',
+                      style: const TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(height: 6),
+                PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', onTap: () => Navigator.pop(c, true)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    final a = numOf(amt.text);
+    if (go != true || a <= 0 || !context.mounted) return;
+    if (useUpi) {
+      await openUrl(_upiLink(w, a, note.text));
+      if (!context.mounted) return;
+      final done = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Payment done?'),
+          content: Text('Did ${inr0(a)} go to ${w.name} successfully?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, paid')),
+          ],
+        ),
+      );
+      if (done != true) return;
+    }
+    final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
+    w.tx.add(WTx(d, kind, a, '${note.text}${useUpi ? ' · UPI' : ' · Cash'}'));
+    await ws.put(w);
+    if (context.mounted) toast(context, 'Saved');
+  }
+
+  Widget _act(IconData ic, String l, Color c, VoidCallback? on) => SizedBox(
+        height: 50,
+        child: OutlinedButton.icon(
+          onPressed: on,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: c,
+            side: BorderSide(color: on == null ? C.line : c.withValues(alpha: .6), width: 1.2),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            backgroundColor: Colors.white,
+          ),
+          icon: Icon(ic, size: 19),
+          label: Text(l, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        ),
+      );
+}
+
+Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 15 : 13.5, color: big ? C.ink : C.mute, fontWeight: big ? FontWeight.w700 : FontWeight.w500))),
+        Text(v,
+            style: TextStyle(
+                fontSize: big ? 19 : 14,
+                fontWeight: big || bold ? FontWeight.w800 : FontWeight.w600,
+                color: c ?? C.ink)),
+      ]),
+    );
