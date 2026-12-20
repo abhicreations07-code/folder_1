@@ -1174,20 +1174,21 @@ class _ProfileTabState extends State<ProfileTab> {
           decoration: cardDeco(14),
           child: Column(children: [
             Stack(clipBehavior: Clip.none, children: [
-              const OwnerAvatar(size: 104),
+              GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 104)),
               Positioned(
-                right: 0,
-                bottom: 2,
-                child: Material(
-                  color: C.nv,
-                  shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 3)),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _photo,
-                    child: const Padding(
-                      padding: EdgeInsets.all(7),
-                      child: Icon(Icons.photo_camera_outlined, color: Colors.white, size: 17),
+                right: -2,
+                bottom: 0,
+                child: GestureDetector(
+                  onTap: _photo,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: C.v,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
                     ),
+                    child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 17),
                   ),
                 ),
               ),
