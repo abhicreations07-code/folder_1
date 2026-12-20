@@ -307,9 +307,7 @@ class _ShellState extends State<Shell> {
               height: 72,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
-                Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48))),
+                GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 46)),
                 const SizedBox(width: 10),
                 Text(tab == 1 ? 'Bills' : 'Due',
                     style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
