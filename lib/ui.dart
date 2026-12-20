@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -35,15 +36,15 @@ ThemeData appTheme() {
     colorScheme: ColorScheme.fromSeed(seedColor: C.nv, primary: C.nv, surface: Colors.white),
     scaffoldBackgroundColor: C.bg,
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: ZoomPageTransitionsBuilder(),
+      TargetPlatform.android: SharedAxisPageTransitionsBuilder(transitionType: SharedAxisTransitionType.horizontal),
     }),
   );
   return base.copyWith(
     appBarTheme: base.appBarTheme.copyWith(
       systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Colors.white,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarColor: Color(0xFF16349A),
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),

@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -253,8 +254,9 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.white,
-      statusBarIconBrightness: Brightness.dark,
+      statusBarColor: Color(0xFF16349A),
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
       systemNavigationBarColor: Colors.white,
       systemNavigationBarIconBrightness: Brightness.dark,
     ));
@@ -281,7 +283,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: const Color(0xFF16349A),
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,
@@ -322,13 +324,13 @@ class _ShellState extends State<Shell> {
         if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: const Color(0xFF16349A)),
         Expanded(child: AnimatedBuilder(
         animation: Store.i,
-        builder: (context, _) => AnimatedSwitcher(
-          duration: const Duration(milliseconds: 160),
-          switchInCurve: Curves.easeOutCubic,
-          transitionBuilder: (c, an) => FadeTransition(
-            opacity: an,
-            child: SlideTransition(
-                position: Tween(begin: Offset.zero, end: Offset.zero).animate(an), child: c),
+        builder: (context, _) => PageTransitionSwitcher(
+          duration: const Duration(milliseconds: 280),
+          transitionBuilder: (c, a, b) => FadeThroughTransition(
+            animation: a,
+            secondaryAnimation: b,
+            fillColor: const Color(0xFFF6F8FC),
+            child: c,
           ),
           child: KeyedSubtree(
             key: ValueKey(tab),
