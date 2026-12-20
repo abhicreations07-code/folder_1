@@ -936,6 +936,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
   final qty = TextEditingController(text: old == null ? '' : trimNum(_n(e['qty'])));
   final low = TextEditingController(text: old == null ? '1' : trimNum(_n(e['low'])));
   final note = TextEditingController(text: '${e['note'] ?? ''}');
+  final len = TextEditingController(text: _n(e['len']) > 0 ? trimNum(_n(e['len'])) : '164');
   String auto() => switch (cat) {
         'Rolls' => 'Flex roll · $width · $gsm · $type',
         'Vinyl' => 'Vinyl roll · $width · $type',
@@ -1031,6 +1032,14 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                         decoration: const InputDecoration(labelText: 'Alert when below')),
                   ),
                 ]),
+                if (cat == 'Rolls' || cat == 'Vinyl') ...[
+                  const SizedBox(height: 14),
+                  TextField(
+                      controller: len,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                      decoration: const InputDecoration(labelText: 'Roll length (ft) · 50 m = 164 ft')),
+                ],
                 const SizedBox(height: 14),
                 TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (dealer, rate…)')),
                 const SizedBox(height: 16),
@@ -1044,6 +1053,10 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                   e['qty'] = _n(qty.text);
                   e['low'] = _n(low.text);
                   e['note'] = note.text.trim();
+                  if (cat == 'Rolls' || cat == 'Vinyl') {
+                    e['len'] = _n(len.text) > 0 ? _n(len.text) : 164;
+                    if (old == null) e['w'] = _n(width.replaceAll(' ft', ''));
+                  }
                   await bz.put('stock', e);
                   if (c.mounted) Navigator.pop(c);
                 }),
@@ -1116,6 +1129,10 @@ class _RollsStripState extends State<RollsStrip> {
           final rolls = bz.of('stock').where((e) => e['cat'] == 'Rolls' || e['cat'] == 'Vinyl').toList();
           final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
           final m = todayStr().substring(0, 7);
+          var stockSq = 0.0;
+          for (final e in rolls) {
+            stockSq += rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+          }
           var all = 0.0, mon = 0.0, pend = 0.0;
           for (final b in Store.i.bills) {
             final a = b.items.fold(0.0, (s, i) => s + i.area);
@@ -1164,11 +1181,15 @@ class _RollsStripState extends State<RollsStrip> {
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      stat('Printed so far', all, C.nv),
-                      const SizedBox(width: 8),
-                      stat('This month', mon, const Color(0xFF0E7490)),
+                      stat('Stock rolls', stockSq, const Color(0xFF16A34A)),
                       const SizedBox(width: 8),
                       stat('Orders to print', pend, const Color(0xFFD97706)),
+                    ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      stat('Completed', all, C.nv),
+                      const SizedBox(width: 8),
+                      stat('Required', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF16A34A)),
                     ]),
                     const Divider(height: 22, color: C.line),
                     Row(children: [
@@ -1228,4 +1249,12 @@ class _RollsStripState extends State<RollsStrip> {
           );
         },
       );
+}
+
+
+/// Width in feet of a roll stock item (from its name, e.g. "10 ft").
+double rollWidth(Map e) {
+  if (_n(e['w']) > 0) return _n(e['w']);
+  final m = RegExp(r'(\d+(?:\.\d+)?)\s*ft').firstMatch('${e['name']}');
+  return m == null ? 0 : double.parse(m.group(1)!);
 }
