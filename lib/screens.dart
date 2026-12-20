@@ -312,6 +312,7 @@ class _DateStrip extends StatelessWidget {
             Text('${n.day} ${monFull[n.month - 1]} ${n.year}', style: const TextStyle(fontSize: 13, color: C.mute)),
           ]),
         ),
+        const _Clock(),
       ]),
     );
   }
@@ -1359,6 +1360,44 @@ class _ShopTitle extends StatelessWidget {
       SizedBox(height: size * .08),
       Text('FLEX PRINTING',
           style: TextStyle(fontSize: subSize, fontWeight: FontWeight.w700, color: Colors.black, letterSpacing: ls)),
+    ]);
+  }
+}
+
+
+class _Clock extends StatefulWidget {
+  const _Clock();
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = DateTime.now();
+    final h = n.hour % 12 == 0 ? 12 : n.hour % 12;
+    final m = n.minute.toString().padLeft(2, '0');
+    final g = n.hour < 12 ? 'Good morning' : (n.hour < 17 ? 'Good afternoon' : 'Good evening');
+    return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+        Text('$h:$m', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, height: 1.1)),
+        const SizedBox(width: 3),
+        Text(n.hour < 12 ? 'AM' : 'PM', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: C.red)),
+      ]),
+      Text(g, style: const TextStyle(fontSize: 12, color: C.mute)),
     ]);
   }
 }
