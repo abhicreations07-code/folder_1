@@ -73,7 +73,7 @@ class _HomeTabState extends State<HomeTab> {
             left: -16,
             right: -16,
             top: -14,
-            height: widget.header != null ? 14 + 72 + 70 : 96,
+            height: widget.header != null ? 14 + 72 + 100 : 120,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -81,7 +81,7 @@ class _HomeTabState extends State<HomeTab> {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF16349A), Color(0xFF132E88), Color(0xFF0D2470)],
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
             ),
           ),
@@ -780,7 +780,7 @@ class _BillsTabState extends State<BillsTab> {
             left: -16,
             right: -16,
             top: -14,
-            height: 14 + 78,
+            height: 14 + 54 + 12 + 70,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -788,10 +788,28 @@ class _BillsTabState extends State<BillsTab> {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF132E88), Color(0xFF0D2470)],
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
             ),
           ),
+          Column(children: [
+                  Container(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 3))]),
+          child: TextField(
+            onChanged: (v) => setState(() => q = v),
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              hintText: 'Search name, phone or bill no.',
+              prefixIcon: const Icon(Icons.search_rounded, color: C.mute),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
             decoration: BoxDecoration(
@@ -837,24 +855,8 @@ class _BillsTabState extends State<BillsTab> {
               ]),
             ]),
           ),
+          ]),
         ]),
-        const SizedBox(height: 14),
-        Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: shadow),
-          child: TextField(
-            onChanged: (v) => setState(() => q = v),
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(
-              hintText: 'Search name, phone or bill no.',
-              prefixIcon: const Icon(Icons.search_rounded, color: C.mute),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            ),
-          ),
-        ),
         const SizedBox(height: 12),
         if (yb.isEmpty)
           Container(
@@ -972,7 +974,7 @@ class DueTab extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF132E88), Color(0xFF0D2470)],
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
             ),
           ),
@@ -1188,7 +1190,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF16349A), Color(0xFF132E88), Color(0xFF0D2470)],
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
             ),
           ),

@@ -1623,7 +1623,7 @@ class BusinessPage extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [Color(0xFF16349A), Color(0xFF0D2470)],
                   ),
-                  borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                  borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
                 ),
               ),
             ),
