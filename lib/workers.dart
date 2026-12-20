@@ -620,7 +620,7 @@ class _WorkerPageState extends State<WorkerPage> {
               decoration: cardDeco(16),
               child: Column(children: [
                 _kv('Present days', '${mm.p} full · ${mm.h} half · ${mm.a} absent'),
-                _kv('One day salary', inr(mm.perDay)),
+                _kv('One day salary', inr0(mm.perDay.roundToDouble())),
                 _kv('Earned this month', inr0(mm.earned), bold: true),
                 _kv('Advance taken', '− ${inr0(mm.adv)}', c: _amber),
                 if (mm.cut > 0) _kv('Borrow cut', '− ${inr0(mm.cut)}', c: _red),
