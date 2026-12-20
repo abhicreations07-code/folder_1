@@ -10,6 +10,7 @@ import 'sheets.dart';
 import 'ui.dart';
 import 'avatar.dart';
 import 'welcome.dart';
+import 'notify.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -261,6 +262,7 @@ class _ShellState extends State<Shell> {
           reminded = true;
           welcomePopup(context);
         }
+        Notify.init();
       }
       show();
     });

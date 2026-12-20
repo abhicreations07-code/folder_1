@@ -40,6 +40,8 @@ jobs:
           cp assets/icons/fg.png android/app/src/main/res/drawable/ic_fg.png
           printf '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#040E0D"/></shape>\n' > android/app/src/main/res/drawable/ic_bg.xml
           printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@drawable/ic_bg"/>\n<foreground android:drawable="@drawable/ic_fg"/>\n</adaptive-icon>\n' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          python3 ci/notif_patch.py
+          cp assets/img/owner.jpg android/app/src/main/res/drawable/owner_photo.jpg
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
           for g in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$g" ] && sed -i -E 's/applicationId( =)? "[^"]*"/applicationId\1 "com.abhicreations.maniraj"/' "$g" && grep -n applicationId "$g"
