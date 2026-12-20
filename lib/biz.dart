@@ -206,6 +206,9 @@ double owed(Mod m, Map e) {
 }
 
 double paidOf(Mod m, Map e) => m.key == 'rent' ? _sumL(e, 'pays', todayStr().substring(0, 7)) : _sumL(e, 'pays');
+double _cnt(Map e, String t) =>
+    _list(e, 'buys').where((b) => '${b['t'] ?? ''}' == t).fold(0.0, (s, b) => s + (_n(b['q']) > 0 ? _n(b['q']) : 1));
+double _paidKind(Map e, String k) => _list(e, 'pays').where((p) => '${p['k'] ?? ''}' == k).fold(0.0, (s, p) => s + _n(p['a']));
 double balOf(Mod m, Map e) => max(0, owed(m, e) - paidOf(m, e));
 
 /* ======================= HOME CATEGORY GRID ======================= */
@@ -639,6 +642,12 @@ class RecPage extends StatelessWidget {
                   _kv(m.key == 'rent' ? 'This month rent' : (m.key == 'supplier' ? 'Total purchases' : 'Total amount'),
                       inr0(owed(m, e)),
                       bold: true),
+                  if (m.key == 'supplier') ...[
+                    _kv('Rolls bought', trimNum(_cnt(e, 'Roll'))),
+                    _kv('Inks bought', trimNum(_cnt(e, 'Ink'))),
+                    _kv('Advance paid', '− ${inr0(_paidKind(e, 'Advance'))}', c: C.ok),
+                    _kv('Other payments', '− ${inr0(paidOf(m, e) - _paidKind(e, 'Advance'))}', c: C.ok),
+                  ] else
                   _kv(m.key == 'rent' ? 'Paid this month' : 'Paid', '− ${inr0(paidOf(m, e))}', c: C.ok),
                   const Divider(height: 18, color: C.line),
                   _kv('Balance', inr0(bal), c: bal > 0 ? C.red : C.ok, big: true),
@@ -722,7 +731,9 @@ class RecPage extends StatelessWidget {
               dense: true,
               title: Text('${l[i]['n'] ?? ''}'.isEmpty ? (k == 'buys' ? 'Purchase' : 'Payment') : '${l[i]['n']}',
                   style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              subtitle: Text(nice('${l[i]['d']}'), style: const TextStyle(fontSize: 12, color: C.mute)),
+              subtitle: Text(
+                  '${nice('${l[i]['d']}')}${_n(l[i]['q']) > 0 && _n(l[i]['r']) > 0 ? '  ·  ${trimNum(_n(l[i]['q']))} × ${inr0(_n(l[i]['r']))}' : ''}${'${l[i]['k'] ?? ''}'.isNotEmpty ? '  ·  ${l[i]['k']}' : ''}',
+                  style: const TextStyle(fontSize: 12, color: C.mute)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('$sign ${inr0(_n(l[i]['a']))}', style: TextStyle(fontWeight: FontWeight.w700, color: c)),
                 IconButton(
@@ -741,28 +752,95 @@ class RecPage extends StatelessWidget {
       );
 
   Future<void> _addBuy(BuildContext context, Map e) async {
-    final item = TextEditingController(), amt = TextEditingController();
-    final ok = await showDialog<bool>(
+    final item = TextEditingController(), qty = TextEditingController(text: '1'), rate = TextEditingController();
+    final amt = TextEditingController();
+    var type = 'Roll';
+    void calc() {
+      final q = _n(qty.text), r = _n(rate.text);
+      if (q > 0 && r > 0) amt.text = trimNum((q * r).roundToDouble());
+    }
+
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Add purchase'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: item, decoration: const InputDecoration(labelText: 'Item (e.g. 10 ft roll × 2)')),
-          const SizedBox(height: 12),
-          TextField(
-              controller: amt,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-              decoration: const InputDecoration(labelText: 'Amount (₹)')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Add')),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Text('Add purchase', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  for (final t in ['Roll', 'Ink', 'Other'])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ChoiceChip(
+                          label: SizedBox(width: double.infinity, child: Text(t, textAlign: TextAlign.center)),
+                          selected: type == t,
+                          showCheckmark: false,
+                          selectedColor: C.nv,
+                          labelStyle: TextStyle(color: type == t ? Colors.white : C.ink, fontWeight: FontWeight.w600),
+                          onSelected: (_) => set(() => type = t),
+                        ),
+                      ),
+                    ),
+                ]),
+                const SizedBox(height: 14),
+                TextField(
+                    controller: item,
+                    decoration: InputDecoration(
+                        labelText: type == 'Roll'
+                            ? 'Roll details (e.g. Star flex 5 ft × 50 m)'
+                            : (type == 'Ink' ? 'Ink details (e.g. Cyan 1 L)' : 'Item'))),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                        controller: qty,
+                        onChanged: (_) => set(calc),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                        decoration: InputDecoration(labelText: type == 'Roll' ? 'How many rolls' : 'Quantity')),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                        controller: rate,
+                        onChanged: (_) => set(calc),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                        decoration: const InputDecoration(labelText: 'Cost of one (₹)')),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                TextField(
+                    controller: amt,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                    decoration: const InputDecoration(labelText: 'Total cost (₹)')),
+                const SizedBox(height: 14),
+                PrimaryBtn('Add purchase', color: supplierMod.color, onTap: () => Navigator.pop(c, true)),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
     if (ok == true && _n(amt.text) > 0) {
-      (e['buys'] ??= []).add({'d': todayStr(), 'a': _n(amt.text), 'n': item.text.trim()});
+      (e['buys'] ??= []).add({
+        'd': todayStr(),
+        'a': _n(amt.text),
+        'n': item.text.trim().isEmpty ? type : '$type · ${item.text.trim()}',
+        't': type,
+        'q': _n(qty.text),
+        'r': _n(rate.text),
+      });
       await bz.put('supplier', Map<String, dynamic>.from(e));
     }
   }
@@ -813,8 +891,11 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
   final name = _s(e, m.nameKey), upi = _s(e, 'upi');
   final amt = TextEditingController(text: bal > 0 ? trimNum(bal.roundToDouble()) : '');
   final note = TextEditingController(
-      text: m.key == 'rent' ? '${monFull[DateTime.now().month - 1]} rent' : (m.key == 'labour' ? _s(e, 'work') : 'Payment'));
+      text: m.key == 'rent'
+          ? '${monFull[DateTime.now().month - 1]} rent'
+          : (m.key == 'labour' ? _s(e, 'work') : (m.key == 'supplier' ? (bal > 0 ? 'Full payment' : 'Advance') : 'Payment')));
   var useUpi = upi.isNotEmpty;
+  var kind = m.key == 'supplier' ? (bal > 0 ? 'Full payment' : 'Advance') : '';
   final go = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -828,6 +909,34 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('Pay · $name', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              if (m.key == 'supplier') ...[
+                const SizedBox(height: 4),
+                Text('Balance to pay ${inr0(bal)}', style: const TextStyle(fontSize: 13, color: C.mute)),
+                const SizedBox(height: 12),
+                Row(children: [
+                  for (final k in ['Advance', 'Part payment', 'Full payment'])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ChoiceChip(
+                          label: SizedBox(
+                              width: double.infinity,
+                              child: Text(k, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5))),
+                          selected: kind == k,
+                          showCheckmark: false,
+                          selectedColor: m.color,
+                          labelStyle: TextStyle(color: kind == k ? Colors.white : C.ink, fontWeight: FontWeight.w600),
+                          onSelected: (_) => set(() {
+                            kind = k;
+                            note.text = k;
+                            if (k == 'Full payment') amt.text = trimNum(bal.roundToDouble());
+                            if (k != 'Full payment' && amt.text == trimNum(bal.roundToDouble())) amt.clear();
+                          }),
+                        ),
+                      ),
+                    ),
+                ]),
+              ],
               const SizedBox(height: 14),
               TextField(
                   controller: amt,
@@ -870,7 +979,7 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
     );
     if (done != true) return;
   }
-  (e['pays'] ??= []).add({'d': todayStr(), 'a': a, 'n': '${note.text}${useUpi ? ' · UPI' : ' · Cash'}'});
+  (e['pays'] ??= []).add({'d': todayStr(), 'a': a, 'n': '${note.text}${useUpi ? ' · UPI' : ' · Cash'}', if (kind.isNotEmpty) 'k': kind});
   await bz.put(m.key, Map<String, dynamic>.from(e));
   if (context.mounted) toast(context, 'Saved');
 }
