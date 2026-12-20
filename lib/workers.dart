@@ -182,6 +182,44 @@ class WAvatar extends StatelessWidget {
       );
 }
 
+/// Rectangular staff photo (2 : 2.5)
+class WPhoto extends StatelessWidget {
+  final Worker w;
+  final double width;
+  const WPhoto(this.w, {super.key, this.width = 72});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: width,
+          height: width * 1.25,
+          child: w.photo != null
+              ? Image.memory(w.photo!, fit: BoxFit.cover)
+              : Container(
+                  color: const Color(0xFFE8EFFF),
+                  alignment: Alignment.center,
+                  child: Text(w.name.trim().isEmpty ? '?' : w.name.trim()[0].toUpperCase(),
+                      style: TextStyle(fontSize: width * .42, fontWeight: FontWeight.w700, color: C.nv)),
+                ),
+        ),
+      );
+}
+
+Widget phoneLine(String phone, {double size = 14}) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Text(phone, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .3)),
+      const SizedBox(width: 8),
+      InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => openUrl('tel:$phone'),
+        child: Container(
+          width: 30,
+          height: 30,
+          decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
+          child: const Icon(Icons.call_rounded, color: Colors.white, size: 16),
+        ),
+      ),
+    ]);
+
 Future<Uint8List?> pickWorkerPhoto() async {
   final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
   if (x == null) return null;
@@ -224,12 +262,12 @@ class _WorkersPageState extends State<WorkersPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: const Color(0xFF16349A),
+        surfaceTintColor: const Color(0xFF16349A),
         elevation: 0,
-        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
         titleSpacing: 0,
-        title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 20)),
+        title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
         actions: [
           clearAllBtn(context, 'workers', () async {
             ws.list.clear();
@@ -318,7 +356,7 @@ class _WorkerCard extends StatelessWidget {
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            height: 36,
+            height: 32,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -326,7 +364,7 @@ class _WorkerCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: on ? attColor(k) : const Color(0xFFD5DCE6)),
             ),
-            child: Text(l, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: on ? Colors.white : C.ink)),
+            child: Text(l, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5, color: on ? Colors.white : C.ink)),
           ),
         ),
       );
@@ -341,31 +379,38 @@ class _WorkerCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Column(children: [
-              Row(children: [
-                WAvatar(w, size: 52),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                WPhoto(w, width: 72),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(w.name.isEmpty ? 'No name' : w.name,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
-                    Text('${w.role.isEmpty ? 'Worker' : w.role} · Salary ${inr0(w.salary)}/month',
-                        style: const TextStyle(fontSize: 12.5, color: C.mute)),
-                    if (w.loanLeft > 0)
-                      Text('Borrow left ${inr0(w.loanLeft)}',
-                          style: const TextStyle(fontSize: 12.5, color: _red, fontWeight: FontWeight.w600)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+                    Text('${w.role.isEmpty ? 'Worker' : w.role} · ${inr0(w.salary)}/month',
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                    const SizedBox(height: 6),
+                    if (w.phone.isNotEmpty) phoneLine(w.phone, size: 13.5),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      const Text('To pay ', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      Text(inr0(max(0, mm.left)),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                      if (w.loanLeft > 0) ...[
+                        const Spacer(),
+                        Text('Borrow ${inr0(w.loanLeft)}',
+                            style: const TextStyle(fontSize: 12, color: _red, fontWeight: FontWeight.w600)),
+                      ],
+                    ]),
                   ]),
                 ),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  const Text('To pay', style: TextStyle(fontSize: 11.5, color: C.mute)),
-                  Text(inr0(max(0, mm.left)),
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: C.nv)),
-                ]),
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                const Text('Today', style: TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w600)),
+                const Text('Today', style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
                 const SizedBox(width: 6),
                 chip('P', 'Present'),
                 chip('H', 'Half'),
@@ -531,15 +576,15 @@ class _WorkerPageState extends State<WorkerPage> {
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FC),
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            backgroundColor: const Color(0xFF16349A),
+            surfaceTintColor: const Color(0xFF16349A),
             elevation: 0,
             leading:
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
             titleSpacing: 0,
-            title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 19)),
+            title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
             actions: [
-              IconButton(onPressed: () => editWorker(context, w), icon: const Icon(Icons.edit_outlined, color: C.nv)),
+              IconButton(onPressed: () => editWorker(context, w), icon: const Icon(Icons.edit_outlined, color: Colors.white)),
               IconButton(
                   onPressed: () async {
                     final ok = await showDialog<bool>(
@@ -561,26 +606,29 @@ class _WorkerPageState extends State<WorkerPage> {
                       if (context.mounted) Navigator.pop(context);
                     }
                   },
-                  icon: const Icon(Icons.delete_outline_rounded, color: C.red)),
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
             ],
           ),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
             // profile
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               decoration: cardDeco(16),
-              child: Row(children: [
-                WAvatar(w, size: 76),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                WPhoto(w, width: 96),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(w.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink)),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 13, color: C.mute)),
-                    const SizedBox(height: 4),
-                    if (w.phone.isNotEmpty) Text('📞 ${w.phone}', style: const TextStyle(fontSize: 13)),
-                    Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI: ${w.upi}',
-                        style: TextStyle(fontSize: 13, color: w.upi.isEmpty ? _red : C.ink)),
-                    Text('Salary ${inr0(w.salary)} / month', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(w.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
+                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                    const SizedBox(height: 8),
+                    if (w.phone.isNotEmpty) phoneLine(w.phone),
+                    const SizedBox(height: 6),
+                    Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI  ${w.upi}',
+                        style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : const Color(0xFF475569))),
+                    const SizedBox(height: 2),
+                    Text('Salary ${inr0(w.salary)} / month',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.nv)),
                   ]),
                 ),
               ]),
@@ -873,13 +921,13 @@ class _WorkerPageState extends State<WorkerPage> {
 }
 
 Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(children: [
-        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 15 : 13.5, color: big ? C.ink : C.mute, fontWeight: big ? FontWeight.w700 : FontWeight.w500))),
+        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 14.5 : 13, color: big ? C.ink : const Color(0xFF64748B), fontWeight: big ? FontWeight.w600 : FontWeight.w400))),
         Text(v,
             style: TextStyle(
-                fontSize: big ? 19 : 14,
-                fontWeight: big || bold ? FontWeight.w800 : FontWeight.w600,
+                fontSize: big ? 18 : 13.5,
+                fontWeight: big || bold ? FontWeight.w700 : FontWeight.w600,
                 color: c ?? C.ink)),
       ]),
     );

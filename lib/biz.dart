@@ -131,7 +131,7 @@ class Mod {
 
 const labourMod = Mod(
   'labour',
-  'Flex Work Labour',
+  'Flex Labour',
   'ఫ్లెక్స్ పని కూలీలు',
   'Team leader · fitting · frame · transport',
   Icons.construction_outlined,
@@ -176,7 +176,7 @@ const rentMod = Mod(
 
 const supplierMod = Mod(
   'supplier',
-  'Material Supplier',
+  'Supplier',
   'మెటీరియల్ సప్లయర్',
   'Rolls · inks · dealer balance',
   Icons.local_shipping_outlined,
@@ -248,7 +248,7 @@ class _BizGridState extends State<BizGrid> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 1.45,
+              childAspectRatio: 1.3,
               children: [
                 for (final m in [labourMod, rentMod, supplierMod])
                   CatTile(
@@ -264,7 +264,7 @@ class _BizGridState extends State<BizGrid> {
                   icon: Icons.inventory_2_outlined,
                   color: const Color(0xFF0F7A3A),
                   tint: const Color(0xFFE6F6EC),
-                  title: 'Stock Material',
+                  title: 'Stock',
                   te: 'స్టాక్ మెటీరియల్',
                   info: st.isEmpty ? 'Tap to add' : (low > 0 ? '$low items low' : '${st.length} items in stock'),
                   alert: low > 0,
@@ -307,32 +307,28 @@ class CatTile extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(children: [
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                         begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .85), color]),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 24),
+                  child: Icon(icon, color: Colors.white, size: 22),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink, height: 1.2)),
-                    const SizedBox(height: 4),
-                    Text(info,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: alert ? C.red : color)),
-                  ]),
-                ),
+                const Spacer(),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
+                const SizedBox(height: 3),
+                Text(info,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: alert ? C.red : color)),
               ]),
             ),
           ),
@@ -343,12 +339,12 @@ class CatTile extends StatelessWidget {
 /* ======================= MODULE LIST PAGE ======================= */
 
 PreferredSizeWidget _bar(BuildContext context, String t, [List<Widget>? actions]) => AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: const Color(0xFF16349A),
+      surfaceTintColor: const Color(0xFF16349A),
       elevation: 0,
-      leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+      leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
       titleSpacing: 0,
-      title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 19)),
+      title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
       actions: actions,
     );
 
@@ -606,7 +602,7 @@ class RecPage extends StatelessWidget {
           return Scaffold(
             backgroundColor: const Color(0xFFF6F8FC),
             appBar: _bar(context, name, [
-              IconButton(onPressed: () => editRecord(context, m, e), icon: const Icon(Icons.edit_outlined, color: C.nv)),
+              IconButton(onPressed: () => editRecord(context, m, e), icon: const Icon(Icons.edit_outlined, color: Colors.white)),
               IconButton(
                   onPressed: () async {
                     if (await _confirm(context, 'Delete $name?')) {
@@ -775,7 +771,7 @@ class RecPage extends StatelessWidget {
 
 Widget clearAllBtn(BuildContext context, String what, Future<void> Function() onClear) => IconButton(
       tooltip: 'Clear all',
-      icon: const Icon(Icons.delete_sweep_outlined, color: C.red),
+      icon: const Icon(Icons.delete_sweep_outlined, color: Colors.white),
       onPressed: () async {
         final ok = await showDialog<bool>(
           context: context,

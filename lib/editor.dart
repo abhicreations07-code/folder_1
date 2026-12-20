@@ -70,25 +70,25 @@ class _EditorPageState extends State<EditorPage> {
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: const Color(0xFF16349A),
+        surfaceTintColor: const Color(0xFF16349A),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: Padding(
           padding: const EdgeInsets.only(left: 8),
           child: IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_rounded, color: C.nv),
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           ),
         ),
         title: Text(widget.isNew ? 'New bill' : 'Bill ${b.billNo}',
-            style: const TextStyle(fontWeight: FontWeight.w800, color: C.nv, fontSize: 19)),
+            style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
         actions: [
           if (!widget.isNew)
             IconButton(
               tooltip: 'Delete bill',
               onPressed: _delete,
-              icon: const Icon(Icons.delete_outline_rounded, color: C.red),
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
             ),
           const SizedBox(width: 6),
         ],
