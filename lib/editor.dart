@@ -571,6 +571,45 @@ class _EditorPageState extends State<EditorPage> {
     ));
   }
 
+  Future<String?> _pickWork(List<String> list, String cur) => showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .8),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                    width: 40, height: 4, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9))),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 8),
+                child: Text('Work type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+              ),
+              Flexible(
+                child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
+                  for (final w in list)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                      title: Text(w,
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: w == cur ? FontWeight.w700 : FontWeight.w500,
+                              color: w == cur ? C.nv : C.ink)),
+                      trailing: w == cur ? const Icon(Icons.check_rounded, color: C.nv) : null,
+                      tileColor: w == cur ? const Color(0xFFEEF3FF) : null,
+                      onTap: () => Navigator.pop(c, w),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   Widget _workSwitch(String t, String sub, IconData ic, bool v, ValueChanged<bool> on) => Row(children: [
         Container(
           width: 40,
@@ -742,16 +781,18 @@ class _EditorPageState extends State<EditorPage> {
           decoration: InputDecoration(
             labelText: 'Work type',
             hintText: 'Pick from list or type',
-            suffixIcon: PopupMenuButton<String>(
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              color: Colors.white,
-              position: PopupMenuPosition.under,
-              onSelected: (v) => setState(() {
-                it.d = v;
-                c.$1.text = v;
-              }),
-              itemBuilder: (_) => [for (final w in it.offset ? offsetTypes : workTypes) PopupMenuItem(value: w, child: Text(w))],
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
+              onPressed: () async {
+                FocusScope.of(context).unfocus();
+                final v = await _pickWork(it.offset ? offsetTypes : workTypes, it.d);
+                if (v != null) {
+                  setState(() {
+                    it.d = v;
+                    c.$1.text = v;
+                  });
+                }
+              },
             ),
           ),
         ),
