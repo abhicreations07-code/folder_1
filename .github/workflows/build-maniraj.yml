@@ -91,7 +91,19 @@ jobs:
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk Maniraj.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk Maniraj-old-phones.apk
 
+      - name: Save APK to branch
+        run: |
+          mkdir -p /tmp/apk && cp Maniraj.apk Maniraj-old-phones.apk /tmp/apk/
+          cd /tmp/apk
+          git init -q -b maniraj-apk
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          echo "build ${{ github.run_number }} sha ${{ github.sha }}" > BUILD.txt
+          git add -A && git commit -q -m "APK build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-apk
+
       - name: Publish release
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: maniraj-build-${{ github.run_number }}
