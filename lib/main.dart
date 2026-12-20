@@ -289,7 +289,7 @@ class _ShellState extends State<Shell> {
       ),
       child: Scaffold(
       backgroundColor: C.bg,
-      appBar: tab == 3 ? null : PreferredSize(
+      appBar: tab == 3 || tab == 0 ? null : PreferredSize(
         preferredSize: const Size.fromHeight(72),
         child: Container(
           decoration: const BoxDecoration(
@@ -331,7 +331,7 @@ class _ShellState extends State<Shell> {
           child: KeyedSubtree(
             key: ValueKey(tab),
             child: switch (tab) {
-              0 => HomeTab(goTab: go),
+              0 => SafeArea(bottom: false, child: HomeTab(goTab: go, header: _headRow())),
               1 => const BillsTab(),
               2 => const DueTab(),
               _ => SafeArea(bottom: false, child: ProfileTab(onBack: () => go(0))),
@@ -385,6 +385,20 @@ class _ShellState extends State<Shell> {
       ]),
     ));
   }
+
+  Widget _headRow() => SizedBox(
+        height: 72,
+        child: Row(children: [
+          GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 48)),
+          const SizedBox(width: 10),
+          const _TeluguTitle(),
+          const Spacer(),
+          ColorFiltered(
+            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+            child: Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
+          ),
+        ]),
+      );
 
   final _spoken = <String>{};
   void _checkTime() {

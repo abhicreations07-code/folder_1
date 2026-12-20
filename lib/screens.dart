@@ -23,7 +23,8 @@ import 'biz.dart';
 /* ---------------- HOME ---------------- */
 class HomeTab extends StatefulWidget {
   final void Function(int) goTab;
-  const HomeTab({super.key, required this.goTab});
+  final Widget? header;
+  const HomeTab({super.key, required this.goTab, this.header});
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
@@ -72,19 +73,22 @@ class _HomeTabState extends State<HomeTab> {
             left: -16,
             right: -16,
             top: -14,
-            height: 96,
+            height: widget.header != null ? 14 + 72 + 70 : 96,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF15359A), Color(0xFF0F2878)],
+                  colors: [Color(0xFF1A3EAE), Color(0xFF15359A), Color(0xFF0F2878)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
               ),
             ),
           ),
-          const Padding(padding: EdgeInsets.only(top: 2), child: RollsStrip()),
+          Column(children: [
+            if (widget.header != null) widget.header!,
+            const Padding(padding: EdgeInsets.only(top: 2), child: RollsStrip()),
+          ]),
         ]),
         const SizedBox(height: 12),
         _DateStrip(work: tdl, due: od),

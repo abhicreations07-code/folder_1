@@ -1215,6 +1215,7 @@ class RollsStrip extends StatefulWidget {
 }
 
 class _RollsStripState extends State<RollsStrip> {
+  bool open = false;
   @override
   void initState() {
     super.initState();
@@ -1277,7 +1278,9 @@ class _RollsStripState extends State<RollsStrip> {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+                onTap: () => rolls.isEmpty
+                    ? Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage()))
+                    : setState(() => open = !open),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1294,7 +1297,7 @@ class _RollsStripState extends State<RollsStrip> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             const Text('Stock left',
-                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.ink)),
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
                             if (bz.usedSq > 0)
                               Text('Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
                                   style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
@@ -1328,47 +1331,76 @@ class _RollsStripState extends State<RollsStrip> {
                       ),
                       const SizedBox(width: 10),
                       const Expanded(
-                        child: Text('Rolls in shop', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.ink)),
+                        child: Text('Rolls in shop', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
                       ),
                       Text(rolls.isEmpty ? 'Add' : '${trimNum(total)} rolls',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
-                      const Icon(Icons.chevron_right_rounded, color: C.mute, size: 20),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                      const SizedBox(width: 4),
+                      AnimatedRotation(
+                        turns: open ? .5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(rolls.isEmpty ? Icons.chevron_right_rounded : Icons.keyboard_arrow_down_rounded,
+                            color: C.mute, size: 22),
+                      ),
                     ]),
                     if (rolls.isEmpty)
                       const Padding(
                         padding: EdgeInsets.only(top: 6, left: 44),
                         child: Text('Add your flex & vinyl rolls', style: TextStyle(fontSize: 12.5, color: C.mute)),
-                      )
-                    else ...[
-                      const SizedBox(height: 10),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (final e in rolls)
-                          Builder(builder: (_) {
-                            final q = _n(e['qty']);
-                            final low = q <= _n(e['low']);
-                            final nm = '${e['name']}'.replaceFirst('Normal Flex · ', '').replaceFirst('Flex roll · ', '');
-                            return Container(
-                              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                              decoration: BoxDecoration(
-                                color: low ? const Color(0xFFFEF2F2) : const Color(0xFFF4F7FC),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: low ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0)),
-                              ),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Text(nm, style: const TextStyle(fontSize: 12.5, color: C.ink)),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                      color: low ? C.red : C.nv, borderRadius: BorderRadius.circular(8)),
-                                  child: Text(trimNum(q),
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: !open || rolls.isEmpty
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Column(children: [
+                                for (var i = 0; i < rolls.length; i++) ...[
+                                  if (i > 0) const Divider(height: 1, color: C.line),
+                                  Builder(builder: (_) {
+                                    final e = rolls[i];
+                                    final q = _n(e['qty']);
+                                    final low = q <= _n(e['low']);
+                                    final sq = rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * q;
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      child: Row(children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                              color: low ? C.red : const Color(0xFF0F7A3A), shape: BoxShape.circle),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text('${e['name']}',
+                                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink)),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                          Text('${trimNum(q)} ${q == 1 ? 'roll' : 'rolls'}',
+                                              style: TextStyle(
+                                                  fontSize: 14, fontWeight: FontWeight.w600, color: low ? C.red : C.nv)),
+                                          Text('${trimNum(sq.roundToDouble())} sq.ft',
+                                              style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                                        ]),
+                                      ]),
+                                    );
+                                  }),
+                                ],
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+                                    child: const Text('Manage stock ›'),
+                                  ),
                                 ),
                               ]),
-                            );
-                          }),
-                      ]),
-                    ],
+                            ),
+                    ),
                   ]),
                 ),
               ),
