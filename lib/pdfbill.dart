@@ -215,7 +215,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   child: pw.Text('ORIGINAL COPY', style: _t(7.5, f: _F.b, c: _brand, ls: 1.2)),
                 ),
                 pw.Spacer(),
-                pw.Text(b.estimate ? 'Estimate No. ' : 'Bill No. ', style: _t(10.5, c: _g7)),
+                pw.Text(b.estimate ? 'Estimate No. ' : 'Bill No. ', style: _t(11, f: _F.b, c: _brand)),
                 pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
                 pw.SizedBox(width: 16),
                 pw.Text('Date ', style: _t(10.5, c: _g7)),
