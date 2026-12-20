@@ -323,26 +323,51 @@ class _WorkersPageState extends State<WorkersPage> {
             totLeft += max(0, w.month(m).left);
           }
           final present = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
-          return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 100), children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(gradient: C.heroGrad, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Today present', style: TextStyle(color: Color(0xFFBFD0F5), fontSize: 12.5)),
-                    Text('$present / ${ws.list.length}',
-                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
+            Stack(clipBehavior: Clip.none, children: [
+              Positioned(
+                left: -16,
+                right: -16,
+                top: 0,
+                height: 64,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF16349A), Color(0xFF0D2470)],
+                    ),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 22)),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: cardDeco(16),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Today present', style: TextStyle(color: C.mute, fontSize: 12.5)),
+                        const SizedBox(height: 2),
+                        Text('$present / ${ws.list.length}',
+                            style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 22, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                    Container(width: 1, height: 40, color: C.line),
+                    const SizedBox(width: 16),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                          style: const TextStyle(color: C.mute, fontSize: 12.5)),
+                      const SizedBox(height: 2),
+                      Text(inr0(totLeft), style: const TextStyle(color: C.nv, fontSize: 22, fontWeight: FontWeight.w700)),
+                    ]),
                   ]),
                 ),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                      style: const TextStyle(color: Color(0xFFBFD0F5), fontSize: 12.5)),
-                  Text(inr0(totLeft), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                ]),
-              ]),
-            ),
-            const SizedBox(height: 14),
+              ),
+            ]),
+            const SectionLabelW('Staff details'),
             for (final w in ws.list) _WorkerCard(w, today: t, month: m),
           ]);
         },
@@ -408,24 +433,37 @@ class _WorkerCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
                     Text(w.role.isEmpty ? 'Worker' : w.role,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
+                        style: const TextStyle(fontSize: 13, color: C.mute)),
+                    Text(w.upi.isEmpty ? 'UPI not added' : 'UPI  ${w.upi}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: w.upi.isEmpty ? _red : C.mute)),
                     Text('Salary ${inr0(w.salary)} / month',
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv)),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      const Text('To pay ', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
-                      Text(inr0(max(0, mm.left)),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
-                      if (w.loanLeft > 0) ...[
-                        const Spacer(),
-                        Text('Borrow ${inr0(w.loanLeft)}',
-                            style: const TextStyle(fontSize: 12, color: _red, fontWeight: FontWeight.w600)),
-                      ],
-                    ]),
                   ]),
                 ),
               ]),
-              if (w.phone.isNotEmpty) phoneRow(w.phone),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
+              Row(children: [
+                if (w.phone.isNotEmpty) ...[
+                  callBtn(w.phone, size: 30),
+                  const SizedBox(width: 10),
+                  Text(w.phone,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .4)),
+                ],
+                const Spacer(),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text.rich(TextSpan(children: [
+                    const TextSpan(text: 'To pay  ', style: TextStyle(fontSize: 12, color: C.mute)),
+                    TextSpan(
+                        text: inr0(max(0, mm.left)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                  ])),
+                  if (w.loanLeft > 0)
+                    Text('Borrow ${inr0(w.loanLeft)}',
+                        style: const TextStyle(fontSize: 11.5, color: _red, fontWeight: FontWeight.w600)),
+                ]),
+              ]),
               const SizedBox(height: 12),
               Row(children: [
                 const Text('Today', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
@@ -950,3 +988,14 @@ Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) 
                 color: c ?? C.ink)),
       ]),
     );
+
+
+class SectionLabelW extends StatelessWidget {
+  final String t;
+  const SectionLabelW(this.t, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
+        child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+      );
+}
