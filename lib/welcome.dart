@@ -99,6 +99,12 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
 
   Future<void> _setup() async {
     try {
+      try {
+        final engines = await tts.getEngines;
+        if (engines is List && engines.contains('com.google.android.tts')) {
+          await tts.setEngine('com.google.android.tts');
+        }
+      } catch (_) {}
       await tts.awaitSpeakCompletion(true);
       var lang = 'te-IN';
       final ok = await tts.isLanguageAvailable(lang);
@@ -111,21 +117,26 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               .whereType<Map>()
               .where((v) => '${v['locale']}'.toLowerCase().replaceAll('_', '-') == lang.toLowerCase())
               .toList();
-          Map? pick;
-          for (final v in mine) {
+          int score(Map v) {
             final n = '${v['name']}'.toLowerCase();
             final g = '${v['gender'] ?? ''}'.toLowerCase();
-            if (g.contains('female') || n.contains('female')) {
-              pick = v;
-              break;
-            }
+            var sc = 0;
+            if (g.contains('female') || n.contains('female')) sc += 100;
+            if (g == 'male' || n.contains('-male') || n.endsWith('male') && !n.contains('female')) sc -= 100;
+            if (n.contains('local')) sc += 20;
+            if ('${v['network_required']}' == '1' || '${v['network_required']}' == 'true') sc -= 10;
+            final q = int.tryParse('${v['quality'] ?? ''}') ?? 0;
+            sc += q ~/ 50;
+            return sc;
           }
-          pick ??= mine.where((v) => !'${v['name']}'.toLowerCase().contains('network')).firstOrNull;
-          if (pick != null) await tts.setVoice({'name': '${pick['name']}', 'locale': '${pick['locale']}'});
+          mine.sort((a, b) => score(b).compareTo(score(a)));
+          if (mine.isNotEmpty) {
+            await tts.setVoice({'name': '${mine.first['name']}', 'locale': '${mine.first['locale']}'});
+          }
         }
       } catch (_) {}
-      await tts.setSpeechRate(.45);
-      await tts.setPitch(1.08);
+      await tts.setSpeechRate(.46);
+      await tts.setPitch(1.12);
       await tts.setVolume(1);
     } catch (_) {}
   }
