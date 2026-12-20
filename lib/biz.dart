@@ -896,7 +896,7 @@ class StockPage extends StatelessWidget {
           listenable: bz,
           builder: (_, __) {
             final l = bz.of('stock');
-            final cats = ['Rolls', 'Vinyl', 'Inks', 'Other'];
+            final cats = [...stockCats, 'Rolls'];
             return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
               if (bz.usedSq > 0)
                 Container(
@@ -987,25 +987,45 @@ class StockPage extends StatelessWidget {
   }
 }
 
+/// Roll types with standard widths (ft), lengths (m) and GSM / grade.
+const rollSpecs = <String, (List<String>, List<String>, List<String>)>{
+  'Normal Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70', '100'], ['200 GSM', '220 GSM', '240 GSM', '280 GSM', '340 GSM', '440 GSM Star']),
+  'Backlit Flex': (['3.2', '4', '5', '6', '8', '10'], ['45', '50', '70'], ['440 GSM', '470 GSM', '510 GSM', '610 GSM']),
+  'Vinyl': (['3', '3.5', '4', '4.5', '5'], ['30', '50'], ['80 µm', '100 µm', '120 µm']),
+  'Black Star Flex': (['3.2', '4', '5', '6', '8', '10'], ['50'], ['280 GSM', '300 GSM', '320 GSM', '340 GSM']),
+  'One-Way Vision': (['3.25', '3.5', '4.16', '4.5', '5'], ['50'], ['120 µm', '140 µm', '160 µm']),
+  'Highway Radium': (['2', '4'], ['45.7', '50'], ['Commercial', 'EGP Type I', 'HIP Type IV', 'DG3 Type XI']),
+};
+const stockCats = ['Normal Flex', 'Backlit Flex', 'Vinyl', 'Black Star Flex', 'One-Way Vision', 'Highway Radium', 'Inks', 'Other'];
+bool isRoll(Map e) => rollSpecs.containsKey(e['cat']) || e['cat'] == 'Rolls';
+
 Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async {
-  final e = old == null ? <String, dynamic>{'id': _id(), 'cat': 'Rolls', 'unit': 'Rolls'} : Map<String, dynamic>.from(old);
+  final e = old == null ? <String, dynamic>{'id': _id(), 'cat': 'Normal Flex', 'unit': 'Rolls'} : Map<String, dynamic>.from(old);
   var cat = '${e['cat']}';
-  var width = '10 ft', gsm = '240 GSM', type = 'White', color = 'Cyan', size = '5 L';
+  final sp0 = rollSpecs[cat];
+  var width = old != null && _n(e['w']) > 0 ? trimNum(_n(e['w'])) : (sp0?.$1[4] ?? '8');
+  var lenM = old != null && _n(e['lenM']) > 0 ? trimNum(_n(e['lenM'])) : (sp0?.$2.first ?? '50');
+  var gsm = '${e['gsm'] ?? (sp0?.$3.first ?? '')}';
+  var color = 'Cyan', size = '5 L';
+  String dealer = '${e['dealer'] ?? ''}';
   final name = TextEditingController(text: '${e['name'] ?? ''}');
   final qty = TextEditingController(text: old == null ? '' : trimNum(_n(e['qty'])));
   final low = TextEditingController(text: old == null ? '1' : trimNum(_n(e['low'])));
-  final note = TextEditingController(text: '${e['note'] ?? ''}');
-  final len = TextEditingController(text: _n(e['len']) > 0 ? trimNum(_n(e['len'])) : '164');
-  String auto() => switch (cat) {
-        'Rolls' => 'Flex roll · $width · $gsm · $type',
-        'Vinyl' => 'Vinyl roll · $width · $type',
-        'Inks' => '$color ink · $size',
-        _ => name.text,
-      };
-  Widget chips(List<String> o, String v, void Function(String) on) => Wrap(spacing: 8, runSpacing: 8, children: [
+  final rate = TextEditingController(text: _n(e['rate']) > 0 ? trimNum(_n(e['rate'])) : '');
+  final dealers = bz.of('supplier').map((d) => _s(d, 'dealer')).where((x) => x.isNotEmpty).toList();
+
+  String auto() {
+    if (rollSpecs.containsKey(cat)) return '$cat · $width ft · $lenM m · $gsm';
+    if (cat == 'Inks') return '$color ink · $size';
+    return name.text.trim();
+  }
+
+  double sqft() => _n(width) * _n(lenM) * 3.28084;
+
+  Widget chips(List<String> o, String v, void Function(String) on, {String suf = ''}) => Wrap(spacing: 8, runSpacing: 8, children: [
         for (final x in o)
           ChoiceChip(
-            label: Text(x),
+            label: Text('$x$suf'),
             selected: v == x,
             showCheckmark: false,
             selectedColor: C.nv,
@@ -1017,121 +1037,141 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
           ),
       ]);
   Widget lab(String t) => Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 8),
-      child: Text(t, style: const TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)));
+      padding: const EdgeInsets.only(top: 14, bottom: 8),
+      child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF475569), fontWeight: FontWeight.w600)));
+  TextField num(TextEditingController c, String l) => TextField(
+      controller: c,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+      decoration: InputDecoration(labelText: l));
+
   await showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => StatefulBuilder(
-      builder: (c, set) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .9),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(old == null ? 'Add stock' : 'Edit stock',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
-                if (old == null) ...[
+      builder: (c, set) {
+        final spec = rollSpecs[cat];
+        final total = _n(rate.text) * _n(qty.text);
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+          child: SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .92),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(old == null ? 'Add stock' : 'Edit stock',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
                   lab('Category'),
-                  chips(['Rolls', 'Vinyl', 'Inks', 'Other'], cat, (v) => set(() {
+                  chips(stockCats, cat, (v) => set(() {
                         cat = v;
+                        final sp = rollSpecs[v];
+                        if (sp != null) {
+                          width = sp.$1.contains(width) ? width : sp.$1[sp.$1.length > 4 ? 4 : sp.$1.length - 1];
+                          lenM = sp.$2.first;
+                          gsm = sp.$3.first;
+                        }
                         e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
                       })),
-                  if (cat == 'Rolls' || cat == 'Vinyl') ...[
+                  if (spec != null) ...[
                     lab('Width'),
-                    chips(['10 ft', '8 ft', '6 ft', '5 ft', '4 ft', '3 ft'], width, (v) => set(() => width = v)),
-                  ],
-                  if (cat == 'Rolls') ...[
-                    lab('GSM'),
-                    chips(['180 GSM', '200 GSM', '220 GSM', '240 GSM'], gsm, (v) => set(() => gsm = v)),
-                    lab('Type'),
-                    chips(['White', 'Blackout', 'Black back', 'Backlit', 'Star flex'], type, (v) => set(() => type = v)),
-                  ],
-                  if (cat == 'Vinyl') ...[
-                    lab('Type'),
-                    chips(['Glossy', 'Matt', 'One way', 'Reflective'], type == 'White' ? 'Glossy' : type,
-                        (v) => set(() => type = v)),
+                    chips(spec.$1, width, (v) => set(() => width = v), suf: ' ft'),
+                    lab('Length'),
+                    chips(spec.$2, lenM, (v) => set(() => lenM = v), suf: ' m'),
+                    lab(cat == 'Highway Radium' ? 'Grade' : (cat == 'Vinyl' || cat == 'One-Way Vision' ? 'Thickness' : 'GSM')),
+                    chips(spec.$3, gsm, (v) => set(() => gsm = v)),
                   ],
                   if (cat == 'Inks') ...[
                     lab('Colour'),
-                    chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta'], color,
-                        (v) => set(() => color = v)),
+                    chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta'], color, (v) => set(() => color = v)),
                     lab('Can size'),
                     chips(['1 L', '3 L', '5 L', '8 L'], size, (v) => set(() => size = v)),
                   ],
                   if (cat == 'Other') ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
                   ],
-                  const SizedBox(height: 10),
-                  Text(auto(), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 15)),
-                ] else ...[
-                  const SizedBox(height: 12),
-                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
-                ],
-                const SizedBox(height: 14),
-                Row(children: [
-                  Expanded(
-                    child: TextField(
-                        controller: qty,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                        decoration: InputDecoration(labelText: 'Quantity (${e['unit']})')),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                        controller: low,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                        decoration: const InputDecoration(labelText: 'Alert when below')),
-                  ),
-                ]),
-                if (cat == 'Rolls' || cat == 'Vinyl') ...[
                   const SizedBox(height: 14),
-                  TextField(
-                      controller: len,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                      decoration: const InputDecoration(labelText: 'Roll length (ft) · 50 m = 164 ft')),
-                ],
-                const SizedBox(height: 14),
-                TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (dealer, rate…)')),
-                const SizedBox(height: 16),
-                PrimaryBtn('Save', color: const Color(0xFF0F7A3A), onTap: () async {
-                  e['name'] = old == null ? auto() : name.text.trim();
-                  if ('${e['name']}'.trim().isEmpty) {
-                    toast(c, 'Enter item name');
-                    return;
-                  }
-                  e['cat'] = old == null ? cat : e['cat'];
-                  e['qty'] = _n(qty.text);
-                  e['low'] = _n(low.text);
-                  e['note'] = note.text.trim();
-                  if (cat == 'Rolls' || cat == 'Vinyl') {
-                    e['len'] = _n(len.text) > 0 ? _n(len.text) : 164;
-                    if (old == null) e['w'] = _n(width.replaceAll(' ft', ''));
-                  }
-                  await bz.put('stock', e);
-                  if (c.mounted) Navigator.pop(c);
-                }),
-                if (old != null)
-                  TextButton(
-                    onPressed: () async {
-                      await bz.remove('stock', e);
-                      if (c.mounted) Navigator.pop(c);
-                    },
-                    child: const Text('Delete item', style: TextStyle(color: C.red, fontWeight: FontWeight.w600)),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: const Color(0xFFF4F7FC), borderRadius: BorderRadius.circular(12)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(auto().isEmpty ? 'Item' : auto(),
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 14.5)),
+                      if (spec != null)
+                        Text('1 roll = ${trimNum(sqft().roundToDouble())} sq.ft',
+                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+                    ]),
                   ),
-              ]),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(child: num(qty, 'Quantity (${e['unit']})')),
+                    const SizedBox(width: 12),
+                    Expanded(child: num(rate, 'Price per ${cat == 'Inks' ? 'can' : (cat == 'Other' ? 'piece' : 'roll')} (₹)')),
+                  ]),
+                  if (total > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('Total ${inr0(total)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink)),
+                    ),
+                  const SizedBox(height: 14),
+                  num(low, 'Alert when below'),
+                  if (dealers.isNotEmpty) ...[
+                    lab('Bought from (material dealer)'),
+                    chips(dealers, dealer, (v) => set(() => dealer = dealer == v ? '' : v)),
+                    if (old == null && dealer.isNotEmpty && total > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('${inr0(total)} will be added to $dealer\'s purchases',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                      ),
+                  ],
+                  const SizedBox(height: 18),
+                  PrimaryBtn('Save', color: const Color(0xFF0F7A3A), onTap: () async {
+                    final nm = auto();
+                    if (nm.isEmpty) {
+                      toast(c, 'Enter item name');
+                      return;
+                    }
+                    e['name'] = nm;
+                    e['cat'] = cat;
+                    e['qty'] = _n(qty.text);
+                    e['low'] = _n(low.text);
+                    e['rate'] = _n(rate.text);
+                    e['dealer'] = dealer;
+                    if (rollSpecs.containsKey(cat)) {
+                      e['w'] = _n(width);
+                      e['lenM'] = _n(lenM);
+                      e['len'] = _n(lenM) * 3.28084;
+                      e['gsm'] = gsm;
+                    }
+                    await bz.put('stock', e);
+                    if (old == null && dealer.isNotEmpty && total > 0) {
+                      final d = bz.of('supplier').where((x) => _s(x, 'dealer') == dealer).firstOrNull;
+                      if (d != null) {
+                        (d['buys'] ??= []).add({'d': todayStr(), 'a': total, 'n': '$nm × ${trimNum(_n(qty.text))}'});
+                        await bz.put('supplier', d);
+                      }
+                    }
+                    if (c.mounted) Navigator.pop(c);
+                  }),
+                  if (old != null)
+                    TextButton(
+                      onPressed: () async {
+                        await bz.remove('stock', e);
+                        if (c.mounted) Navigator.pop(c);
+                      },
+                      child: const Text('Delete item', style: TextStyle(color: C.red, fontWeight: FontWeight.w600)),
+                    ),
+                ]),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }
@@ -1186,7 +1226,7 @@ class _RollsStripState extends State<RollsStrip> {
         listenable: Listenable.merge([bz, Store.i]),
         builder: (_, __) {
           Future.microtask(bz.syncUsage);
-          final rolls = bz.of('stock').where((e) => e['cat'] == 'Rolls' || e['cat'] == 'Vinyl').toList();
+          final rolls = bz.of('stock').where(isRoll).toList();
           final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
           final m = todayStr().substring(0, 7);
           var stockAll = 0.0;
@@ -1306,7 +1346,7 @@ class _RollsStripState extends State<RollsStrip> {
                           Builder(builder: (_) {
                             final q = _n(e['qty']);
                             final low = q <= _n(e['low']);
-                            final nm = '${e['name']}'.replaceFirst('Flex roll · ', '').replaceFirst('Vinyl roll · ', 'Vinyl · ');
+                            final nm = '${e['name']}'.replaceFirst('Normal Flex · ', '').replaceFirst('Flex roll · ', '');
                             return Container(
                               padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
                               decoration: BoxDecoration(
