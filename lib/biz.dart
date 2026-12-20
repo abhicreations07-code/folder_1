@@ -1255,11 +1255,9 @@ class _RollsStripState extends State<RollsStrip> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             const Text('Stock left',
                                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.ink)),
-                            Text(
-                                bz.usedSq > 0
-                                    ? 'Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft'
-                                    : 'Auto reduces on print',
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                            if (bz.usedSq > 0)
+                              Text('Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
                           ]),
                         ),
                         Text.rich(TextSpan(children: [
@@ -1299,7 +1297,7 @@ class _RollsStripState extends State<RollsStrip> {
                     if (rolls.isEmpty)
                       const Padding(
                         padding: EdgeInsets.only(top: 6, left: 44),
-                        child: Text('Tap to add your flex & vinyl rolls', style: TextStyle(fontSize: 12.5, color: C.mute)),
+                        child: Text('Add your flex & vinyl rolls', style: TextStyle(fontSize: 12.5, color: C.mute)),
                       )
                     else ...[
                       const SizedBox(height: 10),
