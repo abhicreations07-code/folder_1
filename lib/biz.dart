@@ -1790,7 +1790,10 @@ class _StockStatsRowState extends State<StockStatsRow> {
                   child: Column(children: [
                     FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c))),
+                        child: Text.rich(TextSpan(children: [
+                          TextSpan(text: v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
+                          TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c)),
+                        ]))),
                     const SizedBox(height: 3),
                     Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF3F4B5E))),
                   ]),
@@ -1807,7 +1810,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
               child: Column(children: [
                 const Divider(height: 1, color: Color(0xFFEEF1F6)),
                 Row(children: [
-                  cell(trimNum(stockSq.roundToDouble()), 'Stock sq.ft', const Color(0xFF0F7A3A)),
+                  cell(trimNum(stockSq.roundToDouble()), 'In stock', const Color(0xFF0F7A3A)),
                   sep(),
                   cell(trimNum(pend.roundToDouble()), 'To print', const Color(0xFFD97706)),
                   sep(),
