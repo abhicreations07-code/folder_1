@@ -167,7 +167,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             // header
             pw.Container(
               padding: const pw.EdgeInsets.only(top: 24, bottom: 12),
-              decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ln, width: .8))),
+              decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _nv, width: 1.6))),
               child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                   pw.Text('WE TRUST IN JESUS', style: _t(6.8, f: _F.s, c: _g7, ls: 1.5)),
