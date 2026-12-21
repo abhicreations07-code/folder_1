@@ -219,7 +219,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               child: pw.Row(children: [
                 pw.Container(width: 3, height: 15, color: _v),
                 pw.SizedBox(width: 8),
-                pw.Text(b.estimate ? 'ESTIMATE' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
+                pw.Text(b.estimate ? 'ESTIMATE BILL' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
                 pw.SizedBox(width: 10),
                 pw.Container(
                   padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
