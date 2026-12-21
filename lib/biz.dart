@@ -568,17 +568,13 @@ Widget _field(BuildContext c, Fd d, TextEditingController t, VoidCallback change
     case FT.choice:
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
-        child: DropdownButtonFormField<String>(
-          value: d.opts.contains(t.text) ? t.text : null,
-          isExpanded: true,
-          hint: const Text('Select'),
-          decoration: InputDecoration(labelText: d.label),
-          items: [for (final o in d.opts) DropdownMenuItem(value: o, child: Text(o))],
-          onChanged: (o) {
-            t.text = o ?? '';
+        child: pickField(context, d.label, t.text, () async {
+          final o = await pickSheet(context, d.label, d.opts, t.text);
+          if (o != null) {
+            t.text = o;
             changed();
-          },
-        ),
+          }
+        }),
       );
     case FT.date:
       return Padding(
@@ -805,13 +801,10 @@ class RecPage extends StatelessWidget {
     }
 
     Widget dd(String label, String v, List<String> items, ValueChanged<String> on, {String suf = ''}) =>
-        DropdownButtonFormField<String>(
-          value: items.contains(v) ? v : items.first,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: label),
-          items: [for (final x in items) DropdownMenuItem(value: x, child: Text('$x$suf'))],
-          onChanged: (x) => on(x ?? v),
-        );
+        pickField(context, label, '$v$suf', () async {
+          final x = await pickSheet(context, label, items, v, labels: [for (final i in items) '$i$suf']);
+          if (x != null) on(x);
+        });
 
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -1286,13 +1279,11 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                   Text(old == null ? 'Add stock' : 'Edit stock',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    value: cat,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Category'),
-                    items: [for (final x in stockCats) DropdownMenuItem(value: x, child: Text(x))],
-                    onChanged: (x) => set(() {
-                        final v = x ?? cat;
+                  pickField(context, 'Category', cat, () async {
+                    final x = await pickSheet(context, 'Category', stockCats, cat);
+                    if (x == null) return;
+                    set(() {
+                        final v = x;
                         cat = v;
                         final sp = rollSpecs[v];
                         if (sp != null) {
@@ -1301,8 +1292,8 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                           gsm = sp.$3.first;
                         }
                         e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
-                      }),
-                  ),
+                      });
+                  }),
                   if (spec != null) ...[
                     sec([lab('Width'), chips(spec.$1, width, (v) => set(() => width = v), suf: ' ft')]),
                     sec([lab('Length'), chips(spec.$2, lenM, (v) => set(() => lenM = v), suf: ' m')]),

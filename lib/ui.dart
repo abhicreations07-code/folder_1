@@ -302,3 +302,77 @@ class SoftFadeTransitions extends PageTransitionsBuilder {
           Animation<double> secondaryAnimation, Widget child) =>
       FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child);
 }
+
+/* ---------- neat bottom-sheet picker (used everywhere instead of small dropdowns) ---------- */
+
+Future<String?> pickSheet(BuildContext context, String title, List<String> list, String cur, {List<String>? labels}) =>
+    showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .8),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: const Color(0xFFE6EBF3), borderRadius: BorderRadius.circular(9))),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+              child: Text('Choose ${title.toLowerCase()}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+            ),
+            Container(
+              height: 3,
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(9),
+                gradient: const LinearGradient(colors: [Color(0xFFDC2626), Color(0xFF2563EB), Color(0x002563EB)]),
+              ),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
+                for (var i = 0; i < list.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 20, endIndent: 20, color: Color(0xFFE6EBF3)),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                    title: Text(labels == null ? list[i] : labels[i],
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: list[i] == cur ? FontWeight.w700 : FontWeight.w500,
+                            color: list[i] == cur ? const Color(0xFF0B2A6B) : const Color(0xFF111827))),
+                    trailing: list[i] == cur ? const Icon(Icons.check_rounded, color: Color(0xFF0B2A6B)) : null,
+                    tileColor: list[i] == cur ? const Color(0xFFEEF3FF) : null,
+                    onTap: () => Navigator.pop(c, list[i]),
+                  ),
+                ],
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+
+Widget pickField(BuildContext context, String label, String shown, VoidCallback tap) => InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        tap();
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF0B2A6B), size: 28),
+        ),
+        child: Text(shown.isEmpty ? 'Select' : shown,
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: shown.isEmpty ? const Color(0xFF94A3B8) : const Color(0xFF111827))),
+      ),
+    );
