@@ -37,7 +37,7 @@ class OwnerAvatar extends StatelessWidget {
       ),
       child: Container(
         padding: EdgeInsets.all(size * .045),
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
         child: ClipOval(child: Image(image: img, fit: BoxFit.cover, width: size, height: size)),
       ),
     );
