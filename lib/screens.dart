@@ -69,7 +69,7 @@ class _HomeTabState extends State<HomeTab> {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF0F2A78), Color(0xFF0C2468), Color(0xFF081A52)],
+        colors: [Color(0xFF0F2A78), Color(0xFF0D266F)],
       ),
     );
     final topCard = Container(
@@ -131,7 +131,7 @@ class _HomeTabState extends State<HomeTab> {
       if (widget.header != null)
         SliverToBoxAdapter(
           child: Container(
-            decoration: blue,
+            color: const Color(0xFF0F2A78),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
             child: widget.header!,
           ),
@@ -144,13 +144,13 @@ class _HomeTabState extends State<HomeTab> {
               left: 0,
               right: 0,
               top: 0,
-              height: 100,
+              height: 108,
               child: Container(
                 decoration: blue.copyWith(
                     borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
               ),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 10), child: topCard),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 10), child: topCard),
           ]),
         ),
       ),
