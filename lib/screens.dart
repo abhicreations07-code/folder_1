@@ -1888,9 +1888,13 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           Positioned(
                             left: i * 20.0,
                             child: Container(
-                              padding: const EdgeInsets.all(1.5),
-                              decoration: const BoxDecoration(color: Color(0xFF1B3FB0), shape: BoxShape.circle),
-                              child: WAvatar(ws.list[i], size: 27),
+                              padding: const EdgeInsets.all(1.6),
+                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                              child: Container(
+                                padding: const EdgeInsets.all(1.6),
+                                decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
+                                child: WAvatar(ws.list[i], size: 26),
+                              ),
                             ),
                           ),
                         if (n > 4)
