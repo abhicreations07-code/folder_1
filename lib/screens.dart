@@ -1103,7 +1103,7 @@ class _ProfileTabState extends State<ProfileTab> {
   bool dirty = false;
   bool busy = false;
 
-  Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false}) => Padding(
+  Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false, IconData? ic}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextField(
           controller: c,
@@ -1112,7 +1112,10 @@ class _ProfileTabState extends State<ProfileTab> {
           maxLines: multi ? 4 : 1,
           onChanged: (_) => setState(() => dirty = true),
           style: TextStyle(fontSize: bold ? 16.5 : 14.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, height: multi ? 1.5 : null),
-          decoration: InputDecoration(labelText: l),
+          decoration: InputDecoration(
+            labelText: l,
+            prefixIcon: ic == null ? null : Icon(ic, color: C.nv, size: 21),
+          ),
         ),
       );
 
@@ -1329,11 +1332,11 @@ class _ProfileTabState extends State<ProfileTab> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
           children: [
         box('Shop details', [
-          _f('Proprietor', ow),
-          _f('Address', ad, multi: true),
-          _f('Cell', ph, kb: TextInputType.phone, bold: true),
-          _f('GSTIN', gs),
-          _f('Email', ml, kb: TextInputType.emailAddress),
+          _f('Proprietor', ow, ic: Icons.person_outline_rounded),
+          _f('Address', ad, multi: true, ic: Icons.location_on_outlined),
+          _f('Cell', ph, kb: TextInputType.phone, bold: true, ic: Icons.call_outlined),
+          _f('GSTIN', gs, ic: Icons.receipt_long_outlined),
+          _f('Email', ml, kb: TextInputType.emailAddress, ic: Icons.mail_outline_rounded),
           PrimaryBtn('Save details', onTap: _save, color: dirty ? C.v : C.nv),
           const SizedBox(height: 6),
           const Text('Printed at the top of every bill PDF.', style: TextStyle(fontSize: 11.5, color: C.mute)),
