@@ -703,7 +703,7 @@ class _WorkerCard extends StatelessWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                Text(_todayShort(), style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w600)),
+                Text(_todayShort(), style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
                 const SizedBox(width: 6),
                 chip('P', 'Present'),
                 chip('H', 'Half'),
@@ -1057,7 +1057,7 @@ class _WorkerPageState extends State<WorkerPage> {
                   for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
                     Expanded(
                         child: Center(
-                            child: Text(d, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w600)))),
+                            child: Text(d, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)))),
                 ]),
                 const SizedBox(height: 6),
                 GridView.count(

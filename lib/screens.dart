@@ -741,7 +741,7 @@ class _SlideCard extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w500)),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(value,
@@ -923,7 +923,7 @@ class _BillsTabState extends State<BillsTab> {
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
             child: Row(children: [
               Text('${nice(b.billDate)}${b.billDate == todayStr() ? ' · Today' : ''}',
-                  style: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w500)),
               const SizedBox(width: 8),
               const Expanded(child: Divider(color: C.line)),
             ]),

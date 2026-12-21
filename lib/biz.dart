@@ -1487,7 +1487,7 @@ class _RollsStripState extends State<RollsStrip> {
                       child: Text(trimNum(v.roundToDouble()),
                           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c, height: 1.15)),
                     ),
-                    const Text('sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: C.mute)),
+                    const Text('sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: C.mute)),
                   ]),
                 ),
               );
@@ -1532,7 +1532,7 @@ class _RollsStripState extends State<RollsStrip> {
                           TextSpan(
                               text: trimNum(stockSq.roundToDouble()),
                               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
-                          const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
+                          const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: C.mute)),
                         ])),
                       ]),
                     ),
@@ -1792,7 +1792,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
                         fit: BoxFit.scaleDown,
                         child: Text.rich(TextSpan(children: [
                           TextSpan(text: v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
-                          TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c)),
+                          TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c)),
                         ]))),
                     const SizedBox(height: 3),
                     Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1F2937))),

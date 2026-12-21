@@ -247,7 +247,7 @@ class Trio extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: const Color(0xFFF4F7FD), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w600)),
+              Text(l, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)),
               const SizedBox(height: 2),
               FittedBox(
                   child: Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c ?? C.ink))),
