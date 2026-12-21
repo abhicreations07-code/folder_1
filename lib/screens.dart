@@ -165,9 +165,9 @@ class _HomeTabState extends State<HomeTab> {
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 6,
-          crossAxisSpacing: 6,
-          childAspectRatio: .98,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 4,
+          childAspectRatio: .92,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
                 dot: tdl > 0, onTap: () {
