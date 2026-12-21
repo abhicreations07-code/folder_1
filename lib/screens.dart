@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverList(
           delegate: SliverChildListDelegate([
-        const SecTitle('Quick view'),
+        const SecTitle('Quick view', top: 8),
         GridView.count(
           padding: EdgeInsets.zero,
           crossAxisCount: 3,

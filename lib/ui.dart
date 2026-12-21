@@ -112,10 +112,11 @@ String waNum(String phone) {
 class SecTitle extends StatelessWidget {
   final String t;
   final Widget? trailing;
-  const SecTitle(this.t, {super.key, this.trailing});
+  final double top;
+  const SecTitle(this.t, {super.key, this.trailing, this.top = 24});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 24, 2, 12),
+        padding: EdgeInsets.fromLTRB(2, top, 2, 12),
         child: Row(children: [
           Container(
             width: 4,
