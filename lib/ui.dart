@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 class C {
   static const bg = Color(0xFFF6F8FC);
   static const ink = Color(0xFF0F172A);
-  static const mute = Color(0xFF4A5568);
+  static const mute = Color(0xFF374151);
   static const line = Color(0xFFE9EEF6);
   static const v = Color(0xFF1D4ED8);
   static const nv = Color(0xFF0B2A6B);
@@ -64,7 +64,7 @@ ThemeData appTheme() {
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC9D2DE), width: 1.2)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.v, width: 1.5)),
       labelStyle: const TextStyle(color: C.mute, fontWeight: FontWeight.w600),
-      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+      hintStyle: const TextStyle(color: Color(0xFF7B8597), fontWeight: FontWeight.w500),
     ),
     textTheme: base.textTheme.apply(bodyColor: C.ink, displayColor: C.ink),
   );
