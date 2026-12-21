@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart';
 import 'screens.dart';
@@ -17,8 +18,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Store.i.load();
+  // Splash + welcome voice only on the first open of the day.
+  final sp = await SharedPreferences.getInstance();
+  final today = todayStr();
+  firstOpenToday = sp.getString('openDay') != today;
+  if (firstOpenToday) await sp.setString('openDay', today);
   runApp(const ManirajApp());
 }
+
+bool firstOpenToday = true;
 
 class ManirajApp extends StatelessWidget {
   const ManirajApp({super.key});
@@ -27,7 +35,7 @@ class ManirajApp extends StatelessWidget {
         title: 'Maniraj Flex Printing',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: const Splash(),
+        home: firstOpenToday ? const Splash() : const Shell(),
       );
 }
 
@@ -266,7 +274,7 @@ class _ShellState extends State<Shell> {
           await Future.delayed(const Duration(milliseconds: 100));
         }
         await Future.delayed(const Duration(milliseconds: 300));
-        if (mounted && !reminded) {
+        if (mounted && !reminded && firstOpenToday) {
           reminded = true;
           welcomePopup(context);
         }
