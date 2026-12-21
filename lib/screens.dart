@@ -180,6 +180,17 @@ class _HomeTabState extends State<HomeTab> {
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
                 onPressed: () => widget.goTab(1),
                 child: const Text('See all'))),
+        if (recent.isNotEmpty)
+          for (final b in recent)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                decoration: cardDeco(16),
+                clipBehavior: Clip.antiAlias,
+                child: BillRow(b, flat: true),
+              ),
+            )
+        else
         Container(
           decoration: cardDeco(18),
           clipBehavior: Clip.antiAlias,
@@ -192,12 +203,7 @@ class _HomeTabState extends State<HomeTab> {
                     Text('Tap "Create bill" above to start.', style: TextStyle(color: C.mute)),
                   ]),
                 )
-              : Column(children: [
-                  for (var i = 0; i < recent.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, color: C.line),
-                    BillRow(recent[i], flat: true),
-                  ]
-                ]),
+              : const SizedBox.shrink(),
         ),
       ],
     );
