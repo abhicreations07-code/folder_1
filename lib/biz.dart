@@ -1786,12 +1786,12 @@ class _StockStatsRowState extends State<StockStatsRow> {
           final need = max(0.0, pend - stockSq);
           Widget cell(String v, String l, Color c) => Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.fromLTRB(0, 11, 0, 16),
                   child: Column(children: [
                     FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c))),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: 3),
                     Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF3F4B5E))),
                   ]),
                 ),
