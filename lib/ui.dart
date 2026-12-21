@@ -35,6 +35,12 @@ ThemeData appTheme() {
     fontFamily: 'Inter',
     colorScheme: ColorScheme.fromSeed(seedColor: C.nv, primary: C.nv, surface: Colors.white),
     scaffoldBackgroundColor: C.bg,
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? const Color(0xFF15803D) : const Color(0xFFCBD5E1)),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: SoftFadeTransitions(),
     }),

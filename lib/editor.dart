@@ -366,7 +366,7 @@ class _EditorPageState extends State<EditorPage> {
           value: v,
           onChanged: (x) => setState(() => on(x)),
           activeColor: Colors.white,
-          activeTrackColor: const Color(0xFF22C55E),
+          activeTrackColor: const Color(0xFF15803D),
           inactiveThumbColor: Colors.white,
           inactiveTrackColor: Colors.white24,
         ),
@@ -629,7 +629,7 @@ class _EditorPageState extends State<EditorPage> {
           value: v,
           onChanged: (x) => setState(() => on(x)),
           activeColor: Colors.white,
-          activeTrackColor: const Color(0xFF22C55E),
+          activeTrackColor: const Color(0xFF15803D),
         ),
       ]);
 
