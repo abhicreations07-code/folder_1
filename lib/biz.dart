@@ -568,8 +568,8 @@ Widget _field(BuildContext c, Fd d, TextEditingController t, VoidCallback change
     case FT.choice:
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
-        child: pickField(context, d.label, t.text, () async {
-          final o = await pickSheet(context, d.label, d.opts, t.text);
+        child: pickField(c, d.label, t.text, () async {
+          final o = await pickSheet(c, d.label, d.opts, t.text);
           if (o != null) {
             t.text = o;
             changed();
