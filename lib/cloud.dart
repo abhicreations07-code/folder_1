@@ -258,6 +258,9 @@ class Cloud {
       '.pdf' => 'application/pdf',
       _ => ext == '.jpg' || ext == '.jpeg' ? 'image/jpeg' : null,
     };
+    if (kFilesBase.isNotEmpty) {
+      return _r2Upload(localPath, '$folder/$name', type ?? 'application/octet-stream', onProgress);
+    }
     final task = ref.putFile(File(localPath), SettableMetadata(contentType: type, cacheControl: 'public, max-age=31536000'));
     final sub = task.snapshotEvents.listen((s) {
       if (s.totalBytes > 0) onProgress?.call(s.bytesTransferred / s.totalBytes);
@@ -275,6 +278,101 @@ class Cloud {
     }
     onProgress?.call(1);
     return ref.getDownloadURL();
+  }
+
+  /// Cloudflare R2 (worker ద్వారా). 90 MB లోపు ఒకేసారి, పెద్దవి 50 MB ముక్కలుగా.
+  static Future<String> _r2Upload(String localPath, String key, String type, void Function(double)? onProgress) async {
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+    if (token == null) throw Exception('Admin login అవ్వలేదు — మళ్ళీ OTP తో login అవ్వండి.');
+    final file = File(localPath);
+    final len = await file.length();
+    final path = key.split('/').map(Uri.encodeComponent).join('/');
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30)
+      ..idleTimeout = const Duration(minutes: 2);
+
+    Future<String> send(String method, String url, {Stream<List<int>>? body, int? length, String? jsonBody, void Function(int)? sent}) async {
+      Object? last;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          final req = await client.openUrl(method, Uri.parse(url));
+          req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          req.headers.set(HttpHeaders.contentTypeHeader, jsonBody != null ? 'application/json' : type);
+          if (jsonBody != null) {
+            req.write(jsonBody);
+          } else if (body != null) {
+            req.contentLength = length!;
+            var n = 0;
+            await req.addStream(body.map((c) {
+              n += c.length;
+              sent?.call(n);
+              return c;
+            }));
+          } else {
+            req.contentLength = 0;
+          }
+          final res = await req.close();
+          final txt = await res.transform(utf8.decoder).join();
+          if (res.statusCode == 200) return txt;
+          last = Exception('Server ${res.statusCode}: $txt');
+          if (res.statusCode < 500) break; // login / admin సమస్య — మళ్ళీ ప్రయత్నించినా అంతే
+        } catch (e) {
+          last = e;
+        }
+        if (body != null) break; // stream ఒక్కసారే చదవగలం — పైన ముక్కల loop మళ్ళీ పిలుస్తుంది
+        await Future.delayed(Duration(seconds: 2 + attempt * 3));
+      }
+      throw last ?? Exception('upload failed');
+    }
+
+    try {
+      const single = 90 * 1024 * 1024, piece = 50 * 1024 * 1024;
+      if (len <= single) {
+        Object? err;
+        for (var attempt = 0; attempt < 3; attempt++) {
+          try {
+            await send('PUT', '$kFilesBase/u/$path', body: file.openRead(), length: len, sent: (n) {
+              if (len > 0) onProgress?.call(n / len * .99);
+            });
+            err = null;
+            break;
+          } catch (e) {
+            err = e;
+            if ('$e'.contains('Server 4')) break;
+            await Future.delayed(Duration(seconds: 3 + attempt * 4));
+          }
+        }
+        if (err != null) throw err;
+      } else {
+        final id = (jsonDecode(await send('POST', '$kFilesBase/m/$path?start')) as Map)['id'];
+        final parts = <Map<String, dynamic>>[];
+        var done = 0;
+        for (var n = 1, off = 0; off < len; n++, off += piece) {
+          final end = (off + piece < len) ? off + piece : len;
+          Object? err;
+          for (var attempt = 0; attempt < 4; attempt++) {
+            try {
+              final r = jsonDecode(await send('PUT', '$kFilesBase/m/$path?id=${Uri.encodeQueryComponent('$id')}&n=$n',
+                  body: file.openRead(off, end), length: end - off, sent: (s) => onProgress?.call((done + s) / len * .99))) as Map;
+              parts.add({'n': n, 'etag': r['etag']});
+              err = null;
+              break;
+            } catch (e) {
+              err = e;
+              if ('$e'.contains('Server 4')) break;
+              await Future.delayed(Duration(seconds: 3 + attempt * 4));
+            }
+          }
+          if (err != null) throw err;
+          done = end;
+        }
+        await send('POST', '$kFilesBase/m/$path?id=${Uri.encodeQueryComponent('$id')}&done', jsonBody: jsonEncode(parts));
+      }
+      onProgress?.call(1);
+      return '$kFilesBase/f/$path';
+    } finally {
+      client.close();
+    }
   }
 
   /// Firebase Storage REST upload (SDK "unknown" ఇచ్చినప్పుడు)

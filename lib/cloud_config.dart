@@ -10,3 +10,6 @@ const kAdminPhones = ['8184995371'];
 
 /// నిజమైన SMS OTP admin number
 const kAdminPhoneE164 = '+918184995371';
+
+/// కొత్త uploads ఇక్కడికి (Cloudflare R2, worker/ చూడండి). ఖాళీ అయితే పాత Firebase Storage.
+const kFilesBase = 'https://chinnari-files.chinnari-app.workers.dev';
