@@ -31,6 +31,25 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   String mv = todayStr().substring(0, 7);
+  final _sc = ScrollController();
+  final _pinKey = GlobalKey();
+  final _manageKey = GlobalKey();
+
+  /// Furthest the home page may scroll: "Manage" sits just under the pinned card.
+  double _cap() {
+    final pb = _pinKey.currentContext?.findRenderObject() as RenderBox?;
+    final mb = _manageKey.currentContext?.findRenderObject() as RenderBox?;
+    if (pb == null || mb == null || !pb.attached || !mb.attached || !_sc.hasClients) return double.infinity;
+    final pinBottom = pb.localToGlobal(Offset.zero).dy + pb.size.height;
+    final manTop = mb.localToGlobal(Offset.zero).dy;
+    return max(0.0, _sc.offset + manTop - pinBottom);
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
 
   void _shift(int d) {
     final y = int.parse(mv.substring(0, 4)), m = int.parse(mv.substring(5, 7));
@@ -127,7 +146,7 @@ class _HomeTabState extends State<HomeTab> {
                   const StockStatsRow(),
                 ]),
               );
-    return CustomScrollView(slivers: [
+    return CustomScrollView(controller: _sc, physics: _CapPhysics(_cap), slivers: [
       if (widget.header != null)
         SliverToBoxAdapter(
           child: Container(
@@ -138,6 +157,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
       PinnedHeaderSliver(
         child: Container(
+          key: _pinKey,
           color: const Color(0xFFF6F8FC),
           child: Stack(children: [
             Positioned(
@@ -184,7 +204,7 @@ class _HomeTabState extends State<HomeTab> {
                 const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
           ],
         ),
-        const SecTitle('Manage'),
+        SecTitle('Manage', key: _manageKey),
         const ManageBoxes(),
         SecTitle('Recent bills',
             trailing: TextButton(
@@ -240,6 +260,27 @@ class _HomeTabState extends State<HomeTab> {
           TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ])),
       ]);
+}
+
+class _CapPhysics extends ClampingScrollPhysics {
+  final double Function() cap;
+  const _CapPhysics(this.cap, {super.parent});
+  @override
+  _CapPhysics applyTo(ScrollPhysics? ancestor) => _CapPhysics(cap, parent: buildParent(ancestor));
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final c = cap();
+    if (value > position.pixels && value > c) {
+      return value - max(c, position.pixels);
+    }
+    return super.applyBoundaryConditions(position, value);
+  }
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    if (velocity > 0 && position.pixels >= cap() - 0.5) return null;
+    return super.createBallisticSimulation(position, velocity);
+  }
 }
 
 class _DateStrip extends StatelessWidget {
