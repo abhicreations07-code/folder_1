@@ -5,7 +5,7 @@ workers_dev = true
 
 [vars]
 PROJECT = "team-leader-60d99"
-ADMIN_EMAILS = ""
+ADMIN_EMAILS = "manidesigns1981@gmail.com"
 
 [[r2_buckets]]
 binding = "BUCKET"
