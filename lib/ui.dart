@@ -64,7 +64,7 @@ ThemeData appTheme() {
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC9D2DE), width: 1.2)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.v, width: 1.5)),
       labelStyle: const TextStyle(color: C.mute, fontWeight: FontWeight.w600),
-      hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
     ),
     textTheme: base.textTheme.apply(bodyColor: C.ink, displayColor: C.ink),
   );

@@ -760,6 +760,8 @@ class BillsTab extends StatefulWidget {
 class _BillsTabState extends State<BillsTab> {
   int yr = DateTime.now().year;
   String q = '';
+  final Set<String> _shut = {};
+  final Set<String> _opened = {};
 
   @override
   Widget build(BuildContext context) {
@@ -898,61 +900,97 @@ class _BillsTabState extends State<BillsTab> {
       md += b.t.bal;
     }
     final mr = st.receivedIn(key);
+    final open = searching || (key == cm ? !_shut.contains(key) : _opened.contains(key));
     final rows = <Widget>[];
-    var last = '';
-    for (final b in mb) {
-      if (b.billDate != last) {
-        last = b.billDate;
+    if (open) {
+      var last = '';
+      for (final b in mb) {
+        if (b.billDate != last) {
+          last = b.billDate;
+          rows.add(Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+            child: Row(children: [
+              Text('${nice(b.billDate)}${b.billDate == todayStr() ? ' · Today' : ''}',
+                  style: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 8),
+              const Expanded(child: Divider(color: C.line)),
+            ]),
+          ));
+        }
         rows.add(Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
-          child: Row(children: [
-            Text('${nice(b.billDate)}${b.billDate == todayStr() ? ' · Today' : ''}',
-                style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 8),
-            const Expanded(child: Divider(color: C.line)),
-          ]),
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(decoration: cardDeco(16), clipBehavior: Clip.antiAlias, child: BillRow(b, flat: true)),
         ));
-      } else {
-        rows.add(const Divider(height: 1, color: C.line, indent: 14, endIndent: 14));
       }
-      rows.add(BillRow(b, flat: true));
+      rows.add(const SizedBox(height: 6));
     }
     return [
-      Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: cardDeco(18),
-        clipBehavior: Clip.antiAlias,
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            key: PageStorageKey('m$key$searching'),
-            initiallyExpanded: key == cm || searching,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            childrenPadding: const EdgeInsets.only(bottom: 6),
-            leading: Container(
+      GestureDetector(
+        onTap: searching
+            ? null
+            : () => setState(() {
+                  if (key == cm) {
+                    _shut.contains(key) ? _shut.remove(key) : _shut.add(key);
+                  } else {
+                    _opened.contains(key) ? _opened.remove(key) : _opened.add(key);
+                  }
+                }),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          decoration: open
+              ? BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF0F2A78), Color(0xFF081A52)]),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [BoxShadow(color: Color(0x220B2A6B), blurRadius: 10, offset: Offset(0, 4))])
+              : cardDeco(18),
+          child: Row(children: [
+            Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                  color: open ? Colors.white.withValues(alpha: .14) : const Color(0xFFEEF3FF),
+                  borderRadius: BorderRadius.circular(12)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(monShort[mi - 1].toUpperCase(),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: C.nv)),
-                Text('$yr', style: const TextStyle(fontSize: 10, color: C.mute)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: open ? Colors.white : C.nv)),
+                Text('$yr', style: TextStyle(fontSize: 10, color: open ? const Color(0xFFC9D4F2) : C.mute)),
               ]),
             ),
-            title: Text(monFull[mi - 1], style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 15.5)),
-            subtitle: Text.rich(TextSpan(style: const TextStyle(fontSize: 12, color: C.mute), children: [
-              TextSpan(text: '${mb.length} bill${mb.length > 1 ? 's' : ''} · '),
-              TextSpan(text: 'Received ${inr0(mr)}', style: const TextStyle(color: C.ok, fontWeight: FontWeight.w600)),
-            ])),
-            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(inr0(mt), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(monFull[mi - 1],
+                    style: TextStyle(fontWeight: FontWeight.w700, color: open ? Colors.white : C.nv, fontSize: 15.5)),
+                const SizedBox(height: 2),
+                Text.rich(TextSpan(
+                    style: TextStyle(fontSize: 12, color: open ? const Color(0xFFC9D4F2) : C.mute),
+                    children: [
+                      TextSpan(text: '${mb.length} bill${mb.length > 1 ? 's' : ''} · '),
+                      TextSpan(
+                          text: 'Received ${inr0(mr)}',
+                          style: TextStyle(color: open ? const Color(0xFF86EFAC) : C.ok, fontWeight: FontWeight.w600)),
+                    ])),
+              ]),
+            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(inr0(mt),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: open ? Colors.white : C.ink)),
               Text(md > 0 ? 'Due ${inr0(md)}' : 'All paid',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: md > 0 ? const Color(0xFFB91C1C) : C.ok)),
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: md > 0
+                          ? (open ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C))
+                          : (open ? const Color(0xFF86EFAC) : C.ok))),
             ]),
-            children: rows,
-          ),
+            const SizedBox(width: 4),
+            Icon(open ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                color: open ? Colors.white : C.mute),
+          ]),
         ),
       ),
+      ...rows,
     ];
   }
 }
