@@ -559,7 +559,7 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(11),
+              padding: const EdgeInsets.fromLTRB(11, 11, 11, 16),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
