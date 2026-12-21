@@ -382,7 +382,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
                         if (b.estimate)
                           totRow('Estimated total', inr(t.grand),
-                              bg: _nv, fc: PdfColors.white, f: _F.x, size: 17, last: true)
+                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.s, size: 19, last: true)
                         else ...[
                           totRow('Total amount', inr(t.grand),
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
