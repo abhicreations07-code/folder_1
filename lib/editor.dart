@@ -471,7 +471,7 @@ class _EditorPageState extends State<EditorPage> {
           for (var i = 0; i < b.charges.length; i++) _chargeCard(i),
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: _plainAdd('Add charge (frame, fitting, transport…)', () => b.charges.add(Charge())),
+            child: _plainAdd('Add charge', () => b.charges.add(Charge()), sub: 'Frame, fitting, transport, labour…'),
           ),
           Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -634,11 +634,22 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ]);
 
-  Widget _plainAdd(String l, VoidCallback f) => OutlinedButton.icon(
+  Widget _plainAdd(String l, VoidCallback f, {String? sub}) => OutlinedButton.icon(
         onPressed: () => setState(f),
         icon: const Icon(Icons.add_rounded, size: 20),
-        label: Text(l, style: const TextStyle(fontWeight: FontWeight.w700)),
+        label: sub == null
+            ? Text(l, style: const TextStyle(fontWeight: FontWeight.w600))
+            : Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5, color: C.mute)),
+                ]),
+              ),
         style: OutlinedButton.styleFrom(
+          alignment: sub == null ? null : Alignment.centerLeft,
+          padding: sub == null ? null : const EdgeInsets.symmetric(horizontal: 16),
           foregroundColor: C.v,
           minimumSize: const Size.fromHeight(48),
           side: const BorderSide(color: C.v, width: 1.5),

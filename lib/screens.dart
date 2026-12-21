@@ -65,31 +65,14 @@ class _HomeTabState extends State<HomeTab> {
     final custs = st.bills.where((b) => b.cName.trim().isNotEmpty).map((b) => b.custKey).toSet().length;
     final recent = st.sorted(st.bills).take(3).toList();
 
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(
-            left: -16,
-            right: -16,
-            top: -14,
-            height: widget.header != null ? 14 + 72 + 100 : 120,
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF0F2A78), Color(0xFF0C2468), Color(0xFF081A52)],
-                ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
-              ),
-            ),
-          ),
-          Column(children: [
-            if (widget.header != null) widget.header!,
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Container(
+    const blue = BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF0F2A78), Color(0xFF0C2468), Color(0xFF081A52)],
+      ),
+    );
+    final topCard = Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
@@ -143,15 +126,38 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const StockStatsRow(),
                 ]),
+              );
+    return CustomScrollView(slivers: [
+      if (widget.header != null)
+        SliverToBoxAdapter(
+          child: Container(
+            decoration: blue,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: widget.header!,
+          ),
+        ),
+      PinnedHeaderSliver(
+        child: Container(
+          color: const Color(0xFFF6F8FC),
+          child: Stack(children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 100,
+              child: Container(
+                decoration: blue.copyWith(
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
               ),
             ),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 10), child: topCard),
           ]),
-        ]),
+        ),
       ),
-      Expanded(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
-          children: [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
+        sliver: SliverList(
+          delegate: SliverChildListDelegate([
         const SecTitle('Quick view'),
         GridView.count(
           padding: EdgeInsets.zero,
@@ -210,7 +216,7 @@ class _HomeTabState extends State<HomeTab> {
                 )
               : const SizedBox.shrink(),
         ),
-          ],
+          ]),
         ),
       ),
     ]);
@@ -1122,7 +1128,7 @@ class _ProfileTabState extends State<ProfileTab> {
               fontSize: 14, fontWeight: bold ? FontWeight.w600 : FontWeight.w500, color: C.ink, height: multi ? 1.5 : null),
           decoration: InputDecoration(
             labelText: l,
-            labelStyle: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w500),
+            labelStyle: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w400),
             floatingLabelStyle: const TextStyle(fontSize: 12.5, color: C.nv, fontWeight: FontWeight.w600),
             filled: true,
             fillColor: const Color(0xFFF5F7FB),

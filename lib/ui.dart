@@ -66,8 +66,8 @@ ThemeData appTheme() {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC9D2DE), width: 1.2)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC9D2DE), width: 1.2)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.v, width: 1.5)),
-      labelStyle: const TextStyle(color: C.mute, fontWeight: FontWeight.w600),
-      hintStyle: const TextStyle(color: Color(0xFF7B8597), fontWeight: FontWeight.w500),
+      labelStyle: const TextStyle(color: C.mute, fontWeight: FontWeight.w400),
+      hintStyle: const TextStyle(color: Color(0xFF7B8597), fontWeight: FontWeight.w400),
     ),
     textTheme: base.textTheme.apply(bodyColor: C.ink, displayColor: C.ink),
   );
@@ -375,7 +375,7 @@ Widget pickField(BuildContext context, String label, String shown, VoidCallback 
         child: Text(shown.isEmpty ? 'Select' : shown,
             style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w500,
+                fontWeight: shown.isEmpty ? FontWeight.w400 : FontWeight.w500,
                 color: shown.isEmpty ? const Color(0xFF94A3B8) : const Color(0xFF111827))),
       ),
     );
