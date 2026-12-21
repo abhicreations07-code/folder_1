@@ -376,3 +376,30 @@ Widget pickField(BuildContext context, String label, String shown, VoidCallback 
                 color: shown.isEmpty ? const Color(0xFF94A3B8) : const Color(0xFF111827))),
       ),
     );
+
+
+/// Digits with Indian commas while typing: 223500 -> 2,23,500
+class AmountFmt extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue o, TextEditingValue n) {
+    var t = n.text.replaceAll(RegExp(r'[^\d.]'), '');
+    final dot = t.indexOf('.');
+    var whole = dot < 0 ? t : t.substring(0, dot);
+    final frac = dot < 0 ? '' : '.${t.substring(dot + 1).replaceAll('.', '')}';
+    whole = whole.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    String g = whole;
+    if (whole.length > 3) {
+      final last3 = whole.substring(whole.length - 3);
+      var rest = whole.substring(0, whole.length - 3);
+      final parts = <String>[];
+      while (rest.length > 2) {
+        parts.insert(0, rest.substring(rest.length - 2));
+        rest = rest.substring(0, rest.length - 2);
+      }
+      if (rest.isNotEmpty) parts.insert(0, rest);
+      g = '${parts.join(',')},$last3';
+    }
+    final out = g + frac;
+    return TextEditingValue(text: out, selection: TextSelection.collapsed(offset: out.length));
+  }
+}

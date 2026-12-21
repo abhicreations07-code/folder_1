@@ -197,6 +197,7 @@ Future<void> paySheet(BuildContext context, Bill b) {
         TextField(
             controller: amt,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [AmountFmt()],
             decoration: const InputDecoration(labelText: 'Amount received now (₹)', hintText: 'Leave empty if nothing')),
         if (b.pays.isNotEmpty)
           Padding(

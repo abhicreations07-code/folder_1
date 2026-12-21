@@ -283,13 +283,14 @@ class _EditorPageState extends State<EditorPage> {
       );
 
   Widget _f(String label, String value, ValueChanged<String> on,
-      {TextInputType? kb, String? hint, TextCapitalization cap = TextCapitalization.none, int lines = 1}) {
+      {TextInputType? kb, String? hint, TextCapitalization cap = TextCapitalization.none, int lines = 1, bool amt = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         initialValue: value,
         onChanged: (v) => setState(() => on(v)),
         keyboardType: kb,
+        inputFormatters: amt ? [AmountFmt()] : null,
         textCapitalization: cap,
         autocorrect: false,
         enableSuggestions: false,
@@ -466,7 +467,7 @@ class _EditorPageState extends State<EditorPage> {
           ],
         ]),
         _box('Charges & payment', [
-          _f('Design charges (₹)', b.design, (v) => b.design = v, kb: TextInputType.number),
+          _f('Design charges (₹)', b.design, (v) => b.design = v, kb: TextInputType.number, amt: true),
           for (var i = 0; i < b.charges.length; i++) _chargeCard(i),
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -493,7 +494,7 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ]),
           ),
-          _f('Advance paid (₹)', b.adv, (v) => b.adv = v, kb: TextInputType.number),
+          _f('Advance paid (₹)', b.adv, (v) => b.adv = v, kb: TextInputType.number, amt: true),
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -648,7 +649,7 @@ class _EditorPageState extends State<EditorPage> {
   Widget _chargeCard(int i) {
     final c = b.charges[i];
     InputDecoration dec(String l, [String? h]) => InputDecoration(labelText: l, hintText: h);
-    final num = [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))];
+    final num = [AmountFmt()];
     return Container(
       key: ObjectKey(c),
       margin: const EdgeInsets.only(bottom: 14),
@@ -802,7 +803,7 @@ class _EditorPageState extends State<EditorPage> {
               controller: c.$2,
               onChanged: (v) => setState(() => it.q = v),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              inputFormatters: [AmountFmt()],
               decoration: const InputDecoration(labelText: 'Quantity', hintText: '1000'),
             ),
           ),
@@ -812,7 +813,7 @@ class _EditorPageState extends State<EditorPage> {
               controller: c.$3,
               onChanged: (v) => setState(() => it.r = v),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              inputFormatters: [AmountFmt()],
               decoration: const InputDecoration(labelText: '₹ / piece'),
             ),
           ),
@@ -846,7 +847,7 @@ class _EditorPageState extends State<EditorPage> {
               controller: c.$3,
               onChanged: (v) => setState(() => it.r = v),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+              inputFormatters: [AmountFmt()],
               decoration: const InputDecoration(labelText: '₹ / sq.ft'),
             ),
           ),

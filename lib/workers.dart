@@ -834,7 +834,7 @@ Widget _tf(TextEditingController c, String l, {TextInputType? kb, bool num = fal
         controller: c,
         keyboardType: kb,
         textCapitalization: cap,
-        inputFormatters: num ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))] : null,
+        inputFormatters: num ? [AmountFmt()] : null,
         decoration: InputDecoration(labelText: l),
       ),
     );
@@ -1213,7 +1213,7 @@ class _WorkerPageState extends State<WorkerPage> {
               TextField(
                 controller: amt,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                inputFormatters: [AmountFmt()],
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 decoration: const InputDecoration(labelText: 'Amount to cut (₹)'),
               ),

@@ -610,7 +610,7 @@ Widget _field(BuildContext c, Fd d, TextEditingController t, VoidCallback change
             _ => TextInputType.text,
           },
           textCapitalization: d.t == FT.text ? TextCapitalization.words : TextCapitalization.none,
-          inputFormatters: d.t == FT.num ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))] : null,
+          inputFormatters: d.t == FT.num ? [AmountFmt()] : null,
           decoration: InputDecoration(labelText: d.label),
         ),
       );
@@ -875,7 +875,7 @@ class RecPage extends StatelessWidget {
                           controller: qty,
                           onChanged: (_) => set(calc),
                           keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                          inputFormatters: [AmountFmt()],
                           decoration: InputDecoration(labelText: type == 'Roll' ? 'How many rolls' : 'Quantity')),
                     ),
                     const SizedBox(width: 10),
@@ -884,7 +884,7 @@ class RecPage extends StatelessWidget {
                           controller: rate,
                           onChanged: (_) => set(calc),
                           keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                          inputFormatters: [AmountFmt()],
                           decoration: const InputDecoration(labelText: 'Cost of one (₹)')),
                     ),
                   ]),
@@ -892,7 +892,7 @@ class RecPage extends StatelessWidget {
                   TextField(
                       controller: amt,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                      inputFormatters: [AmountFmt()],
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
                       decoration: const InputDecoration(labelText: 'Total cost (₹)')),
                   const SizedBox(height: 14),
@@ -1019,7 +1019,7 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
               TextField(
                   controller: amt,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                  inputFormatters: [AmountFmt()],
                   decoration: const InputDecoration(labelText: 'Amount (₹)')),
               const SizedBox(height: 14),
               TextField(controller: note, decoration: const InputDecoration(labelText: 'Note')),
@@ -1257,7 +1257,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
       controller: c,
       onChanged: ch,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+      inputFormatters: [AmountFmt()],
       decoration: InputDecoration(labelText: l));
 
   await showModalBottomSheet(

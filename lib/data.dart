@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 double numOf(Object? v) {
   if (v == null) return 0;
   if (v is num) return v.toDouble();
-  return double.tryParse(v.toString().trim()) ?? 0;
+  return double.tryParse(v.toString().replaceAll(',', '').trim()) ?? 0;
 }
 
 String ymd(DateTime d) =>
