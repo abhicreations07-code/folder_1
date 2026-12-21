@@ -40,10 +40,20 @@ List<_Line> _lines() {
       const TextSpan(text: ' ఇవ్వాలి'),
     ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
     for (final b in work) {
+      final bal = b.t.bal;
       l.add(_Line(Icons.flag_outlined, C.v, [
         TextSpan(text: nm(b), style: bold),
         const TextSpan(text: ' గారికి board ఇవ్వాలి'),
-      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.', [P(nm(b)), const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.')]));
+        if (bal > 0) ...[
+          const TextSpan(text: ' · '),
+          TextSpan(text: inr0(bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
+          const TextSpan(text: ' రావాలి'),
+        ],
+      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.', [
+        P(nm(b)),
+        const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.'),
+        if (bal > 0) P('${_rs(bal)} రావాలి.', null, '${bal.round()} rupees to collect.'),
+      ]));
     }
   }
   if (lateW.isNotEmpty) {
@@ -62,7 +72,10 @@ List<_Line> _lines() {
         const TextSpan(text: ' గారు ఈరోజు '),
         TextSpan(text: inr0(b.t.bal), style: bold),
         const TextSpan(text: ' ఇస్తామన్నారు'),
-      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [P(nm(b)), P(_rs(b.t.bal), null, '${b.t.bal.round()} rupees'), const P('గారు ఈరోజు డబ్బులు ఇస్తామన్నారు.', 'will_pay', 'promised to pay today.')]));
+      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [
+        P(nm(b)),
+        P('గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', null, 'promised to pay ${b.t.bal.round()} rupees today.'),
+      ]));
     }
   }
   return l;
@@ -146,62 +159,97 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       child: Material(
         color: Colors.transparent,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .8),
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+          margin: const EdgeInsets.symmetric(horizontal: 18),
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .82),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: const [BoxShadow(color: Color(0x40081A52), blurRadius: 30, offset: Offset(0, 14))],
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              const OwnerAvatar(size: 58),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Hi Maniraj, welcome!',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
-                  const SizedBox(height: 2),
-                  Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
-                      style: const TextStyle(fontSize: 12.5, color: C.mute)),
-                ]),
+            // header
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 20, 14, 20),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF0F2A78), Color(0xFF081A52)]),
               ),
-              GestureDetector(
-                onTap: talking ? null : _replay,
-                child: SizedBox(
-                  width: 38,
-                  height: 30,
-                  child: talking
-                      ? AnimatedBuilder(
-                          animation: wave,
-                          builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            for (var i = 0; i < 5; i++)
-                              Container(
-                                width: 3,
-                                margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                                height: 6 + 18 * (.5 + .5 * sin(wave.value * 2 * pi + i * 1.3)).abs(),
-                                decoration: BoxDecoration(color: C.v, borderRadius: BorderRadius.circular(2)),
-                              ),
-                          ]),
-                        )
-                      : const Icon(Icons.replay_rounded, color: C.v),
+              child: Row(children: [
+                const OwnerAvatar(size: 60),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Hi Maniraj, welcome!',
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colors.white)),
+                    const SizedBox(height: 4),
+                    Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
+                        style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
+                  ]),
                 ),
-              ),
-            ]),
-            const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: talking ? null : _replay,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), shape: BoxShape.circle),
+                    child: talking
+                        ? AnimatedBuilder(
+                            animation: wave,
+                            builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              for (var i = 0; i < 4; i++)
+                                Container(
+                                  width: 3,
+                                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                                  height: 6 + 14 * (.5 + .5 * sin(wave.value * 2 * pi + i * 1.3)).abs(),
+                                  decoration:
+                                      BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)),
+                                ),
+                            ]),
+                          )
+                        : const Icon(Icons.replay_rounded, color: Colors.white, size: 22),
+                  ),
+                ),
+              ]),
+            ),
+            // today summary
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Row(children: [
+                const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                const SizedBox(width: 8),
+                Expanded(child: Container(height: 1, color: const Color(0xFFE6EBF3))),
+              ]),
+            ),
             Flexible(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
                 child: Column(children: [
                   for (var i = 0; i < lines.length; i++) _row(i),
                 ]),
               ),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                    backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK, go to home', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(colors: [Color(0xFF1D4ED8), Color(0xFF0B2A6B)]),
+                    boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+                  ),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('OK, go to home', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                ),
               ),
             ),
           ]),
@@ -215,27 +263,36 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final now = i == cur;
     final done = i < cur;
     final on = now || done;
-    final col = on ? C.v : const Color(0xFF94A3B8);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
       decoration: BoxDecoration(
-        color: now ? const Color(0xFFEEF3FF) : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        color: now ? l.c.withValues(alpha: .08) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: now ? l.c.withValues(alpha: .45) : const Color(0xFFE6EBF3)),
       ),
       child: Row(children: [
         Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: on ? C.v : const Color(0xFFCBD5E1)),
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: on ? l.c.withValues(alpha: .12) : const Color(0xFFF1F4F8),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(l.ic, size: 20, color: on ? l.c : const Color(0xFF94A3B8)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text.rich(TextSpan(children: l.show),
-              style: TextStyle(fontSize: 15, height: 1.35, color: col, fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.35,
+                  color: on ? const Color(0xFF111827) : const Color(0xFF94A3B8),
+                  fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
         ),
-        if (now) const Icon(Icons.volume_up_rounded, size: 17, color: Color(0xFF64748B)),
+        if (now) Icon(Icons.volume_up_rounded, size: 18, color: l.c),
+        if (done) const Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
       ]),
     );
   }
