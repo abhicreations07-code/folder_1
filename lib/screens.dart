@@ -167,7 +167,7 @@ class _HomeTabState extends State<HomeTab> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: .86,
+          childAspectRatio: .95,
           children: [
             _Tile(Icons.local_shipping_outlined, 'Delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
                 dot: tdl > 0, onTap: () {
@@ -573,7 +573,7 @@ class _Tile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 3),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
