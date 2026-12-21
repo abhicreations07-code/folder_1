@@ -436,7 +436,7 @@ class _EditorPageState extends State<EditorPage> {
           ]),
         ),
         _box('Customer', [
-          _f(b.estimate ? 'Estimate no.' : 'Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
+          if (!b.estimate) _f('Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
           _date(b.estimate ? 'Estimate date' : 'Bill date', b.billDate, (v) => b.billDate = v),
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
           _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),

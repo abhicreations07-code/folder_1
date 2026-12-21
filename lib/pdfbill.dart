@@ -228,9 +228,11 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   child: pw.Text('ORIGINAL COPY', style: _t(7.5, f: _F.b, c: _brand, ls: 1.2)),
                 ),
                 pw.Spacer(),
-                pw.Text(b.estimate ? 'Estimate No. ' : 'Bill No. ', style: _t(11, f: _F.b, c: _brand)),
-                pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
-                pw.SizedBox(width: 16),
+                if (!b.estimate) ...[
+                  pw.Text('Bill No. ', style: _t(11, f: _F.b, c: _brand)),
+                  pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
+                  pw.SizedBox(width: 16),
+                ],
                 pw.Text('Date ', style: _t(10.5, c: _g7)),
                 pw.Text(fmtD(b.billDate), style: _t(12, f: _F.s)),
               ]),
@@ -462,6 +464,6 @@ String _validTill(String d) {
 }
 
 String billFileName(Bill b) {
-  final n = 'Maniraj ${b.estimate ? 'Estimate' : 'Bill'} ${b.billNo} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
+  final n = 'Maniraj ${b.estimate ? 'Estimate' : 'Bill ${b.billNo}'} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
   return '${n.replaceAll(RegExp(r'\s+'), ' ')}.pdf';
 }
