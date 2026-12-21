@@ -195,7 +195,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 ]),
                 pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 112))),
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                  if (shop.gstin.isNotEmpty)
+                  if (shop.gstin.isNotEmpty && !b.estimate)
                     pw.Padding(
                         padding: const pw.EdgeInsets.only(bottom: 2),
                         child: pw.RichText(
@@ -261,7 +261,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         pw.Text('Mobile: ', style: _t(11, f: _F.s)),
                         pw.Text(b.cPhone, style: _t(13.5, f: _F.x, c: _ink)),
                       ],
-                      if (b.cGstin.isNotEmpty) ...[
+                      if (b.cGstin.isNotEmpty && !b.estimate) ...[
                         pw.SizedBox(width: 12),
                         pw.Text('GSTIN: ', style: _t(11, f: _F.s)),
                         pw.Text(b.cGstin, style: _t(12, f: _F.x, c: _ink)),
