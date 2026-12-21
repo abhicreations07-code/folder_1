@@ -77,6 +77,10 @@ class _LessonsAdminState extends State<LessonsAdmin> {
       why = 'Firebase Storage rules upload ని ఆపుతున్నాయి (permission లేదు). Admin login అయ్యారో చూడండి.';
     } else if (m.contains('bucket-not-found') || m.contains('project-not-found') || m.contains('billing') || m.contains('Blaze') || m.contains('402')) {
       why = 'Firebase Storage on లో లేదు / Blaze plan కావాలి — Firebase console లో Storage చూడండి.';
+    } else if (m.contains('Server 412') || m.contains('Server 404')) {
+      why = 'Firebase Storage bucket సరిగ్గా set కాలేదు. Firebase console → Storage తెరిచి "Get started" చేయండి.';
+    } else if (m.contains('Server ')) {
+      why = m;
     } else if (m.contains('quota')) {
       why = 'Firebase Storage limit అయిపోయింది.';
     } else if (m.contains('canceled') || m.contains('cancelled')) {

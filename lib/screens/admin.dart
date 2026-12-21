@@ -841,7 +841,9 @@ class _AdminPanelState extends State<_AdminPanel> {
       final m = '$e';
       final why = m.contains('unauthorized') || m.contains('permission')
           ? 'Server permission denied — Firebase Storage rules block this upload.'
-          : (m.contains('network') || m.contains('host') ? 'No internet. Check internet and try again.' : m);
+          : m.contains('Server 412') || m.contains('Server 404')
+              ? 'Firebase Storage bucket సరిగ్గా set కాలేదు. Firebase console → Storage తెరిచి "Get started" చేయండి.\n\n$m'
+              : (m.contains('network') || m.contains('host') ? 'No internet. Check internet and try again.' : m);
       if (mounted) await showDone(context, 'Upload failed', message: why, ok: false);
       return null;
     }

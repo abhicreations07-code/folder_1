@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -263,11 +264,60 @@ class Cloud {
     }, onError: (_) {});
     try {
       await task;
+    } on FirebaseException catch (e) {
+      // Android లో కొన్నిసార్లు "unknown" మాత్రమే వస్తుంది — నేరుగా server కి పంపి చూస్తాం,
+      // అది కూడా కాకపోతే server ఇచ్చిన అసలు కారణం చూపిస్తాం.
+      if (e.code != 'unknown') rethrow;
+      await sub.cancel();
+      return _restUpload(localPath, '$folder/$name', type ?? 'application/octet-stream', onProgress);
     } finally {
       await sub.cancel();
     }
     onProgress?.call(1);
     return ref.getDownloadURL();
+  }
+
+  /// Firebase Storage REST upload (SDK "unknown" ఇచ్చినప్పుడు)
+  static Future<String> _restUpload(String localPath, String path, String type, void Function(double)? onProgress) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final token = await user?.getIdToken(true);
+    if (token == null) throw Exception('Admin login అవ్వలేదు (no sign-in) — మళ్ళీ OTP తో login అవ్వండి.');
+    final file = File(localPath);
+    final len = await file.length();
+    final uri = Uri.parse('https://firebasestorage.googleapis.com/v0/b/$kFbBucket/o?uploadType=media&name=${Uri.encodeQueryComponent(path)}');
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    try {
+      final req = await client.postUrl(uri);
+      req.headers.set(HttpHeaders.authorizationHeader, 'Firebase $token');
+      req.headers.set(HttpHeaders.contentTypeHeader, type);
+      req.headers.set('Cache-Control', 'public, max-age=31536000');
+      req.contentLength = len;
+      var sent = 0;
+      await req.addStream(file.openRead().map((c) {
+        sent += c.length;
+        if (len > 0) onProgress?.call(sent / len * .99);
+        return c;
+      }));
+      final res = await req.close();
+      final body = await res.transform(utf8.decoder).join();
+      if (res.statusCode != 200) {
+        String msg = body;
+        try {
+          msg = '${(jsonDecode(body) as Map)['error']?['message'] ?? body}';
+        } catch (_) {}
+        throw Exception('Server ${res.statusCode}: $msg');
+      }
+      final m = jsonDecode(body) as Map;
+      var dl = '${m['downloadTokens'] ?? ''}'.split(',').first;
+      if (dl.isEmpty) {
+        // token లేకపోతే SDK నుంచి link
+        return FirebaseStorage.instance.ref(path).getDownloadURL();
+      }
+      onProgress?.call(1);
+      return 'https://firebasestorage.googleapis.com/v0/b/$kFbBucket/o/${Uri.encodeComponent(path)}?alt=media&token=$dl';
+    } finally {
+      client.close();
+    }
   }
 
   // ───────── రోజువారీ లెక్కలు (Admin Stats) ─────────
