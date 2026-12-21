@@ -267,19 +267,23 @@ class _CapPhysics extends ClampingScrollPhysics {
   const _CapPhysics(this.cap, {super.parent});
   @override
   _CapPhysics applyTo(ScrollPhysics? ancestor) => _CapPhysics(cap, parent: buildParent(ancestor));
-  @override
-  double applyBoundaryConditions(ScrollMetrics position, double value) {
-    final c = cap();
-    if (value > position.pixels && value > c) {
-      return value - max(c, position.pixels);
-    }
-    return super.applyBoundaryConditions(position, value);
-  }
 
+  /// A fling that starts above "Manage" stops neatly with Manage under the card.
+  /// Scrolling again from there goes on to Recent bills as usual.
   @override
   Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
-    if (velocity > 0 && position.pixels >= cap() - 0.5) return null;
-    return super.createBallisticSimulation(position, velocity);
+    final sim = super.createBallisticSimulation(position, velocity);
+    final c = cap();
+    if (!c.isFinite || c > position.maxScrollExtent || position.outOfRange) return sim;
+    final p = position.pixels;
+    if (p >= c - 0.5) return sim;
+    final end = sim == null ? p : sim.x(double.infinity);
+    if (end > c || (sim == null && c - p < 48)) {
+      return ScrollSpringSimulation(
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 180, ratio: 1.0),
+        p, c, velocity, tolerance: toleranceFor(position));
+    }
+    return sim;
   }
 }
 
