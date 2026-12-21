@@ -1,0 +1,163 @@
+// Chinnari files on Cloudflare R2.
+//   GET/HEAD /f/<key>          -> anyone (app plays videos/audio/PDF/images; Range supported)
+//   PUT      /u/<key>          -> admin only, one request (files up to ~90 MB)
+//   POST     /m/<key>?start    -> admin, start a big upload (returns uploadId)
+//   PUT      /m/<key>?id=..&n=N-> admin, one 50 MB piece
+//   POST     /m/<key>?id=..&done -> admin, finish (body: [{n, etag}])
+// Admin = Firebase login of project chinnari-1cc41 whose admins/<uid> document exists
+// (same rule the app already uses). No secret key is kept inside the APK.
+
+const PROJECT = 'chinnari-1cc41';
+const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const KEY_OK = /^[A-Za-z0-9][A-Za-z0-9._\-\/]{0,300}$/;
+
+let keys = null, keysUntil = 0;
+const adminCache = new Map(); // uid -> until (ms)
+
+function b64urlBytes(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+const b64urlJson = (s) => JSON.parse(new TextDecoder().decode(b64urlBytes(s)));
+
+async function googleKeys() {
+  if (keys && Date.now() < keysUntil) return keys;
+  const r = await fetch(JWKS);
+  if (!r.ok) throw new Error('keys ' + r.status);
+  const m = /max-age=(\d+)/.exec(r.headers.get('cache-control') || '');
+  keys = (await r.json()).keys || [];
+  keysUntil = Date.now() + (m ? +m[1] : 3600) * 1000;
+  return keys;
+}
+
+async function verifyIdToken(tok) {
+  const parts = tok.split('.');
+  if (parts.length !== 3) throw new Error('bad token');
+  const head = b64urlJson(parts[0]);
+  const body = b64urlJson(parts[1]);
+  const now = Date.now() / 1000;
+  if (head.alg !== 'RS256') throw new Error('alg');
+  if (body.aud !== PROJECT || body.iss !== 'https://securetoken.google.com/' + PROJECT) throw new Error('project');
+  if (!body.sub || body.exp < now || body.iat > now + 300) throw new Error('expired');
+  const jwk = (await googleKeys()).find((k) => k.kid === head.kid);
+  if (!jwk) throw new Error('kid');
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlBytes(parts[2]),
+    new TextEncoder().encode(parts[0] + '.' + parts[1]));
+  if (!ok) throw new Error('signature');
+  return body.sub;
+}
+
+// returns null when allowed, else an error Response
+async function needAdmin(req) {
+  const a = req.headers.get('authorization') || '';
+  const tok = a.startsWith('Bearer ') ? a.slice(7) : '';
+  if (!tok) return text(401, 'Login అవ్వలేదు (no token)');
+  let uid;
+  try {
+    uid = await verifyIdToken(tok);
+  } catch (e) {
+    return text(401, 'Login పాతబడింది, మళ్ళీ login అవ్వండి (' + e.message + ')');
+  }
+  if ((adminCache.get(uid) || 0) > Date.now()) return null;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/admins/${uid}`,
+    { headers: { authorization: 'Bearer ' + tok } });
+  if (r.ok) {
+    adminCache.set(uid, Date.now() + 10 * 60 * 1000);
+    return null;
+  }
+  return text(403, 'ఈ login admin కాదు (' + r.status + ')');
+}
+
+const text = (status, msg) => new Response(msg, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
+
+function meta(req) {
+  return {
+    httpMetadata: {
+      contentType: req.headers.get('content-type') || 'application/octet-stream',
+      cacheControl: 'public, max-age=31536000, immutable',
+    },
+  };
+}
+
+async function serve(req, env, key) {
+  const obj = req.method === 'HEAD'
+    ? await env.BUCKET.head(key)
+    : await env.BUCKET.get(key, { range: req.headers, onlyIf: req.headers });
+  if (!obj) return text(404, 'not found');
+  const h = new Headers();
+  obj.writeHttpMetadata(h);
+  h.set('etag', obj.httpEtag);
+  h.set('accept-ranges', 'bytes');
+  if (!h.get('cache-control')) h.set('cache-control', 'public, max-age=31536000, immutable');
+  if (!('body' in obj) || !obj.body) {
+    // HEAD, or "not modified"
+    h.set('content-length', String(obj.size));
+    return new Response(null, { status: req.method === 'HEAD' ? 200 : 304, headers: h });
+  }
+  const r = obj.range;
+  if (r && req.headers.get('range')) {
+    const start = 'suffix' in r ? obj.size - r.suffix : (r.offset ?? 0);
+    const len = 'suffix' in r ? r.suffix : (r.length ?? obj.size - start);
+    h.set('content-range', `bytes ${start}-${start + len - 1}/${obj.size}`);
+    h.set('content-length', String(len));
+    return new Response(obj.body, { status: 206, headers: h });
+  }
+  h.set('content-length', String(obj.size));
+  return new Response(obj.body, { headers: h });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const [, kind, ...rest] = url.pathname.split('/');
+    const key = decodeURIComponent(rest.join('/'));
+
+    if (url.pathname === '/' || url.pathname === '/ping') return text(200, 'chinnari files ok');
+    if (!key || !KEY_OK.test(key) || key.includes('..')) return text(400, 'bad name');
+
+    if (kind === 'f' && (req.method === 'GET' || req.method === 'HEAD')) return serve(req, env, key);
+
+    const deny = await needAdmin(req);
+    if (deny) return deny;
+
+    if (kind === 'u' && req.method === 'PUT') {
+      await env.BUCKET.put(key, req.body, meta(req));
+      return json({ key });
+    }
+    if (kind === 'u' && req.method === 'DELETE') {
+      await env.BUCKET.delete(key);
+      return json({ deleted: key });
+    }
+    if (kind === 'm') {
+      const id = url.searchParams.get('id');
+      if (req.method === 'POST' && url.searchParams.has('start')) {
+        const up = await env.BUCKET.createMultipartUpload(key, meta(req));
+        return json({ id: up.uploadId });
+      }
+      if (!id) return text(400, 'no id');
+      const up = env.BUCKET.resumeMultipartUpload(key, id);
+      if (req.method === 'PUT') {
+        const n = parseInt(url.searchParams.get('n') || '0', 10);
+        if (!(n >= 1)) return text(400, 'bad part');
+        const p = await up.uploadPart(n, req.body);
+        return json({ n: p.partNumber, etag: p.etag });
+      }
+      if (req.method === 'POST' && url.searchParams.has('done')) {
+        const list = await req.json();
+        await up.complete(list.map((p) => ({ partNumber: p.n, etag: p.etag })));
+        return json({ key });
+      }
+      if (req.method === 'DELETE') {
+        await up.abort();
+        return json({ aborted: key });
+      }
+    }
+    return text(405, 'not allowed');
+  },
+};

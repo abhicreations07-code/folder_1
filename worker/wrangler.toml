@@ -1,0 +1,8 @@
+name = "chinnari-files"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "chinnari"
