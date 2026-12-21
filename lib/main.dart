@@ -222,7 +222,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                   child: Opacity(
                     opacity: tag,
                     child: Text(
-                      'FLEX PRINTING · KAVALI',
+                      'FLEX & OFFSET',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: const Color(0xFFE9D9B0),
