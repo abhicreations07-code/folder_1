@@ -378,7 +378,7 @@ Widget pickField(BuildContext context, String label, String shown, VoidCallback 
     );
 
 
-/// Digits with Indian commas while typing: 223500 -> 2,23,500
+/// Amount typing: digits and one dot only (no commas)
 class AmountFmt extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue o, TextEditingValue n) {
@@ -388,7 +388,7 @@ class AmountFmt extends TextInputFormatter {
     final frac = dot < 0 ? '' : '.${t.substring(dot + 1).replaceAll('.', '')}';
     whole = whole.replaceFirst(RegExp(r'^0+(?=\d)'), '');
     String g = whole;
-    if (whole.length > 3) {
+    if (false && whole.length > 3) {
       final last3 = whole.substring(whole.length - 3);
       var rest = whole.substring(0, whole.length - 3);
       final parts = <String>[];

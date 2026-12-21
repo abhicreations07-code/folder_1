@@ -44,6 +44,7 @@ String nice(String s) {
 
 String _group(int n) {
   final s = n.toString();
+  if (s.isNotEmpty) return s; // no commas in amounts
   if (s.length <= 3) return s;
   final last3 = s.substring(s.length - 3);
   var rest = s.substring(0, s.length - 3);
