@@ -150,7 +150,7 @@ class _HomeTabState extends State<HomeTab> {
                     borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
               ),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 10), child: topCard),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), child: topCard),
           ]),
         ),
       ),
