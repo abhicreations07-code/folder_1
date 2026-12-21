@@ -1277,14 +1277,14 @@ class _ProfileTabState extends State<ProfileTab> {
                       child: GestureDetector(
                         onTap: _photo,
                         child: Container(
-                          width: 28,
-                          height: 28,
+                          width: 26,
+                          height: 26,
                           decoration: BoxDecoration(
-                            color: C.v,
+                            color: Colors.white,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2.5),
+                            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
                           ),
-                          child: const Icon(Icons.edit_rounded, color: Colors.white, size: 14),
+                          child: const Icon(Icons.add_rounded, color: C.nv, size: 20),
                         ),
                       ),
                     ),
