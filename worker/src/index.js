@@ -7,7 +7,7 @@
 // Admin = Firebase login of project chinnari-1cc41 whose admins/<uid> document exists
 // (same rule the app already uses). No secret key is kept inside the APK.
 
-const PROJECT = 'chinnari-1cc41';
+// PROJECT / ADMIN_EMAILS come from wrangler.toml [vars] (one worker per app).
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const KEY_OK = /^[A-Za-z0-9][A-Za-z0-9._\-\/]{0,300}$/;
 
@@ -34,7 +34,7 @@ async function googleKeys() {
   return keys;
 }
 
-async function verifyIdToken(tok) {
+async function verifyIdToken(tok, PROJECT) {
   const parts = tok.split('.');
   if (parts.length !== 3) throw new Error('bad token');
   const head = b64urlJson(parts[0]);
@@ -49,20 +49,30 @@ async function verifyIdToken(tok) {
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlBytes(parts[2]),
     new TextEncoder().encode(parts[0] + '.' + parts[1]));
   if (!ok) throw new Error('signature');
-  return body.sub;
+  return body;
 }
 
 // returns null when allowed, else an error Response
-async function needAdmin(req) {
+async function needAdmin(req, env) {
+  const PROJECT = env.PROJECT;
   const a = req.headers.get('authorization') || '';
   const tok = a.startsWith('Bearer ') ? a.slice(7) : '';
   if (!tok) return text(401, 'Login అవ్వలేదు (no token)');
-  let uid;
+  let body;
   try {
-    uid = await verifyIdToken(tok);
+    body = await verifyIdToken(tok, PROJECT);
   } catch (e) {
     return text(401, 'Login పాతబడింది, మళ్ళీ login అవ్వండి (' + e.message + ')');
   }
+  const uid = body.sub;
+  // email list (The Leader admin web login)
+  if (env.ADMIN_EMAILS !== undefined) {
+    const list = String(env.ADMIN_EMAILS).toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+    const mail = String(body.email || '').toLowerCase();
+    if (mail && list.includes(mail)) return null;
+    return text(403, 'ఈ email (' + (body.email || '-') + ') కి upload అనుమతి లేదు');
+  }
+  // Firestore admins/<uid> (Chinnari)
   if ((adminCache.get(uid) || 0) > Date.now()) return null;
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/admins/${uid}`,
     { headers: { authorization: 'Bearer ' + tok } });
@@ -72,6 +82,14 @@ async function needAdmin(req) {
   }
   return text(403, 'ఈ login admin కాదు (' + r.status + ')');
 }
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, HEAD, PUT, POST, DELETE, OPTIONS',
+  'access-control-allow-headers': 'authorization, content-type, range',
+  'access-control-expose-headers': 'content-length, content-range, etag',
+  'access-control-max-age': '86400',
+};
 
 const text = (status, msg) => new Response(msg, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
@@ -114,6 +132,16 @@ async function serve(req, env, key) {
 
 export default {
   async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    const res = await handle(req, env);
+    const out = new Response(res.body, res);
+    for (const [k, v] of Object.entries(CORS)) out.headers.set(k, v);
+    return out;
+  },
+};
+
+async function handle(req, env) {
+  {
     const url = new URL(req.url);
     const [, kind, ...rest] = url.pathname.split('/');
     const key = decodeURIComponent(rest.join('/'));
@@ -123,7 +151,7 @@ export default {
 
     if (kind === 'f' && (req.method === 'GET' || req.method === 'HEAD')) return serve(req, env, key);
 
-    const deny = await needAdmin(req);
+    const deny = await needAdmin(req, env);
     if (deny) return deny;
 
     if (kind === 'u' && req.method === 'PUT') {
@@ -159,5 +187,5 @@ export default {
       }
     }
     return text(405, 'not allowed');
-  },
-};
+  }
+}

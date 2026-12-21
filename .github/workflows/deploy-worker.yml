@@ -37,7 +37,10 @@ jobs:
 
       - name: Deploy
         working-directory: worker
-        run: npx --yes wrangler@3 deploy 2>&1 | tee deploy.log
+        run: |
+          npx --yes wrangler@3 deploy 2>&1 | tee deploy.log
+          npx --yes wrangler@3 r2 bucket create leader 2>&1 | tail -3 || true
+          npx --yes wrangler@3 deploy -c leader.toml 2>&1 | tee -a deploy.log
 
       - name: Check
         run: |
@@ -48,3 +51,9 @@ jobs:
             [ "$R" = "chinnari files ok" ] && break; sleep 15
           done
           echo "no-token PUT (must be 401):"; curl -s -m 10 -X PUT --data x "$U/u/test/x.txt"; echo
+          L="https://leader-files.$SUB.workers.dev"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            R=$(curl -s -m 10 "$L/ping" || true); echo "leader try $i: $R"
+            [ "$R" = "chinnari files ok" ] && break; sleep 15
+          done
+          curl -s -m 10 -i -X OPTIONS "$L/u/x" | grep -i "access-control-allow-origin"

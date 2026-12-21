@@ -3,6 +3,9 @@ main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
+[vars]
+PROJECT = "chinnari-1cc41"
+
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "chinnari"
