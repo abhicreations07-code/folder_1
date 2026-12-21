@@ -1111,7 +1111,7 @@ class _ProfileTabState extends State<ProfileTab> {
           minLines: 1,
           maxLines: multi ? 4 : 1,
           onChanged: (_) => setState(() => dirty = true),
-          style: TextStyle(fontSize: bold ? 16.5 : 14.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+          style: TextStyle(fontSize: bold ? 16.5 : 14.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, height: multi ? 1.5 : null),
           decoration: InputDecoration(labelText: l),
         ),
       );
