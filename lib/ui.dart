@@ -46,7 +46,10 @@ ThemeData appTheme() {
     }),
   );
   return base.copyWith(
+    bottomSheetTheme: const BottomSheetThemeData(surfaceTintColor: Colors.transparent),
     appBarTheme: base.appBarTheme.copyWith(
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       systemOverlayStyle: const SystemUiOverlayStyle(
         statusBarColor: Color(0xFF0F2A78),
         statusBarIconBrightness: Brightness.light,

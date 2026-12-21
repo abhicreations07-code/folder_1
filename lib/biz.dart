@@ -351,8 +351,9 @@ class CatTile extends StatelessWidget {
 
 PreferredSizeWidget _bar(BuildContext context, String t, [List<Widget>? actions]) => AppBar(
       backgroundColor: const Color(0xFF0F2A78),
-      surfaceTintColor: const Color(0xFF0F2A78),
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
       titleSpacing: 0,
       title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),

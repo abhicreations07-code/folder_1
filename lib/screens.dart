@@ -1104,17 +1104,38 @@ class _ProfileTabState extends State<ProfileTab> {
   bool busy = false;
 
   Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false, IconData? ic}) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 10),
         child: TextField(
           controller: c,
           keyboardType: multi ? TextInputType.multiline : kb,
           minLines: 1,
           maxLines: multi ? 4 : 1,
           onChanged: (_) => setState(() => dirty = true),
-          style: TextStyle(fontSize: bold ? 16.5 : 14.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, height: multi ? 1.5 : null),
+          style: TextStyle(
+              fontSize: 14, fontWeight: bold ? FontWeight.w600 : FontWeight.w500, color: C.ink, height: multi ? 1.5 : null),
           decoration: InputDecoration(
             labelText: l,
-            prefixIcon: ic == null ? null : Icon(ic, color: C.nv, size: 21),
+            labelStyle: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w500),
+            floatingLabelStyle: const TextStyle(fontSize: 12.5, color: C.nv, fontWeight: FontWeight.w600),
+            filled: true,
+            fillColor: const Color(0xFFF5F7FB),
+            contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.nv, width: 1.2)),
+            prefixIcon: ic == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(color: const Color(0xFFE6EDFF), borderRadius: BorderRadius.circular(9)),
+                      child: Icon(ic, color: C.nv, size: 17),
+                    ),
+                  ),
+            prefixIconConstraints: const BoxConstraints(minWidth: 52, minHeight: 48),
           ),
         ),
       );
