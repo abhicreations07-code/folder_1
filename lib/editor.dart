@@ -120,7 +120,7 @@ class _EditorPageState extends State<EditorPage> {
                 child: Container(
                   decoration: const BoxDecoration(
                     color: Color(0xFF0F2A78),
-                    borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 5)),
                   ),
                 ),
               ),
