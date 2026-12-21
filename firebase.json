@@ -1,4 +1,8 @@
 {
+  "storage": {
+    "bucket": "chinnari-1cc41.firebasestorage.app",
+    "rules": "storage.rules"
+  },
   "functions": [
     {
       "source": "push",

@@ -1,0 +1,31 @@
+# Puts storage.rules (500 MB upload limit) into Firebase Storage. Runs on push to chinnari-rules.
+name: Storage rules
+on:
+  push:
+    branches: [chinnari-rules]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Deploy storage rules
+        run: |
+          set -o pipefail
+          npx -y firebase-tools@14 deploy --only storage --project chinnari-1cc41 --non-interactive 2>&1 | tee deploy.log
+      - name: Save log
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@example.com
+          git checkout --orphan chinnari-rules-log
+          git rm -rfq . || true
+          [ -f deploy.log ] || echo "no deploy log (auth step failed - FIREBASE_SERVICE_ACCOUNT secret missing?)" > deploy.log
+          git add -f deploy.log; git commit -qm log; git push -f origin chinnari-rules-log
