@@ -189,8 +189,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   ),
                   pw.SizedBox(height: 4),
                   pw.RichText(
-                      text: pw.TextSpan(text: 'Prop.: ', style: _t(9, c: _g7), children: [
-                    pw.TextSpan(text: shop.owner, style: _t(9, f: _F.s, c: _ink)),
+                      text: pw.TextSpan(text: 'Prop.: ', style: _t(11, c: _g7), children: [
+                    pw.TextSpan(text: shop.owner, style: _t(12, f: _F.s, c: _ink)),
                   ])),
                 ]),
                 pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 112))),
