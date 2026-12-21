@@ -499,7 +499,10 @@ class _WorkersPageState extends State<WorkersPage> {
             totLeft += max(0, w.month(m).left);
           }
           final present = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
-          return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
+          return Column(children: [
+            Padding(
+             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+             child: Column(children: [
             Stack(clipBehavior: Clip.none, children: [
               Positioned(
                 left: -16,
@@ -586,7 +589,13 @@ class _WorkersPageState extends State<WorkersPage> {
                 ),
               ),
             ]),
-            for (final w in ws.list) _WorkerCard(w, today: t, month: m),
+             ]),
+            ),
+            Expanded(
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
+                for (final w in ws.list) _WorkerCard(w, today: t, month: m),
+              ]),
+            ),
           ]);
         },
       ),

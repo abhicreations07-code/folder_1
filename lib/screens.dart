@@ -65,10 +65,10 @@ class _HomeTabState extends State<HomeTab> {
     final custs = st.bills.where((b) => b.cName.trim().isNotEmpty).map((b) => b.custKey).toSet().length;
     final recent = st.sorted(st.bills).take(3).toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
-      children: [
-        Stack(clipBehavior: Clip.none, children: [
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: -16,
             right: -16,
@@ -147,6 +147,11 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ]),
         ]),
+      ),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
+          children: [
         const SecTitle('Quick view'),
         GridView.count(
           padding: EdgeInsets.zero,
@@ -205,8 +210,10 @@ class _HomeTabState extends State<HomeTab> {
                 )
               : const SizedBox.shrink(),
         ),
-      ],
-    );
+          ],
+        ),
+      ),
+    ]);
   }
 
   String _greet() {
