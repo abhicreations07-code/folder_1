@@ -1263,7 +1263,7 @@ class _ProfileTabState extends State<ProfileTab> {
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-              decoration: cardDeco(20),
+              decoration: cardDeco(14),
               child: Column(children: [
                 Row(children: [
                   Stack(clipBehavior: Clip.none, children: [
