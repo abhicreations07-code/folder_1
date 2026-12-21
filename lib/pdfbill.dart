@@ -200,7 +200,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         padding: const pw.EdgeInsets.only(bottom: 2),
                         child: pw.RichText(
                             text: pw.TextSpan(text: 'GSTIN: ', style: _t(11, f: _F.s, c: _ink), children: [
-                          pw.TextSpan(text: shop.gstin, style: _t(12.5, f: _F.x, c: _nv, ls: .3)),
+                          pw.TextSpan(text: shop.gstin, style: _t(12.5, f: _F.s, c: _ink, ls: .3)),
                         ]))),
                   pw.Text(addr, textAlign: pw.TextAlign.right, style: _t(10, c: _ink).copyWith(lineSpacing: 2.5)),
                   pw.SizedBox(height: 2),
@@ -265,8 +265,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ],
                       if (b.cGstin.isNotEmpty && b.gstOn && !b.estimate) ...[
                         pw.SizedBox(width: 12),
-                        pw.Text('GSTIN: ', style: _t(11, f: _F.s)),
-                        pw.Text(b.cGstin, style: _t(12, f: _F.x, c: _ink)),
+                        pw.Text('GSTIN: ', style: _t(11, f: _F.s, c: _ink)),
+                        pw.Text(b.cGstin, style: _t(12, f: _F.s, c: _ink)),
                       ],
                     ]),
                   ]),
