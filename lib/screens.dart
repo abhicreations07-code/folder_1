@@ -1053,13 +1053,15 @@ class _ProfileTabState extends State<ProfileTab> {
   bool dirty = false;
   bool busy = false;
 
-  Widget _f(String l, TextEditingController c, {TextInputType? kb}) => Padding(
+  Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextField(
           controller: c,
-          keyboardType: kb,
+          keyboardType: multi ? TextInputType.multiline : kb,
+          minLines: 1,
+          maxLines: multi ? 4 : 1,
           onChanged: (_) => setState(() => dirty = true),
-          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
+          style: TextStyle(fontSize: bold ? 16.5 : 14.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
           decoration: InputDecoration(labelText: l),
         ),
       );
@@ -1238,7 +1240,8 @@ class _ProfileTabState extends State<ProfileTab> {
                 const SizedBox(height: 2),
                 const Text('Owner · Maniraj Flex Printing', style: TextStyle(fontSize: 12.5, color: C.mute)),
                 const SizedBox(height: 2),
-                Text(sh.phone, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                const SizedBox(height: 2),
+                Text(sh.phone, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .4)),
                 const SizedBox(height: 16),
                 const Divider(height: 1, color: C.line),
                 const SizedBox(height: 12),
@@ -1265,8 +1268,8 @@ class _ProfileTabState extends State<ProfileTab> {
         const SizedBox(height: 12),
         box('Shop details', [
           _f('Proprietor', ow),
-          _f('Address', ad),
-          _f('Cell', ph, kb: TextInputType.phone),
+          _f('Address', ad, multi: true),
+          _f('Cell', ph, kb: TextInputType.phone, bold: true),
           _f('GSTIN', gs),
           _f('Email', ml, kb: TextInputType.emailAddress),
           PrimaryBtn('Save details', onTap: _save, color: dirty ? C.v : C.nv),
