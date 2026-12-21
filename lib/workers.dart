@@ -1168,20 +1168,72 @@ class _WorkerPageState extends State<WorkerPage> {
 
   Future<void> _cut(BuildContext context, Worker w) async {
     final amt = TextEditingController(text: trimNum(min(w.emi > 0 ? w.emi : w.loanLeft, w.loanLeft)));
-    final ok = await showDialog<bool>(
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Cut from borrow'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Borrow remaining ${inr0(w.loanLeft)}. This amount is cut from this month\'s salary.',
-              style: const TextStyle(fontSize: 13, color: C.mute)),
-          const SizedBox(height: 12),
-          _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Cut')),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Borrow cut · ${w.name}',
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: const Color(0xFFFFF5F5), borderRadius: BorderRadius.circular(16)),
+                child: Row(children: [
+                  const Icon(Icons.account_balance_outlined, color: _red, size: 26),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                      child: Text('Borrow remaining', style: TextStyle(fontSize: 15.5, color: Color(0xFF3F4B5E)))),
+                  Text(inr0(w.loanLeft), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _red)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              const Text('This amount is cut from this month\'s salary.',
+                  style: TextStyle(fontSize: 14.5, height: 1.4, color: Color(0xFF3F4B5E))),
+              const SizedBox(height: 18),
+              TextField(
+                controller: amt,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                decoration: const InputDecoration(labelText: 'Amount to cut (₹)'),
+              ),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 52,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: () => Navigator.pop(c, false),
+                      child: const Text('Cancel', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SizedBox(
+                    height: 52,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF0E7490),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('Cut from salary', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
       ),
     );
     final a = min(numOf(amt.text), w.loanLeft);

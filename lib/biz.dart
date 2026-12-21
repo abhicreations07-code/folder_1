@@ -359,6 +359,40 @@ PreferredSizeWidget _bar(BuildContext context, String t, [List<Widget>? actions]
       actions: actions,
     );
 
+/// Blue curve under the app bar with a white card half over it (like Home).
+Widget blueTop(Widget card) => Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: -16,
+        right: -16,
+        top: 0,
+        height: 58,
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF0F2A78), Color(0xFF081A52)],
+            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE6EBF3)),
+            boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+          ),
+          child: card,
+        ),
+      ),
+    ]);
+
 class ModPage extends StatelessWidget {
   final Mod m;
   const ModPage(this.m, {super.key});
@@ -379,25 +413,29 @@ class ModPage extends StatelessWidget {
           builder: (_, __) {
             final l = bz.of(m.key);
             final tot = l.fold(0.0, (s, e) => s + balOf(m, e));
-            return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 100), children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [m.color, Color.lerp(m.color, Colors.black, .25)!]),
-                  borderRadius: BorderRadius.circular(16),
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
+              blueTop(Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: m.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                  child: Icon(m.icon, color: m.color, size: 26),
                 ),
-                child: Row(children: [
-                  Icon(m.icon, color: Colors.white, size: 30),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m.key == 'rent' ? 'This month to pay' : 'Total balance to pay',
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-                    ]),
-                  ),
-                  Text(inr0(tot), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(m.key == 'rent' ? 'This month to pay' : 'Total balance to pay',
+                        style: const TextStyle(color: Color(0xFF3F4B5E), fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(inr0(tot), style: TextStyle(color: m.color, fontSize: 24, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('${l.length}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.ink)),
+                  Text(m.key == 'labour' ? 'works' : (m.key == 'rent' ? 'shops' : 'dealers'),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
                 ]),
-              ),
+              ])),
               const SizedBox(height: 14),
               if (l.isEmpty)
                 Padding(
@@ -1051,16 +1089,34 @@ class StockPage extends StatelessWidget {
           builder: (_, __) {
             final l = bz.of('stock');
             final cats = [...stockCats, 'Rolls'];
-            return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
-              if (bz.usedSq > 0)
-                Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
-                  decoration: cardDeco(14),
-                  child: Row(children: [
+            final rl = l.where(isRoll);
+            final rolls = rl.fold(0.0, (t, e) => t + _n(e['qty']));
+            final sq = rl.fold(0.0, (t, e) => t + rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']));
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
+              blueTop(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Rolls in shop', style: TextStyle(color: Color(0xFF3F4B5E), fontSize: 13)),
+                      const SizedBox(height: 4),
+                      Text(trimNum(rolls), style: const TextStyle(color: C.nv, fontSize: 24, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                  Container(width: 1, height: 44, color: C.line),
+                  const SizedBox(width: 16),
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    const Text('Total sq.ft', style: TextStyle(color: Color(0xFF3F4B5E), fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(trimNum(sq.roundToDouble()),
+                        style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 24, fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+                if (bz.usedSq > 0) ...[
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
+                  Row(children: [
                     Expanded(
                       child: Text('Used in printing: ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                     ),
                     TextButton(
                       onPressed: () async {
@@ -1070,7 +1126,9 @@ class StockPage extends StatelessWidget {
                       child: const Text('Reset'),
                     ),
                   ]),
-                ),
+                ],
+              ])),
+              const SizedBox(height: 4),
               if (l.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(30),
