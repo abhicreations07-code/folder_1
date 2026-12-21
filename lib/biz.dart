@@ -1795,7 +1795,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
                           TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c)),
                         ]))),
                     const SizedBox(height: 3),
-                    Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF3F4B5E))),
+                    Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1F2937))),
                   ]),
                 ),
               );
