@@ -406,7 +406,7 @@ class _ShellState extends State<Shell> {
         height: 72,
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 14),
               child: GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 52))),
           const SizedBox(width: 12),
           const _TeluguTitle(),
