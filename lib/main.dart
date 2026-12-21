@@ -494,9 +494,9 @@ class _TeluguTitle extends StatelessWidget {
   const _TeluguTitle();
   @override
   Widget build(BuildContext context) {
-    const ls = 3.2;
+    const ls = 2.2;
     const subStyle = TextStyle(
-        fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: ls);
+        fontFamily: 'Inter', fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: ls);
     final sp = TextPainter(text: const TextSpan(text: 'FLEX & OFFSET', style: subStyle), textDirection: TextDirection.ltr)
       ..layout();
     final w = sp.width - ls; // drop trailing spacing so both lines end together
