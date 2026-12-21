@@ -110,8 +110,8 @@ class _HomeTabState extends State<HomeTab> {
                             child: Text(inr0(tot),
                                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
                           ),
-                          const SizedBox(height: 2),
-                          Wrap(spacing: 10, children: [
+                          const SizedBox(height: 8),
+                          Wrap(spacing: 10, runSpacing: 4, children: [
                             Text('● ${inr0(rec)} received',
                                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
                             Text('● ${inr0(bal)} due',
