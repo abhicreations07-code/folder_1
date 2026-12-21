@@ -67,7 +67,7 @@ class _HomeTabState extends State<HomeTab> {
 
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: -16,
@@ -789,7 +789,7 @@ class _BillsTabState extends State<BillsTab> {
     final mr = st.receivedIn(cm);
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: -16,
@@ -829,7 +829,7 @@ class _BillsTabState extends State<BillsTab> {
       ),
       Expanded(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 30),
           children: [
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
@@ -1261,7 +1261,7 @@ class _ProfileTabState extends State<ProfileTab> {
         );
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: -16,
@@ -1357,7 +1357,7 @@ class _ProfileTabState extends State<ProfileTab> {
       ),
       Expanded(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
           children: [
         box('Shop details', [
           _f('Proprietor', ow, ic: Icons.person_outline_rounded),

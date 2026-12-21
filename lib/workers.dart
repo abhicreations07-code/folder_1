@@ -501,7 +501,7 @@ class _WorkersPageState extends State<WorkersPage> {
           final present = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
           return Column(children: [
             Padding(
-             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
              child: Column(children: [
             Stack(clipBehavior: Clip.none, children: [
               Positioned(
@@ -592,7 +592,7 @@ class _WorkersPageState extends State<WorkersPage> {
              ]),
             ),
             Expanded(
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
                 for (final w in ws.list) _WorkerCard(w, today: t, month: m),
               ]),
             ),
