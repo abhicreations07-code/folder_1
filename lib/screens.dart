@@ -1284,7 +1284,7 @@ class _ProfileTabState extends State<ProfileTab> {
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2.5),
                           ),
-                          child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 14),
+                          child: const Icon(Icons.edit_rounded, color: Colors.white, size: 14),
                         ),
                       ),
                     ),
