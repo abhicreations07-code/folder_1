@@ -73,18 +73,6 @@ class _HomeTabState extends State<HomeTab> {
             left: -16,
             right: -16,
             top: -14,
-            height: (widget.header != null ? 14 + 72 + 100 : 120) + 6,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 14)),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -16,
-            right: -16,
-            top: -14,
             height: widget.header != null ? 14 + 72 + 100 : 120,
             child: Container(
               decoration: const BoxDecoration(
