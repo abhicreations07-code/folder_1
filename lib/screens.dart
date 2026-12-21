@@ -780,10 +780,10 @@ class _BillsTabState extends State<BillsTab> {
     }
     final mt = st.bills.where((b) => b.billDate.startsWith(cm)).fold<double>(0, (s, b) => s + b.t.grand);
     final mr = st.receivedIn(cm);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
-      children: [
-        Stack(clipBehavior: Clip.none, children: [
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: -16,
             right: -16,
@@ -817,7 +817,13 @@ class _BillsTabState extends State<BillsTab> {
             ),
           ),
         ),
-          const SizedBox(height: 12),
+          ]),
+        ]),
+      ),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+          children: [
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
             decoration: BoxDecoration(
@@ -865,9 +871,7 @@ class _BillsTabState extends State<BillsTab> {
               ]),
             ]),
           ),
-          ]),
-        ]),
-        const SizedBox(height: 12),
+            const SizedBox(height: 12),
         if (yb.isEmpty)
           Container(
             padding: const EdgeInsets.all(26),
@@ -876,8 +880,10 @@ class _BillsTabState extends State<BillsTab> {
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
           ),
         for (var mi = 12; mi >= 1; mi--) ..._month(yb, mi, cm, qq.isNotEmpty),
-      ],
-    );
+          ],
+        ),
+      ),
+    ]);
   }
 
   Widget _hs(String l, String v, Color c) => Expanded(
@@ -1222,15 +1228,15 @@ class _ProfileTabState extends State<ProfileTab> {
           subtitle: Text(sub, style: const TextStyle(fontSize: 12, color: C.mute)),
           trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
         );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
-      children: [
-        Stack(clipBehavior: Clip.none, children: [
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: -16,
             right: -16,
             top: -10,
-            height: 10 + 56 + 110,
+            height: 10 + 56 + 60,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -1256,50 +1262,59 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
-              decoration: cardDeco(14),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              decoration: cardDeco(12),
               child: Column(children: [
-                Stack(clipBehavior: Clip.none, children: [
-                  GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 130, plain: true)),
-                  Positioned(
-                    right: 2,
-                    bottom: 4,
-                    child: GestureDetector(
-                      onTap: _photo,
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: C.v,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
+                Row(children: [
+                  Stack(clipBehavior: Clip.none, children: [
+                    GestureDetector(onTap: _photo, child: const OwnerAvatar(size: 74, plain: true)),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: GestureDetector(
+                        onTap: _photo,
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: C.v,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.5),
+                          ),
+                          child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 14),
                         ),
-                        child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 17),
                       ),
                     ),
+                  ]),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(sh.owner,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
+                      const SizedBox(height: 2),
+                      const Text('Owner · Maniraj Flex Printing', style: TextStyle(fontSize: 12, color: C.mute)),
+                      const SizedBox(height: 4),
+                      Text(sh.phone,
+                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .4)),
+                    ]),
                   ),
                 ]),
                 const SizedBox(height: 12),
-                Text(sh.owner, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
-                const SizedBox(height: 2),
-                const Text('Owner · Maniraj Flex Printing', style: TextStyle(fontSize: 12.5, color: C.mute)),
-                const SizedBox(height: 2),
-                const SizedBox(height: 2),
-                Text(sh.phone, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .4)),
-                const SizedBox(height: 16),
                 const Divider(height: 1, color: C.line),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(children: [
                   Expanded(
                     child: Column(children: [
-                      Text('${yb.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                      Text('${yb.length}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                       const Text('Bills this year', style: TextStyle(fontSize: 12, color: C.mute)),
                     ]),
                   ),
-                  Container(width: 1, height: 34, color: C.line),
+                  Container(width: 1, height: 30, color: C.line),
                   Expanded(
                     child: Column(children: [
-                      Text(inr0(yamt), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                      Text(inr0(yamt), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                       const Text('Billed this year', style: TextStyle(fontSize: 12, color: C.mute)),
                     ]),
                   ),
@@ -1308,8 +1323,11 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
           ]),
         ]),
-        const SizedBox(height: 12),
-        const SizedBox(height: 12),
+      ),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+          children: [
         box('Shop details', [
           _f('Proprietor', ow),
           _f('Address', ad, multi: true),
@@ -1392,9 +1410,11 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
         ),
         const SizedBox(height: 16),
-        const Center(child: Text('Maniraj Flex Printing · Kavali', style: TextStyle(fontSize: 11.5, color: C.mute))),
-      ],
-    );
+        const Center(child: Text('Maniraj Flex Printing', style: TextStyle(fontSize: 11.5, color: C.mute))),
+          ],
+        ),
+      ),
+    ]);
   }
 }
 
