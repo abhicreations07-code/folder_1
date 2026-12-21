@@ -107,40 +107,61 @@ class _EditorPageState extends State<EditorPage> {
           const SizedBox(width: 6),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEF2F9),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Stack(children: [
-                AnimatedAlign(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  alignment: tab == 0 ? Alignment.centerLeft : Alignment.centerRight,
-                  child: FractionallySizedBox(
-                    widthFactor: .5,
-                    heightFactor: 1,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: C.nv,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
+          preferredSize: const Size.fromHeight(58),
+          child: SizedBox(
+            height: 58,
+            child: Stack(children: [
+              Positioned.fill(child: Container(color: C.bg)),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: 30,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF0F2A78),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
                   ),
                 ),
-                Positioned.fill(
-                  child: Row(children: [
-                    _tabBtn(Icons.edit_note_rounded, 'Bill details', 0),
-                    _tabBtn(Icons.picture_as_pdf_outlined, 'PDF preview', 1),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: const Color(0xFFE6EBF3)),
+                    boxShadow: const [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 10, offset: Offset(0, 3))],
+                  ),
+                  child: Stack(children: [
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      alignment: tab == 0 ? Alignment.centerLeft : Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: .5,
+                        heightFactor: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF3FF),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: const Color(0xFFC7D5F7)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Row(children: [
+                        _tabBtn(Icons.edit_note_rounded, 'Bill details', 0),
+                        _tabBtn(Icons.picture_as_pdf_outlined, 'PDF preview', 1),
+                      ]),
+                    ),
                   ]),
                 ),
-              ]),
-            ),
+              ),
+            ]),
           ),
         ),
       ),
@@ -168,7 +189,7 @@ class _EditorPageState extends State<EditorPage> {
 
   Widget _tabBtn(IconData ic, String l, int i) {
     final sel = tab == i;
-    final c = sel ? Colors.white : const Color(0xFF475569);
+    final c = sel ? C.nv : const Color(0xFF475569);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -181,7 +202,7 @@ class _EditorPageState extends State<EditorPage> {
           const SizedBox(width: 6),
           AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 200),
-            style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600, color: c),
+            style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: sel ? FontWeight.w600 : FontWeight.w500, color: c),
             child: Text(l),
           ),
         ]),
