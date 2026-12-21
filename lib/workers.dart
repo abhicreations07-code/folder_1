@@ -520,21 +520,23 @@ class _WorkersPageState extends State<WorkersPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
                   decoration: cardDeco(18),
-                  child: Row(children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+                      child: Row(children: [
+                        const Icon(Icons.calendar_today_rounded, size: 15, color: C.nv),
+                        const SizedBox(width: 8),
+                        Text(_todayLong(), style: const TextStyle(color: C.nv, fontSize: 14, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(99)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.calendar_today_rounded, size: 13, color: C.nv),
-                            const SizedBox(width: 6),
-                            Text(_todayLong(), style: const TextStyle(color: C.nv, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                          ]),
-                        ),
-                        const SizedBox(height: 10),
                         const Text('Present', style: TextStyle(color: C.mute, fontSize: 12.5)),
                         const SizedBox(height: 4),
                         Text('$present / ${ws.list.length}',
@@ -548,6 +550,7 @@ class _WorkersPageState extends State<WorkersPage> {
                           style: const TextStyle(color: C.mute, fontSize: 12.5)),
                       const SizedBox(height: 10),
                       Text(inr0(totLeft), style: const TextStyle(color: C.nv, fontSize: 22, fontWeight: FontWeight.w700)),
+                    ]),
                     ]),
                   ]),
                 ),
