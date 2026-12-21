@@ -894,7 +894,7 @@ class RecPage extends StatelessWidget {
                       controller: amt,
                       keyboardType: TextInputType.number,
                       inputFormatters: [AmountFmt()],
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                      style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 17),
                       decoration: const InputDecoration(labelText: 'Total cost (₹)')),
                   const SizedBox(height: 14),
                   PrimaryBtn('Add purchase', color: supplierMod.color, onTap: () => Navigator.pop(c, true)),

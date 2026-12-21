@@ -1223,7 +1223,7 @@ class _WorkerPageState extends State<WorkerPage> {
                 controller: amt,
                 keyboardType: TextInputType.number,
                 inputFormatters: [AmountFmt()],
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
                 decoration: const InputDecoration(labelText: 'Amount to cut (₹)'),
               ),
               const SizedBox(height: 18),

@@ -69,7 +69,9 @@ ThemeData appTheme() {
       labelStyle: const TextStyle(color: C.mute, fontWeight: FontWeight.w400),
       hintStyle: const TextStyle(color: Color(0xFF7B8597), fontWeight: FontWeight.w400),
     ),
-    textTheme: base.textTheme.apply(bodyColor: C.ink, displayColor: C.ink),
+    textTheme: base.textTheme
+        .apply(bodyColor: C.ink, displayColor: C.ink)
+        .copyWith(bodyLarge: base.textTheme.bodyLarge?.copyWith(color: C.ink, fontWeight: FontWeight.w500)),
   );
 }
 

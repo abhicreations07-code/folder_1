@@ -1125,7 +1125,7 @@ class _ProfileTabState extends State<ProfileTab> {
           maxLines: multi ? 4 : 1,
           onChanged: (_) => setState(() => dirty = true),
           style: TextStyle(
-              fontSize: 14, fontWeight: bold ? FontWeight.w600 : FontWeight.w500, color: C.ink, height: multi ? 1.5 : null),
+              fontSize: 14, fontWeight: FontWeight.w500, color: C.ink, height: multi ? 1.5 : null),
           decoration: InputDecoration(
             labelText: l,
             labelStyle: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w400),
