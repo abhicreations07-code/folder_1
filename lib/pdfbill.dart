@@ -419,7 +419,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.RichText(
                         text: pw.TextSpan(text: 'For ', style: _t(9, c: _g7), children: [
-                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b, c: _brand)),
+                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b, c: _nv)),
                     ])),
                     pw.SizedBox(height: 4),
                     pw.SizedBox(
