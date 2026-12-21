@@ -525,8 +525,18 @@ class _WorkersPageState extends State<WorkersPage> {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Today present', style: TextStyle(color: C.mute, fontSize: 12.5)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(99)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.calendar_today_rounded, size: 13, color: C.nv),
+                            const SizedBox(width: 6),
+                            Text(_todayLong(), style: const TextStyle(color: C.nv, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
                         const SizedBox(height: 10),
+                        const Text('Present', style: TextStyle(color: C.mute, fontSize: 12.5)),
+                        const SizedBox(height: 4),
                         Text('$present / ${ws.list.length}',
                             style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 22, fontWeight: FontWeight.w700)),
                       ]),
@@ -690,7 +700,7 @@ class _WorkerCard extends StatelessWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                const Text('Today', style: TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
+                Text(_todayShort(), style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w600)),
                 const SizedBox(width: 6),
                 chip('P', 'Present'),
                 chip('H', 'Half'),
@@ -1473,4 +1483,17 @@ Future<void> shareWorkerReport(Worker w, String m) async {
   final n = 'Maniraj Staff ${w.name} $title'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
   await Share.shareXFiles([XFile.fromData(bytes, name: '$n.pdf', mimeType: 'application/pdf')],
       text: '${w.name} · Staff report · $title');
+}
+
+const _wkFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const _wkShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _mShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+String _todayLong() {
+  final d = DateTime.now();
+  return '${_wkFull[d.weekday - 1]}, ${d.day} ${_mShort[d.month - 1]} ${d.year}';
+}
+
+String _todayShort() {
+  final d = DateTime.now();
+  return '${_wkShort[d.weekday - 1]} ${d.day} ${_mShort[d.month - 1]}';
 }
