@@ -572,7 +572,7 @@ class _Tile extends StatelessWidget {
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF1F2937), fontWeight: FontWeight.w600)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
