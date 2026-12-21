@@ -525,11 +525,11 @@ class _WorkersPageState extends State<WorkersPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
                       child: Row(children: [
-                        const Icon(Icons.calendar_today_rounded, size: 15, color: C.nv),
-                        const SizedBox(width: 8),
+                        const Icon(Icons.calendar_month_rounded, size: 22, color: C.nv),
+                        const SizedBox(width: 10),
                         Text(_todayLong(), style: const TextStyle(color: C.nv, fontSize: 14, fontWeight: FontWeight.w600)),
                       ]),
                     ),

@@ -180,10 +180,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                           child: pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4))),
                       pw.SizedBox(height: 2),
                       pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3),
-                        decoration: pw.BoxDecoration(color: _nv, borderRadius: pw.BorderRadius.circular(2)),
-                        alignment: pw.Alignment.center,
-                        child: pw.Text('FLEX PRINTING', style: _t(11, f: _F.b, c: PdfColors.white, ls: 4.2)),
+                        padding: const pw.EdgeInsets.only(top: 2, bottom: 1),
+                        child: pw.Text('FLEX PRINTING', style: _t(11, f: _F.b, c: _ink, ls: 4.6)),
                       ),
                     ]),
                   ),
