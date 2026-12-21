@@ -441,9 +441,9 @@ class _EditorPageState extends State<EditorPage> {
           _date(b.estimate ? 'Estimate date' : 'Bill date', b.billDate, (v) => b.billDate = v),
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
           _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
-          _date('Delivery date', b.dDate, (v) => b.dDate = v),
-          _time(),
-          _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
+          if (!b.estimate) _date('Delivery date', b.dDate, (v) => b.dDate = v),
+          if (!b.estimate) _time(),
+          if (!b.estimate) _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
         _box('Flex & offset work', [

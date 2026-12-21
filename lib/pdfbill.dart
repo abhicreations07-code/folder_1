@@ -272,8 +272,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   ]),
                 ),
               ),
-              pw.SizedBox(width: 9),
-              pw.Expanded(
+              if (!b.estimate) pw.SizedBox(width: 9),
+              if (!b.estimate) pw.Expanded(
                 flex: 2,
                 child: pw.Container(
                   height: 64,
@@ -283,11 +283,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text(b.estimate ? 'DELIVERY (APPROX.)' : 'DELIVERY DATE', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.Text('DELIVERY DATE', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
                       pw.SizedBox(height: 3),
                       pw.Text(fmtD(b.dDate), style: _t(12, f: _F.s)),
                     ])),
-                    if (!b.estimate)
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.Text('WORK STATUS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),

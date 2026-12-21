@@ -57,7 +57,7 @@ class _HomeTabState extends State<HomeTab> {
     final vals = days.map((d) => st.bills.where((b) => b.billDate == d).fold<double>(0, (s, b) => s + b.t.grand)).toList();
     final mx = max(1.0, vals.fold<double>(0, (a, b) => max(a, b)));
     final pw = st.bills.where((b) => !b.done).length;
-    final tdl = st.bills.where((b) => b.dDate == t && !b.done).length;
+    final tdl = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).length;
     final dueAll = st.bills.where((b) => b.t.bal > 0).toList();
     final dueSum = dueAll.fold<double>(0, (s, b) => s + b.t.bal);
     final od = dueAll.where((b) => b.promise.isNotEmpty && b.promise.compareTo(t) < 0).length;
@@ -392,10 +392,10 @@ class _TodayDeliveries extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = todayStr();
-    final today = st.bills.where((b) => b.dDate == t && !b.done).toList();
-    final lateL = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList()
+    final today = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
+    final lateL = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList()
       ..sort((a, b) => a.dDate.compareTo(b.dDate));
-    final next = st.bills.where((b) => !b.done && b.dDate.compareTo(t) > 0).toList()
+    final next = st.bills.where((b) => !b.done && !b.estimate && b.dDate.compareTo(t) > 0).toList()
       ..sort((a, b) => a.dDate.compareTo(b.dDate));
     final rows = [...lateL.map((b) => (b, true)), ...today.map((b) => (b, false))];
     return Container(
@@ -626,8 +626,8 @@ class _TodayCarouselState extends State<TodayCarousel> {
   @override
   Widget build(BuildContext context) {
     final t = todayStr();
-    final work = st.bills.where((b) => b.dDate == t && !b.done).toList();
-    final lateN = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).length;
+    final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
+    final lateN = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).length;
     final col = st.receivedIn(t);
     var colN = 0;
     for (final b in st.bills) {

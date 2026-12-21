@@ -48,7 +48,7 @@ class Notify {
 
   static List<String> _lines(String d) {
     final bills = Store.i.bills;
-    final work = bills.where((b) => b.dDate == d && !b.done).toList();
+    final work = bills.where((b) => b.dDate == d && !b.done && !b.estimate).toList();
     final pay = bills.where((b) => b.t.bal > 0 && b.promise == d).toList();
     final l = <String>[];
     if (work.isNotEmpty) {
@@ -100,7 +100,7 @@ class Notify {
       // delivery-time reminders
       var k = 0;
       for (final b in Store.i.bills) {
-        if (b.done || b.dDate.isEmpty || b.dTime.length != 5 || k > 40) continue;
+        if (b.done || b.estimate || b.dDate.isEmpty || b.dTime.length != 5 || k > 40) continue;
         final dt = parseYmd(b.dDate);
         final at = tz.TZDateTime(tz.local, dt.year, dt.month, dt.day, int.parse(b.dTime.substring(0, 2)),
             int.parse(b.dTime.substring(3, 5)));

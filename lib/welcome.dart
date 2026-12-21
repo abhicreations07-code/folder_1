@@ -24,8 +24,8 @@ String _rs(double v) => '${v.round()} రూపాయలు';
 
 List<_Line> _lines() {
   final t = todayStr();
-  final work = st.bills.where((b) => b.dDate == t && !b.done).toList();
-  final lateW = st.bills.where((b) => !b.done && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
+  final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
+  final lateW = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
   final pay = st.bills.where((b) => b.t.bal > 0 && b.promise == t).toList();
   const bold = TextStyle(fontWeight: FontWeight.w700);
   String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
