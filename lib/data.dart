@@ -1,3 +1,4 @@
+import 'cloud_config.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -341,6 +342,7 @@ class Store extends ChangeNotifier {
   }
 
   void applyHub(Map<String, dynamic> m) {
+    m = Map<String, dynamic>.from(r2fix(m) as Map);
     final n = {for (final e in m.entries) if (e.value is String && (e.value as String).startsWith('http')) e.key: e.value as String};
     final same = n.length == hubImg.length && n.entries.every((e) => hubImg[e.key] == e.value);
     hubImg = n;
@@ -648,6 +650,7 @@ class Store extends ChangeNotifier {
   }
 
   void applyLessons(Map<String, dynamic> m) {
+    m = Map<String, dynamic>.from(r2fix(m) as Map);
     final out = <String, Lesson>{};
     m.forEach((id, v) {
       if (v is! Map || v['deleted'] == true) return;
@@ -827,6 +830,8 @@ class Store extends ChangeNotifier {
 
   /// Server నుంచి వచ్చిన catalog ని phone లోని జాబితాలో కలుపుతుంది
   void applyCatalog(Map<String, dynamic> songsMap, Map<String, dynamic> banners) {
+    songsMap = Map<String, dynamic>.from(r2fix(songsMap) as Map);
+    banners = Map<String, dynamic>.from(r2fix(banners) as Map);
     songsMap.forEach((id, v) {
       if (v is! Map) return;
       final d = Map<String, dynamic>.from(v);
