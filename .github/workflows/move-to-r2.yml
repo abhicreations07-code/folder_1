@@ -36,7 +36,7 @@ jobs:
             if [ "$code" != 200 ]; then echo "DOWNLOAD $code $name $(head -c 200 f/x)"; bad=$((bad+1)); continue; fi
             ct=$(grep -i '^content-type:' f/h | tail -1 | cut -d' ' -f2- | tr -d '\r')
             [ -z "$ct" ] && ct=application/octet-stream
-            if wrangler r2 object put "chinnari/$name" --file f/x --content-type "$ct" --cache-control "public, max-age=31536000, immutable" --remote >f/log 2>&1; then
+            if wrangler r2 object put "chinnari/$name" --file f/x --content-type "$ct" --cache-control "public, max-age=31536000, immutable" >f/log 2>&1; then
               ok=$((ok+1)); echo "ok $(stat -c%s f/x) $name"
             else
               bad=$((bad+1)); echo "R2FAIL $name $(tail -3 f/log)"
