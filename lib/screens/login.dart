@@ -102,7 +102,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
                     child: Column(key: ValueKey(_up), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_up ? 'Sign up' : 'Sign in', style: const TextStyle(color: _ink, fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -.3)),
+                      Text(_up ? 'Sign up' : 'Sign in', style: const TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.2)),
                       const SizedBox(height: 2),
                       Text(_up ? 'Create your Chinnari account' : 'Welcome back', style: const TextStyle(color: _sub, fontSize: 13.5)),
                     ]),
@@ -226,7 +226,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           ),
           child: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Text(_up ? 'Create account' : 'Sign in', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+              : Text(_up ? 'Create account' : 'Sign in', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
         ),
       );
 
