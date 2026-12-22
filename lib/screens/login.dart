@@ -34,7 +34,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   static const _fill = Color(0xFFF5F7FB);
   static const _line = Color(0xFFE1E6EF);
   static const _r = 16.0; // అన్ని boxes కి ఒకే curve
-  static const _h = 58.0;
+  static const _h = 52.0;
 
   @override
   void dispose() {
@@ -131,8 +131,8 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: _forgot,
-                        style: TextButton.styleFrom(foregroundColor: const Color(0xFFE0663A), padding: const EdgeInsets.fromLTRB(8, 10, 0, 4)),
-                        child: const Text('Forgot password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        style: TextButton.styleFrom(foregroundColor: const Color(0xFF7D8AA8), padding: const EdgeInsets.fromLTRB(8, 10, 0, 4)),
+                        child: const Text('Forgot password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
                       ),
                     )
                   else
@@ -178,13 +178,13 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
 
   // గుండ్రం లేకుండా — logo మాత్రమే, సీతాకోకచిలుక రెక్కలు ఆడుతూ
   Widget _logo() => SizedBox(
-        width: 150,
+        width: 118,
         child: Stack(clipBehavior: Clip.none, children: [
-          Image.asset('assets/splash/logo.png', width: 150, fit: BoxFit.contain),
+          Image.asset('assets/splash/logo.png', width: 118, fit: BoxFit.contain),
           Positioned(
-            left: 95,
+            left: 75,
             top: 0,
-            width: 38,
+            width: 30,
             child: AnimatedBuilder(
               animation: _wing,
               builder: (_, child) => Transform(
@@ -235,12 +235,12 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_r),
-            gradient: const LinearGradient(colors: [Color(0xFFFFB84D), Color(0xFFFF7AB6)]),
-            boxShadow: const [BoxShadow(color: Color(0x40FF7AB6), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -6)],
+            gradient: const LinearGradient(colors: [Color(0xFF3557C8), Color(0xFF233F9E)]),
+            boxShadow: const [BoxShadow(color: Color(0x40233F9E), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -6)],
           ),
           child: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Text(_up ? 'Create account' : 'Sign in', style: const TextStyle(color: Color(0xFF1A1033), fontSize: 16, fontWeight: FontWeight.w700)),
+              : Text(_up ? 'Create account' : 'Sign in', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       );
 
