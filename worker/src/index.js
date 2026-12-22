@@ -153,7 +153,8 @@ async function handle(req, env) {
     const [, kind, ...rest] = url.pathname.split('/');
     const key = decodeURIComponent(rest.join('/'));
 
-    if (url.pathname === '/' || url.pathname === '/ping') return text(200, 'chinnari files ok');
+    if (url.pathname === '/ping') return text(200, 'chinnari files ok');
+    if (url.pathname === '/' || url.pathname === '/privacy' || url.pathname === '/terms') return page(url.pathname);
     if (!key || !KEY_OK.test(key) || key.includes('..')) return text(400, 'bad name');
 
     if (kind === 'f' && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -354,4 +355,35 @@ async function verifyGoogle(tok, auds) {
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlBytes(s), enc.encode(h + '.' + p)))) throw new Error('signature');
   return body;
+}
+
+// ───────── public pages (Play Store / Google sign-in need these links) ─────────
+const PAGE_CSS = 'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:0 auto;padding:28px 20px 60px;color:#14203F;line-height:1.6}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 6px}p,li{font-size:15px;color:#33405e}small{color:#6b7690}a{color:#233F9E}';
+function page(path) {
+  const updated = '22 December 2026';
+  const mail = 'manidesigns1981@gmail.com';
+  let body;
+  if (path === '/privacy') {
+    body = `<h1>Chinnari — Privacy Policy</h1><small>Last updated: ${updated}</small>
+<p>Chinnari is a learning app with Telugu songs, rhymes, poems, videos and lesson PDFs for children in Class 1–5. It is made to be used by children together with a parent or teacher. This policy explains what information the app uses.</p>
+<h2>Information we collect</h2><ul>
+<li><b>Account:</b> when a parent creates an account we keep the name and email address they enter, or the name and email of the Google account they choose. Passwords are never stored in readable form — only a salted one-way hash.</li>
+<li><b>Usage counts:</b> how many times a song or video was played, counted without any name or account attached, so we can show popular items.</li>
+<li><b>Device storage:</b> songs, videos and PDFs you open may be saved on your own phone so they play faster next time. This stays on the phone.</li></ul>
+<h2>What we do not do</h2><ul>
+<li>We do not show advertisements.</li><li>We do not sell or share personal information with anyone.</li>
+<li>We do not collect location, contacts, photos or other personal files.</li>
+<li>We do not knowingly collect personal information directly from children; accounts are meant to be created by parents.</li></ul>
+<h2>Where data is kept</h2><p>Account and app data are stored on Cloudflare servers used only for this app. Listen Together rooms and app notifications use Google Firebase.</p>
+<h2>Deleting your data</h2><p>To delete your account and its data, email <a href="mailto:${mail}">${mail}</a> from the account's email address. We delete it within 7 days.</p>
+<h2>Contact</h2><p>Maniraj Flex Printing, Kavali, Andhra Pradesh, India — <a href="mailto:${mail}">${mail}</a></p>`;
+  } else if (path === '/terms') {
+    body = `<h1>Chinnari — Terms of Use</h1><small>Last updated: ${updated}</small>
+<p>By using Chinnari you agree to use it for personal learning. The songs, videos, lessons and pictures in the app belong to Chinnari and may not be copied or re-published. Paid plans, when offered, give access for the period shown at the time of purchase. We may update the app and these terms; the latest version is always on this page.</p>
+<p>Questions: <a href="mailto:${mail}">${mail}</a></p>`;
+  } else {
+    body = `<h1>Chinnari</h1><p>Telugu songs, rhymes, poems, videos and lessons for little learners (Class 1–5).</p><p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p><p>Contact: <a href="mailto:${mail}">${mail}</a></p>`;
+  }
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinnari</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
