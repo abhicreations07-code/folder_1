@@ -34,7 +34,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   static const _fill = Color(0xFFF5F7FB);
   static const _line = Color(0xFFE1E6EF);
   static const _r = 16.0; // అన్ని boxes కి ఒకే curve
-  static const _h = 54.0;
+  static const _h = 58.0;
 
   @override
   void dispose() {
@@ -109,7 +109,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(38, 16, 38, 24),
+                padding: const EdgeInsets.fromLTRB(26, 16, 26, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Center(child: _logo()),
                   const SizedBox(height: 26),
