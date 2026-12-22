@@ -55,6 +55,13 @@ async function verifyIdToken(tok, PROJECT) {
 // returns null when allowed, else an error Response
 async function needAdmin(req, env) {
   const PROJECT = env.PROJECT;
+  // admin PIN (worker secret ADMIN_PIN) — Firebase లేకుండా
+  const pin = req.headers.get('x-admin-pin');
+  if (pin) {
+    if (env.ADMIN_PIN && pin === String(env.ADMIN_PIN)) return null;
+    await new Promise((r) => setTimeout(r, 1500)); // తప్పు PIN — నెమ్మదిగా
+    return text(403, env.ADMIN_PIN ? 'Admin key తప్పు' : 'Admin key ఇంకా పెట్టలేదు');
+  }
   const a = req.headers.get('authorization') || '';
   const tok = a.startsWith('Bearer ') ? a.slice(7) : '';
   if (!tok) return text(401, 'Login అవ్వలేదు (no token)');
@@ -150,6 +157,11 @@ async function handle(req, env) {
     if (!key || !KEY_OK.test(key) || key.includes('..')) return text(400, 'bad name');
 
     if (kind === 'f' && (req.method === 'GET' || req.method === 'HEAD')) return serve(req, env, key);
+    if (kind === 'd') return doc(req, env, key);
+    if (kind === 'a') {
+      const no = await needAdmin(req, env);
+      return no || json({ admin: true });
+    }
 
     const deny = await needAdmin(req, env);
     if (deny) return deny;
@@ -188,4 +200,57 @@ async function handle(req, env) {
     }
     return text(405, 'not allowed');
   }
+}
+
+// ───────── small JSON documents (catalog, views, daily stats) in R2: db/<name>.json ─────────
+// write = deep merge; special values: {"$del":1} remove, {"$inc":n} add, {"$now":1} time, {"$set":v} replace
+const isPublicRead = (k) => k.startsWith('config/') || k === 'stats/views';
+const isPublicWrite = (k) => k.startsWith('stats/');
+
+function merge(base, patch, admin) {
+  if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return patch;
+  if ('$inc' in patch) return (typeof base === 'number' ? base : 0) + Number(patch.$inc || 0);
+  if ('$now' in patch) return new Date().toISOString();
+  if ('$del' in patch) { if (!admin) throw new Error('no'); return undefined; }
+  if ('$set' in patch) { if (!admin) throw new Error('no'); return patch.$set; }
+  const out = base && typeof base === 'object' && !Array.isArray(base) ? { ...base } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    const r = merge(out[k], v, admin);
+    if (r === undefined) delete out[k]; else out[k] = r;
+  }
+  return out;
+}
+
+async function doc(req, env, name) {
+  const key = 'db/' + name + '.json';
+  if (req.method === 'GET') {
+    if (!isPublicRead(name)) { const no = await needAdmin(req, env); if (no) return no; }
+    const o = await env.BUCKET.get(key, { onlyIf: req.headers });
+    if (!o) return json({});
+    const h = new Headers({ 'content-type': 'application/json', etag: o.httpEtag, 'cache-control': 'no-cache' });
+    if (!('body' in o) || !o.body) return new Response(null, { status: 304, headers: h });
+    return new Response(o.body, { headers: h });
+  }
+  if (req.method !== 'POST') return text(405, 'not allowed');
+  let admin = false;
+  if (!isPublicWrite(name)) {
+    const no = await needAdmin(req, env); if (no) return no; admin = true;
+  } else if (req.headers.get('x-admin-pin') || req.headers.get('authorization')) {
+    admin = !(await needAdmin(req, env));
+  }
+  const patch = await req.json();
+  for (let t = 0; t < 6; t++) {
+    const cur = await env.BUCKET.get(key);
+    const base = cur ? await cur.json() : {};
+    let next;
+    try { next = merge(base, patch, admin); } catch (_) { return text(403, 'admin only'); }
+    const body = JSON.stringify(next);
+    const ok = await env.BUCKET.put(key, body, {
+      httpMetadata: { contentType: 'application/json' },
+      ...(cur ? { onlyIf: { etagMatches: cur.etag } } : {}),
+    });
+    if (ok) return json({ ok: true, size: body.length });
+    await new Promise((r) => setTimeout(r, 50 + Math.random() * 200));
+  }
+  return text(409, 'busy, try again');
 }

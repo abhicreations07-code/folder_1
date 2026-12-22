@@ -12,6 +12,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: 5c6cb28ea18e7562875545cff61a7be1
+      ADMIN_PIN: ${{ secrets.CHINNARI_ADMIN_PIN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +40,7 @@ jobs:
         working-directory: worker
         run: |
           npx --yes wrangler@3 deploy 2>&1 | tee deploy.log
+          if [ -n "$ADMIN_PIN" ]; then echo "$ADMIN_PIN" | npx --yes wrangler@3 secret put ADMIN_PIN 2>&1 | tail -2; else echo "CHINNARI_ADMIN_PIN secret not set yet"; fi
           npx --yes wrangler@3 r2 bucket create leader 2>&1 | tail -3 || true
           npx --yes wrangler@3 deploy -c leader.toml 2>&1 | tee -a deploy.log
 

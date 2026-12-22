@@ -46,7 +46,7 @@ class _AdminTabState extends State<AdminTab> {
   }
 
   bool _sent = false; // OTP పంపామా
-  bool _useKey = false; // admin key దారి
+  bool _useKey = true; // admin key దారి (R2) — OTP అవసరం లేదు
   String? _otpErr;
 
   void _sendOtp() {

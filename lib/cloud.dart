@@ -7,6 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud_config.dart';
 import 'data.dart';
@@ -21,11 +23,19 @@ class Cloud {
   static StreamSubscription? _cat;
 
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
-  static DocumentReference<Map<String, dynamic>> get _catalog => _db.doc('config/catalog');
-  static String? get uid => FirebaseAuth.instance.currentUser?.uid;
+  static String? get uid => fbReady ? FirebaseAuth.instance.currentUser?.uid : null;
+
+  static bool fbReady = false; // Firebase (Listen Together rooms, notifications మాత్రమే)
 
   static Future<void> init() async {
-    if (kFbApiKey.isEmpty) return; // config లేకపోతే phone లోనే (పాత పద్ధతి)
+    // పాటలు, banners, admin — R2 నుండి (Firebase అవసరం లేదు)
+    ready = true;
+    await _cat?.cancel();
+    await _loadCatalog(cacheFirst: true);
+    _cat = Stream.periodic(const Duration(seconds: 60)).listen((_) => _loadCatalog());
+    await checkAdmin();
+    tick.value++;
+    if (kFbApiKey.isEmpty) return;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp(
         options: const FirebaseOptions(
@@ -36,26 +46,16 @@ class Cloud {
           storageBucket: kFbBucket,
         ),
       );
-      if (!ready) _db.settings = const Settings(persistenceEnabled: true);
-      ready = true;
+      if (!fbReady) _db.settings = const Settings(persistenceEnabled: true);
+      fbReady = true;
       if (FirebaseAuth.instance.currentUser == null) {
         try {
           await FirebaseAuth.instance.signInAnonymously();
         } catch (_) {}
       }
-      await _cat?.cancel();
-      _cat = _catalog.snapshots().listen((d) {
-        final m = d.data();
-        if (m == null) return;
-        Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
-        Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
-        Store.I.applyHub(Map<String, dynamic>.from((m['hub'] as Map?) ?? {}));
-        Store.I.applyHidden(Map<String, dynamic>.from((m['hide'] as Map?) ?? {}));
-      }, onError: (_) {});
-      await checkAdmin();
       Push.init(); // కొత్త పాట notifications
     } catch (_) {
-      ready = false;
+      fbReady = false;
     }
     tick.value++;
   }
@@ -69,22 +69,103 @@ class Cloud {
       await init();
       return ready;
     }
+    final ok = await _loadCatalog(force: true);
+    await checkAdmin();
+    return ok;
+  }
+
+  // ───────── R2 documents (catalog, views, stats) — Firebase లేకుండా ─────────
+  static String? _catTag;
+  static String? pin; // admin key (phone లో మాత్రమే)
+
+  static Map<String, String> get _adminH => pin == null ? const {} : {'x-admin-pin': pin!};
+
+  static void _apply(Map m) {
+    Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
+    Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
+    Store.I.applyHub(Map<String, dynamic>.from((m['hub'] as Map?) ?? {}));
+    Store.I.applyHidden(Map<String, dynamic>.from((m['hide'] as Map?) ?? {}));
+  }
+
+  static Future<File> _catFile() async => File('${(await getApplicationSupportDirectory()).path}/catalog_r2.json');
+
+  /// catalog: R2 నుండి (మారితేనే download — ETag)
+  static Future<bool> _loadCatalog({bool cacheFirst = false, bool force = false}) async {
+    if (cacheFirst) {
+      try {
+        final f = await _catFile();
+        if (await f.exists()) _apply(jsonDecode(await f.readAsString()) as Map);
+      } catch (_) {}
+    }
     try {
-      final d = await _catalog.get(const GetOptions(source: Source.server));
-      final m = d.data();
-      if (m != null) {
-        Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
-        Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
+      final r = await _http('GET', '$kFilesBase/d/config/catalog', headers: {if (_catTag != null && !force) 'if-none-match': _catTag!});
+      if (r.$1 == 304) return true;
+      if (r.$1 != 200) return false;
+      final m = jsonDecode(r.$2) as Map;
+      _catTag = r.$3;
+      if (m.isNotEmpty) {
+        _apply(m);
+        try {
+          await (await _catFile()).writeAsString(r.$2);
+        } catch (_) {}
       }
-      await checkAdmin();
       return true;
     } catch (_) {
       return false;
     }
   }
 
+  static Future<(int, String, String?)> _http(String method, String url, {Map<String, String> headers = const {}, Object? body}) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final rq = await c.openUrl(method, Uri.parse(url));
+      headers.forEach(rq.headers.set);
+      if (body != null) {
+        rq.headers.contentType = ContentType.json;
+        rq.write(jsonEncode(body));
+      }
+      final rs = await rq.close().timeout(const Duration(seconds: 40));
+      final t = await rs.transform(utf8.decoder).join();
+      return (rs.statusCode, t, rs.headers.value('etag'));
+    } finally {
+      c.close();
+    }
+  }
+
+  /// document లో మార్పు (merge). విలువలు: _del, _now, inc(n), {'\$set': v}
+  static Future<void> _merge(String doc, Map<String, dynamic> patch, {bool admin = true}) async {
+    final r = await _http('POST', '$kFilesBase/d/$doc', headers: admin ? _adminH : const {}, body: patch);
+    if (r.$1 != 200) throw Exception('Server ${r.$1}: ${r.$2}');
+  }
+
+  static Future<void> _cat2(Map<String, dynamic> patch) async {
+    await _merge('config/catalog', {...patch, 'at': _now});
+    _catTag = null;
+    unawaited(_loadCatalog(force: true));
+  }
+
+  static const _del = {'\$del': 1};
+  static const _now = {'\$now': 1};
+  static Map<String, dynamic> inc(num n) => {'\$inc': n};
+
   // ───────── Admin ─────────
   static Future<void> checkAdmin() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      pin ??= sp.getString('r2_admin_pin');
+      if (pin != null) {
+        final r = await _http('GET', '$kFilesBase/a/check', headers: _adminH);
+        if (r.$1 == 200) {
+          admin = true;
+        } else if (r.$1 == 403) {
+          admin = false;
+          pin = null;
+          await sp.remove('r2_admin_pin');
+        }
+        tick.value++;
+        return;
+      }
+    } catch (_) {}
     final u = uid;
     if (!ready || u == null) return;
     try {
@@ -165,11 +246,15 @@ class Cloud {
 
   /// Admin key సరైనదైతే ఈ phone ని admin గా నమోదు చేస్తుంది
   static Future<bool> claimAdmin(String key) async {
-    final u = uid;
-    if (!ready || u == null) return false;
+    final k = key.trim();
+    if (k.isEmpty) return false;
     try {
-      await _db.doc('admins/$u').set({'key': key.trim(), 'at': FieldValue.serverTimestamp()});
+      final r = await _http('GET', '$kFilesBase/a/check', headers: {'x-admin-pin': k});
+      if (r.$1 != 200) return false;
+      pin = k;
+      (await SharedPreferences.getInstance()).setString('r2_admin_pin', k);
       admin = true;
+      ready = true;
       tick.value++;
       return true;
     } catch (_) {
@@ -181,32 +266,24 @@ class Cloud {
   static Future<void> setSong(String id, Map<String, dynamic> data) async {
     if (!ready) return;
     if (!admin) throw Exception('admin'); // server లో save కాకపోతే success చూపకూడదు
-    await _catalog.set({
-      'songs': {id: data},
-      'at': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _cat2({'songs': {id: data}});
   }
 
   /// తరగతి పాఠం (video / PDF) — server లో
   static Future<void> setLesson(String id, Map<String, dynamic> data) async {
     if (!ready) return;
     if (!admin) throw Exception('admin');
-    await _catalog.set({
-      'lessons': {id: data},
-      'at': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _cat2({'lessons': {id: data}});
   }
 
   static Future<void> setOrders(Map<String, double> orders) async {
     if (!ready || !admin || orders.isEmpty) return;
-    await _catalog.set({
-      'songs': {for (final e in orders.entries) e.key: {'order': e.value}},
-    }, SetOptions(merge: true));
+    await _cat2({'songs': {for (final e in orders.entries) e.key: {'order': e.value}}});
   }
 
   static Future<void> setBanners(Map<String, dynamic> data) async {
     if (!ready || !admin) return;
-    await _catalog.set({'banners': data, 'at': FieldValue.serverTimestamp()}, SetOptions(mergeFields: ['banners', 'at']));
+    await _cat2({'banners': {'\$set': data}});
   }
 
   /// మొదటి page box బొమ్మ (i: 0 = Audio, 1–5 = Class) — url null అయితే తీసేయి
@@ -214,36 +291,26 @@ class Cloud {
   static Future<void> setHidden(String key, bool hide) async {
     if (!ready) throw Exception('offline');
     if (!admin) throw Exception('admin');
-    await _catalog.set({
-      'hide': {key: hide ? true : FieldValue.delete()},
-      'at': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _cat2({'hide': {key: hide ? true : _del}});
   }
 
   /// Class లోపలి subject box బొమ్మ — key: 'c1|sub|te'
   static Future<void> setBoxImg(String key, String? url) async {
     if (!ready) throw Exception('offline');
     if (!admin) throw Exception('admin');
-    await _catalog.set({
-      'hub': {key: url ?? FieldValue.delete()},
-      'at': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _cat2({'hub': {key: url ?? _del}});
   }
 
   static Future<void> setHub(int i, String? url) async {
     if (!ready) throw Exception('offline');
     if (!admin) throw Exception('admin');
-    await _catalog.set({
-      'hub': {'$i': url ?? FieldValue.delete()},
-      'at': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _cat2({'hub': {'$i': url ?? _del}});
   }
 
   /// ఫైల్‌ని server కి ఎక్కించి, play / చూపించే link ఇస్తుంది
   static Future<String> upload(String localPath, String folder, {void Function(double)? onProgress}) async {
     final ext = localPath.contains('.') ? localPath.substring(localPath.lastIndexOf('.')).toLowerCase() : '';
     final name = '${DateTime.now().millisecondsSinceEpoch}$ext';
-    final ref = FirebaseStorage.instance.ref('$folder/$name');
     final type = switch (ext) {
       '.mp3' => 'audio/mpeg',
       '.m4a' => 'audio/mp4',
@@ -261,6 +328,7 @@ class Cloud {
     if (kFilesBase.isNotEmpty) {
       return _r2Upload(localPath, '$folder/$name', type ?? 'application/octet-stream', onProgress);
     }
+    final ref = FirebaseStorage.instance.ref('$folder/$name');
     final task = ref.putFile(File(localPath), SettableMetadata(contentType: type, cacheControl: 'public, max-age=31536000'));
     final sub = task.snapshotEvents.listen((s) {
       if (s.totalBytes > 0) onProgress?.call(s.bytesTransferred / s.totalBytes);
@@ -282,8 +350,8 @@ class Cloud {
 
   /// Cloudflare R2 (worker ద్వారా). 90 MB లోపు ఒకేసారి, పెద్దవి 50 MB ముక్కలుగా.
   static Future<String> _r2Upload(String localPath, String key, String type, void Function(double)? onProgress) async {
-    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
-    if (token == null) throw Exception('Admin login అవ్వలేదు — మళ్ళీ OTP తో login అవ్వండి.');
+    final token = pin != null ? null : (fbReady ? await FirebaseAuth.instance.currentUser?.getIdToken() : null);
+    if (token == null && pin == null) throw Exception('Admin login అవ్వలేదు — Admin key తో మళ్ళీ login అవ్వండి.');
     final file = File(localPath);
     final len = await file.length();
     final path = key.split('/').map(Uri.encodeComponent).join('/');
@@ -296,7 +364,11 @@ class Cloud {
       for (var attempt = 0; attempt < 3; attempt++) {
         try {
           final req = await client.openUrl(method, Uri.parse(url));
-          req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          if (pin != null) {
+            req.headers.set('x-admin-pin', pin!);
+          } else {
+            req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          }
           req.headers.set(HttpHeaders.contentTypeHeader, jsonBody != null ? 'application/json' : type);
           if (jsonBody != null) {
             req.write(jsonBody);
@@ -435,8 +507,8 @@ class Cloud {
     if (_viewsAt != null && DateTime.now().difference(_viewsAt!) < const Duration(minutes: 5)) return;
     _viewsAt = DateTime.now();
     try {
-      final d = await _db.doc('stats/views').get();
-      final m = (d.data()?['l'] as Map?) ?? {};
+      final r = await _http('GET', '$kFilesBase/d/stats/views');
+      final m = ((jsonDecode(r.$2) as Map)['l'] as Map?) ?? {};
       for (final e in m.entries) {
         if (e.value is num) views['${e.key}'] = (e.value as num).toInt();
       }
@@ -450,9 +522,9 @@ class Cloud {
     viewsTick.value++;
     if (!ready) return;
     try {
-      await _db.doc('stats/views').set({
-        'l': {id: FieldValue.increment(1)}
-      }, SetOptions(merge: true));
+      await _merge('stats/views', {
+        'l': {id: inc(1)}
+      }, admin: false);
     } catch (_) {}
   }
 
@@ -460,15 +532,15 @@ class Cloud {
   static Future<void> logPlay({required String id, required String title, required int cls, required String sec}) async {
     if (!ready) return;
     try {
-      await _db.doc('stats/${dayKey()}').set({
-        'plays': FieldValue.increment(1),
+      await _merge('stats/${dayKey()}', {
+        'plays': inc(1),
         'songs': {
-          id: {'plays': FieldValue.increment(1), 'title': title, 'cls': cls, 'sec': sec}
+          id: {'plays': inc(1), 'title': title, 'cls': cls, 'sec': sec}
         },
         'classes': {
-          'c$cls': {'plays': FieldValue.increment(1)}
+          'c$cls': {'plays': inc(1)}
         },
-      }, SetOptions(merge: true));
+      }, admin: false);
     } catch (_) {}
   }
 
@@ -476,22 +548,22 @@ class Cloud {
   static Future<void> logTime({required String id, required int cls, required int secs}) async {
     if (!ready || secs < 3) return;
     try {
-      await _db.doc('stats/${dayKey()}').set({
-        'secs': FieldValue.increment(secs),
+      await _merge('stats/${dayKey()}', {
+        'secs': inc(secs),
         'songs': {
-          id: {'secs': FieldValue.increment(secs)}
+          id: {'secs': inc(secs)}
         },
         'classes': {
-          'c$cls': {'secs': FieldValue.increment(secs)}
+          'c$cls': {'secs': inc(secs)}
         },
-      }, SetOptions(merge: true));
+      }, admin: false);
     } catch (_) {}
   }
 
   static Future<Map<String, dynamic>?> stats(String day) async {
-    if (!ready) return null;
-    final d = await _db.doc('stats/$day').get(const GetOptions(source: Source.server));
-    return d.data();
+    final r = await _http('GET', '$kFilesBase/d/stats/$day', headers: _adminH);
+    if (r.$1 != 200) return null;
+    return Map<String, dynamic>.from(jsonDecode(r.$2) as Map);
   }
 
   // ───────── Listen Together ─────────
