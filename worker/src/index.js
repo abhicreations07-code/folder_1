@@ -156,7 +156,11 @@ async function handle(req, env) {
     if (url.pathname === '/' || url.pathname === '/ping') return text(200, 'chinnari files ok');
     if (!key || !KEY_OK.test(key) || key.includes('..')) return text(400, 'bad name');
 
-    if (kind === 'f' && (req.method === 'GET' || req.method === 'HEAD')) return serve(req, env, key);
+    if (kind === 'f' && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (/^(users|sys|db)\//.test(key)) return text(404, 'not found'); // private
+      return serve(req, env, key);
+    }
+    if (kind === 'auth' && req.method === 'POST') return auth(req, env, key);
     if (kind === 'd') return doc(req, env, key);
     if (kind === 'a') {
       const no = await needAdmin(req, env);
@@ -253,4 +257,101 @@ async function doc(req, env, name) {
     await new Promise((r) => setTimeout(r, 50 + Math.random() * 200));
   }
   return text(409, 'busy, try again');
+}
+
+// ───────── user accounts (email + password, Google) — R2 users/<sha>.json ─────────
+const enc = new TextEncoder();
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let secretKey = null;
+
+async function sessionKey(env) {
+  if (secretKey) return secretKey;
+  let o = await env.BUCKET.get('sys/session-secret');
+  let raw = o ? await o.text() : '';
+  if (!raw) {
+    raw = hex(crypto.getRandomValues(new Uint8Array(32)));
+    await env.BUCKET.put('sys/session-secret', raw);
+  }
+  secretKey = await crypto.subtle.importKey('raw', enc.encode(raw), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return secretKey;
+}
+
+async function makeToken(env, user) {
+  const body = b64u(enc.encode(JSON.stringify({ e: user.email, n: user.name, x: Date.now() + 365 * 864e5 })));
+  const sig = await crypto.subtle.sign('HMAC', await sessionKey(env), enc.encode(body));
+  return body + '.' + b64u(new Uint8Array(sig));
+}
+
+async function hashPass(pass, saltHex) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(saltHex), iterations: 10000 }, k, 256);
+  return hex(bits);
+}
+
+const userKey = async (email) => 'users/' + hex(await crypto.subtle.digest('SHA-256', enc.encode(email))) + '.json';
+const okEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+
+async function auth(req, env, what) {
+  let b;
+  try { b = await req.json(); } catch (_) { return text(400, 'bad request'); }
+  const email = String(b.email || '').trim().toLowerCase();
+  const reply = async (u) => json({ token: await makeToken(env, u), name: u.name, email: u.email });
+
+  if (what === 'signup') {
+    const name = String(b.name || '').trim().slice(0, 60);
+    const pass = String(b.password || '');
+    if (!okEmail(email)) return text(400, 'Email సరిగ్గా లేదు');
+    if (pass.length < 6) return text(400, 'Password కనీసం 6 అక్షరాలు ఉండాలి');
+    if (!name) return text(400, 'పేరు ఇవ్వండి');
+    const k = await userKey(email);
+    if (await env.BUCKET.head(k)) return text(409, 'ఈ email తో ఇప్పటికే account ఉంది — Sign in చేయండి');
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const u = { name, email, salt, hash: await hashPass(pass, salt), at: new Date().toISOString(), via: 'email' };
+    await env.BUCKET.put(k, JSON.stringify(u), { httpMetadata: { contentType: 'application/json' } });
+    return reply(u);
+  }
+  if (what === 'signin') {
+    const o = await env.BUCKET.get(await userKey(email));
+    const u = o ? await o.json() : null;
+    if (!u || !u.hash || (await hashPass(String(b.password || ''), u.salt)) !== u.hash) {
+      await new Promise((r) => setTimeout(r, 800));
+      return text(401, 'Email లేదా password తప్పు');
+    }
+    return reply(u);
+  }
+  if (what === 'google') {
+    if (!env.GOOGLE_CLIENT_IDS) return text(503, 'Google login ఇంకా on చేయలేదు');
+    let p;
+    try { p = await verifyGoogle(String(b.idToken || ''), String(env.GOOGLE_CLIENT_IDS).split(',')); } catch (e) { return text(401, 'Google login కాలేదు (' + e.message + ')'); }
+    const gmail = String(p.email || '').toLowerCase();
+    const k = await userKey(gmail);
+    const o = await env.BUCKET.get(k);
+    let u = o ? await o.json() : null;
+    if (!u) {
+      u = { name: p.name || gmail.split('@')[0], email: gmail, at: new Date().toISOString(), via: 'google' };
+      await env.BUCKET.put(k, JSON.stringify(u), { httpMetadata: { contentType: 'application/json' } });
+    }
+    return reply(u);
+  }
+  return text(404, 'not found');
+}
+
+let gkeys = null, gUntil = 0;
+async function verifyGoogle(tok, auds) {
+  const [h, p, s] = tok.split('.');
+  if (!s) throw new Error('token');
+  const head = b64urlJson(h), body = b64urlJson(p);
+  if (!auds.includes(body.aud)) throw new Error('aud');
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(body.iss)) throw new Error('iss');
+  if (body.exp < Date.now() / 1000 || !body.email_verified) throw new Error('expired');
+  if (!gkeys || Date.now() > gUntil) {
+    gkeys = (await (await fetch('https://www.googleapis.com/oauth2/v3/certs')).json()).keys;
+    gUntil = Date.now() + 3600e3;
+  }
+  const jwk = gkeys.find((k) => k.kid === head.kid);
+  if (!jwk) throw new Error('kid');
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlBytes(s), enc.encode(h + '.' + p)))) throw new Error('signature');
+  return body;
 }

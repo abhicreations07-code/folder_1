@@ -1,13 +1,16 @@
-import 'dart:math';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../cloud_config.dart';
 import '../data.dart';
 import '../ui.dart';
 
-/// Login: Mobile number → OTP (4 అంకెలు)
-/// గమనిక: SMS server లేదు కాబట్టి OTP స్క్రీన్‌పై చూపిస్తుంది (demo).
+/// Login: Email + Password (Sign in / Sign up) లేదా Google — OTP లేదు.
+/// Accounts మన Cloudflare server లో (password లు hash గా మాత్రమే).
 class LoginPage extends StatefulWidget {
   final VoidCallback onDone;
   const LoginPage({super.key, required this.onDone});
@@ -16,292 +19,275 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMixin {
-  // logo మీద సీతాకోకచిలుక — మెల్లగా రెక్కలు
   late final AnimationController _wing = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
-  final _phone = TextEditingController();
-  final _otp = TextEditingController();
-  final _otpFocus = FocusNode();
-  String? _code;
+  final _name = TextEditingController();
+  final _mail = TextEditingController();
+  final _pass = TextEditingController();
+  bool _up = false; // Sign up page
+  bool _show = false; // password చూపించు
+  bool _busy = false;
   String? _err;
+
+  // తెల్లని premium theme
+  static const _ink = Color(0xFF14203F);
+  static const _sub = Color(0xFF6B7690);
+  static const _fill = Color(0xFFF5F7FB);
+  static const _line = Color(0xFFE1E6EF);
+  static const _r = 16.0; // అన్ని boxes కి ఒకే curve
+  static const _h = 54.0;
 
   @override
   void dispose() {
     _wing.dispose();
-    _phone.dispose();
-    _otp.dispose();
-    _otpFocus.dispose();
+    _name.dispose();
+    _mail.dispose();
+    _pass.dispose();
     super.dispose();
   }
 
-  void _send() {
-    final p = _phone.text.trim();
-    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(p)) {
-      setState(() => _err = 'Enter a valid 10-digit mobile number');
-      return;
-    }
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    final email = _mail.text.trim().toLowerCase();
+    final pass = _pass.text;
+    if (_up && _name.text.trim().isEmpty) return setState(() => _err = 'పేరు ఇవ్వండి');
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(email)) return setState(() => _err = 'Email సరిగ్గా ఇవ్వండి');
+    if (pass.length < 6) return setState(() => _err = 'Password కనీసం 6 అక్షరాలు');
     setState(() {
       _err = null;
-      _code = (1000 + Random().nextInt(9000)).toString();
-      _otp.clear();
+      _busy = true;
     });
-    Future.delayed(const Duration(milliseconds: 350), () => _otpFocus.requestFocus());
-  }
-
-  void _verify() {
-    if (_otp.text == _code) {
-      Store.I.phone = _phone.text.trim();
+    try {
+      final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+      final rq = await c.postUrl(Uri.parse('$kFilesBase/auth/${_up ? 'signup' : 'signin'}'));
+      rq.headers.contentType = ContentType.json;
+      rq.write(jsonEncode({'name': _name.text.trim(), 'email': email, 'password': pass}));
+      final rs = await rq.close().timeout(const Duration(seconds: 30));
+      final body = await rs.transform(utf8.decoder).join();
+      c.close();
+      if (rs.statusCode != 200) {
+        setState(() => _err = body.length < 120 ? body : 'Login కాలేదు (${rs.statusCode})');
+        return;
+      }
+      final m = jsonDecode(body) as Map;
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString('auth_token', '${m['token']}');
+      await sp.setString('auth_name', '${m['name']}');
+      Store.I.phone = '${m['email']}'; // login అయిన account (email)
       Store.I.save();
       widget.onDone();
-    } else {
-      setState(() => _err = 'Wrong OTP. Please try again.');
+    } catch (_) {
+      setState(() => _err = 'Internet చూడండి, మళ్ళీ ప్రయత్నించండి');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  // splash లాంటి తెల్లని theme రంగులు
-  static const _ink = Color(0xFF14203F);
-  static const _sub = Color(0xFF6B7690);
-  static const _fill = Color(0xFFF6F8FC);
-  static const _line = Color(0xFFDCE2EC);
-  static const _blue = Color(0xFF1E3A8A);
+  void _google() => toast(context, 'Google login త్వరలో వస్తుంది — ఇప్పటికి Email తో చేయండి');
+  void _forgot() => toast(context, 'Password మార్చడానికి admin ని సంప్రదించండి — త్వరలో email link వస్తుంది');
 
   @override
   Widget build(BuildContext context) {
-    final otpStep = _code != null;
-    final top = MediaQuery.of(context).padding.top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
       child: Scaffold(
-      backgroundColor: const Color(0xFFF4EEF7),
-      body: Stack(children: [
-        // splash లోని అదే బొమ్మ
-        Positioned.fill(child: Image.asset('assets/splash/splash_bg.jpg', fit: BoxFit.cover)),
-        // పైన ఆకాశం కొంచెం నీలంగా
-        const Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 380,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x8C6FAEEA), Color(0x4D8EC3F2), Color(0x00A9D2F5)],
-                  stops: [0, .45, 1],
+        backgroundColor: Colors.white,
+        body: Stack(children: [
+          // పైన లేత రంగుల వెలుగు
+          const Positioned(
+            top: -120,
+            left: -60,
+            right: -60,
+            height: 420,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(colors: [Color(0x1F7C8CFF), Color(0x0FFF8FC8), Color(0x00FFFFFF)], stops: [0, .45, 1]),
                 ),
               ),
             ),
           ),
-        ),
-        // పైన time అక్షరాలు తెల్లగా కనిపించడానికి
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: top + 26,
-          child: const IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x59203A5C), Color(0x00203A5C)])),
-            ),
-          ),
-        ),
-        SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
-              child: Column(children: [
-                SizedBox(
-                  width: 128,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Image.asset('assets/splash/logo.png', width: 128, fit: BoxFit.contain),
-                    // logo లో ఉన్నట్టే — అక్షరాల పైన సీతాకోకచిలుక
-                    Positioned(
-                      left: 81,
-                      top: 0,
-                      width: 32.4,
-                      child: AnimatedBuilder(
-                        animation: _wing,
-                        builder: (_, child) => Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.identity()
-                            ..scale(.72 + .28 * Curves.easeInOut.transform(_wing.value), 1.0),
-                          child: child,
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(38, 16, 38, 24),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Center(child: _logo()),
+                  const SizedBox(height: 26),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    child: Column(key: ValueKey(_up), crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_up ? 'Sign up' : 'Sign in', style: const TextStyle(color: _ink, fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -.3)),
+                      const SizedBox(height: 2),
+                      Text(_up ? 'Create your Chinnari account' : 'Welcome back', style: const TextStyle(color: _sub, fontSize: 13.5)),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_up) ...[_field(_name, Icons.person_outline_rounded, 'Name', type: TextInputType.name), const SizedBox(height: 10)],
+                  _field(_mail, Icons.mail_outline_rounded, 'Email', type: TextInputType.emailAddress),
+                  const SizedBox(height: 10),
+                  _field(_pass, Icons.lock_outline_rounded, 'Password', pass: true),
+                  if (!_up)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _forgot,
+                        style: TextButton.styleFrom(foregroundColor: const Color(0xFFE0663A), padding: const EdgeInsets.fromLTRB(8, 10, 0, 4)),
+                        child: const Text('Forgot password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 14),
+                  if (_err != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(_err!, style: const TextStyle(color: Color(0xFFD93A3A), fontSize: 12.5, fontWeight: FontWeight.w500)),
+                    ),
+                  _mainBtn(),
+                  const SizedBox(height: 18),
+                  Row(children: const [
+                    Expanded(child: Divider(color: _line, height: 1)),
+                    Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(color: _sub, fontSize: 12.5))),
+                    Expanded(child: Divider(color: _line, height: 1)),
+                  ]),
+                  const SizedBox(height: 18),
+                  _googleBtn(),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _up = !_up;
+                        _err = null;
+                      }),
+                      child: Text.rich(
+                        TextSpan(
+                          text: _up ? 'Already have an account? ' : "Don't have an account? ",
+                          style: const TextStyle(color: _sub, fontSize: 13),
+                          children: [TextSpan(text: _up ? 'Sign in' : 'Sign up', style: const TextStyle(color: _ink, fontWeight: FontWeight.w700))],
                         ),
-                        child: Image.asset('assets/splash/butterfly.png'),
                       ),
                     ),
-                  ]),
-                ),
-                const SizedBox(height: 6),
-                const Text('CHINNARI',
-                    style: TextStyle(color: Color(0xFF14203F), fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: 4.5, height: 1.1)),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-                  decoration: BoxDecoration(
-                    color: const Color(0xF5FFFFFF),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: const Color(0xFFFFFFFF), width: 1.2),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x2914203F), blurRadius: 48, offset: Offset(0, 22), spreadRadius: -12),
-                      BoxShadow(color: Color(0x0F14203F), blurRadius: 6, offset: Offset(0, 2)),
-                    ],
                   ),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 320),
-                    switchInCurve: Curves.easeOut,
-                    child: otpStep ? _otpView() : _phoneView(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text('By continuing you agree to use Chinnari safely with your child.',
-                    textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF55607A), fontSize: 11.5)),
-              ]),
-            ),
-          ),
-        ),
-      ]),
-    ),
-    );
-  }
-
-  Widget _phoneView() {
-    return Column(key: const ValueKey('phone'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Login', style: TextStyle(color: _ink, fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -.3)),
-      const SizedBox(height: 6),
-      const Text('Enter your mobile number to get an OTP', style: TextStyle(color: _sub, fontSize: 13.5, height: 1.35)),
-      const SizedBox(height: 20),
-      Container(
-        height: 56,
-        decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(14), border: Border.all(color: _line)),
-        child: Row(children: [
-          const SizedBox(width: 14),
-          const Text('🇮🇳  +91', style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w600)),
-          Container(width: 1, height: 26, margin: const EdgeInsets.symmetric(horizontal: 12), color: _line),
-          Expanded(
-            child: TextField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              maxLength: 10,
-              cursorColor: _blue,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 1.5),
-              decoration: const InputDecoration(
-                counterText: '',
-                border: InputBorder.none,
-                hintText: '98765 43210',
-                hintStyle: TextStyle(color: Color(0xFFB3BBCB), letterSpacing: 1.5),
+                ]),
               ),
-              onSubmitted: (_) => _send(),
             ),
           ),
         ]),
       ),
-      _errText(),
-      const SizedBox(height: 18),
-      _mainBtn('Get OTP', _send),
-    ]);
+    );
   }
 
-  Widget _otpView() {
-    final p = _phone.text.trim();
-    return Column(key: const ValueKey('otp'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Pressable(
-          onTap: () => setState(() {
-            _code = null;
-            _err = null;
-          }),
-          child: const SizedBox(width: 36, height: 36, child: Icon(Icons.arrow_back_rounded, size: 22, color: _ink)),
-        ),
+  // గుండ్రం లేకుండా — logo మాత్రమే, సీతాకోకచిలుక రెక్కలు ఆడుతూ
+  Widget _logo() => SizedBox(
+        width: 150,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Image.asset('assets/splash/logo.png', width: 150, fit: BoxFit.contain),
+          Positioned(
+            left: 95,
+            top: 0,
+            width: 38,
+            child: AnimatedBuilder(
+              animation: _wing,
+              builder: (_, child) => Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()..scale(.72 + .28 * Curves.easeInOut.transform(_wing.value), 1.0),
+                child: child,
+              ),
+              child: Image.asset('assets/splash/butterfly.png'),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _field(TextEditingController c, IconData icon, String hint, {bool pass = false, TextInputType? type}) {
+    return Container(
+      height: _h,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(color: _fill, borderRadius: BorderRadius.circular(_r), border: Border.all(color: _line)),
+      child: Row(children: [
+        Icon(icon, size: 21, color: const Color(0xFF7D8AA8)),
         const SizedBox(width: 12),
-        const Text('Verify OTP', style: TextStyle(color: _ink, fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -.3)),
-      ]),
-      const SizedBox(height: 8),
-      Text('Sent to +91 ${p.substring(0, 5)} ${p.substring(5)}', style: const TextStyle(color: _sub, fontSize: 13.5)),
-      const SizedBox(height: 20),
-      // 4 బాక్సులు — ఒకే hidden TextField
-      GestureDetector(
-        onTap: () => _otpFocus.requestFocus(),
-        child: Stack(children: [
-          Opacity(
-            opacity: 0,
-            child: TextField(
-              controller: _otp,
-              focusNode: _otpFocus,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: (v) {
-                setState(() => _err = null);
-                if (v.length == 4) _verify();
-              },
-            ),
+        Expanded(
+          child: TextField(
+            controller: c,
+            obscureText: pass && !_show,
+            keyboardType: type,
+            autocorrect: false,
+            enableSuggestions: !pass,
+            cursorColor: _ink,
+            style: const TextStyle(color: _ink, fontSize: 15.5, fontWeight: FontWeight.w500),
+            decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: hint, hintStyle: const TextStyle(color: Color(0xFF9AA4BA), fontWeight: FontWeight.w400)),
+            onSubmitted: (_) => _submit(),
           ),
-          Row(children: [
-            for (var i = 0; i < 4; i++) ...[
-              if (i > 0) const SizedBox(width: 12),
-              Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 58,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _otp.text.length == i ? Colors.white : _fill,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _otp.text.length == i ? _blue : _line, width: _otp.text.length == i ? 1.6 : 1),
-                    boxShadow: _otp.text.length == i ? const [BoxShadow(color: Color(0x221E3A8A), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -4)] : null,
-                  ),
-                  child: Text(_otp.text.length > i ? _otp.text[i] : '', style: const TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w700)),
-                ),
-              ),
-            ],
-          ]),
-        ]),
-      ),
-      _errText(),
-      const SizedBox(height: 14),
-      // Demo OTP
-      Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: const Color(0xFFEEF2FB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFDCE3F3))),
-        child: Row(children: [
-          const Icon(Icons.sms_rounded, size: 18, color: _blue),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Your OTP is $_code', style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w600))),
-          GestureDetector(
-            onTap: _send,
-            child: const Text('Resend', style: TextStyle(color: _blue, fontSize: 13, fontWeight: FontWeight.w700)),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 18),
-      _mainBtn('Verify & Continue', _verify),
-    ]);
-  }
-
-  Widget _errText() => _err == null
-      ? const SizedBox(height: 0)
-      : Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: const TextStyle(color: Color(0xFFD93636), fontSize: 12.5)));
-
-  Widget _mainBtn(String label, VoidCallback onTap) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        height: 54,
-        width: double.infinity,
-        alignment: Alignment.center,
-        // కొంచెం ముదురు navy — premium
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF27449A), Color(0xFF14286A)]),
-          border: Border.all(color: const Color(0x33FFFFFF)),
-          boxShadow: const [BoxShadow(color: Color(0x5514286A), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -8)],
         ),
-        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: .3)),
-      ),
+        if (pass)
+          GestureDetector(
+            onTap: () => setState(() => _show = !_show),
+            child: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 21, color: const Color(0xFF7D8AA8)),
+          ),
+      ]),
     );
   }
+
+  Widget _mainBtn() => GestureDetector(
+        onTap: _busy ? null : _submit,
+        child: Container(
+          height: _h,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_r),
+            gradient: const LinearGradient(colors: [Color(0xFFFFB84D), Color(0xFFFF7AB6)]),
+            boxShadow: const [BoxShadow(color: Color(0x40FF7AB6), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -6)],
+          ),
+          child: _busy
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              : Text(_up ? 'Create account' : 'Sign in', style: const TextStyle(color: Color(0xFF1A1033), fontSize: 16, fontWeight: FontWeight.w700)),
+        ),
+      );
+
+  Widget _googleBtn() => GestureDetector(
+        onTap: _google,
+        child: Container(
+          height: _h,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(_r),
+            border: Border.all(color: _line),
+            boxShadow: const [BoxShadow(color: Color(0x1214203F), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -4)],
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
+            _GoogleG(),
+            SizedBox(width: 12),
+            Text('Google', style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      );
+}
+
+/// Google రంగుల "G"
+class _GoogleG extends StatelessWidget {
+  const _GoogleG();
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 22, height: 22, child: CustomPaint(painter: _GPainter()));
+}
+
+class _GPainter extends CustomPainter {
+  const _GPainter();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width * .2;
+    final r = Rect.fromLTWH(w / 2, w / 2, s.width - w, s.height - w);
+    Paint p(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w;
+    const d = 3.14159265 / 180;
+    canvas.drawArc(r, -40 * d, -95 * d, false, p(const Color(0xFFEA4335)));
+    canvas.drawArc(r, -135 * d, -90 * d, false, p(const Color(0xFFFBBC05)));
+    canvas.drawArc(r, -225 * d, -90 * d, false, p(const Color(0xFF34A853)));
+    canvas.drawArc(r, -315 * d, -50 * d, false, p(const Color(0xFF4285F4)));
+    canvas.drawRect(Rect.fromLTWH(s.width * .5, s.height * .5 - w / 2, s.width * .5 - w / 2 + 1, w), Paint()..color = const Color(0xFF4285F4));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

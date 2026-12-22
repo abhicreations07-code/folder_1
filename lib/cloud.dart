@@ -80,6 +80,16 @@ class Cloud {
 
   static Map<String, String> get _adminH => pin == null ? const {} : {'x-admin-pin': pin!};
 
+  /// admin key ఉంటే అది; లేకపోతే SMS OTP login (Firebase) token
+  static Future<Map<String, String>> _authH() async {
+    if (pin != null) return _adminH;
+    try {
+      final t = fbReady ? await FirebaseAuth.instance.currentUser?.getIdToken() : null;
+      if (t != null) return {'authorization': 'Bearer $t'};
+    } catch (_) {}
+    return const {};
+  }
+
   static void _apply(Map m) {
     Store.I.applyCatalog(Map<String, dynamic>.from((m['songs'] as Map?) ?? {}), Map<String, dynamic>.from((m['banners'] as Map?) ?? {}));
     Store.I.applyLessons(Map<String, dynamic>.from((m['lessons'] as Map?) ?? {}));
@@ -134,7 +144,7 @@ class Cloud {
 
   /// document లో మార్పు (merge). విలువలు: _del, _now, inc(n), {'\$set': v}
   static Future<void> _merge(String doc, Map<String, dynamic> patch, {bool admin = true}) async {
-    final r = await _http('POST', '$kFilesBase/d/$doc', headers: admin ? _adminH : const {}, body: patch);
+    final r = await _http('POST', '$kFilesBase/d/$doc', headers: admin ? await _authH() : const {}, body: patch);
     if (r.$1 != 200) throw Exception('Server ${r.$1}: ${r.$2}');
   }
 
@@ -561,7 +571,7 @@ class Cloud {
   }
 
   static Future<Map<String, dynamic>?> stats(String day) async {
-    final r = await _http('GET', '$kFilesBase/d/stats/$day', headers: _adminH);
+    final r = await _http('GET', '$kFilesBase/d/stats/$day', headers: await _authH());
     if (r.$1 != 200) return null;
     return Map<String, dynamic>.from(jsonDecode(r.$2) as Map);
   }
