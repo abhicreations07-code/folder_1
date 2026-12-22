@@ -95,7 +95,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(26, 16, 26, 24),
+                padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Center(child: _logo()),
                   const SizedBox(height: 26),
@@ -222,7 +222,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_r),
             gradient: const LinearGradient(colors: [Color(0xFF3557C8), Color(0xFF233F9E)]),
-            boxShadow: const [BoxShadow(color: Color(0x40233F9E), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -6)],
+            boxShadow: const [BoxShadow(color: Color(0x30233F9E), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -6)],
           ),
           child: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
@@ -238,7 +238,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
             color: Colors.white,
             borderRadius: BorderRadius.circular(_r),
             border: Border.all(color: _line),
-            boxShadow: const [BoxShadow(color: Color(0x1214203F), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -4)],
+            boxShadow: const [BoxShadow(color: Color(0x0C14203F), blurRadius: 10, offset: Offset(0, 4), spreadRadius: -4)],
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
             _GoogleG(),
