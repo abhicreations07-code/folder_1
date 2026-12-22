@@ -5,6 +5,7 @@ workers_dev = true
 
 [vars]
 PROJECT = "chinnari-1cc41"
+GOOGLE_CLIENT_IDS = "1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com"
 
 [[r2_buckets]]
 binding = "BUCKET"

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../cloud_config.dart';
@@ -57,24 +58,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       _busy = true;
     });
     try {
-      final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-      final rq = await c.postUrl(Uri.parse('$kFilesBase/auth/${_up ? 'signup' : 'signin'}'));
-      rq.headers.contentType = ContentType.json;
-      rq.write(jsonEncode({'name': _name.text.trim(), 'email': email, 'password': pass}));
-      final rs = await rq.close().timeout(const Duration(seconds: 30));
-      final body = await rs.transform(utf8.decoder).join();
-      c.close();
-      if (rs.statusCode != 200) {
-        setState(() => _err = body.length < 120 ? body : 'Login కాలేదు (${rs.statusCode})');
-        return;
-      }
-      final m = jsonDecode(body) as Map;
-      final sp = await SharedPreferences.getInstance();
-      await sp.setString('auth_token', '${m['token']}');
-      await sp.setString('auth_name', '${m['name']}');
-      Store.I.phone = '${m['email']}'; // login అయిన account (email)
-      Store.I.save();
-      widget.onDone();
+      await _finish(_up ? 'signup' : 'signin', {'name': _name.text.trim(), 'email': email, 'password': pass});
     } catch (_) {
       setState(() => _err = 'Internet చూడండి, మళ్ళీ ప్రయత్నించండి');
     } finally {
@@ -82,7 +66,58 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     }
   }
 
-  void _google() => toast(context, 'Google login త్వరలో వస్తుంది — ఇప్పటికి Email తో చేయండి');
+  /// server కి పంపి, సరైతే login పూర్తి
+  Future<void> _finish(String what, Map<String, dynamic> body) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final rq = await c.postUrl(Uri.parse('$kFilesBase/auth/$what'));
+      rq.headers.contentType = ContentType.json;
+      rq.write(jsonEncode(body));
+      final rs = await rq.close().timeout(const Duration(seconds: 30));
+      final txt = await rs.transform(utf8.decoder).join();
+      if (rs.statusCode != 200) {
+        if (mounted) setState(() => _err = txt.length < 120 ? txt : 'Login కాలేదు (${rs.statusCode})');
+        return;
+      }
+      final m = jsonDecode(txt) as Map;
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString('auth_token', '${m['token']}');
+      await sp.setString('auth_name', '${m['name']}');
+      Store.I.phone = '${m['email']}'; // login అయిన account (email)
+      Store.I.save();
+      widget.onDone();
+    } finally {
+      c.close();
+    }
+  }
+
+  Future<void> _google() async {
+    if (_busy) return;
+    setState(() {
+      _err = null;
+      _busy = true;
+    });
+    try {
+      final g = GoogleSignIn(scopes: const ['email'], serverClientId: kGoogleWebClientId);
+      try {
+        await g.signOut(); // ప్రతిసారి account ఎంచుకునేలా
+      } catch (_) {}
+      final acc = await g.signIn();
+      if (acc == null) return; // user వెనక్కి వెళ్ళారు
+      final idToken = (await acc.authentication).idToken;
+      if (idToken == null) {
+        setState(() => _err = 'Google login కాలేదు — మళ్ళీ ప్రయత్నించండి');
+        return;
+      }
+      await _finish('google', {'idToken': idToken});
+    } on PlatformException catch (e) {
+      setState(() => _err = e.code == 'network_error' ? 'Internet చూడండి' : 'Google login కాలేదు (${e.code})');
+    } catch (_) {
+      setState(() => _err = 'Google login కాలేదు — మళ్ళీ ప్రయత్నించండి');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
   void _forgot() => toast(context, 'Password మార్చడానికి admin ని సంప్రదించండి — త్వరలో email link వస్తుంది');
 
   @override

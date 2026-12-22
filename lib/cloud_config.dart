@@ -28,3 +28,6 @@ dynamic r2fix(dynamic v) {
   if (v is List) return [for (final x in v) r2fix(x)];
   return v;
 }
+
+/// Google login (Web client ID — రహస్యం కాదు)
+const kGoogleWebClientId = '1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com';
