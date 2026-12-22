@@ -92,20 +92,6 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       child: Scaffold(
         backgroundColor: Colors.white,
         body: Stack(children: [
-          // పైన లేత రంగుల వెలుగు
-          const Positioned(
-            top: -120,
-            left: -60,
-            right: -60,
-            height: 420,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(colors: [Color(0x1F7C8CFF), Color(0x0FFF8FC8), Color(0x00FFFFFF)], stops: [0, .45, 1]),
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
