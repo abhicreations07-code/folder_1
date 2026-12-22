@@ -98,9 +98,15 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                 padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Center(child: _logo()),
+                  const SizedBox(height: 8),
+                  const Center(
+                    child: Text('CHINNARI', style: TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 5, height: 1.1)),
+                  ),
                   const SizedBox(height: 26),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
+                    // ఎడమ వైపుకి సమానంగా (boxes తో ఒకే వరుస)
+                    layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, if (cur != null) cur]),
                     child: Column(key: ValueKey(_up), crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_up ? 'Sign up' : 'Sign in', style: const TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.2)),
                       const SizedBox(height: 2),
