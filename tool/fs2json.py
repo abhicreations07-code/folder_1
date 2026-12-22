@@ -34,6 +34,9 @@ d = get(BASE + '/config/catalog')
 if d and 'fields' in d: save('config/catalog', d['fields'])
 else: sys.exit('catalog not readable')
 
+v = get(BASE + '/stats/views')
+if v and 'fields' in v: save('stats/views', v['fields'])
+
 tok = ''
 while True:
     r = get(BASE + '/stats?pageSize=300' + ('&pageToken=' + urllib.parse.quote(tok) if tok else ''))
