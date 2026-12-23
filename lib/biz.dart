@@ -1847,8 +1847,7 @@ class ToPayBox extends StatelessWidget {
 
 /* ======================= HOME: STOCK STATS ROW ======================= */
 
-/// "Stock" line at the bottom of the home card. Tapping it drops a panel over the page,
-/// so the card itself never moves or grows.
+/// "Stock" line at the bottom of the home card. Tapping it slides the same card open downwards.
 class StockStatsRow extends StatefulWidget {
   const StockStatsRow({super.key});
   @override
@@ -1864,38 +1863,16 @@ class _StockStatsRowState extends State<StockStatsRow> {
     bz.load();
   }
 
-  Future<void> _drop() async {
+  double _room = 300; // height left on the screen under this line, above the bottom bar
+
+  void _drop() {
     final box = context.findRenderObject() as RenderBox?;
-    if (box == null) return;
-    final at = box.localToGlobal(Offset.zero);
-    setState(() => open = true);
-    final manage = await showGeneralDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Close stock',
-      barrierColor: const Color(0x330B1D4D),
-      transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (c, _, __) {
-        final mq = MediaQuery.of(c);
-        final top = at.dy + box.size.height + 6;
-        return Stack(children: [
-          Positioned(
-            left: at.dx,
-            width: box.size.width,
-            top: top,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: max(220.0, mq.size.height - top - mq.padding.bottom - 14)),
-              child: const _StockPanel(),
-            ),
-          ),
-        ]);
-      },
-      transitionBuilder: (_, a, __, child) =>
-          FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: child),
-    );
-    if (!mounted) return;
-    setState(() => open = false);
-    if (manage == true) Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage()));
+    if (!open && box != null) {
+      final mq = MediaQuery.of(context);
+      final bottom = box.localToGlobal(Offset.zero).dy + box.size.height;
+      _room = max(190.0, mq.size.height - bottom - mq.viewPadding.bottom - 62 - 34);
+    }
+    setState(() => open = !open);
   }
 
   @override
@@ -1906,8 +1883,8 @@ class _StockStatsRowState extends State<StockStatsRow> {
           final (flex, ink) = stockLines();
           final need = [...flex, ...ink].where((x) => x.need >= 1).length;
           final col = need > 0 ? C.red : const Color(0xFF0F7A3A);
-          return InkWell(
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+          final bar = InkWell(
+            borderRadius: open ? null : const BorderRadius.vertical(bottom: Radius.circular(24)),
             onTap: _drop,
             child: Column(children: [
               const Padding(
@@ -1939,12 +1916,24 @@ class _StockStatsRowState extends State<StockStatsRow> {
               ),
             ]),
           );
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            bar,
+            AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: open
+                  ? ConstrainedBox(constraints: BoxConstraints(maxHeight: _room), child: _StockPanel(flex, ink))
+                  : const SizedBox(width: double.infinity),
+            ),
+          ]);
         },
       );
 }
 
 class _StockPanel extends StatelessWidget {
-  const _StockPanel();
+  final List<StockLine> flex, ink;
+  const _StockPanel(this.flex, this.ink);
 
   static const _ok = Color(0xFF0F7A3A);
 
@@ -1962,78 +1951,61 @@ class _StockPanel extends StatelessWidget {
         ]),
       );
 
-  Widget _num(double v, Color c, {double litres = -1}) => FittedBox(
+  Widget _num(double v, Color c) => FittedBox(
         fit: BoxFit.scaleDown,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
-          if (litres >= 0)
-            Text('${trimNum((litres * 10).round() / 10)} L', style: const TextStyle(fontSize: 11, color: C.mute)),
-        ]),
+        child: Text.rich(TextSpan(children: [
+          TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
+          TextSpan(text: ' ft', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: c)),
+        ])),
       );
 
-  Widget _row(StockLine x) {
-    final ink = x.dot != null;
-    double l(double v) => ink ? v / inkSqftPerL : -1;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, ink ? 6 : 8, 14, ink ? 6 : 8),
-      child: _cells(
-        Row(children: [
-          if (ink) ...[
-            Container(width: 13, height: 13, decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
+  Widget _row(StockLine x) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: _cells(
+          Row(children: [
+            if (x.dot != null) ...[
+              Container(width: 12, height: 12, decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
+              const SizedBox(width: 7),
+            ],
+            Flexible(
+                child: Text(x.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink))),
+          ]),
+          [
+            _num(x.have, _ok),
+            _num(x.order, const Color(0xFFB45309)),
+            _num(x.need, x.need >= 1 ? C.red : _ok),
           ],
-          Flexible(
-              child: Text(x.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink))),
-        ]),
-        [
-          _num(x.have, _ok, litres: l(x.have)),
-          _num(x.order, const Color(0xFFB45309), litres: l(x.order)),
-          _num(x.need, x.need >= 1 ? C.red : _ok, litres: l(x.need)),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        elevation: 10,
-        shadowColor: const Color(0x550B1D4D),
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: ListenableBuilder(
-          listenable: Listenable.merge([bz, Store.i]),
-          builder: (_, __) {
-            final (flex, ink) = stockLines();
-            return SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _head('Flex rolls'),
-                for (final (i, x) in flex.indexed) ...[
-                  if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
-                  _row(x),
-                ],
-                _head('Ink'),
-                for (final (i, x) in ink.indexed) ...[
-                  if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
-                  _row(x),
-                ],
-                Container(
-                  color: const Color(0xFFF3F6FC),
-                  padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
-                  child: Row(children: [
-                    const Expanded(
-                        child: Text('All in sq.ft · ink 5 L = 1000 sq.ft', style: TextStyle(fontSize: 11.5, color: C.mute))),
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w700))),
-                  ]),
-                ),
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(23)),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (title, lines) in [('Flex rolls', flex), ('Ink', ink)]) ...[
+              _head(title),
+              for (final (i, x) in lines.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                _row(x),
+              ],
+            ],
+            Container(
+              color: const Color(0xFFF3F6FC),
+              padding: const EdgeInsets.fromLTRB(14, 0, 6, 0),
+              child: Row(children: [
+                const Expanded(
+                    child: Text('ft = sq.ft · ink 5 L = 1000 ft', style: TextStyle(fontSize: 11.5, color: C.mute))),
+                TextButton(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+                    child: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w700))),
               ]),
-            );
-          },
+            ),
+          ]),
         ),
       );
 }
