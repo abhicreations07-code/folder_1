@@ -214,8 +214,13 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     pageFormat: PdfPageFormat.a4,
     margin: pw.EdgeInsets.zero,
     build: (ctx) => pw.Column(children: [
+      // A4 always: a long bill is made smaller to fit the page instead of being cut at the bottom
       pw.Expanded(
-        child: pw.Padding(
+        child: pw.FittedBox(
+        fit: pw.BoxFit.scaleDown,
+        alignment: pw.Alignment.topCenter,
+        child: pw.Container(
+          width: PdfPageFormat.a4.width,
           padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 0),
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
             // header
@@ -515,6 +520,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             ],
             pw.SizedBox(height: 14),
           ]),
+        ),
         ),
       ),
       pw.Container(
