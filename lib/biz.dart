@@ -663,7 +663,7 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                         Text(inr0(tot()), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: C.nv)),
                       ]),
                     ),
-                  PrimaryBtn(old == null ? 'Save' : 'Save changes', color: m.color, onTap: () async {
+                  PrimaryBtn(old == null ? 'Save' : 'Save changes', color: m.key == 'labour' ? const Color(0xFF14612F) : m.color, onTap: () async {
                     if (ctl[m.nameKey]!.text.trim().isEmpty) {
                       toast(c, 'Enter ${m.fields.first.label.toLowerCase()}');
                       return;
