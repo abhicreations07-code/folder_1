@@ -35,6 +35,9 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
   String? _tip;
   double? _snapAt;
 
+  /// Room before 0:00, so the first handle can be touched too.
+  static const pad = 60.0;
+  double at(num ms) => px(ms) + pad;
   double px(num ms) => ms * pps / 1000;
   double ms(double x) => x * 1000 / pps;
 
@@ -140,23 +143,22 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
               if (v.abs() > 250 && d.pointerCount == 0) _fling.animateWith(ClampingScrollSimulation(position: px(ed.t.value), velocity: v));
             },
             child: Stack(children: [
+              // The content box really moves (not only its picture), so every clip can be touched wherever it is.
               Positioned.fill(
                 child: ValueListenableBuilder<double>(
                   valueListenable: ed.t,
-                  builder: (_, t, child) => _from != null ? child! : Transform.translate(offset: Offset(width / 2 - px(t), 0), child: child),
+                  builder: (_, t, child) => Stack(clipBehavior: Clip.none, children: [
+                    Positioned(left: _from != null ? 0 : width / 2 - px(t) - pad, top: 0, bottom: 0, width: px(ed.p.durMs) + width + 400 + pad, child: child!),
+                  ]),
                   child: RepaintBoundary(
                     child: AnimatedBuilder(
                       animation: ed,
-                      builder: (_, __) => OverflowBox(
-                        alignment: Alignment.topLeft,
-                        minWidth: 0,
-                        maxWidth: double.infinity,
+                      builder: (_, __) => SizedBox.expand(
                         child: SizedBox(
-                          width: px(ed.p.durMs) + width + 400,
-                          height: box.maxHeight,
                           child: Stack(clipBehavior: Clip.none, children: [
-                            if (_from == null) Positioned(left: -width, top: 0, right: 0, height: _ruler, child: CustomPaint(painter: _Ruler(pps, ed.p.durMs, width))),
+                            if (_from == null) Positioned(key: const ValueKey('ruler'), left: -width, top: 0, right: 0, height: _ruler, child: CustomPaint(painter: _Ruler(pps, ed.p.durMs, width + pad))),
                             Positioned(
+                              key: const ValueKey('rows'),
                               left: 0,
                               right: 0,
                               top: lead - vy,
@@ -239,13 +241,13 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           child: _face(p.clips[i], false, square: true),
         ));
       }
-      out.add(Positioned(
-        key: const ValueKey('held'),
-        left: _finger - 34,
-        top: y - 10,
-        width: 68,
-        height: 68,
-        child: DecoratedBox(decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Colors.black87, blurRadius: 16)]), child: _face(p.clips[_from!], true, square: true)),
+      out.add(_clipBox(
+        _from!,
+        _finger - 34,
+        y - 10,
+        68,
+        68,
+        DecoratedBox(decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Colors.black87, blurRadius: 16)]), child: _face(p.clips[_from!], true, square: true)),
       ));
       return out;
     }
@@ -254,45 +256,12 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       final c = p.clips[i];
       final start = t;
       final on = ed.sel == Sel.clip && ed.selId == c.id;
-      out.add(Positioned(
-        key: ValueKey(c.id),
-        left: px(t) + (i == 0 ? 0 : 1),
-        top: y,
-        width: math.max(4, px(c.durMs) - (i == 0 ? 1 : 2)),
-        height: _main,
-        child: GestureDetector(
-          onTap: () => on ? ed.select(Sel.none) : ed.select(Sel.clip, c.id),
-          onLongPressStart: p.clips.length < 2
-              ? null
-              : (d) {
-                  HapticFeedback.mediumImpact();
-                  setState(() {
-                    _from = _to = i;
-                    _finger = (context.findRenderObject() as RenderBox).globalToLocal(d.globalPosition).dx;
-                  });
-                },
-          onLongPressMoveUpdate: (d) => setState(() {
-            _finger = (context.findRenderObject() as RenderBox).globalToLocal(d.globalPosition).dx.clamp(0, width);
-            const s = 62.0;
-            final n = p.clips.length;
-            final left = n * s > width ? -(_finger / width) * (n * s - width) : (width - n * s) / 2;
-            final to = ((_finger - left) / s).floor().clamp(0, n - 1);
-            if (to != _to) HapticFeedback.selectionClick();
-            _to = to;
-          }),
-          onLongPressEnd: (_) {
-            final f = _from, to = _to;
-            setState(() => _from = null);
-            if (f != null) ed.moveClip(f, to);
-          },
-          child: _face(c, on, at: start),
-        ),
-      ));
+      out.add(_clipBox(i, at(t) + (i == 0 ? 0 : 1), y, math.max(4, px(c.durMs) - (i == 0 ? 1 : 2)), _main, _face(c, on, at: start)));
       t += c.durMs;
       if (on) {
         final e = t;
-        out.add(_handle('cl', px(start), y, _main, true, (d) => _trimClip(c, d, true)));
-        out.add(_handle('cr', px(e), y, _main, false, (d) => _trimClip(c, d, false)));
+        out.add(_handle('cl', at(start), y, _main, true, (d) => _trimClip(c, d, true)));
+        out.add(_handle('cr', at(e), y, _main, false, (d) => _trimClip(c, d, false)));
       }
     }
     // transition buttons sit on the cuts
@@ -305,7 +274,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       final has = n.tr.isNotEmpty;
       out.add(Positioned(
         key: ValueKey('t${n.id}'),
-        left: px(t) - 20,
+        left: at(t) - 20,
         top: y + (_main - 40) / 2,
         width: 40,
         height: 40,
@@ -327,6 +296,45 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       ));
     }
     return out;
+  }
+
+  /// One clip with its gestures. The held clip keeps this same box while it is dragged, so the finger is never lost.
+  Widget _clipBox(int i, double left, double top, double w, double h, Widget face) {
+    final c = ed.p.clips[i];
+    return Positioned(
+        key: ValueKey(c.id),
+        left: left,
+        top: top,
+        width: w,
+        height: h,
+        child: GestureDetector(
+          onTap: () => ed.sel == Sel.clip && ed.selId == c.id ? ed.select(Sel.none) : ed.select(Sel.clip, c.id),
+          onLongPressStart: ed.p.clips.length < 2
+              ? null
+              : (d) {
+                  HapticFeedback.mediumImpact();
+                  setState(() {
+                    _from = _to = i;
+                    _finger = (context.findRenderObject() as RenderBox).globalToLocal(d.globalPosition).dx;
+                  });
+                },
+          onLongPressMoveUpdate: (d) => setState(() {
+            _finger = (context.findRenderObject() as RenderBox).globalToLocal(d.globalPosition).dx.clamp(0, width);
+            const s = 62.0;
+            final n = ed.p.clips.length;
+            final left = n * s > width ? -(_finger / width) * (n * s - width) : (width - n * s) / 2;
+            final to = ((_finger - left) / s).floor().clamp(0, n - 1);
+            if (to != _to) HapticFeedback.selectionClick();
+            _to = to;
+          }),
+          onLongPressEnd: (_) {
+            final f = _from, to = _to;
+            setState(() => _from = null);
+            if (f != null) ed.moveClip(f, to);
+          },
+          child: face,
+        ),
+      );
   }
 
   Widget _face(Shot c, bool on, {bool square = false, int at = 0}) => Container(
@@ -446,7 +454,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
     return [
       Positioned(
         key: ValueKey(id),
-        left: px(s),
+        left: at(s),
         top: y,
         width: math.max(6, px(e - s)),
         height: _lane,
@@ -478,8 +486,8 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           ),
         ),
       ),
-      if (on) _handle('bl', px(s), y, _lane, true, (d) => _trimBar(d, true, over, audio)),
-      if (on) _handle('br', px(e), y, _lane, false, (d) => _trimBar(d, false, over, audio)),
+      if (on) _handle('bl', at(s), y, _lane, true, (d) => _trimBar(d, true, over, audio)),
+      if (on) _handle('br', at(e), y, _lane, false, (d) => _trimBar(d, false, over, audio)),
     ];
   }
 

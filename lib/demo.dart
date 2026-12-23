@@ -148,7 +148,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     Future<void> finger(String kind, Offset a, Offset b, int ms) async {
       final ack = File('${Engine.dir}/ack_in');
       if (ack.existsSync()) ack.deleteSync();
-      debugPrint('PC:INPUT $kind ${a.dx.round()} ${a.dy.round()} ${b.dx.round()} ${b.dy.round()} $ms');
+      debugPrint('PC:${kind == 'hold' ? 'HOLD' : 'INPUT $kind'} ${a.dx.round()} ${a.dy.round()} ${b.dx.round()} ${b.dy.round()} $ms');
       for (var i = 0; i < 100 && !ack.existsSync(); i++) {
         await Future.delayed(const Duration(milliseconds: 200));
       }
@@ -158,7 +158,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     ed.seek(1000);
     await Future.delayed(const Duration(seconds: 2));
     var q = box(ed.p.clips[0].id)!;
-    final wide = 412 * dpr;
+    final wide = MediaQuery.sizeOf(nav.currentContext!).width * dpr;
     final mid = Offset(wide * 0.6, q.center.dy);
     await finger('swipe', mid, mid - const Offset(300, 0), 900);
     ok('finger: timeline scroll', ed.t.value > 1800, ed.t.value.round());
@@ -175,15 +175,21 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await Future.delayed(const Duration(seconds: 2));
     final s0 = ed.p.audio[0].startMs;
     q = box(ed.p.audio[0].id)!;
-    await finger('draganddrop', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
+    await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
     ok('finger: drag song', ed.p.audio[0].startMs > s0 + 400, '$s0 to ${ed.p.audio[0].startMs}');
     ed.undo();
     ed.select(Sel.none);
     final c0 = ed.p.clips[0].id;
     q = box(c0)!;
-    await finger('draganddrop', Offset(wide * 0.6, q.center.dy), Offset(wide - 20, q.center.dy), 1500);
+    await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide - 20, q.center.dy), 1500);
     ok('finger: reorder clip', ed.p.clips[0].id != c0, ed.p.clips.indexWhere((x) => x.id == c0));
     if (ed.p.clips[0].id != c0) ed.undo();
+    ed.select(Sel.none);
+    ed.seek(ed.p.startOf(3) + 1000);
+    await Future.delayed(const Duration(seconds: 2));
+    q = box(ed.p.clips[3].id)!;
+    await finger('swipe', Offset(wide * 0.62, q.center.dy), Offset(wide * 0.62, q.center.dy), 60);
+    ok('finger: tap last clip', ed.clip?.id == ed.p.clips[3].id);
     ed.select(Sel.none);
     // split, undo, redo, reorder, delete
     final n = ed.p.clips.length;

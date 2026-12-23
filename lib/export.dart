@@ -214,7 +214,7 @@ class ExportPageState extends State<ExportPage> {
             const SizedBox(height: 18),
             const Text('Saved to Gallery', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text('${res['w']} × ${res['h']}   •   ${((res['bytes'] as num) / 1e6).toStringAsFixed(1)} MB   •   Movies/ProCut', style: const TextStyle(color: K.dim)),
+            Text('${widget.p.canvas(size).$1} × ${widget.p.canvas(size).$2}   •   ${((res['bytes'] as num) / 1e6).toStringAsFixed(1)} MB   •   Movies/ProCut', style: const TextStyle(color: K.dim)),
             const SizedBox(height: 30),
             Row(children: [
               Expanded(child: SizedBox(height: 54, child: OutlinedButton.icon(onPressed: () => Engine.view(res['uri']), icon: const Icon(Icons.play_arrow_rounded), label: const Text('Play')))),

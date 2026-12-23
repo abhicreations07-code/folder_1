@@ -13,7 +13,8 @@ while [ $SECONDS -lt $END ]; do
   n=$(wc -l < out/pc.log)
   while [ $seen -lt $n ]; do seen=$((seen+1)); l=$(sed -n "${seen}p" out/pc.log); echo "$l"
     case "$l" in "PC:SHOT "*) adb exec-out screencap -p > "out/${l#PC:SHOT }.png"; adb shell "touch /data/data/$PK/files/ack_${l#PC:SHOT }; chmod 666 /data/data/$PK/files/ack_*";;
-      "PC:FAIL preview"*|"PC:FAIL playback"*) adb shell "debuggerd -b \$(pidof $PK)" > "out/threads_$seen.txt" 2>&1;; "PC:INPUT "*) adb shell input ${l#PC:INPUT }; adb shell "touch /data/data/$PK/files/ack_in; chmod 666 /data/data/$PK/files/ack_in";; "PC:END"*) END=0;; esac; done
+      "PC:FAIL preview"*|"PC:FAIL playback"*) adb shell "debuggerd -b \$(pidof $PK)" > "out/threads_$seen.txt" 2>&1;; "PC:HOLD "*) set -- ${l#PC:HOLD }; M=""; for k in 1 2 3 4 5 6 7 8; do M="$M input motionevent MOVE $(($1+($3-$1)*k/8)) $2;"; done; adb shell "input motionevent DOWN $1 $2; sleep 1; $M input motionevent UP $3 $2; touch /data/data/$PK/files/ack_in; chmod 666 /data/data/$PK/files/ack_in";;
+      "PC:INPUT "*) adb shell input ${l#PC:INPUT }; adb shell "touch /data/data/$PK/files/ack_in; chmod 666 /data/data/$PK/files/ack_in";; "PC:END"*) END=0;; esac; done
   adb shell pidof $PK > /dev/null || { sleep 2; echo "APP DIED"; break; }
   sleep 0.5
 done
