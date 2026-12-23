@@ -1,4 +1,4 @@
-"""Adds the native side of "Open" and "Send on WhatsApp" for bill files (see lib/billfile.dart)."""
+"""Adds the native side of "Send on WhatsApp" for bill files (see lib/billfile.dart)."""
 import glob, os, re
 
 A = 'android/app/src/main/'
@@ -26,16 +26,12 @@ class MainActivity : FlutterActivity() {
                 "whatsapps" -> result.success(listOf("com.whatsapp", "com.whatsapp.w4b").filter {
                     packageManager.getLaunchIntentForPackage(it) != null
                 })
-                "open", "send" -> try {
+                "send" -> try {
                     val mime = call.argument<String>("mime")!!
                     val uri = FileProvider.getUriForFile(this, "$packageName.bills", File(call.argument<String>("path")!!))
-                    val i = if (call.method == "open") {
-                        Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                    } else {
-                        Intent(Intent.ACTION_SEND).setType(mime)
-                            .putExtra(Intent.EXTRA_STREAM, uri)
-                            .setPackage(call.argument<String>("app"))
-                    }
+                    val i = Intent(Intent.ACTION_SEND).setType(mime)
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .setPackage(call.argument<String>("app"))
                     i.clipData = ClipData.newRawUri("", uri)
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     startActivity(i)

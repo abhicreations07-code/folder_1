@@ -307,7 +307,7 @@ class _EditorPageState extends State<EditorPage> {
         await File('${dir.path}/${f.name}').writeAsBytes(f.bytes, flush: true);
         saved = true;
       } catch (_) {
-        // older phones do not allow it: system "Save as PDF" for the PDF, opening or sending for the photo
+        // older phones do not allow it: system "Save as PDF" for the PDF, sending for the photo
         if (!jpg) await Printing.layoutPdf(onLayout: (_) async => f.bytes, name: f.name);
       }
       return f;
@@ -316,17 +316,16 @@ class _EditorPageState extends State<EditorPage> {
     await _next(f, saved);
   }
 
-  /// After a download: open it, send it on WhatsApp or share it.
+  /// After a download: send it on WhatsApp or share it.
   Future<void> _next(BillFile f, bool saved) async {
     final kind = f.jpg ? 'JPG' : 'PDF';
     final v = await sheet<String>(context,
         title: saved ? '$kind downloaded' : '$kind ready',
-        sub: saved ? 'Saved in Download / Maniraj' : 'This phone did not allow saving. Open or send it from here.',
+        sub: saved ? 'Saved in Download / Maniraj' : 'This phone did not allow saving. Send it from here.',
         children: [
           Builder(
             builder: (c) => Column(children: [
               for (final (k, l, ic, col) in [
-                ('open', 'Open file', const Icon(Icons.visibility_outlined, size: 22), C.nv),
                 ('wa', 'Send on WhatsApp', Image.asset('assets/img/wa_white.png', width: 22, height: 22),
                     const Color(0xFF15803D)),
                 ('share', 'Share', const Icon(Icons.share_outlined, size: 21), const Color(0xFF0E7490)),
@@ -352,15 +351,13 @@ class _EditorPageState extends State<EditorPage> {
         ]);
     if (v == null || !mounted) return;
     try {
-      if (v == 'open') {
-        if (!await f.open() && mounted) toast(context, 'No app on this phone to open a $kind');
-      } else if (v == 'wa') {
+      if (v == 'wa') {
         await _toWhatsApp(f);
       } else {
         await _shareFile(f);
       }
     } catch (_) {
-      if (mounted) toast(context, 'Could not open the file. Try again.');
+      if (mounted) toast(context, 'Could not send the file. Try again.');
     }
   }
 

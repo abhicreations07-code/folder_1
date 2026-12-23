@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// A finished bill (PDF or JPG) that can be opened or handed straight to WhatsApp.
+/// A finished bill (PDF or JPG) that can be handed straight to WhatsApp.
 /// The Android side is in ci/files_patch.py.
 class BillFile {
   static const _ch = MethodChannel('maniraj/files');
@@ -22,9 +22,6 @@ class BillFile {
     await f.writeAsBytes(bytes, flush: true);
     return f.path;
   }
-
-  /// False when the phone has no app for this kind of file.
-  Future<bool> open() async => await _ch.invokeMethod<bool>('open', {'path': await _copy(), 'mime': mime}) ?? false;
 
   /// Installed ones out of WhatsApp and WhatsApp Business.
   static Future<List<String>> whatsApps() async => await _ch.invokeListMethod<String>('whatsapps') ?? const [];
