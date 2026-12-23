@@ -35,7 +35,6 @@ class HubPage extends StatefulWidget {
 
 class _HubPageState extends State<HubPage> {
   static const _imgs = kHubAssets;
-  final ValueNotifier<int> _cur = ValueNotifier(0); // ముందున్న card (0 = Audio, 1–5 = Class)
 
   @override
   void initState() {
@@ -68,7 +67,6 @@ class _HubPageState extends State<HubPage> {
   @override
   void dispose() {
     Store.I.removeListener(_warm);
-    _cur.dispose();
     super.dispose();
   }
 
@@ -99,33 +97,14 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF010207), systemNavigationBarDividerColor: Color(0xFF010207)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: _kHubBg, systemNavigationBarDividerColor: _kHubBg),
         // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1440), Color(0xFF060C24), Color(0xFF020510), Color(0xFF010207)], stops: [0, .42, .7, 1])),
+          decoration: const BoxDecoration(color: _kHubBg),
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
-            // ముందున్న card బొమ్మ రంగు — వెనుక మెత్తగా
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: size.height * .74,
-              child: RepaintBoundary(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _cur,
-                  builder: (_, i, __) => AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 600),
-                    layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, if (cur != null) cur]),
-                    child: _Glow(key: ValueKey('$i|${Store.I.hubImg['$i']}'), image: _hubImage(i)),
-                  ),
-                ),
-              ),
-            ),
-            // పైభాగం కొంచెం light గా
-            const Positioned(left: -80, right: -80, top: -140, height: 420, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0x283A4F8F), Color(0x003A4F8F)])))),
-            const Positioned.fill(child: CustomPaint(painter: _Stars())),
+            const Positioned(left: 0, right: 0, top: 0, height: 240, child: _TopGlow()),
             SafeArea(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -157,7 +136,7 @@ class _HubPageState extends State<HubPage> {
                   ]),
                 ),
                 SizedBox(height: 22 + extra * .1),
-                if (vis.isNotEmpty) _Deck(key: ValueKey(vis.join(',')), items: vis, height: deckH, onOpen: _open, onCur: (i) => _cur.value = i),
+                if (vis.isNotEmpty) _Deck(key: ValueKey(vis.join(',')), items: vis, height: deckH, onOpen: _open),
                 // మంచి మాటలు, GK, Spoken, Tables — banner కింద
                 if (learn.isNotEmpty) ...[
                   SizedBox(height: 28 + extra * .1),
@@ -165,7 +144,7 @@ class _HubPageState extends State<HubPage> {
                     padding: EdgeInsets.symmetric(horizontal: 17),
                     child: SizedBox(
                       height: 28,
-                      child: Text('Learn More', maxLines: 1, style: TextStyle(color: Color(0xFFEDF0FA), fontSize: 18, fontWeight: FontWeight.w600, height: 1.4)),
+                      child: Text('Learn More', maxLines: 1, style: TextStyle(color: Color(0xFFE3E6F1), fontSize: 18.7, fontWeight: FontWeight.w600, height: 1.4)),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -198,20 +177,16 @@ ImageProvider _hubImage(int i) {
   return u != null ? imgProvider(u, width: 1000) : AssetImage(kHubAssets[i % kHubAssets.length]);
 }
 
-/// వెనుక మెత్తని రంగు — ముందున్న card బొమ్మ నుంచే
-class _Glow extends StatelessWidget {
-  final ImageProvider image;
-  const _Glow({super.key, required this.image});
+const _kHubBg = Color(0xFF0F1014); // మొదటి page — ఒకే ముదురు రంగు
+
+/// పైన మాత్రమే మెత్తని రంగు: ఎడమ నీలం → మధ్య ఊదా → కుడి నలుపు; కిందకి background లో కలిసిపోతుంది
+class _TopGlow extends StatelessWidget {
+  const _TopGlow();
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        ClipRect(
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 50, sigmaY: 50, tileMode: TileMode.clamp),
-            child: Opacity(opacity: .5, child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-          ),
-        ),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xA60A1440), Color(0x99081034), Color(0xFF020510)], stops: [0, .5, .95]))),
-      ]);
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0E2D4C), Color(0xFF152D53), Color(0xFF1F284F), Color(0xFF281F42), Color(0xFF2B1731), Color(0xFF251225), Color(0xFF1D111B), Color(0xFF141217), Color(0xFF121116)], stops: [0, .14, .25, .37, .5, .63, .74, .85, 1])),
+        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000F1014), Color(0x290F1014), Color(0x730F1014), _kHubBg], stops: [0, .48, .72, 1]))),
+      );
 }
 
 /// పేర్చిన banners: ముందు పెద్ద card, కుడివైపు వెనుక రెండు cards అంచులు, ఎడమవైపు ముందటి card అంచు.
@@ -221,8 +196,8 @@ class _Deck extends StatefulWidget {
   static const kRatio = 442 / 349; // ఎత్తు / వెడల్పు
   final List<int> items;
   final double height;
-  final ValueChanged<int> onOpen, onCur;
-  const _Deck({super.key, required this.items, required this.height, required this.onOpen, required this.onCur});
+  final ValueChanged<int> onOpen;
+  const _Deck({super.key, required this.items, required this.height, required this.onOpen});
   @override
   State<_Deck> createState() => _DeckState();
 }
@@ -248,9 +223,6 @@ class _DeckState extends State<_Deck> {
   void initState() {
     super.initState();
     _startAuto();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onCur(_at(_base));
-    });
   }
 
   @override
@@ -262,7 +234,7 @@ class _DeckState extends State<_Deck> {
 
   /// వెనుక cards (e = 1): మధ్య నుంచి మెల్లగా ముదురై, కింద background లో పూర్తిగా కలిసిపోతాయి. e = 0: మామూలుగా
   Widget _fade(double e, Widget child) {
-    Color d(double a) => Color.fromRGBO(3, 6, 18, a * e);
+    Color d(double a) => Color.fromRGBO(15, 16, 20, a * e);
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (r) => LinearGradient(
@@ -353,7 +325,6 @@ class _DeckState extends State<_Deck> {
             child: PageView.builder(
             controller: _pc,
             physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-            onPageChanged: (p) => widget.onCur(_at(p)),
             itemBuilder: (_, p) => GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) {
@@ -402,17 +373,29 @@ class _HubCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: ColoredBox(
-          color: const Color(0xFF000000),
+          color: Colors.black,
           child: Stack(fit: StackFit.expand, children: [
-            Image(image: _hubImage(i), fit: own ? BoxFit.cover : BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            // కింద నుంచి పైకి మెల్లమెల్లగా తగ్గే fade — ఎక్కడా ఒకేచోట మందంగా, గీతలా ఉండదు
+            if (own)
+              Image(image: _hubImage(i), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink())
+            else
+              // app లోని చదరపు బొమ్మ card కంటే పొట్టి — కింద అదే బొమ్మ తలకిందులుగా, fade లో అంచు కనిపించకుండా
+              OverflowBox(
+                alignment: Alignment.topCenter,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Image(image: _hubImage(i), fit: BoxFit.fitWidth, gaplessPlayback: true, filterQuality: FilterQuality.medium),
+                  Transform.flip(flipY: true, child: Image(image: _hubImage(i), fit: BoxFit.fitWidth, gaplessPlayback: true)),
+                ]),
+              ),
+            // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం, 90% దగ్గర పూర్తి నలుపు
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x04000000), Color(0x15000000), Color(0x32000000), Color(0x59000000), Color(0x85000000), Color(0xB2000000), Color(0xD9000000), Color(0xF5000000), Color(0xFF000000)],
-                  stops: [.28, .34, .40, .46, .52, .58, .64, .70, .76, .82],
+                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xDB000000), Color(0xF4000000), Color(0xFC000000), Color(0xFF000000)],
+                  stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .86, .90],
                 ),
               ),
             ),
@@ -443,21 +426,6 @@ class _HubCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Stars extends CustomPainter {
-  const _Stars();
-  static const _pts = [(.1, .07), (.79, .11), (.24, .26), (.87, .3), (.53, .05), (.16, .9), (.84, .85), (.62, .72), (.33, .62), (.93, .55)];
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0x88FFFFFF);
-    for (final (x, y) in _pts) {
-      c.drawCircle(Offset(x * s.width, y * s.height), 1.1, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
 }
 
 // ═════════════════════ తరగతి home — కింద navigation ═════════════════════
