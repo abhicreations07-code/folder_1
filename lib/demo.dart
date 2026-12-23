@@ -176,7 +176,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     final s0 = ed.p.audio[0].startMs;
     q = box(ed.p.audio[0].id)!;
     await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
-    ok('finger: drag song', ed.p.audio[0].startMs > s0 + 400, '$s0 to ${ed.p.audio[0].startMs}');
+    ok('finger: drag song', (ed.p.audio[0].startMs - s0 - 260 / dpr / 64 * 1000).abs() < 400, '$s0 to ${ed.p.audio[0].startMs}');
     ed.undo();
     ed.select(Sel.none);
     final c0 = ed.p.clips[0].id;

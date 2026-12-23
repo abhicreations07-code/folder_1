@@ -251,6 +251,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       ));
       return out;
     }
+    final grips = <Widget>[];
     var t = 0;
     for (var i = 0; i < p.clips.length; i++) {
       final c = p.clips[i];
@@ -260,10 +261,11 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       t += c.durMs;
       if (on) {
         final e = t;
-        out.add(_handle('cl', at(start), y, _main, true, (d) => _trimClip(c, d, true)));
-        out.add(_handle('cr', at(e), y, _main, false, (d) => _trimClip(c, d, false)));
+        grips.add(_handle('cl', at(start), y, _main, true, (d) => _trimClip(c, d, true)));
+        grips.add(_handle('cr', at(e), y, _main, false, (d) => _trimClip(c, d, false)));
       }
     }
+    out.addAll(grips); // above the next clip, so they can always be held
     // transition buttons sit on the cuts
     t = 0;
     for (var i = 0; i < p.clips.length - 1; i++) {
@@ -393,6 +395,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
         ),
       );
 
+  double _held = 0; // how far the held bar has already moved
   double? _acc; // un-snapped position while dragging
 
   void _endDrag() {
@@ -450,7 +453,6 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       ed.refresh();
     }
 
-    var last = 0.0;
     return [
       Positioned(
         key: ValueKey(id),
@@ -469,12 +471,12 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           onLongPressStart: (_) {
             HapticFeedback.mediumImpact();
             ed.select(kind, id);
-            last = 0;
+            _held = 0;
             start();
           },
           onLongPressMoveUpdate: (d) {
-            move(d.offsetFromOrigin.dx - last);
-            last = d.offsetFromOrigin.dx;
+            move(d.offsetFromOrigin.dx - _held);
+            _held = d.offsetFromOrigin.dx;
           },
           onLongPressEnd: (_) => _endDrag(),
           onHorizontalDragStart: on ? (_) => start() : null,
