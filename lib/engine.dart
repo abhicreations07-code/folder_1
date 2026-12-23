@@ -64,6 +64,10 @@ class Thumbs {
     return null;
   }
 
+  /// Any picture of this file that is already here, so a clip is never empty while the right one loads.
+  static final _any = <String, ui.Image>{};
+  static ui.Image? any(String uri) => _any[uri];
+
   static Future<void> _run() async {
     if (_busy) return;
     _busy = true;
@@ -73,7 +77,9 @@ class Thumbs {
         final b = await Engine.thumbBytes(uri, image, ms, size);
         if (b != null) {
           final c = await ui.instantiateImageCodec(b);
-          _map[k] = (await c.getNextFrame()).image;
+          final im = (await c.getNextFrame()).image;
+          _map[k] = im;
+          _any.putIfAbsent(uri, () => im);
           changed.fire();
         }
       } catch (_) {}

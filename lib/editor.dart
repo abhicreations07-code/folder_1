@@ -70,6 +70,7 @@ class EditorPageState extends State<EditorPage> {
           } else if (ed.sel != Sel.none) {
             ed.select(Sel.none);
           } else {
+            ed.flush();
             Navigator.of(context).pop();
           }
         },
@@ -145,7 +146,10 @@ class EditorPageState extends State<EditorPage> {
   Widget _top() => SizedBox(
         height: 52,
         child: Row(children: [
-          IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded), tooltip: 'Close'),
+          IconButton(onPressed: () {
+              ed.flush();
+              Navigator.of(context).pop();
+            }, icon: const Icon(Icons.close_rounded), tooltip: 'Close'),
           Expanded(child: Text(ed.p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5))),
           TextButton(
             onPressed: ed.p.clips.isEmpty ? null : () => ed.open('ratio'),

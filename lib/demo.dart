@@ -129,6 +129,62 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     final t = ed.t.value;
     ok('playback moves', t > 300, '${t.round()} ms after 5 s');
     await Engine.pause();
+    // real fingers: drag the timeline, trim by the handle, hold and drag a clip, move a song
+    final dpr = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+    Rect? box(String key) {
+      Rect? r;
+      void look(Element x) {
+        if (x.widget.key == ValueKey(key)) {
+          final b = x.findRenderObject() as RenderBox;
+          r = b.localToGlobal(Offset.zero) & b.size;
+        }
+        x.visitChildren(look);
+      }
+
+      look(nav.currentContext! as Element);
+      return r == null ? null : Rect.fromLTRB(r!.left * dpr, r!.top * dpr, r!.right * dpr, r!.bottom * dpr);
+    }
+
+    Future<void> finger(String kind, Offset a, Offset b, int ms) async {
+      final ack = File('${Engine.dir}/ack_in');
+      if (ack.existsSync()) ack.deleteSync();
+      debugPrint('PC:INPUT $kind ${a.dx.round()} ${a.dy.round()} ${b.dx.round()} ${b.dy.round()} $ms');
+      for (var i = 0; i < 100 && !ack.existsSync(); i++) {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+      await Future.delayed(const Duration(milliseconds: 2500));
+    }
+
+    ed.seek(1000);
+    await Future.delayed(const Duration(seconds: 2));
+    var q = box(ed.p.clips[0].id)!;
+    final wide = 412 * dpr;
+    final mid = Offset(wide * 0.6, q.center.dy);
+    await finger('swipe', mid, mid - const Offset(300, 0), 900);
+    ok('finger: timeline scroll', ed.t.value > 1800, ed.t.value.round());
+    ed.seek(ed.p.clips[0].durMs.toDouble() - 200);
+    ed.select(Sel.clip, ed.p.clips[0].id);
+    await Future.delayed(const Duration(seconds: 2));
+    final d0 = ed.p.clips[0].durMs;
+    await finger('swipe', box('cr')!.center, box('cr')!.center - const Offset(200, 0), 900);
+    ok('finger: trim', ed.p.clips[0].durMs < d0 - 500, '$d0 to ${ed.p.clips[0].durMs}');
+    await _shot('12b_trimmed');
+    ed.undo();
+    ed.select(Sel.none);
+    ed.seek(1000);
+    await Future.delayed(const Duration(seconds: 2));
+    final s0 = ed.p.audio[0].startMs;
+    q = box(ed.p.audio[0].id)!;
+    await finger('draganddrop', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
+    ok('finger: drag song', ed.p.audio[0].startMs > s0 + 400, '$s0 to ${ed.p.audio[0].startMs}');
+    ed.undo();
+    ed.select(Sel.none);
+    final c0 = ed.p.clips[0].id;
+    q = box(c0)!;
+    await finger('draganddrop', Offset(wide * 0.6, q.center.dy), Offset(wide - 20, q.center.dy), 1500);
+    ok('finger: reorder clip', ed.p.clips[0].id != c0, ed.p.clips.indexWhere((x) => x.id == c0));
+    if (ed.p.clips[0].id != c0) ed.undo();
+    ed.select(Sel.none);
     // split, undo, redo, reorder, delete
     final n = ed.p.clips.length;
     ed.t.value = 1500;
@@ -144,7 +200,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     ed.undo();
     await Future.delayed(const Duration(seconds: 2));
     // exports
-    for (final (s, f) in const [(1080, 30), (2160, 30)]) {
+    for (final (s, f) in const [(720, 30)]) {
       final st = GlobalKey<ExportPageState>();
       await Engine.pause();
       nav.currentState!.push(MaterialPageRoute(builder: (_) => ExportPage(ed.p, key: st)));

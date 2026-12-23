@@ -69,6 +69,7 @@ class Ed extends ChangeNotifier {
   void refresh() => notifyListeners();
 
   void select(Sel s, [String id = '']) {
+    if (s != sel || (s == Sel.over && id != selId)) panel = '';
     sel = s;
     selId = id;
     if (s == Sel.none) panel = '';
@@ -141,6 +142,12 @@ class Ed extends ChangeNotifier {
   void save() {
     _saveT?.cancel();
     _saveT = Timer(const Duration(milliseconds: 400), () => Store.save(p));
+  }
+
+  /// Writes to the phone now, before leaving.
+  void flush() {
+    _saveT?.cancel();
+    Store.save(p);
   }
 
   // ---- preview ----

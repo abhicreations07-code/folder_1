@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -574,9 +575,10 @@ class _Film extends CustomPainter {
     final want = c.image ? 1000.0 : tw * 1000 / pps * c.speed;
     final step = math.max(250, math.pow(2, (math.log(want) / math.ln2).round())).toInt();
     final first = math.max(0, (near.$1 / tw).floor()), last = math.min((s.width / tw).ceil(), (near.$2 / tw).ceil());
+    ui.Image? last0;
     for (var i = first; i < last; i++) {
       final m = c.image || square ? c.inMs : c.inMs + (i * tw * 1000 / pps * c.speed).round();
-      final img = Thumbs.get(c.uri, c.image, c.image ? 0 : (m ~/ step) * step);
+      final img = last0 = Thumbs.get(c.uri, c.image, c.image ? 0 : (m ~/ step) * step) ?? last0 ?? Thumbs.any(c.uri);
       final r = Rect.fromLTWH(i * tw, 0, tw, s.height);
       if (img == null) continue;
       final sz = math.min(img.width / r.width, img.height / r.height);
