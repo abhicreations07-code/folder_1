@@ -1360,7 +1360,7 @@ class _StockPageState extends State<StockPage> {
             const Expanded(child: Text('Flex type', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv))),
             _cell('Total', _wTotal, C.nv),
             _cell('Used', _wUsed, C.nv),
-            _cell('Remaining', _wLeft, C.nv),
+            _cell('Stock', _wLeft, C.nv),
           ]),
         ),
         for (final (i, c) in cats.indexed) ...[
@@ -1430,7 +1430,7 @@ class _StockPageState extends State<StockPage> {
                   Container(width: 1, height: 44, color: C.line),
                   const SizedBox(width: 16),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    const Text('Remaining sq.ft', style: TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
+                    const Text('Stock sq.ft', style: TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
                     const SizedBox(height: 4),
                     Text(trimNum(left.roundToDouble()),
                         style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 24, fontWeight: FontWeight.w700)),
