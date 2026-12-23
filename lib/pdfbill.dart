@@ -347,35 +347,15 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   () {
                     final showBal = !b.estimate && t.bal > 0;
                     final amt = showBal ? t.bal : t.grand;
-                    pw.Widget rule() => pw.Expanded(child: pw.Container(height: 1, color: _gold));
-                    return pw.Container(
-                      width: double.infinity,
-                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 11),
-                      decoration: pw.BoxDecoration(
-                          border: pw.Border(
-                              top: pw.BorderSide(color: _nv, width: 1.6), bottom: pw.BorderSide(color: _nv, width: 1.6))),
-                      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-                        pw.Text(showBal ? 'BALANCE AMOUNT' : 'TOTAL AMOUNT', style: _t(8.5, f: _F.b, c: _g7, ls: 2.4)),
-                        pw.SizedBox(height: 4),
-                        pw.Text(inr(amt), style: _t(27, f: _F.x, c: _nv)),
-                        pw.SizedBox(height: 6),
-                        pw.SizedBox(
-                          width: 150,
-                          child: pw.Row(children: [
-                            rule(),
-                            pw.Padding(
-                              padding: const pw.EdgeInsets.symmetric(horizontal: 7),
-                              child: pw.Transform.rotateBox(
-                                  angle: .785, child: pw.Container(width: 5, height: 5, color: _gold)),
-                            ),
-                            rule(),
-                          ]),
-                        ),
-                        pw.SizedBox(height: 6),
-                        pw.Text('${words(amt)} Rupees Only',
-                            textAlign: pw.TextAlign.center, style: _t(12.5, f: _F.s).copyWith(lineSpacing: 2.5)),
-                      ]),
-                    );
+                    return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      pw.SizedBox(height: 6),
+                      pw.Text(showBal ? 'Balance amount' : 'Total amount', style: _t(11.5, f: _F.s, c: _g7)),
+                      pw.SizedBox(height: 2),
+                      pw.Text(inr(amt), style: _t(28, f: _F.x, c: _nv)),
+                      pw.SizedBox(height: 3),
+                      pw.Text('${words(amt)} Rupees Only', style: _t(12.5, f: _F.s).copyWith(lineSpacing: 2.5)),
+                      pw.SizedBox(height: 8),
+                    ]);
                   }(),
                   pw.SizedBox(height: 10),
                   pw.Text(b.estimate ? 'Estimate note' : 'Terms & conditions', style: _t(9.5, f: _F.s)),
@@ -411,8 +391,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                               fc: _deep, f: _F.b, size: 14.5),
                           pw.Container(
                             margin: const pw.EdgeInsets.symmetric(horizontal: 12),
-                            height: 1.4,
-                            color: _gold,
+                            height: 1,
+                            color: _nv,
                           ),
                           totRow('Balance due', inr(t.bal), fc: _nv, f: _F.x, size: 14.5, last: true),
                         ],
