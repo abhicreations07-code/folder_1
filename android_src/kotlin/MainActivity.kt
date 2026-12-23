@@ -1,0 +1,172 @@
+package com.abhicreations.procut
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.view.TextureRegistry
+import java.io.File
+import java.util.concurrent.Executors
+
+class MainActivity : FlutterActivity() {
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    private val waves = Executors.newSingleThreadExecutor()
+    private lateinit var ch: MethodChannel
+    private lateinit var engine: Engine
+    private var producer: TextureRegistry.SurfaceProducer? = null
+    private var pick: MethodChannel.Result? = null
+    private var rec: MediaRecorder? = null
+    private var recFile: File? = null
+    private var recWait: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "procut")
+        engine = Engine(applicationContext) { m -> main.post { ch.invokeMethod("event", m) } }
+        ch.setMethodCallHandler { c, r ->
+            try {
+                when (c.method) {
+                    "dir" -> r.success(filesDir.path)
+                    "texture" -> {
+                        val w = c.argument<Int>("w")!!
+                        val h = c.argument<Int>("h")!!
+                        val p = producer ?: flutterEngine.renderer.createSurfaceProducer().also { n ->
+                            producer = n
+                            n.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
+                                override fun onSurfaceAvailable() { engine.setSurface(n.surface, n.width, n.height) }
+                                override fun onSurfaceCleanup() { engine.setSurface(null, 0, 0) }
+                            })
+                        }
+                        p.setSize(w, h)
+                        engine.setSurface(p.surface, w, h)
+                        r.success(p.id())
+                    }
+                    "load" -> { engine.load(c.argument<String>("json")!!, c.argument<Number>("at")!!.toLong()); r.success(null) }
+                    "looks" -> { engine.looks(c.argument<String>("json")!!); r.success(null) }
+                    "play" -> { engine.play(); r.success(null) }
+                    "pause" -> { engine.pause(); r.success(null) }
+                    "seek" -> { engine.seek((c.arguments as Number).toLong()); r.success(null) }
+                    "scrub" -> { engine.scrub(c.arguments as Boolean); r.success(null) }
+                    "close" -> { engine.release(); r.success(null) }
+                    "caps" -> bg(r) { engine.caps() }
+                    "export" -> {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        engine.export(c.argument<String>("json")!!, c.argument<Int>("fps")!!, c.argument<Int>("bitrate")!!, c.argument<Boolean>("hevc")!!, c.argument<String>("name")!!)
+                        r.success(null)
+                    }
+                    "exportDone" -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); r.success(null) }
+                    "cancelExport" -> { engine.cancelExport(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); r.success(null) }
+                    "pick" -> openPicker(c.arguments as String, r)
+                    "probe" -> bg(r) { Media.probe(applicationContext, Uri.parse(c.arguments as String)) }
+                    "thumb" -> bg(r) { Media.thumb(applicationContext, c.argument<String>("uri")!!, c.argument<Boolean>("image")!!, c.argument<Number>("ms")!!.toLong(), c.argument<Int>("size")!!) }
+                    "wave" -> waves.execute { val x = Media.wave(applicationContext, c.arguments as String); main.post { r.success(x) } }
+                    "freeze" -> bg(r) { Media.freeze(applicationContext, c.argument<String>("uri")!!, c.argument<Number>("ms")!!.toLong()) }
+                    "recStart" -> startRec(r)
+                    "recStop" -> r.success(stopRec())
+                    "share" -> {
+                        val i = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, Uri.parse(c.arguments as String)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(Intent.createChooser(i, "Share")); r.success(null)
+                    }
+                    "view" -> {
+                        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(c.arguments as String), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); r.success(null)
+                    }
+                    else -> r.notImplemented()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("ProCut", c.method, e)
+                r.error("procut", e.message ?: e.toString(), null)
+            }
+        }
+    }
+
+    private fun bg(r: MethodChannel.Result, f: () -> Any?) = io.execute {
+        val x = runCatching(f)
+        main.post { x.onSuccess { r.success(it) }.onFailure { r.error("procut", it.message, null) } }
+    }
+
+    private fun openPicker(kind: String, r: MethodChannel.Result) {
+        pick?.success(emptyList<Any>())
+        pick = r
+        val i = if (kind == "media" && Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES).putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, minOf(50, MediaStore.getPickImagesMaxLimit()))
+        else Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, kind != "photo").apply {
+            when (kind) {
+                "audio" -> { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "video/*")) }
+                "photo" -> type = "image/*"
+                else -> { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/*", "image/*")) }
+            }
+        }
+        startActivityForResult(i, 71)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 71) return
+        val r = pick ?: return
+        pick = null
+        val list = ArrayList<Uri>()
+        if (resultCode == Activity.RESULT_OK && data != null) {
+            val cd = data.clipData
+            if (cd != null) for (i in 0 until cd.itemCount) list.add(cd.getItemAt(i).uri) else data.data?.let { list.add(it) }
+        }
+        for (u in list) runCatching { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        bg(r) { list.mapNotNull { Media.probe(applicationContext, it) } }
+    }
+
+    private fun startRec(r: MethodChannel.Result) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            recWait = r
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 72)
+            return
+        }
+        val f = File(File(filesDir, "media").apply { mkdirs() }, "voice_${System.currentTimeMillis()}.m4a")
+        @Suppress("DEPRECATION")
+        val m = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
+        m.setAudioSource(MediaRecorder.AudioSource.MIC)
+        m.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+        m.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+        m.setAudioSamplingRate(44100)
+        m.setAudioEncodingBitRate(160_000)
+        m.setOutputFile(f.path)
+        m.prepare(); m.start()
+        rec = m; recFile = f
+        r.success(true)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 72) return
+        val r = recWait ?: return
+        recWait = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) runCatching { startRec(r) }.onFailure { r.success(false) } else r.success(false)
+    }
+
+    private fun stopRec(): String? {
+        val m = rec ?: return null
+        rec = null
+        val ok = runCatching { m.stop() }.isSuccess
+        m.release()
+        return if (ok) recFile?.let { Uri.fromFile(it).toString() } else null
+    }
+
+    override fun onStop() {
+        if (rec == null) engine.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        engine.cancelExport(); engine.release(); producer?.release()
+        super.onDestroy()
+    }
+}

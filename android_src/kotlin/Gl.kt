@@ -1,0 +1,362 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package com.abhicreations.procut
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.opengl.GLES20
+import android.opengl.GLUtils
+import android.opengl.Matrix
+import androidx.media3.common.VideoFrameProcessingException
+import androidx.media3.common.util.Size
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import org.json.JSONArray
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+
+/** Reads the shader files that Flutter packs into the app. */
+object Shaders {
+    private val cache = HashMap<String, String>()
+    @Synchronized
+    fun get(ctx: Context, name: String): String = cache.getOrPut(name) {
+        ctx.assets.open("flutter_assets/assets/shaders/$name").bufferedReader().use { it.readText() }
+    }
+}
+
+/** A very small GL program: uniforms the driver removed are ignored. */
+class Prog(vert: String, frag: String) {
+    private val id: Int
+    private val loc = HashMap<String, Int>()
+
+    init {
+        val v = compile(GLES20.GL_VERTEX_SHADER, vert)
+        val f = compile(GLES20.GL_FRAGMENT_SHADER, frag)
+        id = GLES20.glCreateProgram()
+        GLES20.glAttachShader(id, v)
+        GLES20.glAttachShader(id, f)
+        GLES20.glBindAttribLocation(id, 0, "aPos")
+        GLES20.glLinkProgram(id)
+        val ok = IntArray(1)
+        GLES20.glGetProgramiv(id, GLES20.GL_LINK_STATUS, ok, 0)
+        if (ok[0] == 0) throw VideoFrameProcessingException("link: " + GLES20.glGetProgramInfoLog(id))
+        GLES20.glDeleteShader(v)
+        GLES20.glDeleteShader(f)
+    }
+
+    private fun compile(type: Int, src: String): Int {
+        val s = GLES20.glCreateShader(type)
+        GLES20.glShaderSource(s, src)
+        GLES20.glCompileShader(s)
+        val ok = IntArray(1)
+        GLES20.glGetShaderiv(s, GLES20.GL_COMPILE_STATUS, ok, 0)
+        if (ok[0] == 0) throw VideoFrameProcessingException("compile: " + GLES20.glGetShaderInfoLog(s))
+        return s
+    }
+
+    private fun l(n: String) = loc.getOrPut(n) { GLES20.glGetUniformLocation(id, n) }
+    fun use() = GLES20.glUseProgram(id)
+    fun f(n: String, v: Float) = GLES20.glUniform1f(l(n), v)
+    fun f2(n: String, a: Float, b: Float) = GLES20.glUniform2f(l(n), a, b)
+    fun f3(n: String, v: FloatArray) = GLES20.glUniform3f(l(n), v[0], v[1], v[2])
+    fun fv(n: String, v: FloatArray) = GLES20.glUniform1fv(l(n), v.size, v, 0)
+    fun m4(n: String, v: FloatArray) = GLES20.glUniformMatrix4fv(l(n), 1, false, v, 0)
+    fun tex(n: String, t: Int, unit: Int) {
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t)
+        GLES20.glUniform1i(l(n), unit)
+    }
+    fun draw() {
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        GLES20.glEnableVertexAttribArray(0)
+        quad.position(0)
+        GLES20.glVertexAttribPointer(0, 4, GLES20.GL_FLOAT, false, 0, quad)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+    }
+    fun release() = GLES20.glDeleteProgram(id)
+
+    companion object {
+        private val quad: FloatBuffer = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
+            put(floatArrayOf(-1f, -1f, 0f, 1f, 1f, -1f, 0f, 1f, -1f, 1f, 0f, 1f, 1f, 1f, 0f, 1f)); position(0)
+        }
+    }
+}
+
+/** A texture we can draw into. */
+class Target(val w: Int, val h: Int) {
+    val tex: Int
+    private val fbo: Int
+
+    init {
+        val t = IntArray(1)
+        GLES20.glGenTextures(1, t, 0)
+        tex = t[0]
+        texParams(tex)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+        GLES20.glGenFramebuffers(1, t, 0)
+        fbo = t[0]
+        val old = IntArray(1)
+        GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, old, 0)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, tex, 0)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, old[0])
+    }
+
+    fun bind() {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
+        GLES20.glViewport(0, 0, w, h)
+    }
+
+    fun release() {
+        GLES20.glDeleteFramebuffers(1, intArrayOf(fbo), 0)
+        GLES20.glDeleteTextures(1, intArrayOf(tex), 0)
+    }
+}
+
+fun texParams(t: Int) {
+    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t)
+    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+}
+
+fun upload(bmp: Bitmap, old: Int): Int {
+    var t = old
+    if (t == 0) { val a = IntArray(1); GLES20.glGenTextures(1, a, 0); t = a[0] }
+    texParams(t)
+    val b = if (bmp.config == Bitmap.Config.ARGB_8888) bmp else bmp.copy(Bitmap.Config.ARGB_8888, false)
+    GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0)
+    return t
+}
+
+fun JSONArray.floats(): FloatArray = FloatArray(length()) { getDouble(it).toFloat() }
+
+/** Everything about how one clip looks. Swapped live while a slider moves. */
+class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
+    val fill = j.optString("fit") == "fill"
+    val zoom = j.optDouble("zoom", 1.0).toFloat()
+    val ox = j.optDouble("ox", 0.0).toFloat()
+    val oy = j.optDouble("oy", 0.0).toFloat()
+    val rot90 = j.optInt("rot90", 0)
+    val ang = j.optDouble("ang", 0.0).toFloat()
+    val mx = if (j.optBoolean("mx")) -1f else 1f
+    val my = if (j.optBoolean("my")) -1f else 1f
+    val bg = j.optInt("bg", 0)
+    val bgCol = j.optJSONArray("bgCol")?.floats() ?: floatArrayOf(0f, 0f, 0f)
+    val adj = j.optJSONArray("adj")?.floats()?.copyOf(12) ?: FloatArray(12)
+    val flt = j.optJSONArray("flt")?.floats()?.copyOf(16) ?: FloatArray(16)
+    val fi = j.optDouble("fi", 0.0).toFloat()
+    val fx = j.optInt("fx", 0)
+    val fxi = j.optDouble("fxi", 0.7).toFloat()
+    val animIn = j.optInt("ain", 0)
+    val animInS = j.optDouble("aind", 0.5).toFloat()
+    val animOut = j.optInt("aout", 0)
+    val animOutS = j.optDouble("aoutd", 0.5).toFloat()
+    val tr: String? = j.optString("tr", "").ifEmpty { null }
+    val trUs = j.optLong("trMs", 0) * 1000L
+
+    class Pose(var a: Float = 1f, var s: Float = 1f, var x: Float = 0f, var y: Float = 0f, var r: Float = 0f)
+
+    fun pose(t: Float): Pose {
+        val p = Pose()
+        val d = durUs / 1e6f
+        if (animIn > 0 && t < animInS) apply(p, animIn, (t / animInS).coerceIn(0f, 1f))
+        if (animOut > 0 && t > d - animOutS) apply(p, animOut, ((d - t) / animOutS).coerceIn(0f, 1f))
+        return p
+    }
+
+    private fun apply(p: Pose, id: Int, k: Float) {
+        val e = 1f - (1f - k).pow(3)       // ease out
+        val q = 1f - e
+        when (id) {
+            1 -> p.a *= k
+            2 -> { p.s *= 1f + 0.6f * q; p.a *= min(1f, k * 2f) }
+            3 -> { p.s *= max(0.05f, e); p.a *= min(1f, k * 2f) }
+            4 -> p.x -= q
+            5 -> p.x += q
+            6 -> p.y -= q
+            7 -> p.y += q
+            8 -> { p.r += q * 1.6f; p.s *= 1f + 0.8f * q; p.a *= min(1f, k * 2f) }
+            9 -> p.s *= if (k >= 1f) 1f else 1f + 0.18f * sin(k * 3f * PI.toFloat()) * (1f - k) - 0.35f * q
+        }
+    }
+}
+
+class Holder(@Volatile var look: Look)
+
+/** Frames of the clip before this one, used while the transition runs. */
+class Tail(val frames: () -> List<Bitmap>, val look: () -> Look, val endS: Float)
+
+class ClipFx(private val holder: Holder, private val outW: Int, private val outH: Int, private val tail: Tail?) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ClipProgram(context, holder, outW, outH, tail)
+}
+
+private class ClipProgram(private val ctx: Context, private val holder: Holder, private val W: Int, private val H: Int, private val tail: Tail?) :
+    BaseGlShaderProgram(false, 1) {
+    private var sw = 1
+    private var sh = 1
+    private var clip: Prog? = null
+    private var bg: Prog? = null
+    private var trans: Prog? = null
+    private var transId: String? = null
+    private var bgA: Target? = null
+    private var full: Target? = null
+    private var full2: Target? = null
+    private var tailTex = 0
+    private var tailIdx = -1
+
+    override fun configure(inputWidth: Int, inputHeight: Int): Size {
+        sw = inputWidth; sh = inputHeight
+        return Size(W, H)
+    }
+
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        val fb = IntArray(1)
+        val vp = IntArray(4)
+        GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, fb, 0)
+        GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, vp, 0)
+        GLES20.glDisable(GLES20.GL_BLEND)
+        val back = { GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fb[0]); GLES20.glViewport(vp[0], vp[1], vp[2], vp[3]) }
+        val look = holder.look
+        val t = (presentationTimeUs - look.startUs) / 1e6f
+        val trS = look.trUs / 1e6f
+        val inTrans = look.tr != null && tail != null && t < trS && trS > 0.02f
+        if (!inTrans) {
+            clipPass(look, inputTexId, sw, sh, false, t, back)
+        } else {
+            val a = full ?: Target(W, H).also { full = it }
+            val b = full2 ?: Target(W, H).also { full2 = it }
+            clipPass(look, inputTexId, sw, sh, false, t) { b.bind() }
+            val frames = tail!!.frames()
+            if (frames.isNotEmpty()) {
+                val i = min(frames.size - 1, (max(0f, t) / trS * frames.size).toInt())
+                if (i != tailIdx) { tailTex = upload(frames[i], tailTex); tailIdx = i }
+                val f = frames[i]
+                clipPass(tail.look(), tailTex, f.width, f.height, true, tail.endS, { a.bind() }, still = true)
+            } else { a.bind(); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT) }
+            if (transId != look.tr) {
+                trans?.release()
+                trans = Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "tr_head.glsl") + Shaders.get(ctx, "tr/${look.tr}.glsl") + Shaders.get(ctx, "tr_tail.glsl"))
+                transId = look.tr
+            }
+            back()
+            trans!!.apply {
+                use(); tex("uFrom", a.tex, 0); tex("uTo", b.tex, 1)
+                f("progress", (t / trS).coerceIn(0f, 1f)); f("ratio", W.toFloat() / H); draw()
+            }
+        }
+        val e = GLES20.glGetError()
+        if (e != 0) throw VideoFrameProcessingException("GL error $e in clip pass", presentationTimeUs)
+    }
+
+    private fun clipPass(l: Look, tex: Int, w: Int, h: Int, flip: Boolean, t: Float, dst: () -> Unit, still: Boolean = false) {
+        val turned = l.rot90 % 2 != 0
+        val rw = if (turned) h else w
+        val rh = if (turned) w else h
+        val kx = W.toFloat() / rw
+        val ky = H.toFloat() / rh
+        val p = if (still) Look.Pose() else l.pose(t)
+        val ang = (l.rot90 * PI / 2 + l.ang * PI / 180).toFloat() + p.r
+        if (l.bg == 1) {
+            val s = 48
+            val b = bgA ?: Target(max(8, if (W > H) s * W / H else s), max(8, if (H > W) s * H / W else s)).also { bgA = it }
+            b.bind()
+            (bg ?: Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "bg.glsl")).also { bg = it }).apply {
+                use(); tex("uTex", tex, 0); f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
+                f("uFlipY", if (flip) 1f else 0f); f("uAng", (l.rot90 * PI / 2).toFloat()); f2("uMir", l.mx, l.my); f("uRot", if (turned) 1f else 0f); draw()
+            }
+        }
+        dst()
+        (clip ?: Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "clip.glsl")).also { clip = it }).apply {
+            use()
+            tex("uTex", tex, 0)
+            tex("uBg", bgA?.tex ?: tex, 1)
+            f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
+            f("uFlipY", if (flip) 1f else 0f)
+            f("uPx", (if (l.fill) max(kx, ky) else min(kx, ky)) * l.zoom * p.s)
+            f("uAng", ang); f2("uOff", l.ox + p.x, -(l.oy + p.y)); f2("uMir", l.mx, l.my)
+            f("uBgMode", l.bg.toFloat()); f3("uBgCol", l.bgCol); f("uAlpha", p.a)
+            fv("uA", l.adj); fv("uF", l.flt); f("uFi", l.fi)
+            f("uFx", l.fx.toFloat()); f("uFxI", l.fxi); f("uT", max(0f, t))
+            draw()
+        }
+    }
+
+    override fun release() {
+        super.release()
+        clip?.release(); bg?.release(); trans?.release()
+        bgA?.release(); full?.release(); full2?.release()
+        if (tailTex != 0) GLES20.glDeleteTextures(1, intArrayOf(tailTex), 0)
+    }
+}
+
+/** Text, stickers and photos drawn on top when the video is exported. */
+class Over(j: JSONObject) {
+    val png: String = j.getString("png")
+    val startUs = j.getLong("startMs") * 1000
+    val endUs = j.getLong("endMs") * 1000
+    val x = j.getDouble("x").toFloat()
+    val y = j.getDouble("y").toFloat()
+    val w = j.getDouble("w").toFloat()
+    val h = j.getDouble("h").toFloat()
+    val rot = j.getDouble("rot").toFloat()
+    val fps = j.getInt("fps")
+    val anim = j.getJSONArray("anim").floats()   // alpha, scale, dx, dy, rot for each step
+}
+
+class OverFx(private val list: List<Over>) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = OverProgram(context, list)
+}
+
+private class OverProgram(private val ctx: Context, private val list: List<Over>) : BaseGlShaderProgram(false, 1) {
+    private var w = 1
+    private var h = 1
+    private val texs = IntArray(list.size)
+    private var copy: Prog? = null
+    private var over: Prog? = null
+
+    override fun configure(inputWidth: Int, inputHeight: Int): Size { w = inputWidth; h = inputHeight; return Size(w, h) }
+
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        GLES20.glDisable(GLES20.GL_BLEND)
+        (copy ?: Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "copy.glsl")).also { copy = it }).apply { use(); tex("uTex", inputTexId, 0); draw() }
+        val p = over ?: Prog(Shaders.get(ctx, "ov_vert.glsl"), Shaders.get(ctx, "ov_frag.glsl")).also { over = it }
+        for ((i, o) in list.withIndex()) {
+            if (presentationTimeUs < o.startUs || presentationTimeUs >= o.endUs) {
+                if (texs[i] != 0) { GLES20.glDeleteTextures(1, intArrayOf(texs[i]), 0); texs[i] = 0 }
+                continue
+            }
+            if (texs[i] == 0) texs[i] = upload(BitmapFactory.decodeFile(o.png) ?: continue, 0)
+            val n = o.anim.size / 5
+            val k = ((presentationTimeUs - o.startUs) * o.fps / 1_000_000L).toInt().coerceIn(0, n - 1) * 5
+            val m = FloatArray(16)
+            Matrix.setIdentityM(m, 0)
+            Matrix.scaleM(m, 0, 2f / w, 2f / h, 1f)
+            Matrix.translateM(m, 0, (o.x + o.anim[k + 2] - 0.5f) * w, (0.5f - o.y - o.anim[k + 3]) * h, 0f)
+            Matrix.rotateM(m, 0, -Math.toDegrees((o.rot + o.anim[k + 4]).toDouble()).toFloat(), 0f, 0f, 1f)
+            val s = o.anim[k + 1]
+            Matrix.scaleM(m, 0, o.w * w * s / 2f, o.h * h * s / 2f, 1f)
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            p.use(); p.m4("uM", m); p.f("uAlpha", o.anim[k]); p.tex("uTex", texs[i], 0); p.draw()
+        }
+        GLES20.glDisable(GLES20.GL_BLEND)
+    }
+
+    override fun release() {
+        super.release()
+        copy?.release(); over?.release()
+        GLES20.glDeleteTextures(texs.size, texs, 0)
+    }
+}

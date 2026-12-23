@@ -1,0 +1,8 @@
+build/
+.dart_tool/
+android/
+*.log
+*.iml
+pubspec.lock
+assets/demo/
+__pycache__/
