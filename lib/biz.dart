@@ -1216,9 +1216,10 @@ class StockPage extends StatelessWidget {
           label: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
         body: ListenableBuilder(
-          listenable: bz,
+          listenable: Listenable.merge([bz, Store.i]),
           builder: (_, __) {
             final l = bz.of('stock');
+            final (flex, ink) = stockLines();
             final cats = [...stockCats, 'Rolls'];
             final rl = l.where(isRoll);
             final rolls = rl.fold(0.0, (t, e) => t + _n(e['qty']));
@@ -1259,6 +1260,12 @@ class StockPage extends StatelessWidget {
                   ]),
                 ],
               ])),
+              const SizedBox(height: 12),
+              // same table as Stock on the Home page
+              Container(
+                decoration: cardDeco(18),
+                child: _StockPanel(flex, ink, inPage: true),
+              ),
               const SizedBox(height: 4),
               if (l.isEmpty)
                 const Padding(
@@ -2024,7 +2031,8 @@ class _StockStatsRowState extends State<StockStatsRow> {
 /// Flex first; ink is its own drop below it. Opening one closes the other, so the card stays small.
 class _StockPanel extends StatefulWidget {
   final List<StockLine> flex, ink;
-  const _StockPanel(this.flex, this.ink);
+  final bool inPage; // on the Stock page: a card of its own, without the Add stock line
+  const _StockPanel(this.flex, this.ink, {this.inPage = false});
   @override
   State<_StockPanel> createState() => _StockPanelState();
 }
@@ -2143,16 +2151,17 @@ class _StockPanelState extends State<_StockPanel> {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(23)),
+        borderRadius:
+            widget.inPage ? BorderRadius.circular(17) : const BorderRadius.vertical(bottom: Radius.circular(23)),
         child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
+          physics: widget.inPage ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _drop('Flex stock', widget.flex, !inkOpen),
             _body('Roll', widget.flex, !inkOpen),
             const Divider(height: 1, color: Colors.white),
             _drop('Ink stock', widget.ink, inkOpen),
             _body('Colour', widget.ink, inkOpen),
-            Container(
+            if (!widget.inPage) Container(
               color: const Color(0xFFF3F6FC),
               padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
               child: Row(children: [
