@@ -357,7 +357,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.SizedBox(height: 8),
                     ]);
                   }(),
-                  pw.SizedBox(height: 10),
+                  pw.Container(height: .7, color: _vl),
+                  pw.SizedBox(height: 9),
                   pw.Text(b.estimate ? 'Estimate note' : 'Terms & conditions', style: _t(9.5, f: _F.s)),
                   pw.SizedBox(height: 2),
                   pw.Text(
