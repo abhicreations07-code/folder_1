@@ -536,10 +536,10 @@ class _ClassHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = MediaQuery.of(context).size.width / 412;
     return Padding(
-      padding: EdgeInsets.fromLTRB(412 * k * 33 / 1080, 31 * k, 12, 10 * k),
+      padding: EdgeInsets.fromLTRB(412 * k * 33 / 1080, 16 * k, 12, 7 * k),
       child: Row(children: [
         if (lead != null) ...[lead!, const SizedBox(width: 8)],
-        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.light ? C.head : const Color(0xFFE3E6F1), fontSize: 18.7 * k, fontWeight: FontWeight.w600, height: 1.2))),
+        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.light ? C.head : const Color(0xFFE3E6F1), fontSize: 18.7 * k, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.2))),
       ]),
     );
   }
