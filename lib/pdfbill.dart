@@ -35,6 +35,15 @@ final _vl = PdfColor.fromHex('#8FA0C0'); // lines inside the table
 final _soft = PdfColor.fromHex('#F8FAFC');
 final _deep = PdfColor.fromHex('#0B5226');
 
+/// Amount with Indian commas (₹1,25,000.00). Only the bill uses them, the app screens do not.
+String _rs(double v) {
+  final p = inr(v.abs()).replaceAll(RegExp(r'[₹,]'), '').split('.');
+  final n = p[0];
+  final tail = n.length <= 3 ? n : n.substring(n.length - 3);
+  final head = n.length <= 3 ? '' : n.substring(0, n.length - 3).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
+  return '₹${v < 0 ? '-' : ''}${head.isEmpty ? '' : '$head,'}$tail.${p[1]}';
+}
+
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
     pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
 
@@ -58,7 +67,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     ? pw.CrossAxisAlignment.center
                     : pw.CrossAxisAlignment.start,
             children: [
-              if (oneLine && s.isNotEmpty)
+              if ((oneLine || s.startsWith('₹')) && s.isNotEmpty) // long amounts shrink instead of wrapping
                 pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.5, f: f, c: c)))
               else
                 pw.Text(s, style: _t(11.5, f: f, c: c)),
@@ -101,7 +110,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       c(b.showFt ? '${trimNum(b.flexFt)} ft' : '', center: true),
       c(old ? '' : '${trimNum(flex.fold(0.0, (a, i) => a + i.pieces))} nos', right: true),
       c(''),
-      c(inr(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
+      c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
     ]));
   }
 
@@ -127,8 +136,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
           center: true,
           oneLine: true),
       cell(it.offset ? '${trimNum(numOf(it.q))} nos' : (it.perSqft ? '${trimNum(it.area)} sq.ft' : '${trimNum(it.pieces)} nos'), right: true),
-      cell(inr(numOf(it.r)), right: true),
-      cell(inr(it.amount), right: true, f: _F.s),
+      cell(_rs(numOf(it.r)), right: true),
+      cell(_rs(it.amount), right: true, f: _F.s),
     ]));
   }
   if (!flexDone) flexTotal();
@@ -140,7 +149,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
-      cell(inr(t.design), right: true, f: _F.s),
+      cell(_rs(t.design), right: true, f: _F.s),
     ]));
   }
   if (t.iron > 0) {
@@ -151,7 +160,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
-      cell(inr(t.iron), right: true, f: _F.s),
+      cell(_rs(t.iron), right: true, f: _F.s),
     ]));
   }
   if (t.other > 0) {
@@ -162,7 +171,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
-      cell(inr(t.other), right: true, f: _F.s),
+      cell(_rs(t.other), right: true, f: _F.s),
     ]));
   }
   for (final c in b.charges) {
@@ -174,8 +183,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell(c.label, f: _F.s),
       cell(c.hasSize ? size(it) : '—', center: true),
       cell(c.qtyText, right: true),
-      cell(inr(numOf(c.r)), right: true),
-      cell(inr(c.amount), right: true, f: _F.s),
+      cell(_rs(numOf(c.r)), right: true),
+      cell(_rs(c.amount), right: true, f: _F.s),
     ]));
   }
 
@@ -397,7 +406,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.SizedBox(height: 6),
                       pw.Text(showBal ? 'Balance amount' : 'Total amount', style: _t(11.5, f: _F.s, c: _g7)),
                       pw.SizedBox(height: 2),
-                      pw.Text(inr(amt), style: _t(28, f: _F.x, c: _nv)),
+                      pw.Text(_rs(amt), style: _t(28, f: _F.x, c: _nv)),
                       pw.SizedBox(height: 3),
                       pw.Text('${words(amt)} Rupees Only', style: _t(12.5, f: _F.s).copyWith(lineSpacing: 2.5)),
                       pw.SizedBox(height: 8),
@@ -425,23 +434,23 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       horizontalRadius: 8,
                       verticalRadius: 8,
                       child: pw.Column(children: [
-                        totRow('Sub total', inr(t.sub)),
-                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
-                        if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', inr(t.gst / 2)),
+                        totRow('Sub total', _rs(t.sub)),
+                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
+                        if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
                         if (b.estimate)
-                          totRow('Estimated total', inr(t.grand),
+                          totRow('Estimated total', _rs(t.grand),
                               bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.s, size: 19, last: true)
                         else ...[
-                          totRow('Total amount', inr(t.grand),
+                          totRow('Total amount', _rs(t.grand),
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
-                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}',
+                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${_rs(t.paid)}',
                               fc: _deep, f: _F.b, size: 14.5),
                           pw.Container(
                             margin: const pw.EdgeInsets.symmetric(horizontal: 12),
                             height: 1,
                             color: _nv,
                           ),
-                          totRow('Balance due', inr(t.bal), fc: _nv, f: _F.x, size: 14.5, last: true),
+                          totRow('Balance due', _rs(t.bal), fc: _nv, f: _F.x, size: 14.5, last: true),
                         ],
                       ]),
                     ),
