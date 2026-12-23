@@ -186,7 +186,7 @@ class _HomeTabState extends State<HomeTab> {
           delegate: SliverChildListDelegate([
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
-            trailing: _MonthPick(
+            trailing: MonthPick(
               label: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
               onPrev: () => _shift(-1),
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
@@ -273,41 +273,6 @@ class _HomeTabState extends State<HomeTab> {
           TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ])),
       ]);
-}
-
-/// Small box with an arrow on each side to change the month.
-class _MonthPick extends StatelessWidget {
-  final String label;
-  final VoidCallback onPrev;
-  final VoidCallback? onNext; // null on the current month
-  const _MonthPick({required this.label, required this.onPrev, this.onNext});
-
-  Widget _arrow(IconData ic, VoidCallback? f) => InkResponse(
-        onTap: f,
-        radius: 20,
-        child: SizedBox(
-            width: 34, height: 34, child: Icon(ic, size: 22, color: f == null ? const Color(0xFFC3CCDA) : C.nv)),
-      );
-
-  @override
-  Widget build(BuildContext context) => Container(
-        height: 36,
-        decoration: cardDeco(11),
-        child: Material(
-          color: Colors.transparent,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            _arrow(Icons.chevron_left_rounded, onPrev),
-            SizedBox(
-              width: 82,
-              child: Text(label,
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.nv)),
-            ),
-            _arrow(Icons.chevron_right_rounded, onNext),
-          ]),
-        ),
-      );
 }
 
 /// Soft swing at both ends of the list. The pinned name row and card stay still; only what is under them moves.

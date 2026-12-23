@@ -1573,215 +1573,6 @@ Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) 
     );
 
 
-/* ======================= HOME: ROLLS IN SHOP ======================= */
-
-class RollsStrip extends StatefulWidget {
-  const RollsStrip({super.key});
-  @override
-  State<RollsStrip> createState() => _RollsStripState();
-}
-
-class _RollsStripState extends State<RollsStrip> {
-  bool open = false;
-  @override
-  void initState() {
-    super.initState();
-    bz.load();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([bz, Store.i]),
-        builder: (_, __) {
-          Future.microtask(bz.syncUsage);
-          final rolls = bz.of('stock').where(isRoll).toList();
-          final total = rolls.fold(0.0, (s, e) => s + _n(e['qty']));
-          final m = todayStr().substring(0, 7);
-          var stockAll = 0.0;
-          for (final e in rolls) {
-            stockAll += rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
-          }
-          final stockSq = max(0.0, stockAll - bz.usedSq);
-          var all = 0.0, mon = 0.0, pend = 0.0;
-          for (final b in Store.i.bills) {
-            final a = b.items.fold(0.0, (s, i) => s + (b.useItem(i) ? i.area : 0));
-            if (b.done) {
-              all += a;
-            } else {
-              pend += a;
-            }
-            if (b.billDate.startsWith(m)) mon += a;
-          }
-          Widget stat(String l, double v, Color c) => Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434), fontWeight: FontWeight.w500)),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(trimNum(v.roundToDouble()),
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c, height: 1.15)),
-                    ),
-                    const Text('sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: C.mute)),
-                  ]),
-                ),
-              );
-          return Container(
-            margin: EdgeInsets.zero,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE8EDF5)),
-              boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => rolls.isEmpty
-                    ? Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage()))
-                    : setState(() => open = !open),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF9FD3B2), width: 1.2),
-                      ),
-                      child: Row(children: [
-                        const Icon(Icons.layers_rounded, color: Color(0xFF0F7A3A), size: 28),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Text('Stock left',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
-                            if (bz.usedSq > 0)
-                              Text('Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF1B2434))),
-                          ]),
-                        ),
-                        Text.rich(TextSpan(children: [
-                          TextSpan(
-                              text: trimNum(stockSq.roundToDouble()),
-                              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
-                          const TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: C.mute)),
-                        ])),
-                      ]),
-                    ),
-                    const SizedBox(height: 8),
-                    IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        stat('To print', pend, const Color(0xFFD97706)),
-                        const SizedBox(width: 8),
-                        stat('Printed', all, C.nv),
-                        const SizedBox(width: 8),
-                        stat('Need', max(0, pend - stockSq), pend > stockSq ? C.red : const Color(0xFF0F7A3A)),
-                      ]),
-                    ),
-                    const Divider(height: 22, color: C.line),
-                    Row(children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(10)),
-                        child: const Icon(Icons.layers_rounded, color: Color(0xFF0F7A3A), size: 19),
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text('Rolls in shop', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
-                      ),
-                      Text(rolls.isEmpty ? 'Add' : '${trimNum(total)} rolls',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
-                      const SizedBox(width: 4),
-                      AnimatedRotation(
-                        turns: open ? .5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Icon(rolls.isEmpty ? Icons.chevron_right_rounded : Icons.keyboard_arrow_down_rounded,
-                            color: C.mute, size: 22),
-                      ),
-                    ]),
-                    if (rolls.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 6, left: 44),
-                        child: Text('Add your flex & vinyl rolls', style: TextStyle(fontSize: 12.5, color: C.mute)),
-                      ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      child: !open || rolls.isEmpty
-                          ? const SizedBox(width: double.infinity)
-                          : Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: Column(children: [
-                                for (final e in [...rolls]..sort((x, y) {
-                                    final c = '${x['cat']}'.compareTo('${y['cat']}');
-                                    return c != 0 ? c : _n(x['w']).compareTo(_n(y['w']));
-                                  }))
-                                  Builder(builder: (_) {
-                                    final q = _n(e['qty']);
-                                    final low = q <= _n(e['low']);
-                                    final sq = rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * q;
-                                    final w = _n(e['w']);
-                                    final cat = '${e['cat']}' == 'Rolls' ? 'Roll' : '${e['cat']}';
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 11),
-                                      decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-                                      child: Row(children: [
-                                        Expanded(
-                                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                            Text(w > 0 ? '$cat – ${trimNum(w)} ft' : '${e['name']}',
-                                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
-                                            if (w > 0)
-                                              Text(
-                                                  [
-                                                    if (_n(e['lenM']) > 0) '${trimNum(_n(e['lenM']))} m',
-                                                    if ('${e['gsm'] ?? ''}'.isNotEmpty) '${e['gsm']}',
-                                                  ].join(' · '),
-                                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B2434))),
-                                          ]),
-                                        ),
-                                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                          Text('${trimNum(q)} ${q == 1 ? 'roll' : 'rolls'}',
-                                              style: TextStyle(
-                                                  fontSize: 14.5, fontWeight: FontWeight.w700, color: low ? C.red : C.nv)),
-                                          Text('${trimNum(sq.roundToDouble())} sq.ft',
-                                              style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
-                                        ]),
-                                      ]),
-                                    );
-                                  }),
-                                const SizedBox(height: 4),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () =>
-                                        Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
-                                    child: const Text('Manage stock ›'),
-                                  ),
-                                ),
-                              ]),
-                            ),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          );
-        },
-      );
-}
-
-
 /// Width in feet of a roll stock item (from its name, e.g. "10 ft").
 /* ---- stock by roll width and by ink ---- */
 
@@ -1886,6 +1677,119 @@ double rollWidth(Map e) {
   return m == null ? 0 : double.parse(m.group(1)!);
 }
 
+
+/* ======================= BUSINESS: PAYMENT HISTORY ======================= */
+
+/// Everything paid to labour, suppliers and shop rent, one month at a time.
+class PayHistoryBox extends StatefulWidget {
+  const PayHistoryBox({super.key});
+  @override
+  State<PayHistoryBox> createState() => _PayHistoryBoxState();
+}
+
+class _PayHistoryBoxState extends State<PayHistoryBox> {
+  String mv = todayStr().substring(0, 7);
+
+  void _shift(int n) {
+    final d = DateTime(int.parse(mv.substring(0, 4)), int.parse(mv.substring(5, 7)) + n);
+    setState(() => mv = ymd(d).substring(0, 7));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: bz,
+        builder: (_, __) {
+          final y = int.parse(mv.substring(0, 4)), mo = int.parse(mv.substring(5, 7));
+          final rows = <(Mod, Map<String, dynamic>, Map)>[
+            for (final m in [labourMod, supplierMod, rentMod])
+              for (final e in bz.of(m.key))
+                // newest first, also for payments made on the same day
+                for (final p in _list(e, 'pays').reversed)
+                  if ('${p['d']}'.startsWith(mv)) (m, e, p),
+          ]..sort((a, b) => '${b.$3['d']}'.compareTo('${a.$3['d']}'));
+          final tot = rows.fold(0.0, (s, r) => s + _n(r.$3['a']));
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE8EDF5)),
+              boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+            ),
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                child: Row(children: [
+                  const Expanded(
+                    child: Text('Payment history',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                  ),
+                  const SizedBox(width: 8),
+                  MonthPick(
+                    label: y == DateTime.now().year ? monFull[mo - 1] : '${monShort[mo - 1]} $y',
+                    onPrev: () => _shift(-1),
+                    onNext: mv.compareTo(todayStr().substring(0, 7)) < 0 ? () => _shift(1) : null,
+                  ),
+                ]),
+              ),
+              Container(
+                margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(color: const Color(0xFFE9F7EF), borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('Paid · ${rows.length} ${rows.length == 1 ? 'payment' : 'payments'}',
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink)),
+                  ),
+                  Text(inr0(tot),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
+                ]),
+              ),
+              if (rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+                  child: Text('No payments in ${monFull[mo - 1]}', style: const TextStyle(fontSize: 13.5, color: C.mute)),
+                ),
+              for (final (i, r) in rows.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecPage(r.$1, '${r.$2['id']}'))),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                    child: Row(children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(color: r.$1.tint, borderRadius: BorderRadius.circular(10)),
+                        child: Icon(r.$1.icon, color: r.$1.color, size: 18),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_s(r.$2, r.$1.nameKey),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text('${nice('${r.$3['d']}')} · ${'${r.$3['n'] ?? ''}'.isEmpty ? r.$1.title : r.$3['n']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: C.mute)),
+                        ]),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(inr0(_n(r.$3['a'])),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                    ]),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+            ]),
+          );
+        },
+      );
+}
 
 /* ======================= HOME: TO PAY ======================= */
 
@@ -2263,7 +2167,7 @@ class BusinessPage extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 12),
-          const RollsStrip(),
+          const PayHistoryBox(),
           const ToPayBox(),
         ]),
       );
