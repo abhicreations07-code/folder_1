@@ -1271,7 +1271,6 @@ class _StockPageState extends State<StockPage> {
       }
       final ws = by.keys.toList()..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
       String f(double v) => '${trimNum(v.roundToDouble())} ft';
-      final ws = byW.keys.toList()..sort();
       // each width on its own line with its own feet; widths are never added together
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
