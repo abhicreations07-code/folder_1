@@ -28,9 +28,7 @@ final _v = PdfColor.fromHex('#1D4ED8');
 final _gold = PdfColor.fromHex('#F5B400');
 final _ink = PdfColor.fromHex('#111827');
 final _brand = PdfColor.fromHex('#D7141A');
-final _g7 = PdfColor.fromHex('#374151');
-final _g5 = PdfColor.fromHex('#6B7280');
-final _ln = PdfColor.fromHex('#E5E7EB');
+final _g5 = PdfColor.fromHex('#374151'); // signature lines
 final _vl = PdfColor.fromHex('#8FA0C0'); // lines inside the table
 final _soft = PdfColor.fromHex('#F8FAFC');
 final _deep = PdfColor.fromHex('#0B5226');
@@ -58,6 +56,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final occ = PdfColor.fromHex('#B4122B');
   String size(Item i) => i.w > 0 ? '${trimNum(i.w)} × ${trimNum(i.h)} ft' : '—';
 
+  // table text is never thinner than medium
   pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c, bool oneLine = false}) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
         child: pw.Column(
@@ -68,9 +67,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     : pw.CrossAxisAlignment.start,
             children: [
               if ((oneLine || s.startsWith('₹')) && s.isNotEmpty) // long amounts shrink instead of wrapping
-                pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.5, f: f, c: c)))
+                pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.5, f: f ?? _F.m, c: c)))
               else
-                pw.Text(s, style: _t(11.5, f: f, c: c)),
+                pw.Text(s, style: _t(11.5, f: f ?? _F.m, c: c)),
               if (sub != null) pw.Text(sub, style: _t(10, f: _F.m)),
             ]),
       );
@@ -83,7 +82,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             : center
                 ? pw.Alignment.center
                 : pw.Alignment.centerLeft,
-        child: pw.Text(s, style: _t(8.5, f: _F.s, c: PdfColors.white, ls: .8)),
+        child: pw.Text(s, style: _t(9.2, f: _F.b, c: PdfColors.white, ls: .5)),
       );
 
   final rows = <pw.TableRow>[
@@ -191,21 +190,21 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   pw.Widget vline() => pw.Container(width: .8, color: _vl);
 
   pw.Widget totRow(String l, String v,
-          {PdfColor? bg, PdfColor? fc, pw.Font? f, double size = 12.5, bool last = false}) =>
+          {PdfColor? bg, PdfColor? fc, pw.Font? f, double size = 13, bool last = false}) =>
       pw.Container(
         color: bg,
         padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
         decoration: bg == null && !last
-            ? pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColor.fromHex('#F1F2F4'), width: .8)))
+            ? pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _vl, width: .6)))
             : null,
         child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text(l, style: _t(size, f: f ?? _F.r, c: fc ?? _g7)),
-          pw.Text(v, style: _t(size, f: f ?? _F.s, c: fc ?? _ink)),
+          pw.Text(l, style: _t(size, f: f ?? _F.s, c: fc ?? _ink)),
+          pw.Text(v, style: _t(size, f: f ?? _F.b, c: fc ?? _ink)),
         ]),
       );
 
   // customer cards: taller when the occasion line is there
-  final cardH = 64.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 10 : 26));
+  final cardH = 66.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 10 : 26));
 
   final addr = shop.addr.replaceFirst(', Trunk', ',\nTrunk');
 
@@ -223,7 +222,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _nv, width: 1.6))),
               child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  pw.Text('WE TRUST IN JESUS', style: _t(6.8, f: _F.s, c: _g7, ls: 1.5)),
+                  pw.Text('WE TRUST IN JESUS', style: _t(7.6, f: _F.b, c: _ink, ls: 1.2)),
                   pw.SizedBox(height: 3),
                   pw.SizedBox(
                     width: 172,
@@ -242,7 +241,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   ),
                   pw.SizedBox(height: 4),
                   pw.RichText(
-                      text: pw.TextSpan(text: 'Prop.: ', style: _t(11, c: _g7), children: [
+                      text: pw.TextSpan(text: 'Prop.: ', style: _t(11, f: _F.m), children: [
                     pw.TextSpan(text: shop.owner, style: _t(12, f: _F.s, c: _ink)),
                   ])),
                 ]),
@@ -255,14 +254,14 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                             text: pw.TextSpan(text: 'GSTIN: ', style: _t(11, f: _F.s, c: _ink), children: [
                           pw.TextSpan(text: shop.gstin, style: _t(12.5, f: _F.s, c: _ink, ls: .3)),
                         ]))),
-                  pw.Text(addr, textAlign: pw.TextAlign.right, style: _t(10, c: _ink).copyWith(lineSpacing: 2.5)),
+                  pw.Text(addr, textAlign: pw.TextAlign.right, style: _t(10.2, f: _F.m).copyWith(lineSpacing: 2.5)),
                   pw.SizedBox(height: 2),
                   pw.RichText(
                       text: pw.TextSpan(text: 'Cell: ', style: _t(11, f: _F.s), children: [
                     pw.TextSpan(text: shop.phone, style: _t(12.5, f: _F.x, c: _ink)),
                   ])),
                   pw.SizedBox(height: 2),
-                  pw.Text(shop.mail, style: _t(10)),
+                  pw.Text(shop.mail, style: _t(10.2, f: _F.m)),
                 ]),
               ]),
             ),
@@ -286,7 +285,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
                   pw.SizedBox(width: 16),
                 ],
-                pw.Text('Date ', style: _t(10.5, c: _g7)),
+                pw.Text('Date ', style: _t(11, f: _F.s)),
                 pw.Text(fmtD(b.billDate), style: _t(12, f: _F.s)),
               ]),
             ),
@@ -302,12 +301,12 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     borderRadius: pw.BorderRadius.circular(7),
                     border: pw.Border(
                         left: pw.BorderSide(color: _v, width: 2.2),
-                        top: pw.BorderSide(color: _ln, width: .8),
-                        right: pw.BorderSide(color: _ln, width: .8),
-                        bottom: pw.BorderSide(color: _ln, width: .8)),
+                        top: pw.BorderSide(color: _vl, width: .8),
+                        right: pw.BorderSide(color: _vl, width: .8),
+                        bottom: pw.BorderSide(color: _vl, width: .8)),
                   ),
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                    pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                    pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
                     pw.SizedBox(height: 2),
                     pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
                     if (b.occasion.trim().isNotEmpty) ...[
@@ -343,17 +342,17 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   height: cardH,
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
-                      borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _ln, width: .8)),
+                      borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _vl, width: .8)),
                   child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('DELIVERY DATE', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.Text('DELIVERY DATE', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
                       pw.SizedBox(height: 3),
                       pw.Text(fmtD(b.dDate), style: _t(12, f: _F.s)),
                     ])),
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('WORK STATUS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
+                      pw.Text('WORK STATUS', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
                       pw.SizedBox(height: 3),
                       pw.Container(
                         padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
@@ -361,7 +360,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                             color: b.done ? PdfColor.fromHex('#DCFCE7') : PdfColor.fromHex('#FEF3C7'),
                             borderRadius: pw.BorderRadius.circular(5)),
                         child: pw.Text(b.done ? 'Completed' : 'Pending',
-                            style: _t(9, f: _F.s, c: b.done ? PdfColor.fromHex('#166534') : PdfColor.fromHex('#92400E'))),
+                            style: _t(10, f: _F.b, c: b.done ? PdfColor.fromHex('#166534') : PdfColor.fromHex('#92400E'))),
                       ),
                     ])),
                   ]),
@@ -404,7 +403,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     final amt = showBal ? t.bal : t.grand;
                     return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.SizedBox(height: 6),
-                      pw.Text(showBal ? 'Balance amount' : 'Total amount', style: _t(11.5, f: _F.s, c: _g7)),
+                      pw.Text(showBal ? 'Balance amount' : 'Total amount', style: _t(11.5, f: _F.s, c: _ink)),
                       pw.SizedBox(height: 2),
                       pw.Text(_rs(amt), style: _t(28, f: _F.x, c: _nv)),
                       pw.SizedBox(height: 3),
@@ -414,13 +413,13 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   }(),
                   pw.Container(height: .7, color: _vl),
                   pw.SizedBox(height: 9),
-                  pw.Text(b.estimate ? 'Estimate note' : 'Terms & conditions', style: _t(9.5, f: _F.s)),
+                  pw.Text(b.estimate ? 'Estimate note' : 'Terms & conditions', style: _t(11, f: _F.b)),
                   pw.SizedBox(height: 2),
                   pw.Text(
                       b.estimate
                           ? 'This is only an estimate, not a bill.\nFinal amount may change with size, material and design.\nAdvance to be paid to start the work.'
                           : 'Balance to be paid at the time of delivery.\nPlease check spelling & design before printing.\nGoods once delivered will not be taken back.',
-                      style: _t(9, c: _g7).copyWith(lineSpacing: 3)),
+                      style: _t(10, f: _F.m).copyWith(lineSpacing: 3)),
                 ]),
               ),
               pw.SizedBox(width: 16),
@@ -429,7 +428,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 child: pw.Column(children: [
                   pw.Container(
                     decoration: pw.BoxDecoration(
-                        border: pw.Border.all(color: _ln, width: .8), borderRadius: pw.BorderRadius.circular(9)),
+                        border: pw.Border.all(color: _vl, width: .8), borderRadius: pw.BorderRadius.circular(9)),
                     child: pw.ClipRRect(
                       horizontalRadius: 8,
                       verticalRadius: 8,
@@ -444,7 +443,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                           totRow('Total amount', _rs(t.grand),
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
                           totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${_rs(t.paid)}',
-                              fc: _deep, f: _F.b, size: 14.5),
+                              fc: _deep, f: _F.b, size: 14.5, last: true),
                           pw.Container(
                             margin: const pw.EdgeInsets.symmetric(horizontal: 12),
                             height: 1,
@@ -471,7 +470,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
-                      child: pw.Text('Customer signature', style: _t(9, f: _F.s)),
+                      child: pw.Text('Customer signature', style: _t(10, f: _F.s)),
                     ),
                   ]),
                 ),
@@ -481,8 +480,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   width: 210,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.RichText(
-                        text: pw.TextSpan(text: 'For ', style: _t(9, c: _g7), children: [
-                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(9, f: _F.b, c: _nv)),
+                        text: pw.TextSpan(text: 'For ', style: _t(10, f: _F.m), children: [
+                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(10, f: _F.b, c: _nv)),
                     ])),
                     pw.SizedBox(height: 4),
                     pw.SizedBox(
@@ -495,7 +494,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
-                      child: pw.Text('Authorised signature', style: _t(9, f: _F.s)),
+                      child: pw.Text('Authorised signature', style: _t(10, f: _F.s)),
                     ),
                   ]),
                 ),
