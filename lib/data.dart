@@ -205,7 +205,7 @@ class Totals {
 class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
   bool gstOn, sigOn, estimate, flexOn, offOn;
-  bool showFt; // print "= 96 sq.ft" under each flex size (off unless the owner turns it on)
+  bool showFt; // print "12 × 8 = 96 ft" and the total feet (off unless the owner turns it on)
   int created;
   List<Item> items;
   List<Charge> charges;
@@ -246,6 +246,8 @@ class Bill {
         pays = pays ?? [];
 
   bool get done => status == 'Completed';
+  /// Feet of all the flexes together: size × quantity.
+  double get flexFt => items.where((i) => useItem(i)).fold(0.0, (s, i) => s + i.area);
   bool useItem(Item i) => i.offset ? offOn : flexOn;
 
   Totals get t {

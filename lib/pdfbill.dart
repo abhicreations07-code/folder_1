@@ -44,11 +44,12 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
   // column widths (points) for S.No, Size, Qty, Rate, Amount; particulars flexes
-  const wNo = 42.0, wS = 76.0, wQ = 70.0, wR = 78.0, wA = 90.0;
+  final wS = b.showFt ? 122.0 : 76.0; // room for "12 × 8 = 96 ft" on one line
+  const wNo = 42.0, wQ = 66.0, wR = 78.0, wA = 90.0;
   final occ = PdfColor.fromHex('#B4122B');
   String size(Item i) => i.w > 0 ? '${trimNum(i.w)} × ${trimNum(i.h)} ft' : '—';
 
-  pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c}) => pw.Padding(
+  pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c, bool oneLine = false}) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
         child: pw.Column(
             crossAxisAlignment: right
@@ -57,7 +58,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     ? pw.CrossAxisAlignment.center
                     : pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(s, style: _t(11.5, f: f, c: c)),
+              if (oneLine)
+                pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.5, f: f, c: c)))
+              else
+                pw.Text(s, style: _t(11.5, f: f, c: c)),
               if (sub != null) pw.Text(sub, style: _t(10, f: _F.m)),
             ]),
       );
@@ -92,8 +96,14 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('$n', center: true),
       cell(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(),
           f: _F.s, sub: it.offset ? 'Offset printing' : null),
-      cell(it.offset ? '—' : size(it),
-          center: true, sub: b.showFt && !it.perSqft && it.area > 0 ? '= ${trimNum(it.w * it.h)} sq.ft' : null),
+      cell(
+          it.offset
+              ? '—'
+              : (b.showFt && it.w * it.h > 0
+                  ? '${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)} ft'
+                  : size(it)),
+          center: true,
+          oneLine: true),
       cell(it.offset ? '${trimNum(numOf(it.q))} nos' : (it.perSqft ? '${trimNum(it.area)} sq.ft' : '${trimNum(it.pieces)} nos'), right: true),
       cell(inr(numOf(it.r)), right: true),
       cell(inr(it.amount), right: true, f: _F.s),
@@ -339,7 +349,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       columnWidths: {
                         0: const pw.FixedColumnWidth(wNo),
                         1: const pw.FlexColumnWidth(),
-                        2: const pw.FixedColumnWidth(wS),
+                        2: pw.FixedColumnWidth(wS),
                         3: const pw.FixedColumnWidth(wQ),
                         4: const pw.FixedColumnWidth(wR),
                         5: const pw.FixedColumnWidth(wA),
@@ -350,6 +360,22 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ),
                       children: rows,
                     ),
+                    if (b.showFt && b.flexFt > 0)
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(vertical: 8),
+                        decoration: pw.BoxDecoration(
+                            color: PdfColor.fromHex('#EEF3FF'), border: pw.Border(top: pw.BorderSide(color: _nv, width: 1))),
+                        child: pw.Row(children: [
+                          pw.SizedBox(width: wNo + 9),
+                          pw.Expanded(
+                              child: pw.Text('Total feet  (size × qty)', style: _t(11.5, f: _F.b, c: _nv))),
+                          pw.SizedBox(
+                              width: wS,
+                              child: pw.Text('${trimNum(b.flexFt)} ft',
+                                  textAlign: pw.TextAlign.center, style: _t(13, f: _F.x, c: _nv))),
+                          pw.SizedBox(width: wQ + wR + wA),
+                        ]),
+                      ),
                   ]),
                 ),
             ),

@@ -528,8 +528,8 @@ class _EditorPageState extends State<EditorPage> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Show sq.ft in bill', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                    Text(b.showFt ? 'ON · customer sees 12 × 8 = 96 sq.ft' : 'OFF · customer sees only 12 × 8 ft',
+                    const Text('Show feet in bill', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                    Text(b.showFt ? 'ON · 12 × 8 = 96 ft and total feet' : 'OFF · only 12 × 8 ft',
                         style: const TextStyle(fontSize: 12, color: C.mute)),
                   ]),
                 ),
@@ -543,6 +543,19 @@ class _EditorPageState extends State<EditorPage> {
             ),
             for (var i = 0; i < b.items.length; i++)
               if (!b.items[i].offset) _itemCard(i),
+            if (b.showFt && b.flexFt > 0)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [
+                  const Expanded(
+                      child: Text('Total feet (size × quantity)',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.nv))),
+                  Text('${trimNum(b.flexFt)} ft',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
+                ]),
+              ),
             _addBtn('Add flex', Item.new),
           ],
           const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
@@ -974,7 +987,7 @@ class _EditorPageState extends State<EditorPage> {
         if (b.showFt && !it.perSqft && it.w * it.h > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),
-            child: Text('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)} sq.ft',
+            child: Text('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)} ft',
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
           ),
         const SizedBox(height: 12),
