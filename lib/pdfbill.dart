@@ -76,7 +76,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     pw.TableRow(children: [
       head('S.NO.', center: true),
       head('PARTICULARS'),
-      head('SIZE', center: true),
+      head('SIZE (FT)', center: true),
       head('QTY.', right: true),
       head('RATE', right: true),
       head('AMOUNT', right: true),
