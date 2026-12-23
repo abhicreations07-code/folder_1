@@ -560,39 +560,49 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
             );
         Widget sizeCard(int i) {
           final x = sizes[i];
+          // Every size gets its own colour, so the boxes read as separate.
+          const cols = [Color(0xFF1D4ED8), Color(0xFFC2410C), Color(0xFF15803D), Color(0xFF7E22CE), Color(0xFF0E7490)];
+          final col = cols[i % cols.length];
           return Container(
             key: ObjectKey(x.$1),
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            margin: const EdgeInsets.only(bottom: 14),
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFD),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFD5DDEA))),
+                border: Border.all(color: col, width: 1.4)),
             child: Column(children: [
-              SizedBox(
-                height: 36,
+              Container(
+                height: 42,
+                color: col,
+                padding: EdgeInsets.only(left: 14, right: sizes.length > 1 ? 2 : 14),
                 child: Row(children: [
                   Expanded(
                       child: Text('Size ${i + 1}',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.nv))),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))),
                   if (rowAmt(x) > 0)
-                    Text(inr0(rowAmt(x)), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: C.nv)),
+                    Text(inr0(rowAmt(x)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
                   if (sizes.length > 1)
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: () => set(() => sizes.removeAt(i)),
-                      icon: const Icon(Icons.close_rounded, size: 20, color: C.red),
+                      icon: const Icon(Icons.close_rounded, size: 20, color: Colors.white),
                     ),
                 ]),
               ),
-              const SizedBox(height: 6),
-              box(x.$1, 'Flex size (e.g. 20 x 10)'),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(flex: 2, child: box(x.$2, 'Quantity', num: true)),
-                const SizedBox(width: 10),
-                Expanded(flex: 3, child: box(x.$3, 'Price for one (₹)', num: true)),
-              ]),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+                child: Column(children: [
+                  box(x.$1, 'Flex size (e.g. 20 x 10)'),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(flex: 2, child: box(x.$2, 'Quantity', num: true)),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 3, child: box(x.$3, 'Price for one (₹)', num: true)),
+                  ]),
+                ]),
+              ),
             ]),
           );
         }
@@ -615,12 +625,12 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                       Padding(
                         padding: const EdgeInsets.only(bottom: 14),
                         child: SizedBox(
-                          height: 46,
-                          child: OutlinedButton.icon(
+                          height: 48,
+                          child: FilledButton.icon(
                             onPressed: () => set(() => sizes.add(sizeRow())),
-                            style: OutlinedButton.styleFrom(
-                                foregroundColor: C.nv,
-                                side: const BorderSide(color: C.nv),
+                            style: FilledButton.styleFrom(
+                                backgroundColor: C.nv,
+                                foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             icon: const Icon(Icons.add_rounded, size: 20),
                             label: const Text('Add size', style: TextStyle(fontWeight: FontWeight.w700)),
