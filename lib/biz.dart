@@ -1818,7 +1818,8 @@ class StockLine {
   final Color? dot;
   final double have, order;
   final int? rolls; // rolls left, an opened one counts as one
-  const StockLine(this.name, this.have, this.order, {this.dot, this.rolls});
+  const StockLine(this.name, this.have, this.order, {this.dot, this.rolls, this.perRoll = 0});
+  final double perRoll; // sq.ft in one full roll
   double get need => max(0.0, order - have);
 }
 
@@ -1852,7 +1853,7 @@ class StockLine {
   int rolls(double w) => have[w]! <= 0 ? 0 : (left(w) / (have[w]! / qty[w]!) - .001).ceil();
   return (
     [
-      for (final w in ws) StockLine('${trimNum(w)} ft', left(w), order[w]!, rolls: rolls(w)),
+      for (final w in ws) StockLine('${trimNum(w)} ft', left(w), order[w]!, rolls: rolls(w), perRoll: qty[w]! > 0 ? have[w]! / qty[w]! : w * 164),
     ],
     [
       for (final (c, col) in inkColours)
@@ -2108,7 +2109,7 @@ class _StockPanelState extends State<_StockPanel> {
   }
 
   Widget _head(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 7, 16, 3),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         child: _cells(Text(t, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)), [
           for (final h in const ['In stock', 'Orders', 'Need'])
             Text(h, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
@@ -2134,13 +2135,18 @@ class _StockPanelState extends State<_StockPanel> {
                 Container(width: 12, height: 12, decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
                 const SizedBox(width: 7),
               ],
-              Text.rich(
-                TextSpan(text: x.rolls == null ? x.name : '${x.name} roll ', children: [
-                  if (x.rolls != null)
-                    TextSpan(text: '× ${x.rolls}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.v)),
-                ]),
-                style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
-              ),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text.rich(
+                  TextSpan(text: x.rolls == null ? x.name : '${x.name} roll ', children: [
+                    if (x.rolls != null)
+                      TextSpan(text: '× ${x.rolls}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.v)),
+                  ]),
+                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
+                ),
+                if (x.rolls != null)
+                  Text('1 roll = ${trimNum(x.perRoll.roundToDouble())} ft',
+                      style: const TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w600, color: C.mute)),
+              ]),
             ]),
           ),
           [
@@ -2159,11 +2165,11 @@ class _StockPanelState extends State<_StockPanel> {
             ? const SizedBox(width: double.infinity)
             : Column(children: [
                 _head(t),
-                for (final (i, x) in lines.indexed) ...[
-                  if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: C.line),
+                for (final x in lines) ...[
+                  const Divider(height: 1, color: Color(0xFFD5DDEA)),
                   _row(x),
                 ],
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
               ]),
       );
 
