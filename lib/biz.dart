@@ -1357,7 +1357,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
 
   String auto() {
     if (rollSpecs.containsKey(cat)) return '$cat · $width ft · $lenM m · $gsm';
-    if (cat == 'Inks') return '$color ink · $size';
+    if (cat == 'Inks') return color == 'Solvent' ? 'Solvent · $size' : '$color ink · $size';
     return name.text.trim();
   }
 
@@ -1444,10 +1444,13 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
                   if (cat == 'Inks') ...[
                     sec([
                       lab('Colour'),
-                      chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta'], color,
-                          (v) => set(() => color = v)),
+                      chips(['Cyan', 'Magenta', 'Yellow', 'Black', 'Light cyan', 'Light magenta', 'Solvent'], color,
+                          (v) => set(() {
+                                color = v;
+                                if (v != 'Solvent' && const ['10 L', '20 L', '25 L'].contains(size)) size = '5 L';
+                              })),
                     ]),
-                    sec([lab('Can size'), chips(['1 L', '3 L', '5 L', '8 L'], size, (v) => set(() => size = v))]),
+                    sec([lab('Can size'), chips(['1 L', '3 L', '5 L', '8 L', if (color == 'Solvent') ...['10 L', '20 L', '25 L']], size, (v) => set(() => size = v))]),
                   ],
                   if (cat == 'Other') ...[
                     const SizedBox(height: 14),
@@ -1809,7 +1812,7 @@ double widthFor(Item i) {
 
 /// Colour and litres of an ink entry, read from its name ("Cyan ink · 5 L").
 (String, double) inkOf(Map e) {
-  final m = RegExp(r'^(.+?) ink · ([\d.]+) L').firstMatch('${e['name'] ?? ''}');
+  final m = RegExp(r'^(.+?)(?: ink)? · ([\d.]+) L').firstMatch('${e['name'] ?? ''}');
   return m == null ? ('', 0) : (m.group(1)!, _n(m.group(2)));
 }
 
@@ -1817,8 +1820,10 @@ class StockLine {
   final String name;
   final Color? dot;
   final double have, order;
-  final int? rolls; // rolls left, an opened one counts as one
-  const StockLine(this.name, this.have, this.order, {this.dot, this.rolls, this.perRoll = 0});
+  final int? rolls; // rolls or tins left, an opened one counts as one
+  const StockLine(this.name, this.have, this.order, {this.dot, this.rolls, this.perRoll = 0, this.can = '', this.litres});
+  final String can; // tin size shown after an ink's name
+  final double? litres; // solvent is counted in litres, not in ft
   final double perRoll; // sq.ft in one full roll or 5 L tin
   double get need => max(0.0, order - have);
 }
@@ -1845,10 +1850,17 @@ class StockLine {
     }
   }
   final litres = <String, double>{};
+  final cans = <double>{};
+  var solvents = 0.0;
   for (final e in bz.of('stock').where((e) => e['cat'] == 'Inks')) {
     final (c, l) = inkOf(e);
     litres[c] = (litres[c] ?? 0) + l * _n(e['qty']);
+    if (c == 'Solvent' && _n(e['qty']) > 0) {
+      cans.add(l);
+      solvents += _n(e['qty']);
+    }
   }
+  double ink(String c) => max(0.0, (litres[c] ?? 0) * tinSqft(c) / 5 - bz.usedInk);
   double left(double w) => max(0.0, have[w]! - (bz.usedW[trimNum(w)] ?? 0) - (all > 0 ? old * have[w]! / all : 0));
   int rolls(double w) => have[w]! <= 0 ? 0 : (left(w) / (have[w]! / qty[w]!) - .001).ceil();
   return (
@@ -1857,7 +1869,13 @@ class StockLine {
     ],
     [
       for (final (c, col) in inkColours)
-        StockLine(c, max(0.0, (litres[c] ?? 0) * tinSqft(c) / 5 - bz.usedInk), ordered, dot: col, perRoll: tinSqft(c)),
+        StockLine(c, ink(c), ordered,
+            dot: col, perRoll: tinSqft(c), can: '5 L', rolls: (ink(c) / tinSqft(c) - .001).ceil()),
+      StockLine('Solvent', 0, 0,
+          dot: const Color(0xFF94A3B8),
+          rolls: solvents.ceil(),
+          can: cans.isEmpty ? '5 L' : (cans.length == 1 ? '${trimNum(cans.first)} L' : ''),
+          litres: litres['Solvent'] ?? 0),
     ],
   );
 }
@@ -2070,7 +2088,7 @@ class _StockPanelState extends State<_StockPanel> {
   static const _ok = Color(0xFF0F7A3A);
 
   Widget _cells(Widget name, List<Widget> v) => Row(children: [
-        Expanded(flex: 17, child: name),
+        Expanded(flex: 18, child: name),
         for (final x in v) Expanded(flex: 10, child: Align(alignment: Alignment.centerRight, child: x)),
       ]);
 
@@ -2116,11 +2134,11 @@ class _StockPanelState extends State<_StockPanel> {
         ]),
       );
 
-  Widget _num(double v, Color c) => FittedBox(
+  Widget _num(double v, Color c, [String unit = 'ft']) => FittedBox(
         fit: BoxFit.scaleDown,
         child: Text.rich(TextSpan(style: const TextStyle(height: 1.3), children: [
           TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
-          TextSpan(text: ' ft', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+          TextSpan(text: ' $unit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
         ])),
       );
 
@@ -2137,22 +2155,26 @@ class _StockPanelState extends State<_StockPanel> {
               ],
               Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text.rich(
-                  TextSpan(text: x.rolls == null ? x.name : '${x.name} roll ', children: [
-                    if (x.rolls != null)
-                      TextSpan(text: '× ${x.rolls}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.v)),
+                  TextSpan(text: x.dot == null ? '${x.name} roll ' : '${x.name} ', children: [
+                    if (x.can.isNotEmpty) TextSpan(text: '${x.can} ', style: const TextStyle(fontSize: 12.5)),
+                    TextSpan(text: '× ${x.rolls ?? 0}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.v)),
                   ]),
                   style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
                 ),
-                Text('1 ${x.rolls != null ? 'roll' : 'tin (5 L)'} = ${trimNum(x.perRoll.roundToDouble())} ft',
-                    style: const TextStyle(fontSize: 11.5, height: 1.3, letterSpacing: 0, fontWeight: FontWeight.w400, color: C.mute)),
+                if (x.litres == null)
+                  Text('1 ${x.dot == null ? 'roll' : 'tin'} = ${trimNum(x.perRoll.roundToDouble())} ft',
+                      style: const TextStyle(
+                          fontSize: 10, height: 1.3, letterSpacing: 0, fontWeight: FontWeight.w400, color: C.mute)),
               ]),
             ]),
           ),
-          [
-            _num(x.have, _ok),
-            _num(x.order, const Color(0xFFB45309)),
-            _num(x.need, x.need >= 1 ? C.red : _ok),
-          ],
+          x.litres != null
+              ? [_num(x.litres!, _ok, 'L'), for (var i = 0; i < 2; i++) const Text('–', style: TextStyle(color: C.mute))]
+              : [
+                  _num(x.have, _ok),
+                  _num(x.order, const Color(0xFFB45309)),
+                  _num(x.need, x.need >= 1 ? C.red : _ok),
+                ],
         ),
       );
 
