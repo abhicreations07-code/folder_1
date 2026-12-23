@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart' show SpringDescription;
 
 import 'cloud.dart';
 import 'data.dart';
@@ -817,6 +818,18 @@ class SeekBar extends StatefulWidget {
 
 const double _ytPad = 11;
 
+/// Reels కింది bar రంగు — నీలం కలిసిన నలుపు
+const kReelBar = Color(0xFF070D1F);
+
+/// Reels swipe — Instagram లాగా: వేలితో పాటు కదిలి, వదలగానే చురుగ్గా (సుమారు 0.3 sec), ఊగకుండా ఆగుతుంది
+class ReelPhysics extends ScrollPhysics {
+  const ReelPhysics({super.parent});
+  @override
+  ReelPhysics applyTo(ScrollPhysics? ancestor) => ReelPhysics(parent: buildParent(ancestor));
+  @override
+  SpringDescription get spring => const SpringDescription(mass: 1, stiffness: 520, damping: 46);
+}
+
 class _SeekBarState extends State<SeekBar> {
   bool _down = false;
   double? _v;
@@ -868,7 +881,7 @@ class _SeekBarState extends State<SeekBar> {
           child: widget.youtube
               ? Stack(clipBehavior: Clip.none, alignment: Alignment.bottomLeft, children: [
                   // గీత కింద చిన్న నల్లని పట్టీ — ఎర్ర round navigation bar లో కట్ అవ్వకుండా పూర్తిగా కనిపిస్తుంది
-                  const Positioned(left: 0, right: 0, bottom: 0, height: _ytPad, child: ColoredBox(color: Colors.black)),
+                  const Positioned(left: 0, right: 0, bottom: 0, height: _ytPad, child: ColoredBox(color: kReelBar)),
                   Positioned(left: 0, right: 0, bottom: _ytPad, child: Container(height: t, color: const Color(0x4DFFFFFF))),
                   Positioned(left: 0, bottom: _ytPad, child: Container(width: w * v, height: t, color: widget.color)),
                   if (_down || widget.knob)

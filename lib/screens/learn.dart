@@ -549,9 +549,9 @@ class ClassNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = Cloud.admin ? 5 : 4;
     if (dark) {
-      // YouTube Shorts కింద bar లాగా: నలుపు, తెల్లని icons, pill లేదు, అదే size
+      // Reels కింద bar: నీలం కలిసిన నలుపు, తెల్లని icons, pill లేదు, అదే size
       return Container(
-        color: Colors.black,
+        color: kReelBar,
         child: SafeArea(
           top: false,
           child: SizedBox(
@@ -679,24 +679,23 @@ class _ClassMain extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final boxW = (w - 25 - 9) / 3; // Hotstar లాగా: పక్కల 12.5, మధ్య gap 4.5
-    final scrollW = (w - 12.5 - 13.5) / 3.1;
+    // కొలతలన్నీ screen వెడల్పులో భాగాలు (1080 లో: పక్కల 33, మధ్య gap 11, 2 boxes వరుసలో box 502) — అన్ని phones లో, అన్ని వరుసల్లో ఒకేలా
+    final side = w * 33 / 1080, gap = w * 11 / 1080;
+    final boxW = (w - side * 2 - gap * 2) / 3;
     void open(String grp, Subj s) => Navigator.push(context, slideRoute(LessonsPage(cls: cls, grp: grp, subj: s)));
     Widget box(String grp, Subj s, {double ratio = 7 / 10}) => _SubjBox(ratio: ratio, img: Store.I.hubImg['c$cls|$grp|${s.id}'], s: s, count: Store.I.lessonsOf(cls, grp, s.id).where((l) => l.ready || grp == 'wb').length, onTap: () => open(grp, s));
     Widget grid(String grp) {
       final subs = kGroups[grp]!;
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.5),
-        child: Wrap(spacing: 4.5, runSpacing: 4.5, children: [for (final s in subs) SizedBox(width: boxW, child: box(grp, s))]),
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Wrap(spacing: gap, runSpacing: gap, children: [for (final s in subs) SizedBox(width: boxW, child: box(grp, s))]),
       );
     }
 
-    // Hotstar Specials లాగా: 2 పెద్ద boxes, 3వది కుడివైపు 10% మాత్రమే
+    // 2 పెద్ద boxes పూర్తిగా, 3వది కుడివైపు కొద్దిగా మాత్రమే
     Widget big2(String grp) {
       final subs = kGroups[grp]!;
-      // Hotstar Specials కొలతలే: box 3:4, మధ్య gap = box లో 2.4%, ఎడమ margin = 6.6%, 3వది 10%
-      final bw = w / 2.214;
-      final gap = bw * .024, side = bw * .066;
+      final bw = w * 502 / 1080; // box 3:4
       return SizedBox(
         height: bw / .75,
         child: ListView.separated(
@@ -712,13 +711,13 @@ class _ClassMain extends StatelessWidget {
     Widget slide(String grp) {
       final subs = kGroups[grp]!;
       return SizedBox(
-        height: scrollW * 10 / 7,
+        height: boxW * 10 / 7,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12.5),
+          padding: EdgeInsets.symmetric(horizontal: side),
           itemCount: subs.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 4.5),
-          itemBuilder: (_, i) => SizedBox(width: scrollW, child: box(grp, subs[i])),
+          separatorBuilder: (_, __) => SizedBox(width: gap),
+          itemBuilder: (_, i) => SizedBox(width: boxW, child: box(grp, subs[i])),
         ),
       );
     }
@@ -756,29 +755,47 @@ class _ClassMain extends StatelessWidget {
             child: ListView(padding: const EdgeInsets.only(top: 10, bottom: 24), children: [
           if (Store.I.shown('c$cls|bn')) ClassBanners(cls: cls),
           if (Store.I.shown('c$cls|rd')) ...[
-            const RowHeader('Readiness', lead: RedPlay(), top: 30),
+            const _ClassHead('Readiness', lead: RedPlay()),
             grid('rd'),
           ],
           if (Store.I.shown('c$cls|sub')) ...[
-            const RowHeader('Subjects'),
+            const _ClassHead('Subjects'),
             big2('sub'),
           ],
           if (cls >= 3 && Store.I.shown('c$cls|wb')) ...[
-            const RowHeader('Work Books'),
+            const _ClassHead('Work Books'),
             slide('wb'),
           ],
           if (Store.I.shown('c$cls|ss')) ...[
-            const RowHeader('Songs & Stories'),
+            const _ClassHead('Songs & Stories'),
             slide('ss'),
           ],
           if (Store.I.shown('c$cls|lib')) ...[
-            const RowHeader('Library'),
+            const _ClassHead('Library'),
             slide('lib'),
           ],
             ]),
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Class page వరుస పేరు — అన్ని వరుసలకీ ఒకే అక్షరాల సైజు, bold, పైన / కింద ఒకే gap
+class _ClassHead extends StatelessWidget {
+  final String title;
+  final Widget? lead;
+  const _ClassHead(this.title, {this.lead});
+  @override
+  Widget build(BuildContext context) {
+    final k = MediaQuery.of(context).size.width / 412;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(412 * k * 33 / 1080, 31 * k, 12, 10 * k),
+      child: Row(children: [
+        if (lead != null) ...[lead!, const SizedBox(width: 8)],
+        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.light ? C.head : const Color(0xFFE3E6F1), fontSize: 18.7 * k, fontWeight: FontWeight.w600, height: 1.2))),
+      ]),
     );
   }
 }
@@ -1221,15 +1238,16 @@ class _VideoReelsState extends State<VideoReels> {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Colors.black),
+      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: kReelBar, systemNavigationBarDividerColor: kReelBar),
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: kReelBar,
         bottomNavigationBar: widget.embedded ? null : const ClassNavBar(dark: true),
         body: Stack(children: [
           // పైన time line (status bar) కింద నుంచి మొదలు
           Padding(padding: EdgeInsets.only(top: top), child: PageView.builder(
             controller: _pc,
             scrollDirection: Axis.vertical,
+            physics: const ReelPhysics(parent: ClampingScrollPhysics()),
             allowImplicitScrolling: true,
             itemCount: widget.items.length,
             onPageChanged: (i) {
@@ -1253,7 +1271,7 @@ class _VideoReelsState extends State<VideoReels> {
                 if (mounted && i == _cur) setState(() {}); // కింది గీత కి కొత్త స్థితి
               },
               onDone: () {
-                if (i + 1 < widget.items.length) _pc.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+                if (i + 1 < widget.items.length) _pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
               },
             ),
           )),

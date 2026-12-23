@@ -404,7 +404,7 @@ class _PlayerPageState extends State<PlayerPage> {
         PageView.builder(
           controller: _fc,
           scrollDirection: Axis.vertical,
-          physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+          physics: const ReelPhysics(parent: ClampingScrollPhysics()),
           itemCount: _items.length,
           onPageChanged: (i) {
             if (!_auto && i != _idx) _play(i, fromSwipe: true);
