@@ -1142,10 +1142,14 @@ const offsetTypes = [
 
 const workTypes = [
   'Flex Banner',
+  'Black Back Flex',
   'Star Flex',
   'Backlit Flex',
   'Vinyl Printing',
   'One Way Vision',
+  'Radium',
+  'Clear Film',
+  'Cloth Printing',
   'Sun Board Printing',
   'ACP Board',
   'Glow Sign Board',

@@ -15,6 +15,7 @@ class BizStore extends ChangeNotifier {
   bool loaded = false;
   double usedSq = 0;
   Map<String, double> usedW = {}; // printed sq.ft per roll width ('4', '5' …)
+  Map<String, double> usedT = {}; // the same by roll type and width ('Star Flex|10'); vinyl and films only here
   double usedInk = 0; // printed sq.ft counted against ink
   Set<String> counted = {};
   bool baseline = false;
@@ -29,18 +30,22 @@ class BizStore extends ChangeNotifier {
       _saveUsage();
       return;
     }
-    var add = 0.0;
+    var add = 0.0, ink = 0.0;
     for (final b in done) {
       if (!counted.add(b.id)) continue;
       for (final i in b.items.where((i) => b.useItem(i) && i.area > 0)) {
+        ink += i.area;
+        final t = stockTypeOf(i);
+        if (t == 'Cloth') continue; // counted in pieces, not in feet
         add += i.area;
-        final k = trimNum(widthFor(i));
-        usedW[k] = (usedW[k] ?? 0) + i.area;
+        final k = trimNum(widthIn(t, i));
+        usedT['$t|$k'] = (usedT['$t|$k'] ?? 0) + i.area;
+        if (isFlexType(t)) usedW[k] = (usedW[k] ?? 0) + i.area;
       }
     }
-    if (add > 0) {
+    if (ink > 0) {
       usedSq += add;
-      usedInk += add;
+      usedInk += ink;
       _saveUsage();
       notifyListeners();
     }
@@ -49,6 +54,7 @@ class BizStore extends ChangeNotifier {
   Future<void> resetUsage() async {
     usedSq = 0;
     usedW = {};
+    usedT = {};
     usedInk = 0;
     await _saveUsage();
     notifyListeners();
@@ -58,6 +64,7 @@ class BizStore extends ChangeNotifier {
     final sp = await SharedPreferences.getInstance();
     await sp.setDouble('stock_used', usedSq);
     await sp.setString('stock_used_w', jsonEncode(usedW));
+    await sp.setString('stock_used_t', jsonEncode(usedT));
     await sp.setDouble('stock_used_ink', usedInk);
     await sp.setStringList('stock_counted', counted.toList());
     await sp.setBool('stock_base', baseline);
@@ -71,6 +78,9 @@ class BizStore extends ChangeNotifier {
       data[k] = s == null ? [] : (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
     usedSq = sp.getDouble('stock_used') ?? 0;
+    usedT = {
+      for (final e in (jsonDecode(sp.getString('stock_used_t') ?? '{}') as Map).entries) '${e.key}': (e.value as num).toDouble()
+    };
     usedW = {
       for (final e in (jsonDecode(sp.getString('stock_used_w') ?? '{}') as Map).entries) '${e.key}': (e.value as num).toDouble()
     };
@@ -1202,6 +1212,8 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
 
 /* ======================= STOCK ======================= */
 
+const _typeHead = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.nv);
+
 class StockPage extends StatefulWidget {
   final bool add; // opened by "Add stock" on Home: asks at once
   const StockPage({super.key, this.add = false});
@@ -1259,17 +1271,20 @@ class _StockPageState extends State<StockPage> {
     await editStock(context, null, v);
   }
 
-  /// Every roll type with how many rolls of it are in the shop.
+  Widget _cell(String t, double w, Color c) => SizedBox(
+        width: w,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text(t, style: TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: c)),
+        ),
+      );
+
+  /// Every roll type: rolls, feet bought, feet used, feet remaining.
   Widget _types(List<Map<String, dynamic>> l) {
     final cats = [...flexTypes, for (final c in const ['Black Star Flex', 'Rolls']) if (l.any((e) => e['cat'] == c)) c];
     Widget row(String c) {
-      final by = <(double, double), double>{}; // (width, feet in one roll) -> rolls
-      for (final e in l.where((e) => e['cat'] == c && _n(e['qty']) > 0)) {
-        final w = rollWidth(e);
-        final k = (w, (w * (_n(e['len']) > 0 ? _n(e['len']) : 164)).roundToDouble());
-        by[k] = (by[k] ?? 0) + _n(e['qty']);
-      }
-      final ws = by.keys.toList()..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+      final ws = typeLines(c);
       String f(double v) => '${trimNum(v.roundToDouble())} ft';
       if (c == 'Cloth') {
         final units = <String, double>{};
@@ -1303,26 +1318,28 @@ class _StockPageState extends State<StockPage> {
                   style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
             ),
             if (ws.isEmpty)
-              const Text('0 ft', style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
+              const Text('0 ft', style: TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
           ]),
-          for (final (w, one) in ws)
+          for (final x in ws)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(children: [
                 Expanded(
                   child: Text.rich(
-                    TextSpan(text: '${w > 0 ? '${trimNum(w)} ft' : 'No size'} ', children: [
+                    TextSpan(text: '${trimNum(x.w)} ft ', children: [
                       TextSpan(
-                          text: '× ${trimNum(by[(w, one)]!)}',
+                          text: '× ${trimNum(x.qty)}',
                           style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink)),
-                      if (w > 0) TextSpan(text: '  (${trimNum(one)} ft × ${trimNum(by[(w, one)]!)})'),
+                      TextSpan(
+                          text: ' (${[for (final p in x.parts.entries) '${trimNum(p.key)} ft × ${trimNum(p.value)}'].join(' + ')})',
+                          style: const TextStyle(fontSize: 11)),
                     ]),
                     style: const TextStyle(fontSize: 12, height: 1.3, color: C.ink),
                   ),
                 ),
-                Text(w > 0 ? f(one * by[(w, one)]!) : '–',
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                _cell(f(x.have), 58, C.ink),
+                _cell(f(x.used), 54, const Color(0xFFB45309)),
+                _cell(f(x.left), 70, x.left < 1 ? C.red : const Color(0xFF0F7A3A)),
               ]),
             ),
         ]),
@@ -1338,7 +1355,9 @@ class _StockPageState extends State<StockPage> {
           padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
           child: const Row(children: [
             Expanded(child: Text('Flex type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv))),
-            Text('Total ft', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
+            SizedBox(width: 58, child: Text('Total', textAlign: TextAlign.right, style: _typeHead)),
+            SizedBox(width: 54, child: Text('Used', textAlign: TextAlign.right, style: _typeHead)),
+            SizedBox(width: 70, child: Text('Remaining', textAlign: TextAlign.right, style: _typeHead)),
           ]),
         ),
         for (final (i, c) in cats.indexed) ...[
@@ -1384,7 +1403,9 @@ class _StockPageState extends State<StockPage> {
           listenable: Listenable.merge([bz, Store.i]),
           builder: (_, __) {
             final l = bz.of('stock');
+            Future.microtask(bz.syncUsage);
             final (flexL, inkL) = stockLines();
+            final left = {for (final e in l) '${e['cat']}'}.expand(typeLines).fold(0.0, (a, x) => a + x.left);
             final cats = ink ? const ['Inks'] : [...stockCats.where((c) => c != 'Inks'), 'Rolls'];
             final rl = l.where(isRoll);
             final rolls = rl.fold(0.0, (t, e) => t + _n(e['qty']));
@@ -1402,9 +1423,9 @@ class _StockPageState extends State<StockPage> {
                   Container(width: 1, height: 44, color: C.line),
                   const SizedBox(width: 16),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    const Text('Total sq.ft', style: TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
+                    const Text('Remaining sq.ft', style: TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
                     const SizedBox(height: 4),
-                    Text(trimNum(sq.roundToDouble()),
+                    Text(trimNum(left.roundToDouble()),
                         style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 24, fontWeight: FontWeight.w700)),
                   ]),
                 ]),
@@ -1412,7 +1433,7 @@ class _StockPageState extends State<StockPage> {
                   const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
                   Row(children: [
                     Expanded(
-                      child: Text('Used in printing: ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
+                      child: Text('Total ${trimNum(sq.roundToDouble())}  ·  Used ${trimNum(max(0.0, sq - left).roundToDouble())} sq.ft',
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                     ),
                     TextButton(
@@ -1814,11 +1835,89 @@ bool isFlexRoll(Map e) =>
 List<double> stockWidths() =>
     ({...flexWidths, for (final e in bz.of('stock').where(isFlexRoll)) if (_n(e['qty']) > 0) rollWidth(e)}.toList()..sort());
 
-/// The narrowest roll a board fits on. Boards wider than every roll are joined from the widest one.
-double widthFor(Item i) {
+bool isFlexType(String c) => c.contains('Flex') || c == 'Rolls';
+double _rollFt(Map e) => rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164);
+Iterable<Map<String, dynamic>> _rollsOf(String c) =>
+    bz.of('stock').where((e) => e['cat'] == c && isRoll(e) && _n(e['qty']) > 0 && rollWidth(e) > 0);
+
+/// Which roll a bill line is printed on, read from its work type.
+/// A flex that is not in the shop is taken from Normal Flex, else from any flex there is.
+String stockTypeOf(Item i) {
+  final d = i.d.toLowerCase();
+  bool has(List<String> l) => l.any(d.contains);
+  final t = has(['one way', 'one-way', 'oneway'])
+      ? 'One-Way Vision'
+      : has(['radium'])
+          ? 'Highway Radium'
+          : has(['clear'])
+              ? 'Clear Film'
+              : has(['cloth', 'canvas'])
+                  ? 'Cloth'
+                  : has(['vinyl', 'vynyl', 'sticker'])
+                      ? 'Vinyl'
+                      : has(['backlit', 'back lit'])
+                          ? 'Backlit Flex'
+                          : has(['black'])
+                              ? 'Black Back Flex'
+                              : has(['star'])
+                                  ? 'Star Flex'
+                                  : 'Normal Flex';
+  if (!isFlexType(t) || _rollsOf(t).isNotEmpty) return t;
+  return ['Normal Flex', ...flexTypes.where(isFlexType), 'Black Star Flex', 'Rolls']
+      .firstWhere((c) => _rollsOf(c).isNotEmpty, orElse: () => t);
+}
+
+/// The narrowest roll of that type a board fits on. Boards wider than every roll are joined from the widest one.
+double widthIn(String type, Item i) {
   final side = min(i.w, i.h);
-  final l = stockWidths();
+  var l = ({for (final e in _rollsOf(type)) rollWidth(e)}.toList()..sort());
+  if (l.isEmpty) l = isFlexType(type) ? stockWidths() : [for (final w in rollSpecs[type]?.$1 ?? const ['4']) _n(w)];
   return l.firstWhere((w) => side <= w + .01, orElse: () => l.last);
+}
+
+/// Printing counted before widths were tracked: taken from every flex width in proportion.
+double _oldUse() => max(
+    0.0,
+    bz.usedSq -
+        bz.usedW.values.fold(0.0, (a, b) => a + b) -
+        bz.usedT.entries.where((e) => !isFlexType(e.key.split('|').first)).fold(0.0, (a, e) => a + e.value));
+
+/// Rolls of one type and width: feet bought and feet left.
+class TypeLine {
+  final double w, qty, have, left;
+  final Map<double, double> parts; // feet in one roll -> how many such rolls
+  const TypeLine(this.w, this.qty, this.have, this.left, this.parts);
+  double get used => have - left;
+}
+
+List<TypeLine> typeLines(String c) {
+  final parts = <double, Map<double, double>>{};
+  for (final e in _rollsOf(c)) {
+    final m = parts[rollWidth(e)] ??= {}, one = _rollFt(e).roundToDouble();
+    m[one] = (m[one] ?? 0) + _n(e['qty']);
+  }
+  double sum(Iterable<Map> l) => l.fold(0.0, (a, e) => a + _rollFt(e).roundToDouble() * _n(e['qty']));
+  final flex = bz.of('stock').where((e) => isFlexRoll(e) && _n(e['qty']) > 0).toList();
+  final all = sum(flex);
+  final ws = parts.keys.toList()..sort();
+  return [
+    for (final w in ws)
+      () {
+        final k = trimNum(w), m = parts[w]!;
+        final have = m.entries.fold(0.0, (a, e) => a + e.key * e.value);
+        var use = bz.usedT['$c|$k'] ?? 0;
+        if (isFlexType(c)) {
+          // use counted before types were tracked is shared by the flexes of this width
+          final here = sum(flex.where((e) => rollWidth(e) == w));
+          final typed = bz.usedT.entries
+              .where((e) => e.key.endsWith('|$k') && isFlexType(e.key.split('|').first))
+              .fold(0.0, (a, e) => a + e.value);
+          final shared = max(0.0, (bz.usedW[k] ?? 0) - typed) + (all > 0 ? _oldUse() * here / all : 0);
+          if (here > 0) use += shared * have / here;
+        }
+        return TypeLine(w, m.values.fold(0.0, (a, b) => a + b), have, max(0.0, have - use), m);
+      }(),
+  ];
 }
 
 /// Colour and litres of an ink entry, read from its name ("Cyan ink · 5 L").
@@ -1850,14 +1949,15 @@ class StockLine {
     qty[w] = qty[w]! + _n(e['qty']);
   }
   final all = have.values.fold(0.0, (a, b) => a + b);
-  // Printing counted before widths were tracked: taken from every width in proportion.
-  final old = max(0.0, bz.usedSq - bz.usedW.values.fold(0.0, (a, b) => a + b));
+  final old = _oldUse();
   var ordered = 0.0;
   for (final b in Store.i.bills.where((b) => !b.done && !b.estimate)) {
     for (final i in b.items.where((i) => b.useItem(i) && i.area > 0)) {
-      final w = widthFor(i);
-      order[w] = (order[w] ?? 0) + i.area;
       ordered += i.area;
+      final t = stockTypeOf(i);
+      if (!isFlexType(t)) continue; // vinyl, films and cloth are not flex rolls
+      final w = widthIn(t, i);
+      order[w] = (order[w] ?? 0) + i.area;
     }
   }
   final litres = <String, double>{};
