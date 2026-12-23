@@ -42,9 +42,11 @@ String nice(String s) {
   return '${d.day} ${monShort[d.month - 1]}';
 }
 
-String _group(int n) {
+String _group(int n) => n.toString(); // most screens: no commas
+
+/// Indian commas: 1,25,000
+String _groupC(int n) {
   final s = n.toString();
-  if (s.isNotEmpty) return s; // no commas in amounts
   if (s.length <= 3) return s;
   final last3 = s.substring(s.length - 3);
   var rest = s.substring(0, s.length - 3);
@@ -58,6 +60,9 @@ String _group(int n) {
 }
 
 String inr0(double v) => '₹${v < 0 ? '-' : ''}${_group(v.abs().round())}';
+
+/// Amount with commas, for the Home page.
+String inrC(double v) => '₹${v < 0 ? '-' : ''}${_groupC(v.abs().round())}';
 String inr(double v) {
   final neg = v < 0;
   final a = v.abs();

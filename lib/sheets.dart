@@ -17,10 +17,11 @@ class BillRow extends StatelessWidget {
   final Bill b;
   final bool due;
   final VoidCallback? onTap;
-  final bool flat;
-  const BillRow(this.b, {super.key, this.due = false, this.onTap, this.flat = false});
+  final bool flat, commas;
+  const BillRow(this.b, {super.key, this.due = false, this.onTap, this.flat = false, this.commas = false});
   @override
   Widget build(BuildContext context) {
+    final amt = commas ? inrC : inr0;
     final t = b.t;
     final today = todayStr();
     Widget chip;
@@ -46,12 +47,12 @@ class BillRow extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(inr0(due ? t.bal : t.grand),
+        Text(amt(due ? t.bal : t.grand),
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: due ? const Color(0xFFB91C1C) : C.ink)),
         if (due)
-          Text('of ${inr0(t.grand)}', style: const TextStyle(fontSize: 12, color: C.mute))
+          Text('of ${amt(t.grand)}', style: const TextStyle(fontSize: 12, color: C.mute))
         else
-          (t.bal > 0 ? Chip2.due('Due ${inr0(t.bal)}') : Chip2.paid('Paid')),
+          (t.bal > 0 ? Chip2.due('Due ${amt(t.bal)}') : Chip2.paid('Paid')),
       ]),
     ]);
     return Material(
