@@ -1269,39 +1269,39 @@ class _StockPageState extends State<StockPage> {
         byW[w] = (byW[w] ?? 0) + _n(e['qty']);
         ftW[w] = (ftW[w] ?? 0) + w * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
       }
-      final n = byW.values.fold(0.0, (a, b) => a + b), ft = ftW.values.fold(0.0, (a, b) => a + b);
       String f(double v) => '${trimNum(v.roundToDouble())} ft';
       final ws = byW.keys.toList()..sort();
+      // each width on its own line with its own feet; widths are never added together
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c == 'Rolls' ? 'Other rolls' : catLabel(c),
-                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
-              for (final w in ws)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: Column(children: [
+          Row(children: [
+            Expanded(
+              child: Text(c == 'Rolls' ? 'Other rolls' : catLabel(c),
+                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
+            ),
+            if (ws.isEmpty)
+              const Text('0', style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
+          ]),
+          for (final w in ws)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(children: [
+                Expanded(
                   child: Text.rich(
-                    TextSpan(text: '${w > 0 ? '${trimNum(w)} ft' : 'No size'} × ${trimNum(byW[w]!)}', children: [
-                      if (w > 0)
-                        TextSpan(
-                            text: '  =  ${f(ftW[w]!)}',
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                    TextSpan(text: '${w > 0 ? '${trimNum(w)} ft' : 'No size'} ', children: [
+                      TextSpan(
+                          text: '× ${trimNum(byW[w]!)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: C.v)),
                     ]),
-                    style: const TextStyle(fontSize: 12.5, height: 1.3, color: C.mute),
+                    style: const TextStyle(fontSize: 13.5, height: 1.3, color: C.ink),
                   ),
                 ),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(n > 0 ? '${trimNum(n)} ${n == 1 ? 'roll' : 'rolls'}' : '0',
-                style: TextStyle(
-                    fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w800, color: n > 0 ? C.nv : C.red)),
-            if (ft > 0)
-              Text(f(ft), style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
-          ]),
+                Text(w > 0 ? f(ftW[w]!) : '–',
+                    style: const TextStyle(
+                        fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+              ]),
+            ),
         ]),
       );
     }
@@ -1315,7 +1315,7 @@ class _StockPageState extends State<StockPage> {
           padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
           child: const Row(children: [
             Expanded(child: Text('Flex type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv))),
-            Text('In shop', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
+            Text('Total ft', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
           ]),
         ),
         for (final (i, c) in cats.indexed) ...[
