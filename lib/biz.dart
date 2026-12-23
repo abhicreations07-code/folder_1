@@ -1281,7 +1281,7 @@ class _StockPageState extends State<StockPage> {
                   style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
             ),
             if (ws.isEmpty)
-              const Text('0', style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
+              const Text('0 ft', style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
           ]),
           for (final (w, one) in ws)
             Padding(
@@ -1293,7 +1293,7 @@ class _StockPageState extends State<StockPage> {
                       TextSpan(
                           text: '× ${trimNum(by[(w, one)]!)}',
                           style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink)),
-                      if (w > 0) TextSpan(text: '  (${trimNum(one)} × ${trimNum(by[(w, one)]!)})'),
+                      if (w > 0) TextSpan(text: '  (${trimNum(one)} ft × ${trimNum(by[(w, one)]!)})'),
                     ]),
                     style: const TextStyle(fontSize: 12, height: 1.3, color: C.ink),
                   ),
