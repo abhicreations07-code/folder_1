@@ -149,7 +149,7 @@ class _HomeTabState extends State<HomeTab> {
                   const StockStatsRow(),
                 ]),
               );
-    // Without the stretch effect: it pulled the fixed name row and card along at the ends of the list.
+    // Without Android's stretch effect, which pulled the fixed name row and card along.
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
       child: CustomScrollView(controller: _sc, physics: _CapPhysics(_cap), slivers: [
@@ -310,7 +310,8 @@ class _MonthPick extends StatelessWidget {
       );
 }
 
-class _CapPhysics extends ClampingScrollPhysics {
+/// Soft swing at both ends of the list. The pinned name row and card stay still; only what is under them moves.
+class _CapPhysics extends BouncingScrollPhysics {
   final double Function() cap;
   const _CapPhysics(this.cap, {super.parent});
   @override
@@ -325,10 +326,10 @@ class _CapPhysics extends ClampingScrollPhysics {
     if (!c.isFinite || c > position.maxScrollExtent || position.outOfRange) return sim;
     final p = position.pixels;
     if (p >= c - 0.5) return sim;
-    final end = sim == null ? p : sim.x(double.infinity);
+    final end = sim == null ? p : sim.x(30.0) /* settled by then; infinity gives NaN here */;
     if (end > c || (sim == null && c - p < 48)) {
       return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 180, ratio: 1.0),
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .85),
         p, c, velocity, tolerance: toleranceFor(position));
     }
     return sim;
