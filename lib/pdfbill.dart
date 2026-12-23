@@ -33,7 +33,6 @@ final _g5 = PdfColor.fromHex('#6B7280');
 final _ln = PdfColor.fromHex('#E5E7EB');
 final _vl = PdfColor.fromHex('#8FA0C0'); // lines inside the table
 final _soft = PdfColor.fromHex('#F8FAFC');
-final _blue50 = PdfColor.fromHex('#F1F5FF');
 final _deep = PdfColor.fromHex('#0B5226');
 
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
@@ -348,18 +347,33 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   () {
                     final showBal = !b.estimate && t.bal > 0;
                     final amt = showBal ? t.bal : t.grand;
+                    pw.Widget rule() => pw.Expanded(child: pw.Container(height: 1, color: _gold));
                     return pw.Container(
                       width: double.infinity,
-                      padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 11),
                       decoration: pw.BoxDecoration(
-                          color: _blue50, border: pw.Border.all(color: _vl, width: .8), borderRadius: pw.BorderRadius.circular(9)),
+                          border: pw.Border(
+                              top: pw.BorderSide(color: _nv, width: 1.6), bottom: pw.BorderSide(color: _nv, width: 1.6))),
                       child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-                        pw.Text(showBal ? 'BALANCE AMOUNT' : 'TOTAL AMOUNT', style: _t(8.5, f: _F.b, c: _g7, ls: 1)),
+                        pw.Text(showBal ? 'BALANCE AMOUNT' : 'TOTAL AMOUNT', style: _t(8.5, f: _F.b, c: _g7, ls: 2.4)),
                         pw.SizedBox(height: 4),
-                        pw.Text(inr(amt), style: _t(24, f: _F.x, c: _nv)),
-                        pw.SizedBox(height: 5),
+                        pw.Text(inr(amt), style: _t(27, f: _F.x, c: _nv)),
+                        pw.SizedBox(height: 6),
+                        pw.SizedBox(
+                          width: 150,
+                          child: pw.Row(children: [
+                            rule(),
+                            pw.Padding(
+                              padding: const pw.EdgeInsets.symmetric(horizontal: 7),
+                              child: pw.Transform.rotateBox(
+                                  angle: .785, child: pw.Container(width: 5, height: 5, color: _gold)),
+                            ),
+                            rule(),
+                          ]),
+                        ),
+                        pw.SizedBox(height: 6),
                         pw.Text('${words(amt)} Rupees Only',
-                            textAlign: pw.TextAlign.center, style: _t(13.5, f: _F.b).copyWith(lineSpacing: 2)),
+                            textAlign: pw.TextAlign.center, style: _t(12.5, f: _F.s).copyWith(lineSpacing: 2.5)),
                       ]),
                     );
                   }(),
@@ -395,8 +409,12 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
                           totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}',
                               fc: _deep, f: _F.b, size: 14.5),
-                          totRow('Balance due', inr(t.bal),
-                              bg: _deep, fc: PdfColors.white, f: _F.b, size: 14.5, last: true),
+                          pw.Container(
+                            margin: const pw.EdgeInsets.symmetric(horizontal: 12),
+                            height: 1.4,
+                            color: _gold,
+                          ),
+                          totRow('Balance due', inr(t.bal), fc: _nv, f: _F.x, size: 14.5, last: true),
                         ],
                       ]),
                     ),

@@ -180,16 +180,23 @@ class _EditorPageState extends State<EditorPage> {
         padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
         child: tab == 0
             ? PrimaryBtn('Save bill', onTap: _save)
-            : Row(children: [
-                Expanded(child: _pdfBtn(const Icon(Icons.picture_as_pdf_outlined, size: 22), 'PDF', C.nv, () => _keep(jpg: false))),
-                const SizedBox(width: 8),
-                Expanded(child: _pdfBtn(const Icon(Icons.image_outlined, size: 22), 'JPG', const Color(0xFFB45309), () => _keep(jpg: true))),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 22, height: 22), 'WhatsApp',
-                        const Color(0xFF15803D), _share)),
-                const SizedBox(width: 8),
-                Expanded(child: _pdfBtn(const Icon(Icons.share_outlined, size: 21), 'Share', const Color(0xFF0E7490), _share)),
+            : Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Expanded(
+                      child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download PDF', C.nv, () => _keep(jpg: false))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download JPG', C.v, () => _keep(jpg: true))),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                      child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 21, height: 21), 'WhatsApp',
+                          const Color(0xFF15803D), _share)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _pdfBtn(const Icon(Icons.share_outlined, size: 20), 'Share', const Color(0xFF0E7490), _share)),
+                ]),
               ]),
       ),
     );
@@ -242,7 +249,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _pdfBtn(Widget ic, String l, Color c, VoidCallback f) => SizedBox(
-        height: 60,
+        height: 48,
         child: FilledButton(
           style: FilledButton.styleFrom(
               backgroundColor: c,
@@ -250,13 +257,14 @@ class _EditorPageState extends State<EditorPage> {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           onPressed: _busy ? null : f,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ic,
-            const SizedBox(height: 3),
-            FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(l, style: const TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w600))),
-          ]),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              ic,
+              const SizedBox(width: 7),
+              Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            ]),
+          ),
         ),
       );
 
