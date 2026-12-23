@@ -1817,17 +1817,20 @@ class StockLine {
   final String name;
   final Color? dot;
   final double have, order;
-  const StockLine(this.name, this.have, this.order, [this.dot]);
+  final int? rolls; // rolls left, an opened one counts as one
+  const StockLine(this.name, this.have, this.order, {this.dot, this.rolls});
   double get need => max(0.0, order - have);
 }
 
 /// (flex by width, ink by colour) — in stock, needed for pending orders, all in sq.ft.
 (List<StockLine>, List<StockLine>) stockLines() {
   final ws = stockWidths();
-  final have = {for (final w in ws) w: 0.0}, order = {for (final w in ws) w: 0.0};
+  final have = {for (final w in ws) w: 0.0}, order = {for (final w in ws) w: 0.0}, qty = {for (final w in ws) w: 0.0};
   for (final e in bz.of('stock').where(isFlexRoll)) {
     final w = rollWidth(e);
-    if (have.containsKey(w)) have[w] = have[w]! + w * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+    if (!have.containsKey(w)) continue;
+    have[w] = have[w]! + w * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+    qty[w] = qty[w]! + _n(e['qty']);
   }
   final all = have.values.fold(0.0, (a, b) => a + b);
   // Printing counted before widths were tracked: taken from every width in proportion.
@@ -1845,15 +1848,15 @@ class StockLine {
     final (c, l) = inkOf(e);
     litres[c] = (litres[c] ?? 0) + l * _n(e['qty']);
   }
+  double left(double w) => max(0.0, have[w]! - (bz.usedW[trimNum(w)] ?? 0) - (all > 0 ? old * have[w]! / all : 0));
+  int rolls(double w) => have[w]! <= 0 ? 0 : (left(w) / (have[w]! / qty[w]!) - .001).ceil();
   return (
     [
-      for (final w in ws)
-        StockLine('${trimNum(w)} ft',
-            max(0.0, have[w]! - (bz.usedW[trimNum(w)] ?? 0) - (all > 0 ? old * have[w]! / all : 0)), order[w]!),
+      for (final w in ws) StockLine('${trimNum(w)} ft', left(w), order[w]!, rolls: rolls(w)),
     ],
     [
       for (final (c, col) in inkColours)
-        StockLine(c, max(0.0, (litres[c] ?? 0) * inkSqftPerL - bz.usedInk), ordered, col),
+        StockLine(c, max(0.0, (litres[c] ?? 0) * inkSqftPerL - bz.usedInk), ordered, dot: col),
     ],
   );
 }
@@ -2011,7 +2014,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
               const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, color: Color(0xFFDDE4EF))),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Row(children: [
                   const Icon(Icons.inventory_2_outlined, size: 19, color: C.nv),
                   const SizedBox(width: 8),
@@ -2052,48 +2055,94 @@ class _StockStatsRowState extends State<StockStatsRow> {
       );
 }
 
-class _StockPanel extends StatelessWidget {
+/// Flex first; ink is its own drop below it. Opening one closes the other, so the card stays small.
+class _StockPanel extends StatefulWidget {
   final List<StockLine> flex, ink;
   const _StockPanel(this.flex, this.ink);
+  @override
+  State<_StockPanel> createState() => _StockPanelState();
+}
+
+class _StockPanelState extends State<_StockPanel> {
+  bool inkOpen = false;
 
   static const _ok = Color(0xFF0F7A3A);
 
   Widget _cells(Widget name, List<Widget> v) => Row(children: [
-        Expanded(flex: 13, child: name),
+        Expanded(flex: 15, child: name),
         for (final x in v) Expanded(flex: 10, child: Align(alignment: Alignment.centerRight, child: x)),
       ]);
 
-  Widget _head(String t) => Container(
-        color: const Color(0xFFF3F6FC),
-        padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
-        child: _cells(Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)), [
+  Widget _drop(String t, List<StockLine> lines, bool open) {
+    final need = lines.where((x) => x.need >= 1).length;
+    return Material(
+      color: const Color(0xFFEAF0FC),
+      child: InkWell(
+        onTap: () => setState(() => inkOpen = !inkOpen),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 22, 8),
+          child: Row(children: [
+            Text(t, style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w700, color: C.nv)),
+            const SizedBox(width: 10),
+            for (final x in lines)
+              if (x.dot != null)
+                Container(
+                    width: 11,
+                    height: 11,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
+            const Spacer(),
+            if (!open && need > 0)
+              Text('$need to buy',
+                  style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
+            const SizedBox(width: 6),
+            AnimatedRotation(
+              turns: open ? .5 : 0,
+              duration: const Duration(milliseconds: 180),
+              child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: C.nv),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _head(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 7, 16, 3),
+        child: _cells(Text(t, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)), [
           for (final h in const ['In stock', 'Orders', 'Need'])
-            Text(h, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.ink)),
+            Text(h, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
         ]),
       );
 
   Widget _num(double v, Color c) => FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text.rich(TextSpan(children: [
+        child: Text.rich(TextSpan(style: const TextStyle(height: 1.3), children: [
           TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
           TextSpan(text: ' ft', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
         ])),
       );
 
   Widget _row(StockLine x) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         child: _cells(
-          Row(children: [
-            if (x.dot != null) ...[
-              Container(width: 12, height: 12, decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
-              const SizedBox(width: 7),
-            ],
-            Flexible(
-                child: Text(x.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink))),
-          ]),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (x.dot != null) ...[
+                Container(width: 12, height: 12, decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
+                const SizedBox(width: 7),
+              ],
+              Text.rich(
+                TextSpan(text: x.rolls == null ? x.name : '${x.name} roll ', children: [
+                  if (x.rolls != null)
+                    TextSpan(text: '× ${x.rolls}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.v)),
+                ]),
+                style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
+              ),
+            ]),
+          ),
           [
             _num(x.have, _ok),
             _num(x.order, const Color(0xFFB45309)),
@@ -2102,19 +2151,33 @@ class _StockPanel extends StatelessWidget {
         ),
       );
 
+  Widget _body(String t, List<StockLine> lines, bool open) => AnimatedSize(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: !open
+            ? const SizedBox(width: double.infinity)
+            : Column(children: [
+                _head(t),
+                for (final (i, x) in lines.indexed) ...[
+                  if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: C.line),
+                  _row(x),
+                ],
+                const SizedBox(height: 4),
+              ]),
+      );
+
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(23)),
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (title, lines) in [('Flex rolls', flex), ('Ink', ink)]) ...[
-              _head(title),
-              for (final (i, x) in lines.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: C.line),
-                _row(x),
-              ],
-            ],
+            _drop('Flex stock', widget.flex, !inkOpen),
+            _body('Roll', widget.flex, !inkOpen),
+            const Divider(height: 1, color: Colors.white),
+            _drop('Ink stock', widget.ink, inkOpen),
+            _body('Colour', widget.ink, inkOpen),
             Container(
               color: const Color(0xFFF3F6FC),
               padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),

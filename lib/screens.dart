@@ -101,24 +101,24 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 child: Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.ink)),
-                          const SizedBox(height: 3),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
+                          const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inr0(tot),
-                                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: C.nv)),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 5),
                           Text('● ${inr0(rec)} received',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
-                          const SizedBox(height: 6),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
+                          const SizedBox(height: 2),
                           Text('● ${inr0(bal)} due',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
                         ]),
                       ),
                       const SizedBox(width: 12),
@@ -149,7 +149,10 @@ class _HomeTabState extends State<HomeTab> {
                   const StockStatsRow(),
                 ]),
               );
-    return CustomScrollView(controller: _sc, physics: _CapPhysics(_cap), slivers: [
+    // Without the stretch effect: it pulled the fixed name row and card along at the ends of the list.
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+      child: CustomScrollView(controller: _sc, physics: _CapPhysics(_cap), slivers: [
       // Name row and card stay fixed; everything else scrolls under them.
       PinnedHeaderSliver(
         child: Column(key: _pinKey, mainAxisSize: MainAxisSize.min, children: [
@@ -249,7 +252,7 @@ class _HomeTabState extends State<HomeTab> {
           ]),
         ),
       ),
-    ]);
+    ]));
   }
 
   String _greet() {
