@@ -1212,8 +1212,6 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
 
 /* ======================= STOCK ======================= */
 
-const _typeHead = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.nv);
-
 class StockPage extends StatefulWidget {
   final bool add; // opened by "Add stock" on Home: asks at once
   const StockPage({super.key, this.add = false});
@@ -1273,12 +1271,17 @@ class _StockPageState extends State<StockPage> {
 
   Widget _cell(String t, double w, Color c) => SizedBox(
         width: w,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
-          child: Text(t, style: TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: c)),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 4, right: 7),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(t, style: TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w500, color: c)),
+          ),
         ),
       );
+
+  static const _wTotal = 64.0, _wUsed = 62.0, _wLeft = 76.0;
 
   /// Every roll type: rolls, feet bought, feet used, feet remaining.
   Widget _types(List<Map<String, dynamic>> l) {
@@ -1293,32 +1296,31 @@ class _StockPageState extends State<StockPage> {
           units[u] = (units[u] ?? 0) + _n(e['qty']);
         }
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          padding: const EdgeInsets.fromLTRB(16, 9, 0, 9),
           child: Row(children: [
             Expanded(
                 child: Text(catLabel(c),
-                    style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink))),
-            Text(units.isEmpty ? '0 pieces' : [for (final u in units.entries) '${trimNum(u.value)} ${u.key}'].join('\n'),
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    fontWeight: FontWeight.w700,
-                    color: units.isEmpty ? C.red : const Color(0xFF0F7A3A))),
+                    style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w400, color: C.ink))),
+            Column(children: [
+              if (units.isEmpty)
+                _cell('0 pieces', _wLeft, C.red)
+              else
+                for (final u in units.entries) _cell('${trimNum(u.value)} ${u.key}', _wLeft, const Color(0xFF0F7A3A)),
+            ]),
           ]),
         );
       }
       // each width on its own line with its own feet; widths are never added together
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.fromLTRB(16, 9, 0, 9),
         child: Column(children: [
           Row(children: [
             Expanded(
               child: Text(c == 'Rolls' ? 'Other rolls' : catLabel(c),
-                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
+                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w400, color: C.ink)),
             ),
             if (ws.isEmpty)
-              const Text('0 ft', style: TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
+              _cell('0 ft', _wLeft, C.red),
           ]),
           for (final x in ws)
             Padding(
@@ -1329,7 +1331,7 @@ class _StockPageState extends State<StockPage> {
                     TextSpan(text: '${trimNum(x.w)} ft ', children: [
                       TextSpan(
                           text: '× ${trimNum(x.qty)}',
-                          style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink)),
+                          style: const TextStyle(fontWeight: FontWeight.w500, color: C.ink)),
                       TextSpan(
                           text: ' (${[for (final p in x.parts.entries) '${trimNum(p.key)} ft × ${trimNum(p.value)}'].join(' + ')})',
                           style: const TextStyle(fontSize: 11)),
@@ -1337,9 +1339,9 @@ class _StockPageState extends State<StockPage> {
                     style: const TextStyle(fontSize: 12, height: 1.3, color: C.ink),
                   ),
                 ),
-                _cell(f(x.have), 58, C.ink),
-                _cell(f(x.used), 54, const Color(0xFFB45309)),
-                _cell(f(x.left), 70, x.left < 1 ? C.red : const Color(0xFF0F7A3A)),
+                _cell(f(x.have), _wTotal, C.ink),
+                _cell(f(x.used), _wUsed, const Color(0xFFB45309)),
+                _cell(f(x.left), _wLeft, x.left < 1 ? C.red : const Color(0xFF0F7A3A)),
               ]),
             ),
         ]),
@@ -1349,21 +1351,26 @@ class _StockPageState extends State<StockPage> {
     return Container(
       decoration: cardDeco(18),
       clipBehavior: Clip.antiAlias,
-      child: Column(children: [
+      child: Stack(children: [
+       Column(children: [
         Container(
           color: const Color(0xFFEAF0FC),
-          padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
-          child: const Row(children: [
-            Expanded(child: Text('Flex type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv))),
-            SizedBox(width: 58, child: Text('Total', textAlign: TextAlign.right, style: _typeHead)),
-            SizedBox(width: 54, child: Text('Used', textAlign: TextAlign.right, style: _typeHead)),
-            SizedBox(width: 70, child: Text('Remaining', textAlign: TextAlign.right, style: _typeHead)),
+          padding: const EdgeInsets.fromLTRB(16, 9, 0, 9),
+          child: Row(children: [
+            const Expanded(child: Text('Flex type', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.nv))),
+            _cell('Total', _wTotal, C.nv),
+            _cell('Used', _wUsed, C.nv),
+            _cell('Remaining', _wLeft, C.nv),
           ]),
         ),
         for (final (i, c) in cats.indexed) ...[
           if (i > 0) const Divider(height: 1, color: Color(0xFFD5DDEA)),
           row(c),
         ],
+       ]),
+        // upright lines between the columns, top to bottom
+        for (final r in const [_wLeft, _wLeft + _wUsed, _wLeft + _wUsed + _wTotal])
+          Positioned(top: 0, bottom: 0, right: r, child: Container(width: 1, color: const Color(0xFFD5DDEA))),
       ]),
     );
   }
