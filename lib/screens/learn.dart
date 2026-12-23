@@ -165,7 +165,7 @@ class _HubPageState extends State<HubPage> {
                     padding: EdgeInsets.symmetric(horizontal: 17),
                     child: SizedBox(
                       height: 28,
-                      child: Text('ఇవి కూడా నేర్చుకుందాం', maxLines: 1, style: TextStyle(color: Color(0xFFEDF0FA), fontSize: 18, fontWeight: FontWeight.w600, height: 1.4)),
+                      child: Text('Learn More', maxLines: 1, style: TextStyle(color: Color(0xFFEDF0FA), fontSize: 18, fontWeight: FontWeight.w600, height: 1.4)),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -349,7 +349,6 @@ class _HubCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final own = Store.I.hubImg['$i'] != null; // Admin బొమ్మ పెడితే దానిపైనే పేరు ఉంటుంది — మళ్ళీ రాయము
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 16, spreadRadius: -4, offset: Offset(5, 0))]),
       child: ClipRRect(
@@ -358,13 +357,13 @@ class _HubCard extends StatelessWidget {
           color: const Color(0xFF04060D),
           child: Stack(fit: StackFit.expand, children: [
             Image(image: _hubImage(i), fit: BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            DecoratedBox(
+            const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: const [Color(0x0004060D), Color(0x9904060D), Color(0xF204060D), Color(0xFF04060D)],
-                  stops: own ? const [.68, .82, .92, 1] : const [.48, .64, .77, .81],
+                  colors: [Color(0x0004060D), Color(0x9904060D), Color(0xF204060D), Color(0xFF04060D)],
+                  stops: [.52, .67, .78, .82],
                 ),
               ),
             ),
@@ -373,18 +372,16 @@ class _HubCard extends StatelessWidget {
               right: 14,
               bottom: 13,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                if (!own) ...[
-                  Text(i == 0 ? 'Audio' : 'Class $i', style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: -1.2, height: 1.05)),
-                  const SizedBox(height: 9),
-                  Text(i == 0 ? 'Songs  •  Rhymes  •  Padyalu' : 'Songs  •  Lessons  •  Stories', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB9BDCB), fontSize: 13.5, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 15),
-                ],
+                Text(i == 0 ? 'పాటలు' : '${i}వ తరగతి', maxLines: 1, style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 29, fontWeight: FontWeight.w400, height: 1.35, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                const SizedBox(height: 3),
+                Text(i == 0 ? 'Songs  •  Rhymes  •  Padyalu' : 'Songs  •  Lessons  •  Stories', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB9BDCB), fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.4)),
+                const SizedBox(height: 12),
                 Row(children: [
                   Expanded(
                     child: _glass(Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(i == 0 ? Icons.headphones_rounded : Icons.auto_stories_rounded, color: Colors.white, size: 21),
                       const SizedBox(width: 9),
-                      Text(i == 0 ? 'పాటలు విందాం' : 'నేర్చుకుందాం', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w600)),
+                      Text(i == 0 ? 'Listen Now' : 'Start Learning', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w600)),
                     ])),
                   ),
                   const SizedBox(width: 9),
