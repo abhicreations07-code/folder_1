@@ -978,7 +978,7 @@ class RecPage extends StatelessWidget {
                   ]),
                   const SizedBox(height: 16),
                   if (type == 'Roll') ...[
-                    dd('Roll type', rcat, flexTypes, (v) => set(() {
+                    dd('Roll type', rcat, rollTypes, (v) => set(() {
                           rcat = v;
                           final n = rollSpecs[v]!;
                           if (!n.$1.contains(width)) width = n.$1.first;
@@ -1271,6 +1271,28 @@ class _StockPageState extends State<StockPage> {
       }
       final ws = by.keys.toList()..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
       String f(double v) => '${trimNum(v.roundToDouble())} ft';
+      if (c == 'Cloth') {
+        final units = <String, double>{};
+        for (final e in l.where((e) => e['cat'] == c && _n(e['qty']) > 0)) {
+          final u = '${e['unit']}' == 'Packets' ? 'packets' : 'pieces';
+          units[u] = (units[u] ?? 0) + _n(e['qty']);
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Row(children: [
+            Expanded(
+                child: Text(catLabel(c),
+                    style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink))),
+            Text(units.isEmpty ? '0 pieces' : [for (final u in units.entries) '${trimNum(u.value)} ${u.key}'].join('\n'),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    fontWeight: FontWeight.w700,
+                    color: units.isEmpty ? C.red : const Color(0xFF0F7A3A))),
+          ]),
+        );
+      }
       // each width on its own line with its own feet; widths are never added together
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
@@ -1500,7 +1522,6 @@ const rollSpecs = <String, (List<String>, List<String>, List<String>)>{
   'Black Back Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70'], ['260 GSM', '280 GSM', '300 GSM', '340 GSM', '440 GSM', '510 GSM']),
   'Star Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70'], ['240 GSM', '260 GSM', '280 GSM', '300 GSM', '340 GSM', '440 GSM']),
   'Clear Film': (['2', '3', '3.5', '4', '4.5', '5'], ['30', '50'], ['75 µm', '100 µm', '125 µm']),
-  'Cloth': (['3.2', '4', '5', '6', '8', '10'], ['50', '100'], ['110 GSM', '130 GSM', '180 GSM', '220 GSM']),
   'Black Star Flex': (['3.2', '4', '5', '6', '8', '10'], ['50'], ['280 GSM', '300 GSM', '320 GSM', '340 GSM']),
   'One-Way Vision': (['3.25', '3.5', '4.16', '4.5', '5'], ['50'], ['120 µm', '140 µm', '160 µm']),
   'Highway Radium': (['2', '4'], ['45.7', '50'], ['Commercial', 'EGP Type I', 'HIP Type IV', 'DG3 Type XI']),
@@ -1511,6 +1532,8 @@ const flexTypes = [
 ];
 // 'Black Star Flex' is no longer offered; rolls already saved under it stay.
 const stockCats = [...flexTypes, 'Black Star Flex', 'Inks', 'Other'];
+// Cloth is counted in pieces or packets, everything else here in rolls and feet.
+final rollTypes = [for (final c in flexTypes) if (rollSpecs.containsKey(c)) c];
 String catLabel(String c) => switch (c) { 'Highway Radium' => 'Radium', 'One-Way Vision' => 'One Way Vision', _ => c };
 String gradeLabel(String c) => c == 'Highway Radium'
     ? 'Grade'
@@ -1526,6 +1549,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
         }
       : Map<String, dynamic>.from(old);
   var cat = '${e['cat']}';
+  if (cat == 'Cloth' && e['unit'] == 'Rolls') e['unit'] = 'Pieces';
   final sp0 = rollSpecs[cat];
   var width = old != null && _n(e['w']) > 0 ? trimNum(_n(e['w'])) : (sp0?.$1[4] ?? '8');
   var lenM = old != null && _n(e['lenM']) > 0 ? trimNum(_n(e['lenM'])) : (sp0?.$2.first ?? '50');
@@ -1539,6 +1563,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
   String auto() {
     if (rollSpecs.containsKey(cat)) return '${catLabel(cat)} · $width ft · $lenM m · $gsm';
     if (cat == 'Inks') return color == 'Solvent' ? 'Solvent · $size' : '$color ink · $size';
+    if (cat == 'Cloth') return 'Cloth';
     return name.text.trim();
   }
 
@@ -1550,7 +1575,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
       lenM = sp.$2.first;
       gsm = sp.$3.first;
     }
-    e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
+    e['unit'] = switch (v) { 'Inks' => 'Cans', 'Other' => 'Pcs', 'Cloth' => 'Pieces', _ => 'Rolls' };
   }
 
   double sqft() => _n(width) * _n(lenM) * 3.28084;
@@ -1638,6 +1663,11 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
                     ]),
                     sec([lab('Can size'), chips(['1 L', '3 L', '5 L', '8 L', if (color == 'Solvent') ...['10 L', '20 L', '25 L']], size, (v) => set(() => size = v))]),
                   ],
+                  if (cat == 'Cloth')
+                    sec([
+                      lab('Count in'),
+                      chips(const ['Pieces', 'Packets'], '${e['unit']}', (v) => set(() => e['unit'] = v)),
+                    ]),
                   if (cat == 'Other') ...[
                     const SizedBox(height: 14),
                     TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
@@ -1660,7 +1690,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
                                   Text('$width ft roll',
                                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white)),
                                   const SizedBox(height: 2),
-                                  Text('$cat · $lenM m · $gsm',
+                                  Text('${catLabel(cat)} · $lenM m · $gsm',
                                       style: const TextStyle(fontSize: 12.5, color: Color(0xFFC9D4F2))),
                                 ]),
                               ),
@@ -1686,7 +1716,9 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
                   const SizedBox(height: 16),
                   Row(children: [
                     Expanded(
-                        child: num(qty, cat == 'Inks' ? 'Cans in shop' : (cat == 'Other' ? 'Pieces in shop' : 'Rolls in shop'),
+                        child: num(qty, cat == 'Inks'
+                                ? 'Cans in shop'
+                                : (cat == 'Cloth' ? '${e['unit']} in shop' : (cat == 'Other' ? 'Pieces in shop' : 'Rolls in shop')),
                             (_) => set(() {}))),
                     const SizedBox(width: 12),
                     Expanded(child: num(low, 'Alert below')),
@@ -1707,6 +1739,8 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
                       e['lenM'] = _n(lenM);
                       e['len'] = _n(lenM) * 3.28084;
                       e['gsm'] = gsm;
+                    } else {
+                      ['w', 'lenM', 'len', 'gsm'].forEach(e.remove);
                     }
                     await bz.put('stock', e);
                     if (c.mounted) Navigator.pop(c);
