@@ -1202,8 +1202,83 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
 
 /* ======================= STOCK ======================= */
 
-class StockPage extends StatelessWidget {
-  const StockPage({super.key});
+class StockPage extends StatefulWidget {
+  final bool add; // opened by "Add stock" on Home: asks at once
+  const StockPage({super.key, this.add = false});
+  @override
+  State<StockPage> createState() => _StockPageState();
+}
+
+class _StockPageState extends State<StockPage> {
+  bool ink = false; // which side is open: flex or ink
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.add) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _add();
+      });
+    }
+  }
+
+  /// Asks flex or ink first, then opens the form for it.
+  Future<void> _add() async {
+    final v = await sheet<String>(context, title: 'Add stock', sub: 'What do you want to add?', children: [
+      Builder(
+        builder: (c) => Column(children: [
+          for (final (k, t, d, ic, col) in const [
+            ('Normal Flex', 'Flex', 'Flex, vinyl and other rolls', Icons.layers_rounded, Color(0xFF1D4ED8)),
+            ('Inks', 'Ink', 'Cyan, magenta, yellow, black, solvent', Icons.water_drop_rounded, Color(0xFFD6188B)),
+            ('Other', 'Other item', 'Anything else in the shop', Icons.inventory_2_outlined, Color(0xFF475569)),
+          ])
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: cardDeco(16),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  leading: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(12)),
+                      child: Icon(ic, color: Colors.white, size: 23)),
+                  title: Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.ink)),
+                  subtitle: Text(d, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: C.nv),
+                  onTap: () => Navigator.pop(c, k),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    ]);
+    if (v == null || !mounted) return;
+    setState(() => ink = v == 'Inks');
+    await editStock(context, null, v);
+  }
+
+  Widget _side(String t, IconData ic, bool forInk) {
+    final on = ink == forInk;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => ink = forInk),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 44,
+          decoration: BoxDecoration(color: on ? C.nv : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(ic, size: 19, color: on ? Colors.white : C.nv),
+            const SizedBox(width: 7),
+            Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? Colors.white : C.nv)),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FC),
@@ -1211,7 +1286,7 @@ class StockPage extends StatelessWidget {
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: C.nv,
           foregroundColor: Colors.white,
-          onPressed: () => editStock(context),
+          onPressed: _add,
           icon: const Icon(Icons.add_rounded),
           label: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
@@ -1219,8 +1294,8 @@ class StockPage extends StatelessWidget {
           listenable: Listenable.merge([bz, Store.i]),
           builder: (_, __) {
             final l = bz.of('stock');
-            final (flex, ink) = stockLines();
-            final cats = [...stockCats, 'Rolls'];
+            final (flexL, inkL) = stockLines();
+            final cats = ink ? const ['Inks'] : [...stockCats.where((c) => c != 'Inks'), 'Rolls'];
             final rl = l.where(isRoll);
             final rolls = rl.fold(0.0, (t, e) => t + _n(e['qty']));
             final sq = rl.fold(0.0, (t, e) => t + rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']));
@@ -1261,16 +1336,27 @@ class StockPage extends StatelessWidget {
                 ],
               ])),
               const SizedBox(height: 12),
-              // same table as Stock on the Home page
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: cardDeco(16),
+                child: Row(children: [
+                  _side('Flex', Icons.layers_rounded, false),
+                  const SizedBox(width: 4),
+                  _side('Ink', Icons.water_drop_rounded, true),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // same tables as Stock on the Home page
               Container(
                 decoration: cardDeco(18),
-                child: _StockPanel(flex, ink, inPage: true),
+                clipBehavior: Clip.antiAlias,
+                child: _StockPanel(flexL, inkL, onlyInk: ink),
               ),
               const SizedBox(height: 4),
-              if (l.isEmpty)
+              if (!l.any((e) => cats.contains(e['cat'])))
                 const Padding(
                   padding: EdgeInsets.all(30),
-                  child: Text('No stock added yet.\nTap "Add stock".',
+                  child: Text('Nothing added here yet.\nTap "Add stock".',
                       textAlign: TextAlign.center, style: TextStyle(color: C.mute, fontSize: 14)),
                 ),
               for (final c in cats)
@@ -1349,8 +1435,14 @@ const rollSpecs = <String, (List<String>, List<String>, List<String>)>{
 const stockCats = ['Normal Flex', 'Backlit Flex', 'Vinyl', 'Black Star Flex', 'One-Way Vision', 'Highway Radium', 'Inks', 'Other'];
 bool isRoll(Map e) => rollSpecs.containsKey(e['cat']) || e['cat'] == 'Rolls';
 
-Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async {
-  final e = old == null ? <String, dynamic>{'id': _id(), 'cat': 'Normal Flex', 'unit': 'Rolls'} : Map<String, dynamic>.from(old);
+Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String start = 'Normal Flex']) async {
+  final e = old == null
+      ? <String, dynamic>{
+          'id': _id(),
+          'cat': start,
+          'unit': start == 'Inks' ? 'Cans' : (start == 'Other' ? 'Pcs' : 'Rolls'),
+        }
+      : Map<String, dynamic>.from(old);
   var cat = '${e['cat']}';
   final sp0 = rollSpecs[cat];
   var width = old != null && _n(e['w']) > 0 ? trimNum(_n(e['w'])) : (sp0?.$1[4] ?? '8');
@@ -1422,11 +1514,13 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(old == null ? 'Add stock' : 'Edit stock',
+                  Text(old != null ? 'Edit stock' : (start == 'Inks' ? 'Add ink' : (start == 'Other' ? 'Add item' : 'Add flex')),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
-                  pickField(context, 'Category', cat, () async {
-                    final x = await pickSheet(context, 'Category', stockCats, cat);
+                  // a new ink or other item has nothing to choose here
+                  if (old != null || start == 'Normal Flex') pickField(context, 'Category', cat, () async {
+                    final x = await pickSheet(
+                        context, 'Category', old != null ? stockCats : stockCats.where(rollSpecs.containsKey).toList(), cat);
                     if (x == null) return;
                     set(() {
                         final v = x;
@@ -2031,8 +2125,8 @@ class _StockStatsRowState extends State<StockStatsRow> {
 /// Flex first; ink is its own drop below it. Opening one closes the other, so the card stays small.
 class _StockPanel extends StatefulWidget {
   final List<StockLine> flex, ink;
-  final bool inPage; // on the Stock page: a card of its own, without the Add stock line
-  const _StockPanel(this.flex, this.ink, {this.inPage = false});
+  final bool? onlyInk; // on the Stock page: just the flex (false) or the ink (true) table
+  const _StockPanel(this.flex, this.ink, {this.onlyInk});
   @override
   State<_StockPanel> createState() => _StockPanelState();
 }
@@ -2150,25 +2244,30 @@ class _StockPanelState extends State<_StockPanel> {
       );
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius:
-            widget.inPage ? BorderRadius.circular(17) : const BorderRadius.vertical(bottom: Radius.circular(23)),
+  Widget build(BuildContext context) => switch (widget.onlyInk) {
+        true => _body('Colour', widget.ink, true),
+        false => _body('Roll', widget.flex, true),
+        null => _both(context),
+      };
+
+  Widget _both(BuildContext context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(23)),
         child: SingleChildScrollView(
-          physics: widget.inPage ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _drop('Flex stock', widget.flex, !inkOpen),
             _body('Roll', widget.flex, !inkOpen),
             const Divider(height: 1, color: Colors.white),
             _drop('Ink stock', widget.ink, inkOpen),
             _body('Colour', widget.ink, inkOpen),
-            if (!widget.inPage) Container(
+            Container(
               color: const Color(0xFFF3F6FC),
               padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
               child: Row(children: [
                 const Expanded(
                     child: Text('ft = sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.ink))),
                 TextButton(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage(add: true))),
                     child: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w700))),
               ]),
             ),
