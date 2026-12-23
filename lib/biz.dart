@@ -1263,11 +1263,14 @@ class _StockPageState extends State<StockPage> {
   Widget _types(List<Map<String, dynamic>> l) {
     final cats = [...flexTypes, for (final c in const ['Black Star Flex', 'Rolls']) if (l.any((e) => e['cat'] == c)) c];
     Widget row(String c) {
-      final byW = <double, double>{};
+      final byW = <double, double>{}, ftW = <double, double>{}; // rolls and feet by width
       for (final e in l.where((e) => e['cat'] == c && _n(e['qty']) > 0)) {
-        byW[rollWidth(e)] = (byW[rollWidth(e)] ?? 0) + _n(e['qty']);
+        final w = rollWidth(e);
+        byW[w] = (byW[w] ?? 0) + _n(e['qty']);
+        ftW[w] = (ftW[w] ?? 0) + w * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
       }
-      final n = byW.values.fold(0.0, (a, b) => a + b);
+      final n = byW.values.fold(0.0, (a, b) => a + b), ft = ftW.values.fold(0.0, (a, b) => a + b);
+      String f(double v) => '${trimNum(v.roundToDouble())} ft';
       final ws = byW.keys.toList()..sort();
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1276,14 +1279,29 @@ class _StockPageState extends State<StockPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(c == 'Rolls' ? 'Other rolls' : catLabel(c),
                   style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
-              if (n > 0)
-                Text([for (final w in ws) '${w > 0 ? '${trimNum(w)} ft' : 'No size'} × ${trimNum(byW[w]!)}'].join('  ·  '),
-                    style: const TextStyle(fontSize: 12, height: 1.3, color: C.mute)),
+              for (final w in ws)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text.rich(
+                    TextSpan(text: '${w > 0 ? '${trimNum(w)} ft' : 'No size'} × ${trimNum(byW[w]!)}', children: [
+                      if (w > 0)
+                        TextSpan(
+                            text: '  =  ${f(ftW[w]!)}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
+                    ]),
+                    style: const TextStyle(fontSize: 12.5, height: 1.3, color: C.mute),
+                  ),
+                ),
             ]),
           ),
           const SizedBox(width: 10),
-          Text(trimNum(n),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: n > 0 ? const Color(0xFF0F7A3A) : C.red)),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(n > 0 ? '${trimNum(n)} ${n == 1 ? 'roll' : 'rolls'}' : '0',
+                style: TextStyle(
+                    fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w800, color: n > 0 ? C.nv : C.red)),
+            if (ft > 0)
+              Text(f(ft), style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
+          ]),
         ]),
       );
     }
@@ -1297,7 +1315,7 @@ class _StockPageState extends State<StockPage> {
           padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
           child: const Row(children: [
             Expanded(child: Text('Flex type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv))),
-            Text('Rolls', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
+            Text('In shop', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
           ]),
         ),
         for (final (i, c) in cats.indexed) ...[
