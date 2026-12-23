@@ -108,7 +108,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('Total', f: _F.b, c: _nv),
       c('${trimNum(b.flexFt)} ft', center: true),
       c(old ? '' : '${trimNum(flex.fold(0.0, (a, i) => a + i.pieces))} nos', right: true),
-      c(''),
+      c(_rs(flex.fold(0.0, (a, i) => a + numOf(i.r))), right: true),
       c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
     ]));
   }
