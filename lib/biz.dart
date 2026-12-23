@@ -613,17 +613,41 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                     if (m.key == 'labour' && d.k == 'size') ...[
                       for (var i = 0; i < sizes.length; i++) sizeCard(i),
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: SizedBox(
-                          height: 48,
-                          child: FilledButton.icon(
-                            onPressed: () => set(() => sizes.add(sizeRow())),
-                            style: FilledButton.styleFrom(
-                                backgroundColor: C.nv,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                            icon: const Icon(Icons.add_rounded, size: 20),
-                            label: const Text('Add size', style: TextStyle(fontWeight: FontWeight.w700)),
+                        padding: const EdgeInsets.only(top: 4, bottom: 18),
+                        child: Material(
+                          color: const Color(0xFFE6EFFF),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16), side: const BorderSide(color: C.v, width: 1.4)),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => set(() => sizes.add(sizeRow())),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: const BoxDecoration(color: C.v, shape: BoxShape.circle),
+                                  child: const Icon(Icons.add_rounded, size: 26, color: Colors.white),
+                                ),
+                                const SizedBox(width: 12),
+                                const Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text('Add size', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: C.nv)),
+                                    SizedBox(height: 2),
+                                    Text('With its own quantity and price',
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: C.mute)),
+                                  ]),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                  decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(20)),
+                                  child: Text('${sizes.length} ${sizes.length == 1 ? 'size' : 'sizes'}',
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                                ),
+                              ]),
+                            ),
                           ),
                         ),
                       ),
