@@ -99,14 +99,14 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   // Flexes first, then their total, then offset work and charges.
   final flex = b.items.where((i) => !i.offset && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
   void flexTotal() {
-    if (flex.isEmpty || (flex.length < 2 && !b.showFt)) return;
+    if (flex.isEmpty || !b.showFt) return; // without feet: one plain box under the table
     pw.Widget c(String v, {bool right = false, bool center = false}) =>
         cell(v, right: right, center: center, f: _F.b, c: _nv, oneLine: true);
     final old = flex.any((i) => i.perSqft); // old bills have no quantity
     rows.add(pw.TableRow(decoration: pw.BoxDecoration(color: PdfColor.fromHex('#EAF0FF')), children: [
       c(''),
       cell('Total', f: _F.b, c: _nv),
-      c(b.showFt ? '${trimNum(b.flexFt)} ft' : '', center: true),
+      c('${trimNum(b.flexFt)} ft', center: true),
       c(old ? '' : '${trimNum(flex.fold(0.0, (a, i) => a + i.pieces))} nos', right: true),
       c(''),
       c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
@@ -391,6 +391,17 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ),
                       children: rows,
                     ),
+                    if (!b.showFt && rows.length > 1)
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: pw.BoxDecoration(
+                            color: PdfColor.fromHex('#EAF0FF'),
+                            border: pw.Border(top: pw.BorderSide(color: _nv, width: 1))),
+                        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+                          pw.Text(t.gst > 0 ? 'Total Amount (before GST)' : 'Total Amount', style: _t(13, f: _F.b, c: _nv)),
+                          pw.Text(_rs(t.sub), style: _t(14, f: _F.x, c: _nv)),
+                        ]),
+                      ),
                   ]),
                 ),
             ),
