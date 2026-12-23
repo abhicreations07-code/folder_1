@@ -2070,7 +2070,7 @@ class _StockPanelState extends State<_StockPanel> {
   static const _ok = Color(0xFF0F7A3A);
 
   Widget _cells(Widget name, List<Widget> v) => Row(children: [
-        Expanded(flex: 15, child: name),
+        Expanded(flex: 17, child: name),
         for (final x in v) Expanded(flex: 10, child: Align(alignment: Alignment.centerRight, child: x)),
       ]);
 
