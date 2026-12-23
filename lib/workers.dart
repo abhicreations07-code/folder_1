@@ -712,7 +712,7 @@ class _WorkerCard extends StatelessWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                Text(_todayShort(), style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
+                Text(_todayShort(), style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434), fontWeight: FontWeight.w500)),
                 const SizedBox(width: 6),
                 chip('P', 'Present'),
                 chip('H', 'Half'),
@@ -1211,13 +1211,13 @@ class _WorkerPageState extends State<WorkerPage> {
                   const Icon(Icons.account_balance_outlined, color: _red, size: 26),
                   const SizedBox(width: 12),
                   const Expanded(
-                      child: Text('Borrow remaining', style: TextStyle(fontSize: 15.5, color: Color(0xFF3F4B5E)))),
+                      child: Text('Borrow remaining', style: TextStyle(fontSize: 15.5, color: Color(0xFF1B2434)))),
                   Text(inr0(w.loanLeft), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _red)),
                 ]),
               ),
               const SizedBox(height: 12),
               const Text('This amount is cut from this month\'s salary.',
-                  style: TextStyle(fontSize: 14.5, height: 1.4, color: Color(0xFF3F4B5E))),
+                  style: TextStyle(fontSize: 14.5, height: 1.4, color: Color(0xFF1B2434))),
               const SizedBox(height: 18),
               TextField(
                 controller: amt,
@@ -1341,7 +1341,7 @@ class _WorkerPageState extends State<WorkerPage> {
           const SizedBox(height: 6),
           Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c)),
           const SizedBox(height: 2),
-          Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
+          Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
         ]),
       );
 
@@ -1364,7 +1364,7 @@ class _WorkerPageState extends State<WorkerPage> {
 Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(children: [
-        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 14.5 : 13, color: big ? C.ink : const Color(0xFF3F4B5E), fontWeight: big ? FontWeight.w600 : FontWeight.w400))),
+        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 14.5 : 13, color: big ? C.ink : const Color(0xFF1B2434), fontWeight: big ? FontWeight.w600 : FontWeight.w400))),
         Text(v,
             style: TextStyle(
                 fontSize: big ? 18 : 13.5,

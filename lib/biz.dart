@@ -442,7 +442,7 @@ class ModPage extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(m.key == 'rent' ? 'This month to pay' : 'Total balance to pay',
-                        style: const TextStyle(color: Color(0xFF3F4B5E), fontSize: 13)),
+                        style: const TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
                     const SizedBox(height: 4),
                     Text(inr0(tot), style: TextStyle(color: m.color, fontSize: 24, fontWeight: FontWeight.w700)),
                   ]),
@@ -450,7 +450,7 @@ class ModPage extends StatelessWidget {
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('${l.length}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.ink)),
                   Text(m.key == 'labour' ? 'works' : (m.key == 'rent' ? 'shops' : 'dealers'),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
                 ]),
               ])),
               const SizedBox(height: 14),
@@ -1107,7 +1107,7 @@ class StockPage extends StatelessWidget {
                 Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Rolls in shop', style: TextStyle(color: Color(0xFF3F4B5E), fontSize: 13)),
+                      const Text('Rolls in shop', style: TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
                       const SizedBox(height: 4),
                       Text(trimNum(rolls), style: const TextStyle(color: C.nv, fontSize: 24, fontWeight: FontWeight.w700)),
                     ]),
@@ -1115,7 +1115,7 @@ class StockPage extends StatelessWidget {
                   Container(width: 1, height: 44, color: C.line),
                   const SizedBox(width: 16),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    const Text('Total sq.ft', style: TextStyle(color: Color(0xFF3F4B5E), fontSize: 13)),
+                    const Text('Total sq.ft', style: TextStyle(color: Color(0xFF1B2434), fontSize: 13)),
                     const SizedBox(height: 4),
                     Text(trimNum(sq.roundToDouble()),
                         style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 24, fontWeight: FontWeight.w700)),
@@ -1261,7 +1261,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
       ]);
   Widget lab(String t) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 8),
-      child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w600)));
+      child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF1B2434), fontWeight: FontWeight.w600)));
   Widget sec(List<Widget> ch) => Container(
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -1497,7 +1497,7 @@ class _RollsStripState extends State<RollsStrip> {
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E), fontWeight: FontWeight.w500)),
+                    Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434), fontWeight: FontWeight.w500)),
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -1543,7 +1543,7 @@ class _RollsStripState extends State<RollsStrip> {
                                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
                             if (bz.usedSq > 0)
                               Text('Used ${trimNum(bz.usedSq.roundToDouble())} sq.ft',
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF3F4B5E))),
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF1B2434))),
                           ]),
                         ),
                         Text.rich(TextSpan(children: [
@@ -1623,7 +1623,7 @@ class _RollsStripState extends State<RollsStrip> {
                                                     if (_n(e['lenM']) > 0) '${trimNum(_n(e['lenM']))} m',
                                                     if ('${e['gsm'] ?? ''}'.isNotEmpty) '${e['gsm']}',
                                                   ].join(' · '),
-                                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
+                                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B2434))),
                                           ]),
                                         ),
                                         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -1631,7 +1631,7 @@ class _RollsStripState extends State<RollsStrip> {
                                               style: TextStyle(
                                                   fontSize: 14.5, fontWeight: FontWeight.w700, color: low ? C.red : C.nv)),
                                           Text('${trimNum(sq.roundToDouble())} sq.ft',
-                                              style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
+                                              style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
                                         ]),
                                       ]),
                                     );
@@ -1816,7 +1816,7 @@ class ToPayBox extends StatelessWidget {
                                   : (r.$1.key == 'rent' ? 'Shop rent · this month' : 'Material · ${_s(r.$2, 'type')}'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF3F4B5E))),
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
                         ]),
                       ),
                       Text(inr0(r.$3), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
@@ -1888,16 +1888,16 @@ class _StockStatsRowState extends State<StockStatsRow> {
             onTap: _drop,
             child: Column(children: [
               const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14), child: Divider(height: 1, color: Color(0xFFDDE4EF))),
+                  padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, color: Color(0xFFDDE4EF))),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Row(children: [
                   const Icon(Icons.inventory_2_outlined, size: 19, color: C.nv),
                   const SizedBox(width: 8),
                   const Text('Stock', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv)),
                   const Spacer(),
                   Text(need > 0 ? '$need to buy' : 'Enough',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: col)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
                   const SizedBox(width: 10),
                   Container(
                     width: 34,
@@ -1944,10 +1944,10 @@ class _StockPanel extends StatelessWidget {
 
   Widget _head(String t) => Container(
         color: const Color(0xFFF3F6FC),
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+        padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
         child: _cells(Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)), [
           for (final h in const ['In stock', 'Orders', 'Need'])
-            Text(h, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
+            Text(h, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.ink)),
         ]),
       );
 
@@ -1955,12 +1955,12 @@ class _StockPanel extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text.rich(TextSpan(children: [
           TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
-          TextSpan(text: ' ft', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: c)),
+          TextSpan(text: ' ft', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
         ])),
       );
 
   Widget _row(StockLine x) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         child: _cells(
           Row(children: [
             if (x.dot != null) ...[
@@ -1990,16 +1990,16 @@ class _StockPanel extends StatelessWidget {
             for (final (title, lines) in [('Flex rolls', flex), ('Ink', ink)]) ...[
               _head(title),
               for (final (i, x) in lines.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: C.line),
                 _row(x),
               ],
             ],
             Container(
               color: const Color(0xFFF3F6FC),
-              padding: const EdgeInsets.fromLTRB(14, 0, 6, 0),
+              padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
               child: Row(children: [
                 const Expanded(
-                    child: Text('ft = sq.ft · ink 5 L = 1000 ft', style: TextStyle(fontSize: 11.5, color: C.mute))),
+                    child: Text('ft = sq.ft · ink 5 L = 1000 ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.ink))),
                 TextButton(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
                     child: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w700))),

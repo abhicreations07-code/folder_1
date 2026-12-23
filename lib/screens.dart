@@ -101,22 +101,22 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 child: Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
-                          const SizedBox(height: 2),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.ink)),
+                          const SizedBox(height: 3),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inr0(tot),
                                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Text('● ${inr0(rec)} received',
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text('● ${inr0(bal)} due',
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
                         ]),
@@ -136,7 +136,7 @@ class _HomeTabState extends State<HomeTab> {
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
                                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
-                              const Text('collected', style: TextStyle(fontSize: 8.5, color: Color(0xFF3F4B5E))),
+                              const Text('collected', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: C.ink)),
                             ]),
                           ),
                         ]),
@@ -185,14 +185,12 @@ class _HomeTabState extends State<HomeTab> {
               onPrev: () => _shift(-1),
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
-        GridView.count(
+        GridView(
           padding: EdgeInsets.zero,
-          crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 4,
-          crossAxisSpacing: 4,
-          childAspectRatio: .97,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 118),
           children: [
             _Tile(Icons.receipt_long_outlined, 'All bills', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All bills', monthName, ms)),
@@ -649,7 +647,7 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 11, 11, 16),
+              padding: const EdgeInsets.all(12),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
@@ -662,7 +660,7 @@ class _Tile extends StatelessWidget {
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF1F2937), fontWeight: FontWeight.w500)),
+                      style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -938,7 +936,7 @@ class _BillsTabState extends State<BillsTab> {
               Row(children: [
                 Expanded(
                     child: Text('Total billed in $yr',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E)))),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B2434)))),
                 Container(
                   height: 38,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -990,7 +988,7 @@ class _BillsTabState extends State<BillsTab> {
 
   Widget _hs(String l, String v, Color c) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF3F4B5E), fontSize: 12)),
+          Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1B2434), fontSize: 12)),
           const SizedBox(height: 2),
           FittedBox(
               fit: BoxFit.scaleDown,
@@ -1766,7 +1764,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                         const TextSpan(text: 'Office Staff', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
                         TextSpan(
                             text: '  ${monShort[int.parse(t.substring(5, 7)) - 1]}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF3F4B5E))),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF1B2434))),
                       ])),
                     ),
                     if (n > 0)
@@ -1808,7 +1806,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                   child: Text(v, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: c)),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF3F4B5E))),
+                                Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF1B2434))),
                               ]),
                             );
                         Widget sep() => Container(width: 1, height: 30, color: const Color(0xFFE2E8F0));
@@ -1832,7 +1830,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
                                     Text(w.role.isEmpty ? 'Staff' : w.role,
-                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF3F4B5E))),
+                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B2434))),
                                   ]),
                                 ),
                                 Column(children: [
@@ -1862,7 +1860,7 @@ class _WorkersCardState extends State<_WorkersCard> {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  const Text('Today', style: TextStyle(fontSize: 10.5, color: Color(0xFF3F4B5E))),
+                                  const Text('Today', style: TextStyle(fontSize: 10.5, color: Color(0xFF1B2434))),
                                 ]),
                               ]),
                             ),

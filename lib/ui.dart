@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 class C {
   static const bg = Color(0xFFF6F8FC);
   static const ink = Color(0xFF0F172A);
-  static const mute = Color(0xFF374151);
+  static const mute = Color(0xFF1B2434);
   static const line = Color(0xFFE9EEF6);
   static const v = Color(0xFF1D4ED8);
   static const nv = Color(0xFF0B2A6B);
