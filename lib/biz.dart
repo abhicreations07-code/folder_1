@@ -1793,8 +1793,16 @@ class _PayHistoryBoxState extends State<PayHistoryBox> {
 
 /* ======================= HOME: TO PAY ======================= */
 
-class ToPayBox extends StatelessWidget {
+/// "To pay" line that opens downwards, like Stock on the Home page.
+class ToPayBox extends StatefulWidget {
   const ToPayBox({super.key});
+  @override
+  State<ToPayBox> createState() => _ToPayBoxState();
+}
+
+class _ToPayBoxState extends State<ToPayBox> {
+  bool open = false;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: bz,
@@ -1809,87 +1817,122 @@ class ToPayBox extends StatelessWidget {
           if (rows.isEmpty) return const SizedBox.shrink();
           rows.sort((a, b) => b.$3.compareTo(a.$3));
           final tot = rows.fold(0.0, (s, r) => s + r.$3);
+          const red = Color(0xFFB91C1C);
           return Container(
-            margin: const EdgeInsets.only(top: 12),
+            margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: const Color(0xFFE8EDF5)),
               boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
             ),
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-                child: Row(children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFFEF4444), Color(0xFFB91C1C)]),
-                      borderRadius: BorderRadius.circular(12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(17),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(children: [
+                  InkWell(
+                    onTap: () => setState(() => open = !open),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      child: Row(children: [
+                        const Icon(Icons.outbox_outlined, size: 21, color: C.nv),
+                        const SizedBox(width: 9),
+                        const Expanded(
+                          child: Text('To pay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv)),
+                        ),
+                        Text(inr0(tot), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: red)),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 34,
+                          height: 30,
+                          decoration: BoxDecoration(
+                              color: const Color(0xFFF3F6FC),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: const Color(0xFFDDE4EF))),
+                          child: AnimatedRotation(
+                            turns: open ? .5 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: C.nv),
+                          ),
+                        ),
+                      ]),
                     ),
-                    child: const Icon(Icons.outbox_outlined, color: Colors.white, size: 22),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('To pay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: !open
+                        ? const SizedBox(width: double.infinity)
+                        : Column(children: [
+                            Container(
+                              color: const Color(0xFFEAF0FC),
+                              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                              child: const Row(children: [
+                                Expanded(child: Text('Name', style: _payHead)),
+                                Text('Balance', style: _payHead),
+                                SizedBox(width: 70),
+                              ]),
+                            ),
+                            for (final (i, r) in rows.indexed) ...[
+                              if (i > 0) const Divider(height: 1, color: Color(0xFFD5DDEA)),
+                              InkWell(
+                                onTap: () => Navigator.push(
+                                    context, MaterialPageRoute(builder: (_) => RecPage(r.$1, '${r.$2['id']}'))),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                                  child: Row(children: [
+                                    Expanded(
+                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                        Text(_s(r.$2, r.$1.nameKey),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
+                                        Text(
+                                            r.$1.key == 'labour'
+                                                ? 'Labour · ${_s(r.$2, 'work')}'
+                                                : (r.$1.key == 'rent'
+                                                    ? 'Shop rent · this month'
+                                                    : 'Material · ${_s(r.$2, 'type')}'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 12, height: 1.3, color: C.mute)),
+                                      ]),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(inr0(r.$3),
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: red)),
+                                    const SizedBox(width: 12),
+                                    SizedBox(
+                                      width: 58,
+                                      height: 32,
+                                      child: FilledButton(
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: r.$1.color,
+                                          padding: EdgeInsets.zero,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        ),
+                                        onPressed: () => payFlow(context, r.$1, r.$2, r.$3),
+                                        child: const Text('Pay', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                      ),
+                                    ),
+                                  ]),
+                                ),
+                              ),
+                            ],
+                          ]),
                   ),
-                  Text(inr0(tot), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C))),
                 ]),
               ),
-              for (final (i, r) in rows.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
-                InkWell(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecPage(r.$1, '${r.$2['id']}'))),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-                    child: Row(children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(color: r.$1.tint, borderRadius: BorderRadius.circular(10)),
-                        child: Icon(r.$1.icon, color: r.$1.color, size: 18),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_s(r.$2, r.$1.nameKey),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
-                          Text(
-                              r.$1.key == 'labour'
-                                  ? 'Labour · ${_s(r.$2, 'work')}'
-                                  : (r.$1.key == 'rent' ? 'Shop rent · this month' : 'Material · ${_s(r.$2, 'type')}'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
-                        ]),
-                      ),
-                      Text(inr0(r.$3), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
-                      const SizedBox(width: 6),
-                      SizedBox(
-                        height: 32,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: r.$1.color,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          onPressed: () => payFlow(context, r.$1, r.$2, r.$3),
-                          child: const Text('Pay', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 6),
-            ]),
+            ),
           );
         },
       );
 }
+
+const _payHead = TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink);
 
 
 /* ======================= HOME: STOCK STATS ROW ======================= */
@@ -2167,8 +2210,8 @@ class BusinessPage extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 12),
-          const PayHistoryBox(),
           const ToPayBox(),
+          const PayHistoryBox(),
         ]),
       );
 }
