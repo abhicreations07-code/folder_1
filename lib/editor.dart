@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:image/image.dart' as img;
 import 'package:share_plus/share_plus.dart';
 
 import 'data.dart';
@@ -178,13 +181,15 @@ class _EditorPageState extends State<EditorPage> {
         child: tab == 0
             ? PrimaryBtn('Save bill', onTap: _save)
             : Row(children: [
-                Expanded(child: _pdfBtn(const Icon(Icons.download_rounded, size: 20), 'Download', C.nv, _download)),
+                Expanded(child: _pdfBtn(const Icon(Icons.picture_as_pdf_outlined, size: 22), 'PDF', C.nv, () => _keep(jpg: false))),
                 const SizedBox(width: 8),
-                Expanded(child: _pdfBtn(const Icon(Icons.share_outlined, size: 19), 'Share', const Color(0xFF0E7490), _share)),
+                Expanded(child: _pdfBtn(const Icon(Icons.image_outlined, size: 22), 'JPG', const Color(0xFFB45309), () => _keep(jpg: true))),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 21, height: 21), 'WhatsApp',
-                        const Color(0xFF16A34A), () => _share(wa: true))),
+                    child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 22, height: 22), 'WhatsApp',
+                        const Color(0xFF15803D), _share)),
+                const SizedBox(width: 8),
+                Expanded(child: _pdfBtn(const Icon(Icons.share_outlined, size: 21), 'Share', const Color(0xFF0E7490), _share)),
               ]),
       ),
     );
@@ -237,45 +242,74 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _pdfBtn(Widget ic, String l, Color c, VoidCallback f) => SizedBox(
-        height: 50,
+        height: 60,
         child: FilledButton(
           style: FilledButton.styleFrom(
               backgroundColor: c,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          onPressed: f,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              ic,
-              const SizedBox(width: 6),
-              Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            ]),
-          ),
+          onPressed: _busy ? null : f,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ic,
+            const SizedBox(height: 3),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l, style: const TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w600))),
+          ]),
         ),
       );
 
-  Future<void> _download() async {
-    final bytes = await buildBillPdf(b, Store.i.shop);
-    final name = billFileName(b);
+  bool _busy = false;
+
+  /// The bill as a file: the PDF itself, or its page as a JPG photo.
+  Future<(Uint8List, String)> _file(bool jpg) async {
+    final pdf = await buildBillPdf(b, Store.i.shop);
+    if (!jpg) return (pdf, billFileName(b));
+    final page = await Printing.raster(pdf, pages: const [0], dpi: 200).first;
+    final bytes = await compute(_toJpg, (page.pixels, page.width, page.height));
+    return (bytes, billFileName(b).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
+  }
+
+  Future<void> _run(Future<void> Function() job) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
-      final dir = Directory('/storage/emulated/0/Download/Maniraj');
-      await dir.create(recursive: true);
-      await File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
-      if (mounted) toast(context, 'Saved in Download / Maniraj');
+      await job();
     } catch (_) {
-      // older phones: system "Save as PDF"
-      await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+      if (mounted) toast(context, 'Could not make the file. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _share({bool wa = false}) async {
-    final bytes = await buildBillPdf(b, Store.i.shop);
-    await Share.shareXFiles(
-      [XFile.fromData(bytes, name: billFileName(b), mimeType: 'application/pdf')],
-      text: 'Maniraj Flex Printing · Bill ${b.billNo}',
-    );
+  Future<void> _keep({required bool jpg}) => _run(() async {
+        final (bytes, name) = await _file(jpg);
+        try {
+          final dir = Directory('/storage/emulated/0/Download/Maniraj');
+          await dir.create(recursive: true);
+          await File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
+          if (mounted) toast(context, '${jpg ? 'JPG' : 'PDF'} saved in Download / Maniraj');
+        } catch (_) {
+          // older phones do not allow it: system "Save as PDF", or the share list for the photo
+          if (jpg) {
+            await Share.shareXFiles([XFile.fromData(bytes, name: name, mimeType: 'image/jpeg')]);
+          } else {
+            await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+          }
+        }
+      });
+
+  Future<void> _share() async {
+    final v = await pickSheet(context, 'File to send', const ['jpg', 'pdf'], '', labels: const ['JPG photo', 'PDF file']);
+    if (v == null) return;
+    await _run(() async {
+      final (bytes, name) = await _file(v == 'jpg');
+      await Share.shareXFiles(
+        [XFile.fromData(bytes, name: name, mimeType: v == 'jpg' ? 'image/jpeg' : 'application/pdf')],
+        text: 'Maniraj Flex Printing · Bill ${b.billNo}',
+      );
+    });
   }
 
   Widget _preview() => Container(
@@ -934,6 +968,19 @@ class _EditorPageState extends State<EditorPage> {
   }
 }
 
+
+/// RGBA page to JPG. Clear areas become white, JPG has no transparency.
+Uint8List _toJpg((Uint8List, int, int) x) {
+  final (px, w, h) = x;
+  final rgb = Uint8List(w * h * 3);
+  for (var i = 0, o = 0; i < w * h * 4; i += 4) {
+    final a = px[i + 3];
+    for (var k = 0; k < 3; k++) {
+      rgb[o++] = a == 255 ? px[i + k] : (px[i + k] * a + 255 * (255 - a)) ~/ 255;
+    }
+  }
+  return img.encodeJpg(img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3), quality: 92);
+}
 
 const offsetTypes = [
   'Visiting Cards',
