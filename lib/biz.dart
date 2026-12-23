@@ -14,6 +14,8 @@ class BizStore extends ChangeNotifier {
   final Map<String, List<Map<String, dynamic>>> data = {};
   bool loaded = false;
   double usedSq = 0;
+  Map<String, double> usedW = {}; // printed sq.ft per roll width ('4', '5' …)
+  double usedInk = 0; // printed sq.ft counted against ink
   Set<String> counted = {};
   bool baseline = false;
 
@@ -29,10 +31,16 @@ class BizStore extends ChangeNotifier {
     }
     var add = 0.0;
     for (final b in done) {
-      if (counted.add(b.id)) add += b.items.fold(0.0, (s, i) => s + (b.useItem(i) ? i.area : 0));
+      if (!counted.add(b.id)) continue;
+      for (final i in b.items.where((i) => b.useItem(i) && i.area > 0)) {
+        add += i.area;
+        final k = trimNum(widthFor(i));
+        usedW[k] = (usedW[k] ?? 0) + i.area;
+      }
     }
     if (add > 0) {
       usedSq += add;
+      usedInk += add;
       _saveUsage();
       notifyListeners();
     }
@@ -40,6 +48,8 @@ class BizStore extends ChangeNotifier {
 
   Future<void> resetUsage() async {
     usedSq = 0;
+    usedW = {};
+    usedInk = 0;
     await _saveUsage();
     notifyListeners();
   }
@@ -47,6 +57,8 @@ class BizStore extends ChangeNotifier {
   Future<void> _saveUsage() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setDouble('stock_used', usedSq);
+    await sp.setString('stock_used_w', jsonEncode(usedW));
+    await sp.setDouble('stock_used_ink', usedInk);
     await sp.setStringList('stock_counted', counted.toList());
     await sp.setBool('stock_base', baseline);
   }
@@ -59,6 +71,10 @@ class BizStore extends ChangeNotifier {
       data[k] = s == null ? [] : (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
     usedSq = sp.getDouble('stock_used') ?? 0;
+    usedW = {
+      for (final e in (jsonDecode(sp.getString('stock_used_w') ?? '{}') as Map).entries) '${e.key}': (e.value as num).toDouble()
+    };
+    usedInk = sp.getDouble('stock_used_ink') ?? 0;
     counted = (sp.getStringList('stock_counted') ?? []).toSet();
     baseline = sp.getBool('stock_base') ?? false;
     loaded = true;
@@ -1212,7 +1228,8 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old]) async 
   var width = old != null && _n(e['w']) > 0 ? trimNum(_n(e['w'])) : (sp0?.$1[4] ?? '8');
   var lenM = old != null && _n(e['lenM']) > 0 ? trimNum(_n(e['lenM'])) : (sp0?.$2.first ?? '50');
   var gsm = '${e['gsm'] ?? (sp0?.$3.first ?? '')}';
-  var color = 'Cyan', size = '5 L';
+  final (c0, l0) = inkOf(e);
+  var color = c0.isEmpty ? 'Cyan' : c0, size = l0 > 0 ? '${trimNum(l0)} L' : '5 L';
   final name = TextEditingController(text: '${e['name'] ?? ''}');
   final qty = TextEditingController(text: old == null ? '' : trimNum(_n(e['qty'])));
   final low = TextEditingController(text: old == null ? '1' : trimNum(_n(e['low'])));
@@ -1642,6 +1659,84 @@ class _RollsStripState extends State<RollsStrip> {
 
 
 /// Width in feet of a roll stock item (from its name, e.g. "10 ft").
+/* ---- stock by roll width and by ink ---- */
+
+const flexWidths = [4.0, 5.0, 6.0, 8.0, 10.0];
+
+/// 5 L of each colour prints about 1000 sq.ft.
+const inkSqftPerL = 200.0;
+const inkColours = <(String, Color)>[
+  ('Cyan', Color(0xFF00A6D6)),
+  ('Magenta', Color(0xFFD6188B)),
+  ('Yellow', Color(0xFFF2C200)),
+  ('Black', Color(0xFF111827)),
+];
+
+bool isFlexRoll(Map e) =>
+    isRoll(e) && ('${e['cat']}'.contains('Flex') || e['cat'] == 'Rolls') && rollWidth(e) > 0;
+
+/// Standard widths plus any other width kept in the shop (3.2 ft …).
+List<double> stockWidths() =>
+    ({...flexWidths, for (final e in bz.of('stock').where(isFlexRoll)) if (_n(e['qty']) > 0) rollWidth(e)}.toList()..sort());
+
+/// The narrowest roll a board fits on. Boards wider than every roll are joined from the widest one.
+double widthFor(Item i) {
+  final side = min(i.w, i.h);
+  final l = stockWidths();
+  return l.firstWhere((w) => side <= w + .01, orElse: () => l.last);
+}
+
+/// Colour and litres of an ink entry, read from its name ("Cyan ink · 5 L").
+(String, double) inkOf(Map e) {
+  final m = RegExp(r'^(.+?) ink · ([\d.]+) L').firstMatch('${e['name'] ?? ''}');
+  return m == null ? ('', 0) : (m.group(1)!, _n(m.group(2)));
+}
+
+class StockLine {
+  final String name;
+  final Color? dot;
+  final double have, order;
+  const StockLine(this.name, this.have, this.order, [this.dot]);
+  double get need => max(0.0, order - have);
+}
+
+/// (flex by width, ink by colour) — in stock, needed for pending orders, all in sq.ft.
+(List<StockLine>, List<StockLine>) stockLines() {
+  final ws = stockWidths();
+  final have = {for (final w in ws) w: 0.0}, order = {for (final w in ws) w: 0.0};
+  for (final e in bz.of('stock').where(isFlexRoll)) {
+    final w = rollWidth(e);
+    if (have.containsKey(w)) have[w] = have[w]! + w * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+  }
+  final all = have.values.fold(0.0, (a, b) => a + b);
+  // Printing counted before widths were tracked: taken from every width in proportion.
+  final old = max(0.0, bz.usedSq - bz.usedW.values.fold(0.0, (a, b) => a + b));
+  var ordered = 0.0;
+  for (final b in Store.i.bills.where((b) => !b.done && !b.estimate)) {
+    for (final i in b.items.where((i) => b.useItem(i) && i.area > 0)) {
+      final w = widthFor(i);
+      order[w] = (order[w] ?? 0) + i.area;
+      ordered += i.area;
+    }
+  }
+  final litres = <String, double>{};
+  for (final e in bz.of('stock').where((e) => e['cat'] == 'Inks')) {
+    final (c, l) = inkOf(e);
+    litres[c] = (litres[c] ?? 0) + l * _n(e['qty']);
+  }
+  return (
+    [
+      for (final w in ws)
+        StockLine('${trimNum(w)} ft',
+            max(0.0, have[w]! - (bz.usedW[trimNum(w)] ?? 0) - (all > 0 ? old * have[w]! / all : 0)), order[w]!),
+    ],
+    [
+      for (final (c, col) in inkColours)
+        StockLine(c, max(0.0, (litres[c] ?? 0) * inkSqftPerL - bz.usedInk), ordered, col),
+    ],
+  );
+}
+
 double rollWidth(Map e) {
   if (_n(e['w']) > 0) return _n(e['w']);
   final m = RegExp(r'(\d+(?:\.\d+)?)\s*ft').firstMatch('${e['name']}');
@@ -1752,6 +1847,8 @@ class ToPayBox extends StatelessWidget {
 
 /* ======================= HOME: STOCK STATS ROW ======================= */
 
+/// "Stock" line at the bottom of the home card. Tapping it drops a panel over the page,
+/// so the card itself never moves or grows.
 class StockStatsRow extends StatefulWidget {
   const StockStatsRow({super.key});
   @override
@@ -1759,10 +1856,46 @@ class StockStatsRow extends StatefulWidget {
 }
 
 class _StockStatsRowState extends State<StockStatsRow> {
+  bool open = false;
+
   @override
   void initState() {
     super.initState();
     bz.load();
+  }
+
+  Future<void> _drop() async {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final at = box.localToGlobal(Offset.zero);
+    setState(() => open = true);
+    final manage = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close stock',
+      barrierColor: const Color(0x330B1D4D),
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (c, _, __) {
+        final mq = MediaQuery.of(c);
+        final top = at.dy + box.size.height + 6;
+        return Stack(children: [
+          Positioned(
+            left: at.dx,
+            width: box.size.width,
+            top: top,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: max(220.0, mq.size.height - top - mq.padding.bottom - 14)),
+              child: const _StockPanel(),
+            ),
+          ),
+        ]);
+      },
+      transitionBuilder: (_, a, __, child) =>
+          FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: child),
+    );
+    if (!mounted) return;
+    setState(() => open = false);
+    if (manage == true) Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage()));
   }
 
   @override
@@ -1770,59 +1903,138 @@ class _StockStatsRowState extends State<StockStatsRow> {
         listenable: Listenable.merge([bz, Store.i]),
         builder: (_, __) {
           Future.microtask(bz.syncUsage);
-          var stockAll = 0.0;
-          for (final e in bz.of('stock').where(isRoll)) {
-            stockAll += rollWidth(e) * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
-          }
-          final stockSq = max(0.0, stockAll - bz.usedSq);
-          var done = 0.0, pend = 0.0;
-          for (final b in Store.i.bills) {
-            final a = b.items.fold(0.0, (s, i) => s + (b.useItem(i) ? i.area : 0));
-            if (b.done) {
-              done += a;
-            } else {
-              pend += a;
-            }
-          }
-          final need = max(0.0, pend - stockSq);
-          Widget cell(String v, String l, Color c) => Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 11, 0, 16),
-                  child: Column(children: [
-                    FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text.rich(TextSpan(children: [
-                          TextSpan(text: v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
-                          TextSpan(text: ' sq.ft', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c)),
-                        ]))),
-                    const SizedBox(height: 3),
-                    Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1F2937))),
-                  ]),
-                ),
-              );
-          Widget sep() => Container(width: 1, height: 30, color: const Color(0xFFEEF1F6));
+          final (flex, ink) = stockLines();
+          final need = [...flex, ...ink].where((x) => x.need >= 1).length;
+          final col = need > 0 ? C.red : const Color(0xFF0F7A3A);
           return InkWell(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFFAFBFE),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-              ),
-              child: Column(children: [
-                const Divider(height: 1, color: Color(0xFFEEF1F6)),
-                Row(children: [
-                  cell(trimNum(stockSq.roundToDouble()), 'In stock', const Color(0xFF0F7A3A)),
-                  sep(),
-                  cell(trimNum(pend.roundToDouble()), 'To print', const Color(0xFFD97706)),
-                  sep(),
-                  cell(trimNum(done.roundToDouble()), 'Printed', C.nv),
-                  sep(),
-                  cell(trimNum(need.roundToDouble()), 'Need', need > 0 ? C.red : const Color(0xFF0F7A3A)),
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+            onTap: _drop,
+            child: Column(children: [
+              const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14), child: Divider(height: 1, color: Color(0xFFDDE4EF))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
+                child: Row(children: [
+                  const Icon(Icons.inventory_2_outlined, size: 19, color: C.nv),
+                  const SizedBox(width: 8),
+                  const Text('Stock', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv)),
+                  const Spacer(),
+                  Text(need > 0 ? '$need to buy' : 'Enough',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: col)),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 34,
+                    height: 30,
+                    decoration: BoxDecoration(
+                        color: const Color(0xFFF3F6FC),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: const Color(0xFFDDE4EF))),
+                    child: AnimatedRotation(
+                      turns: open ? .5 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: C.nv),
+                    ),
+                  ),
                 ]),
-              ]),
-            ),
+              ),
+            ]),
           );
         },
+      );
+}
+
+class _StockPanel extends StatelessWidget {
+  const _StockPanel();
+
+  static const _ok = Color(0xFF0F7A3A);
+
+  Widget _cells(Widget name, List<Widget> v) => Row(children: [
+        Expanded(flex: 13, child: name),
+        for (final x in v) Expanded(flex: 10, child: Align(alignment: Alignment.centerRight, child: x)),
+      ]);
+
+  Widget _head(String t) => Container(
+        color: const Color(0xFFF3F6FC),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+        child: _cells(Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)), [
+          for (final h in const ['In stock', 'Orders', 'Need'])
+            Text(h, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.mute)),
+        ]),
+      );
+
+  Widget _num(double v, Color c, {double litres = -1}) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
+          if (litres >= 0)
+            Text('${trimNum((litres * 10).round() / 10)} L', style: const TextStyle(fontSize: 11, color: C.mute)),
+        ]),
+      );
+
+  Widget _row(StockLine x) {
+    final ink = x.dot != null;
+    double l(double v) => ink ? v / inkSqftPerL : -1;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, ink ? 6 : 8, 14, ink ? 6 : 8),
+      child: _cells(
+        Row(children: [
+          if (ink) ...[
+            Container(width: 13, height: 13, decoration: BoxDecoration(color: x.dot, shape: BoxShape.circle)),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+              child: Text(x.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink))),
+        ]),
+        [
+          _num(x.have, _ok, litres: l(x.have)),
+          _num(x.order, const Color(0xFFB45309), litres: l(x.order)),
+          _num(x.need, x.need >= 1 ? C.red : _ok, litres: l(x.need)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        elevation: 10,
+        shadowColor: const Color(0x550B1D4D),
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([bz, Store.i]),
+          builder: (_, __) {
+            final (flex, ink) = stockLines();
+            return SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _head('Flex rolls'),
+                for (final (i, x) in flex.indexed) ...[
+                  if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                  _row(x),
+                ],
+                _head('Ink'),
+                for (final (i, x) in ink.indexed) ...[
+                  if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                  _row(x),
+                ],
+                Container(
+                  color: const Color(0xFFF3F6FC),
+                  padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
+                  child: Row(children: [
+                    const Expanded(
+                        child: Text('All in sq.ft · ink 5 L = 1000 sq.ft', style: TextStyle(fontSize: 11.5, color: C.mute))),
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w700))),
+                  ]),
+                ),
+              ]),
+            );
+          },
+        ),
       );
 }
 

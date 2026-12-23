@@ -114,12 +114,11 @@ class _HomeTabState extends State<HomeTab> {
                                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
                           ),
                           const SizedBox(height: 8),
-                          Wrap(spacing: 10, runSpacing: 4, children: [
-                            Text('● ${inr0(rec)} received',
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
-                            Text('● ${inr0(bal)} due',
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
-                          ]),
+                          Text('● ${inr0(rec)} received',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
+                          const SizedBox(height: 4),
+                          Text('● ${inr0(bal)} due',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
                         ]),
                       ),
                       SizedBox(
@@ -148,17 +147,16 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
               );
     return CustomScrollView(controller: _sc, physics: _CapPhysics(_cap), slivers: [
-      if (widget.header != null)
-        SliverToBoxAdapter(
-          child: Container(
-            color: const Color(0xFF0F2A78),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: widget.header!,
-          ),
-        ),
+      // Name row and card stay fixed; everything else scrolls under them.
       PinnedHeaderSliver(
-        child: Container(
-          key: _pinKey,
+        child: Column(key: _pinKey, mainAxisSize: MainAxisSize.min, children: [
+          if (widget.header != null)
+            Container(
+              color: const Color(0xFF0F2A78),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: widget.header!,
+            ),
+          Container(
           color: const Color(0xFFF6F8FC),
           child: Stack(children: [
             Positioned(
@@ -171,9 +169,10 @@ class _HomeTabState extends State<HomeTab> {
                     borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
               ),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), child: topCard),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), child: Material(type: MaterialType.transparency, child: topCard)),
           ]),
         ),
+        ]),
       ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
