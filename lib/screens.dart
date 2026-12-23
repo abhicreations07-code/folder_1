@@ -121,23 +121,26 @@ class _HomeTabState extends State<HomeTab> {
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
                         ]),
                       ),
+                      const SizedBox(width: 12),
                       SizedBox(
-                        width: 64,
-                        height: 64,
+                        width: 100,
+                        height: 100,
                         child: Stack(fit: StackFit.expand, children: [
                           CircularProgressIndicator(
                             value: pc,
-                            strokeWidth: 7,
+                            strokeWidth: 9,
+                            strokeAlign: BorderSide.strokeAlignInside,
                             strokeCap: StrokeCap.round,
                             backgroundColor: const Color(0xFFE8EDF5),
                             valueColor: const AlwaysStoppedAnimation(Color(0xFF16A34A)),
                           ),
-                          Center(
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
-                              const Text('collected', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: C.ink)),
-                            ]),
+                                  style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
+                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: C.ink)),
+                            ])),
                           ),
                         ]),
                       ),
