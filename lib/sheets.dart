@@ -342,14 +342,42 @@ bool todaySheet(BuildContext context) {
   return true;
 }
 
-void workSheet(BuildContext context) {
-  final l = st.bills.where((b) => !b.done).toList()..sort((a, b) => a.dDate.compareTo(b.dDate));
+/// Bills of one month (home page boxes). [money]: '' = bill total, 'paid' = received, 'bal' = balance.
+void monthBillsSheet(BuildContext context, String title, String name, List<Bill> bills, {String money = ''}) {
+  if (bills.isEmpty) {
+    toast(context, 'Nothing here in $name');
+    return;
+  }
+  double amt(Bill b) {
+    final t = b.t;
+    return money == 'paid' ? (t.paid < t.grand ? t.paid : t.grand) : (money == 'bal' ? t.bal : t.grand);
+  }
+
+  final l = [...bills]..sort((a, b) => b.billDate.compareTo(a.billDate));
+  final tot = l.fold<double>(0, (s, b) => s + amt(b));
+  final col = money == 'paid' ? C.ok : (money == 'bal' ? const Color(0xFFB91C1C) : C.nv);
+  sheet(context, title: title, sub: '$name · ${l.length} bill${l.length > 1 ? 's' : ''} · ${inr0(tot)}', children: [
+    for (final b in l)
+      InkWell(
+        onTap: () {
+          Navigator.pop(context);
+          billSheet(context, b);
+        },
+        child: _dlRow(b.cName.trim().isEmpty ? 'No name' : b.cName, 'Bill ${b.billNo} · ${nice(b.billDate)} · ${b.done ? 'Delivered' : 'Pending'}',
+            Text(inr0(amt(b)), style: TextStyle(fontWeight: FontWeight.w700, color: col))),
+      ),
+  ]);
+}
+
+/// [month] 'yyyy-mm' keeps only that month's bills.
+void workSheet(BuildContext context, {String month = '', String name = ''}) {
+  final l = st.bills.where((b) => !b.done && b.billDate.startsWith(month)).toList()..sort((a, b) => a.dDate.compareTo(b.dDate));
   if (l.isEmpty) {
     toast(context, 'All work completed');
     return;
   }
   final today = todayStr();
-  sheet(context, title: 'Work pending', sub: '${l.length} order${l.length > 1 ? 's' : ''} to finish', children: [
+  sheet(context, title: 'Work pending', sub: '${name.isEmpty ? '' : '$name · '}${l.length} order${l.length > 1 ? 's' : ''} to finish', children: [
     for (final b in l)
       _dlRow(
           b.cName,
@@ -358,10 +386,10 @@ void workSheet(BuildContext context) {
   ]);
 }
 
-void customersSheet(BuildContext context) {
+void customersSheet(BuildContext context, {String month = '', String name = ''}) {
   final m = <String, Map<String, dynamic>>{};
   for (final b in st.bills) {
-    if (b.cName.trim().isEmpty) continue;
+    if (b.cName.trim().isEmpty || !b.billDate.startsWith(month)) continue;
     final k = b.custKey;
     final c = m.putIfAbsent(k, () => {'b': b, 'n': 0, 'tot': 0.0, 'bal': 0.0});
     final t = b.t;
@@ -374,7 +402,7 @@ void customersSheet(BuildContext context) {
     toast(context, 'No customers yet');
     return;
   }
-  sheet(context, title: 'Customers', sub: '${l.length} customers · sorted by business', children: [
+  sheet(context, title: 'Customers', sub: '${name.isEmpty ? '' : '$name · '}${l.length} customer${l.length > 1 ? 's' : ''} · sorted by business', children: [
     for (final c in l)
       InkWell(
         onTap: () {

@@ -75,13 +75,14 @@ class _HomeTabState extends State<HomeTab> {
     final days = List.generate(7, (i) => addDays(t, i - 6));
     final vals = days.map((d) => st.bills.where((b) => b.billDate == d).fold<double>(0, (s, b) => s + b.t.grand)).toList();
     final mx = max(1.0, vals.fold<double>(0, (a, b) => max(a, b)));
-    final pw = st.bills.where((b) => !b.done).length;
-    final tdl = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).length;
-    final dueAll = st.bills.where((b) => b.t.bal > 0).toList();
-    final dueSum = dueAll.fold<double>(0, (s, b) => s + b.t.bal);
-    final od = dueAll.where((b) => b.promise.isNotEmpty && b.promise.compareTo(t) < 0).length;
-    final ctd = st.receivedIn(t);
-    final custs = st.bills.where((b) => b.cName.trim().isNotEmpty).map((b) => b.custKey).toSet().length;
+    // The six boxes below belong to the chosen month only.
+    final mDone = ms.where((b) => b.done).toList();
+    final mPend = ms.where((b) => !b.done).toList();
+    final mDue = ms.where((b) => b.t.bal > 0).toList();
+    final mCust = ms.where((b) => b.cName.trim().isNotEmpty).map((b) => b.custKey).toSet().length;
+    final urgent = mPend.any((b) => !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) <= 0);
+    final broken = mDue.any((b) => b.promise.isNotEmpty && b.promise.compareTo(t) < 0);
+    final monthName = '${monFull[m - 1]} $y';
     final recent = st.sorted(st.bills).take(3).toList();
 
     const blue = BoxDecoration(
@@ -178,7 +179,13 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverList(
           delegate: SliverChildListDelegate([
-        const SecTitle('Quick view', top: 8),
+        SecTitle('${monFull[m - 1]} Month',
+            top: 8,
+            trailing: _MonthPick(
+              label: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
+              onPrev: () => _shift(-1),
+              onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
+            )),
         GridView.count(
           padding: EdgeInsets.zero,
           crossAxisCount: 3,
@@ -188,20 +195,23 @@ class _HomeTabState extends State<HomeTab> {
           crossAxisSpacing: 4,
           childAspectRatio: .97,
           children: [
-            _Tile(Icons.local_shipping_outlined, 'Delivery', '$tdl', const Color(0xFFFFF4D6), const Color(0xFFA16207),
-                dot: tdl > 0, onTap: () {
-              if (!todaySheet(context)) toast(context, 'No deliveries today');
-            }),
-            _Tile(Icons.handyman_outlined, 'Pending', '$pw', const Color(0xFFE8EFFF), C.v,
-                onTap: () => workSheet(context)),
-            _Tile(Icons.currency_rupee_rounded, 'Balance due', inr0(dueSum), const Color(0xFFFDE8E8),
-                const Color(0xFFB91C1C), valColor: const Color(0xFFB91C1C), dot: od > 0, onTap: () => widget.goTab(2)),
-            _Tile(Icons.payments_outlined, 'Collected', inr0(ctd), const Color(0xFFE6F6EC), C.ok,
-                valColor: C.ok, onTap: () => collectedSheet(context)),
-            _Tile(Icons.groups_outlined, 'Customers', '$custs', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
-                onTap: () => customersSheet(context)),
-            _Tile(Icons.receipt_long_outlined, 'All bills', '${st.bills.length}', const Color(0xFFE6F7FB),
-                const Color(0xFF0E7490), onTap: () => widget.goTab(1)),
+            _Tile(Icons.receipt_long_outlined, 'All bills', '${ms.length}', const Color(0xFFE6F7FB),
+                const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All bills', monthName, ms)),
+            _Tile(Icons.local_shipping_outlined, 'Delivered', '${mDone.length}', const Color(0xFFFFF4D6),
+                const Color(0xFFA16207), onTap: () => monthBillsSheet(context, 'Delivered', monthName, mDone)),
+            _Tile(Icons.handyman_outlined, 'Pending', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
+                dot: urgent, onTap: () => workSheet(context, month: mv, name: monthName)),
+            _Tile(Icons.groups_outlined, 'Customers', '$mCust', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
+                onTap: () => customersSheet(context, month: mv, name: monthName)),
+            _Tile(Icons.payments_outlined, 'Collected', inr0(rec), const Color(0xFFE6F6EC), C.ok,
+                valColor: C.ok,
+                onTap: () => monthBillsSheet(
+                    context, 'Collected', monthName, ms.where((b) => b.t.paid > 0).toList(), money: 'paid')),
+            _Tile(Icons.currency_rupee_rounded, 'Balance', inr0(bal), const Color(0xFFFDE8E8),
+                const Color(0xFFB91C1C),
+                valColor: const Color(0xFFB91C1C),
+                dot: broken,
+                onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
           ],
         ),
         SecTitle('Manage', key: _manageKey),
@@ -260,6 +270,41 @@ class _HomeTabState extends State<HomeTab> {
           TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ])),
       ]);
+}
+
+/// Small box with an arrow on each side to change the month.
+class _MonthPick extends StatelessWidget {
+  final String label;
+  final VoidCallback onPrev;
+  final VoidCallback? onNext; // null on the current month
+  const _MonthPick({required this.label, required this.onPrev, this.onNext});
+
+  Widget _arrow(IconData ic, VoidCallback? f) => InkResponse(
+        onTap: f,
+        radius: 20,
+        child: SizedBox(
+            width: 34, height: 34, child: Icon(ic, size: 22, color: f == null ? const Color(0xFFC3CCDA) : C.nv)),
+      );
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 36,
+        decoration: cardDeco(11),
+        child: Material(
+          color: Colors.transparent,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            _arrow(Icons.chevron_left_rounded, onPrev),
+            SizedBox(
+              width: 82,
+              child: Text(label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.nv)),
+            ),
+            _arrow(Icons.chevron_right_rounded, onNext),
+          ]),
+        ),
+      );
 }
 
 class _CapPhysics extends ClampingScrollPhysics {
