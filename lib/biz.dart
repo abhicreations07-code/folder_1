@@ -2144,7 +2144,7 @@ class _StockPanelState extends State<_StockPanel> {
                   style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
                 ),
                 Text('1 ${x.rolls != null ? 'roll' : 'tin (5 L)'} = ${trimNum(x.perRoll.roundToDouble())} ft',
-                    style: const TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w600, color: C.mute)),
+                    style: const TextStyle(fontSize: 11.5, height: 1.3, letterSpacing: 0, fontWeight: FontWeight.w400, color: C.mute)),
               ]),
             ]),
           ),
