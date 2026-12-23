@@ -650,7 +650,7 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(13, 13, 11, 19),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
@@ -664,6 +664,7 @@ class _Tile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
