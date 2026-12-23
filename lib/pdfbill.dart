@@ -58,7 +58,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     ? pw.CrossAxisAlignment.center
                     : pw.CrossAxisAlignment.start,
             children: [
-              if (oneLine)
+              if (oneLine && s.isNotEmpty)
                 pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.5, f: f, c: c)))
               else
                 pw.Text(s, style: _t(11.5, f: f, c: c)),
@@ -88,7 +88,29 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     ])
   ];
   var n = 0;
-  for (final it in b.items) {
+  // Flexes first, then their total, then offset work and charges.
+  final flex = b.items.where((i) => !i.offset && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
+  void flexTotal() {
+    if (flex.isEmpty || (flex.length < 2 && !b.showFt)) return;
+    pw.Widget c(String v, {bool right = false, bool center = false}) =>
+        cell(v, right: right, center: center, f: _F.b, c: _nv, oneLine: true);
+    final old = flex.any((i) => i.perSqft); // old bills have no quantity
+    rows.add(pw.TableRow(decoration: pw.BoxDecoration(color: PdfColor.fromHex('#EAF0FF')), children: [
+      c(''),
+      cell('Total', f: _F.b, c: _nv),
+      c(b.showFt ? '${trimNum(b.flexFt)} ft' : '', center: true),
+      c(old ? '' : '${trimNum(flex.fold(0.0, (a, i) => a + i.pieces))} nos', right: true),
+      c(''),
+      c(inr(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
+    ]));
+  }
+
+  var flexDone = false;
+  for (final it in [...b.items.where((i) => !i.offset), ...b.items.where((i) => i.offset)]) {
+    if (it.offset && !flexDone) {
+      flexDone = true;
+      flexTotal();
+    }
     if (!b.useItem(it)) continue;
     if (it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && numOf(it.q) == 0) continue;
     n++;
@@ -109,6 +131,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell(inr(it.amount), right: true, f: _F.s),
     ]));
   }
+  if (!flexDone) flexTotal();
   if (t.design > 0) {
     n++;
     rows.add(pw.TableRow(children: [
@@ -360,22 +383,6 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ),
                       children: rows,
                     ),
-                    if (b.showFt && b.flexFt > 0)
-                      pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 8),
-                        decoration: pw.BoxDecoration(
-                            color: PdfColor.fromHex('#EEF3FF'), border: pw.Border(top: pw.BorderSide(color: _nv, width: 1))),
-                        child: pw.Row(children: [
-                          pw.SizedBox(width: wNo + 9),
-                          pw.Expanded(
-                              child: pw.Text('Total feet  (size × qty)', style: _t(11.5, f: _F.b, c: _nv))),
-                          pw.SizedBox(
-                              width: wS,
-                              child: pw.Text('${trimNum(b.flexFt)} ft',
-                                  textAlign: pw.TextAlign.center, style: _t(13, f: _F.x, c: _nv))),
-                          pw.SizedBox(width: wQ + wR + wA),
-                        ]),
-                      ),
                   ]),
                 ),
             ),
