@@ -237,7 +237,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
         } else {
             val a = full ?: Target(W, H).also { full = it }
             val b = full2 ?: Target(W, H).also { full2 = it }
-            clipPass(look, inputTexId, sw, sh, false, t) { b.bind() }
+            clipPass(look, inputTexId, sw, sh, false, t, { b.bind() })
             val frames = tail!!.frames()
             if (frames.isNotEmpty()) {
                 val i = min(frames.size - 1, (max(0f, t) / trS * frames.size).toInt())

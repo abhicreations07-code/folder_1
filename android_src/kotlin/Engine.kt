@@ -152,7 +152,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         val fx = if (over != null && over.length() > 0) listOf<Effect>(OverFx((0 until over.length()).map { Over(over.getJSONObject(it)) })) else emptyList()
         return Composition.Builder(listOf(seq.build()) + tracks.map { it.b.build() })
             .setEffects(Effects(emptyList(), fx))
-            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPENGL)
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             .build()
     }
 
