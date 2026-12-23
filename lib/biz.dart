@@ -1263,12 +1263,13 @@ class _StockPageState extends State<StockPage> {
   Widget _types(List<Map<String, dynamic>> l) {
     final cats = [...flexTypes, for (final c in const ['Black Star Flex', 'Rolls']) if (l.any((e) => e['cat'] == c)) c];
     Widget row(String c) {
-      final byW = <double, double>{}, ftW = <double, double>{}; // rolls and feet by width
+      final by = <(double, double), double>{}; // (width, feet in one roll) -> rolls
       for (final e in l.where((e) => e['cat'] == c && _n(e['qty']) > 0)) {
         final w = rollWidth(e);
-        byW[w] = (byW[w] ?? 0) + _n(e['qty']);
-        ftW[w] = (ftW[w] ?? 0) + w * (_n(e['len']) > 0 ? _n(e['len']) : 164) * _n(e['qty']);
+        final k = (w, (w * (_n(e['len']) > 0 ? _n(e['len']) : 164)).roundToDouble());
+        by[k] = (by[k] ?? 0) + _n(e['qty']);
       }
+      final ws = by.keys.toList()..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
       String f(double v) => '${trimNum(v.roundToDouble())} ft';
       final ws = byW.keys.toList()..sort();
       // each width on its own line with its own feet; widths are never added together
@@ -1283,7 +1284,7 @@ class _StockPageState extends State<StockPage> {
             if (ws.isEmpty)
               const Text('0', style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
           ]),
-          for (final w in ws)
+          for (final (w, one) in ws)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(children: [
@@ -1291,13 +1292,14 @@ class _StockPageState extends State<StockPage> {
                   child: Text.rich(
                     TextSpan(text: '${w > 0 ? '${trimNum(w)} ft' : 'No size'} ', children: [
                       TextSpan(
-                          text: '× ${trimNum(byW[w]!)}',
+                          text: '× ${trimNum(by[(w, one)]!)}',
                           style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink)),
+                      if (w > 0) TextSpan(text: '  (${trimNum(one)} × ${trimNum(by[(w, one)]!)})'),
                     ]),
                     style: const TextStyle(fontSize: 12, height: 1.3, color: C.ink),
                   ),
                 ),
-                Text(w > 0 ? f(ftW[w]!) : '–',
+                Text(w > 0 ? f(one * by[(w, one)]!) : '–',
                     style: const TextStyle(
                         fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
               ]),
