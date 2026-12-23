@@ -233,9 +233,21 @@ class _DeckState extends State<_Deck> {
 
   int _at(int p) => widget.items[(p - _base) % widget.items.length];
 
+  // banners లాగా తనంతట తానే — 4 సెకన్లకి ఒకసారి; వేలితో తాకితే మళ్ళీ మొదటి నుంచి లెక్క
+  Timer? _auto;
+  void _startAuto() {
+    _auto?.cancel();
+    _auto = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || widget.items.length < 2 || !_pc.hasClients) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return; // వేరే page తెరిచి ఉంటే ఆగు
+      _pc.nextPage(duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _startAuto();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onCur(_at(_base));
     });
@@ -243,6 +255,7 @@ class _DeckState extends State<_Deck> {
 
   @override
   void dispose() {
+    _auto?.cancel();
     _pc.dispose();
     super.dispose();
   }
@@ -256,14 +269,14 @@ class _DeckState extends State<_Deck> {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [Colors.white, Colors.white, Colors.white.withOpacity(1 - e), Colors.white.withOpacity(1 - e)],
-        stops: const [0, .62, .88, 1],
+        stops: const [0, .78, .99, 1],
       ).createShader(r),
       child: Stack(fit: StackFit.expand, children: [
         child,
         IgnorePointer(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(25 * MediaQuery.of(context).size.width / 412),
-            child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [d(0), d(0), d(.38), d(.75), d(.92), d(1)], stops: const [0, .34, .53, .7, .84, 1]))),
+            child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [d(0), d(0), d(.3), d(.65), d(.85)], stops: const [0, .55, .75, .9, 1]))),
           ),
         ),
       ]),
@@ -271,6 +284,7 @@ class _DeckState extends State<_Deck> {
   }
 
   void _go(int d) {
+    _startAuto();
     const t = Duration(milliseconds: 420);
     d > 0 ? _pc.nextPage(duration: t, curve: Curves.easeOutCubic) : _pc.previousPage(duration: t, curve: Curves.easeOutCubic);
   }
@@ -332,7 +346,11 @@ class _DeckState extends State<_Deck> {
         ),
         // swipe + tap కోసం కనిపించని పొర
         Positioned.fill(
-          child: PageView.builder(
+          child: Listener(
+            onPointerDown: (_) => _auto?.cancel(), // వేలు పెట్టి ఉన్నంతసేపు ఆగు
+            onPointerUp: (_) => _startAuto(),
+            onPointerCancel: (_) => _startAuto(),
+            child: PageView.builder(
             controller: _pc,
             physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
             onPageChanged: (p) => widget.onCur(_at(p)),
@@ -350,6 +368,7 @@ class _DeckState extends State<_Deck> {
               },
               child: const SizedBox.expand(),
             ),
+          ),
           ),
         ),
       ]),
@@ -377,6 +396,7 @@ class _HubCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final own = Store.I.hubImg['$i'] != null; // Admin పెట్టిన బొమ్మ — card మొత్తం నిండుతుంది
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 16, spreadRadius: -4, offset: Offset(5, 0))]),
       child: ClipRRect(
@@ -384,14 +404,15 @@ class _HubCard extends StatelessWidget {
         child: ColoredBox(
           color: const Color(0xFF000000),
           child: Stack(fit: StackFit.expand, children: [
-            Image(image: _hubImage(i), fit: BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            const DecoratedBox(
+            Image(image: _hubImage(i), fit: own ? BoxFit.cover : BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            // కింద మాత్రమే తేలికపాటి fade — బొమ్మ స్పష్టంగా కనిపించాలి
+            DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x99000000), Color(0xF2000000), Color(0xFF000000)],
-                  stops: [.52, .67, .78, .82],
+                  colors: own ? const [Color(0x00000000), Color(0x59000000), Color(0xB3000000)] : const [Color(0x00000000), Color(0x73000000), Color(0xFF000000)],
+                  stops: own ? const [.6, .78, 1] : const [.6, .74, .81],
                 ),
               ),
             ),
