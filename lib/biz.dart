@@ -978,7 +978,7 @@ class RecPage extends StatelessWidget {
                   ]),
                   const SizedBox(height: 16),
                   if (type == 'Roll') ...[
-                    dd('Roll type', rcat, rollSpecs.keys.toList(), (v) => set(() {
+                    dd('Roll type', rcat, flexTypes, (v) => set(() {
                           rcat = v;
                           final n = rollSpecs[v]!;
                           if (!n.$1.contains(width)) width = n.$1.first;
@@ -992,7 +992,7 @@ class RecPage extends StatelessWidget {
                       Expanded(child: dd('Length', lenM, sp.$2, (v) => set(() => lenM = v), suf: ' m')),
                     ]),
                     const SizedBox(height: 12),
-                    dd(rcat == 'Highway Radium' ? 'Grade' : (rcat == 'Vinyl' || rcat == 'One-Way Vision' ? 'Thickness' : 'GSM'),
+                    dd(gradeLabel(rcat),
                         gsm, sp.$3, (v) => set(() => gsm = v)),
                   ] else if (type == 'Ink') ...[
                     Row(children: [
@@ -1228,7 +1228,7 @@ class _StockPageState extends State<StockPage> {
       Builder(
         builder: (c) => Column(children: [
           for (final (k, t, d, ic, col) in const [
-            ('Normal Flex', 'Flex', 'Flex, vinyl and other rolls', Icons.layers_rounded, Color(0xFF1D4ED8)),
+            ('Normal Flex', 'Flex', 'Normal, star, backlit, vinyl, cloth…', Icons.layers_rounded, Color(0xFF1D4ED8)),
             ('Inks', 'Ink', 'Cyan, magenta, yellow, black, solvent', Icons.water_drop_rounded, Color(0xFFD6188B)),
             ('Other', 'Other item', 'Anything else in the shop', Icons.inventory_2_outlined, Color(0xFF475569)),
           ])
@@ -1257,6 +1257,55 @@ class _StockPageState extends State<StockPage> {
     if (v == null || !mounted) return;
     setState(() => ink = v == 'Inks');
     await editStock(context, null, v);
+  }
+
+  /// Every roll type with how many rolls of it are in the shop.
+  Widget _types(List<Map<String, dynamic>> l) {
+    final cats = [...flexTypes, for (final c in const ['Black Star Flex', 'Rolls']) if (l.any((e) => e['cat'] == c)) c];
+    Widget row(String c) {
+      final byW = <double, double>{};
+      for (final e in l.where((e) => e['cat'] == c && _n(e['qty']) > 0)) {
+        byW[rollWidth(e)] = (byW[rollWidth(e)] ?? 0) + _n(e['qty']);
+      }
+      final n = byW.values.fold(0.0, (a, b) => a + b);
+      final ws = byW.keys.toList()..sort();
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c == 'Rolls' ? 'Other rolls' : catLabel(c),
+                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
+              if (n > 0)
+                Text([for (final w in ws) '${w > 0 ? '${trimNum(w)} ft' : 'No size'} × ${trimNum(byW[w]!)}'].join('  ·  '),
+                    style: const TextStyle(fontSize: 12, height: 1.3, color: C.mute)),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Text(trimNum(n),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: n > 0 ? const Color(0xFF0F7A3A) : C.red)),
+        ]),
+      );
+    }
+
+    return Container(
+      decoration: cardDeco(18),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Container(
+          color: const Color(0xFFEAF0FC),
+          padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+          child: const Row(children: [
+            Expanded(child: Text('Flex type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv))),
+            Text('Rolls', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
+          ]),
+        ),
+        for (final (i, c) in cats.indexed) ...[
+          if (i > 0) const Divider(height: 1, color: Color(0xFFD5DDEA)),
+          row(c),
+        ],
+      ]),
+    );
   }
 
   Widget _side(String t, IconData ic, bool forInk) {
@@ -1346,6 +1395,7 @@ class _StockPageState extends State<StockPage> {
                 ]),
               ),
               const SizedBox(height: 12),
+              if (!ink) ...[_types(l), const SizedBox(height: 12)],
               // same tables as Stock on the Home page
               Container(
                 decoration: cardDeco(18),
@@ -1361,7 +1411,7 @@ class _StockPageState extends State<StockPage> {
                 ),
               for (final c in cats)
                 if (l.any((e) => e['cat'] == c)) ...[
-                  SectionLabel(c),
+                  SectionLabel(catLabel(c)),
                   Container(
                     decoration: cardDeco(16),
                     clipBehavior: Clip.antiAlias,
@@ -1428,11 +1478,24 @@ const rollSpecs = <String, (List<String>, List<String>, List<String>)>{
   'Normal Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70', '100'], ['190 GSM', '200 GSM', '220 GSM', '240 GSM', '280 GSM', '340 GSM', '440 GSM Star']),
   'Backlit Flex': (['3.2', '4', '5', '6', '8', '10'], ['45', '50', '70'], ['440 GSM', '470 GSM', '510 GSM', '610 GSM']),
   'Vinyl': (['3', '3.5', '4', '4.5', '5'], ['30', '50'], ['80 µm', '100 µm', '120 µm']),
+  'Black Back Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70'], ['260 GSM', '280 GSM', '300 GSM', '340 GSM', '440 GSM', '510 GSM']),
+  'Star Flex': (['3.2', '4', '5', '6', '8', '10'], ['50', '70'], ['240 GSM', '260 GSM', '280 GSM', '300 GSM', '340 GSM', '440 GSM']),
+  'Clear Film': (['2', '3', '3.5', '4', '4.5', '5'], ['30', '50'], ['75 µm', '100 µm', '125 µm']),
+  'Cloth': (['3.2', '4', '5', '6', '8', '10'], ['50', '100'], ['110 GSM', '130 GSM', '180 GSM', '220 GSM']),
   'Black Star Flex': (['3.2', '4', '5', '6', '8', '10'], ['50'], ['280 GSM', '300 GSM', '320 GSM', '340 GSM']),
   'One-Way Vision': (['3.25', '3.5', '4.16', '4.5', '5'], ['50'], ['120 µm', '140 µm', '160 µm']),
   'Highway Radium': (['2', '4'], ['45.7', '50'], ['Commercial', 'EGP Type I', 'HIP Type IV', 'DG3 Type XI']),
 };
-const stockCats = ['Normal Flex', 'Backlit Flex', 'Vinyl', 'Black Star Flex', 'One-Way Vision', 'Highway Radium', 'Inks', 'Other'];
+/// The roll types offered when adding, in this order.
+const flexTypes = [
+  'Normal Flex', 'Black Back Flex', 'Star Flex', 'Backlit Flex', 'Vinyl', 'One-Way Vision', 'Highway Radium', 'Clear Film', 'Cloth'
+];
+// 'Black Star Flex' is no longer offered; rolls already saved under it stay.
+const stockCats = [...flexTypes, 'Black Star Flex', 'Inks', 'Other'];
+String catLabel(String c) => switch (c) { 'Highway Radium' => 'Radium', 'One-Way Vision' => 'One Way Vision', _ => c };
+String gradeLabel(String c) => c == 'Highway Radium'
+    ? 'Grade'
+    : (const ['Vinyl', 'One-Way Vision', 'Clear Film'].contains(c) ? 'Thickness' : 'GSM');
 bool isRoll(Map e) => rollSpecs.containsKey(e['cat']) || e['cat'] == 'Rolls';
 
 Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String start = 'Normal Flex']) async {
@@ -1455,9 +1518,20 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
   final low = TextEditingController(text: old == null ? '1' : trimNum(_n(e['low'])));
 
   String auto() {
-    if (rollSpecs.containsKey(cat)) return '$cat · $width ft · $lenM m · $gsm';
+    if (rollSpecs.containsKey(cat)) return '${catLabel(cat)} · $width ft · $lenM m · $gsm';
     if (cat == 'Inks') return color == 'Solvent' ? 'Solvent · $size' : '$color ink · $size';
     return name.text.trim();
+  }
+
+  void setCat(String v) {
+    cat = v;
+    final sp = rollSpecs[v];
+    if (sp != null) {
+      width = sp.$1.contains(width) ? width : sp.$1[sp.$1.length > 4 ? 4 : sp.$1.length - 1];
+      lenM = sp.$2.first;
+      gsm = sp.$3.first;
+    }
+    e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
   }
 
   double sqft() => _n(width) * _n(lenM) * 3.28084;
@@ -1468,7 +1542,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
             visualDensity: VisualDensity.compact,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            label: Text('$x$suf'),
+            label: Text('${catLabel(x)}$suf'),
             selected: v == x,
             showCheckmark: false,
             selectedColor: C.nv,
@@ -1518,27 +1592,19 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
                   // a new ink or other item has nothing to choose here
-                  if (old != null || start == 'Normal Flex') pickField(context, 'Category', cat, () async {
-                    final x = await pickSheet(
-                        context, 'Category', old != null ? stockCats : stockCats.where(rollSpecs.containsKey).toList(), cat);
-                    if (x == null) return;
-                    set(() {
-                        final v = x;
-                        cat = v;
-                        final sp = rollSpecs[v];
-                        if (sp != null) {
-                          width = sp.$1.contains(width) ? width : sp.$1[sp.$1.length > 4 ? 4 : sp.$1.length - 1];
-                          lenM = sp.$2.first;
-                          gsm = sp.$3.first;
-                        }
-                        e['unit'] = v == 'Inks' ? 'Cans' : (v == 'Other' ? 'Pcs' : 'Rolls');
-                      });
-                  }),
+                  if (old == null && start == 'Normal Flex')
+                    sec([lab('Type'), chips(flexTypes, cat, (v) => set(() => setCat(v)))])
+                  else if (old != null)
+                    pickField(context, 'Category', cat, () async {
+                      final x = await pickSheet(context, 'Category', stockCats, cat,
+                          labels: [for (final x in stockCats) catLabel(x)]);
+                      if (x != null) set(() => setCat(x));
+                    }),
                   if (spec != null) ...[
                     sec([lab('Width'), chips(spec.$1, width, (v) => set(() => width = v), suf: ' ft')]),
                     sec([lab('Length'), chips(spec.$2, lenM, (v) => set(() => lenM = v), suf: ' m')]),
                     sec([
-                      lab(cat == 'Highway Radium' ? 'Grade' : (cat == 'Vinyl' || cat == 'One-Way Vision' ? 'Thickness' : 'GSM')),
+                      lab(gradeLabel(cat)),
                       chips(spec.$3, gsm, (v) => set(() => gsm = v)),
                     ]),
                   ],
