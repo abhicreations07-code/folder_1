@@ -206,7 +206,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
     BaseGlShaderProgram(false, 1) {
     private var sw = 1
     private var sh = 1
-    private var clip: Prog? = null
+    private val clips = HashMap<Int, Prog>()   // one small shader for each effect in use
     private var bg: Prog? = null
     private var trans: Prog? = null
     private var transId: String? = null
@@ -278,7 +278,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             }
         }
         dst()
-        (clip ?: Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "clip.glsl")).also { clip = it }).apply {
+        clips.getOrPut(l.fx) { Prog(Shaders.get(ctx, "vert.glsl"), "#define FX ${l.fx}\n" + Shaders.get(ctx, "clip.glsl")) }.apply {
             use()
             tex("uTex", tex, 0)
             tex("uBg", bgA?.tex ?: tex, 1)
@@ -288,14 +288,14 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             f("uAng", ang); f2("uOff", l.ox + p.x, -(l.oy + p.y)); f2("uMir", l.mx, l.my)
             f("uBgMode", l.bg.toFloat()); f3("uBgCol", l.bgCol); f("uAlpha", p.a)
             fv("uA", l.adj); fv("uF", l.flt); f("uFi", l.fi)
-            f("uFx", l.fx.toFloat()); f("uFxI", l.fxi); f("uT", max(0f, t))
+            f("uFxI", l.fxi); f("uT", max(0f, t))
             draw()
         }
     }
 
     override fun release() {
         super.release()
-        clip?.release(); bg?.release(); trans?.release()
+        clips.values.forEach { it.release() }; bg?.release(); trans?.release()
         bgA?.release(); full?.release(); full2?.release()
         if (tailTex != 0) GLES20.glDeleteTextures(1, intArrayOf(tailTex), 0)
     }

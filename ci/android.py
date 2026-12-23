@@ -29,3 +29,7 @@ for v in('values','values-night','values-v31','values-night-v31'):
     x='<item name="android:windowSplashScreenBackground">#0A0B0E</item>' if 'v31' in v else ''
     w(v+'/styles.xml',f'''<resources><style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar"><item name="android:windowBackground">@drawable/launch_background</item>{x}</style>
 <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar"><item name="android:windowBackground">#0A0B0E</item></style></resources>''')
+open('android/app/proguard-rules.pro','a').write('\n-dontobfuscate\n')
+s=open(g).read()
+if 'proguardFiles' not in s: s=s.replace('buildTypes {\n        release {','buildTypes {\n        release {\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',1)
+open(g,'w').write(s)

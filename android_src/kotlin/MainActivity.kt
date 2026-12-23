@@ -21,6 +21,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
+    private val pics = Executors.newSingleThreadExecutor()
     private val waves = Executors.newSingleThreadExecutor()
     private lateinit var ch: MethodChannel
     private lateinit var engine: Engine
@@ -69,7 +70,7 @@ class MainActivity : FlutterActivity() {
                     "cancelExport" -> { engine.cancelExport(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); r.success(null) }
                     "pick" -> openPicker(c.arguments as String, r)
                     "probe" -> bg(r) { Media.probe(applicationContext, Uri.parse(c.arguments as String)) }
-                    "thumb" -> bg(r) { Media.thumb(applicationContext, c.argument<String>("uri")!!, c.argument<Boolean>("image")!!, c.argument<Number>("ms")!!.toLong(), c.argument<Int>("size")!!) }
+                    "thumb" -> bg(r, pics) { Media.thumb(applicationContext, c.argument<String>("uri")!!, c.argument<Boolean>("image")!!, c.argument<Number>("ms")!!.toLong(), c.argument<Int>("size")!!) }
                     "wave" -> waves.execute { val x = Media.wave(applicationContext, c.arguments as String); main.post { r.success(x) } }
                     "freeze" -> bg(r) { Media.freeze(applicationContext, c.argument<String>("uri")!!, c.argument<Number>("ms")!!.toLong()) }
                     "recStart" -> startRec(r)
@@ -90,7 +91,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun bg(r: MethodChannel.Result, f: () -> Any?) = io.execute {
+    private fun bg(r: MethodChannel.Result, on: java.util.concurrent.Executor = io, f: () -> Any?) = on.execute {
         val x = runCatching(f)
         main.post { x.onSuccess { r.success(it) }.onFailure { r.error("procut", it.message, null) } }
     }

@@ -1,3 +1,4 @@
+// Built once for each effect: FX is the effect number.
 // ProCut clip shader: placement, background, effects, colour, filter.
 precision highp float;
 varying vec2 vUv;
@@ -16,7 +17,6 @@ uniform float uAlpha;
 uniform float uA[12];   // bright contrast sat exposure temp tint highlights shadows sharpen vignette fade hue
 uniform float uF[16];   // filter
 uniform float uFi;
-uniform float uFx;
 uniform float uFxI;
 uniform float uT;
 const float PI = 3.14159265;
@@ -25,7 +25,6 @@ float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-bool fx(float n){ return abs(uFx - n) < 0.5; }
 
 vec3 back(vec2 uv){
   if (uBgMode < 0.5) return uBgCol;
@@ -60,57 +59,104 @@ vec3 blurred(vec2 uv, float r){ // golden spiral
 
 vec3 withFx(vec2 uv){
   float I = uFxI; float asp = uOut.x/uOut.y; vec2 c = uv-0.5;
-  if (uFx < 0.5) return src(uv);
-  if (fx(1.0)) return blurred(uv, 0.06*I);                                          // blur
-  if (fx(2.0)) {                                                                     // glitch
+#if FX == 1
+  return blurred(uv, 0.06*I);                                          // blur
+#endif
+#if FX == 2
+  {                                                                     // glitch
     float t = floor(uT*12.0); float on = step(0.45, hash(vec2(t,3.0)));
     float b = floor(uv.y*mix(8.0,26.0,hash(vec2(t,9.0)))); float n = hash(vec2(b,t));
     float dx = (n>0.72 ? (hash(vec2(b,t+5.0))-0.5)*0.22 : 0.0)*I*on; vec2 u = vec2(uv.x+dx, uv.y); float s = 0.014*I*(0.4+on);
     return vec3(src(mirror(u+vec2(s,0.))).r, src(mirror(u)).g, src(mirror(u-vec2(s,0.))).b); }
-  if (fx(3.0)) {                                                                     // vhs
+#endif
+#if FX == 3
+  {                                                                     // vhs
     float w = noise(vec2(uv.y*40.0, uT*8.0))-0.5; float bar = smoothstep(0.06,0.0,abs(fract(uv.y+uT*0.13)-0.5));
     vec2 u = vec2(uv.x + w*0.006*I + bar*0.03*I*(hash(vec2(floor(uv.y*200.0),floor(uT*30.0)))-0.3), uv.y); float s = 0.005*I;
     vec3 k = vec3(src(mirror(u+vec2(s,0.))).r, src(mirror(u)).g, src(mirror(u-vec2(s*1.6,0.))).b);
     k = mix(k, vec3(luma(k)), 0.25*I); k *= 1.0-0.16*I*(0.5+0.5*sin(uv.y*900.0)); return k + (hash(uv*uOut+uT*60.0)-0.5)*0.12*I + bar*0.10*I; }
-  if (fx(5.0)) {                                                                     // shake
+#endif
+#if FX == 5
+  {                                                                     // shake
     float t = uT*9.0; vec2 o = vec2(noise(vec2(t,1.0)),noise(vec2(t,7.0)))-0.5; float r = (noise(vec2(t,13.0))-0.5)*0.08*I;
     vec2 q = vec2(c.x*asp,c.y); q = mat2(cos(r),-sin(r),sin(r),cos(r))*q; q.x /= asp; return src(mirror(q/(1.0+0.10*I)+0.5+o*0.07*I)); }
-  if (fx(6.0)) { float b = pow(1.0-fract(uT*2.0),3.0); return src(c/(1.0+0.16*I*b)+0.5); }             // beat zoom
-  if (fx(7.0)) { vec2 d = vec2(0.012*I,0.004*I)*(0.8+0.4*sin(uT*3.0)); return vec3(src(mirror(uv+d)).r, src(uv).g, src(mirror(uv-d)).b); }
-  if (fx(8.0)) return src(vec2(0.5-abs(c.x), uv.y));                                 // mirror
-  if (fx(9.0)) { float n = mix(160.0,26.0,I); vec2 g = vec2(n, n/asp); return src((floor(uv*g)+0.5)/g); } // mosaic
-  if (fx(10.0)) return src(fract(uv*2.0));                                           // four screens
-  if (fx(11.0)) { vec2 u = vec2(uv.x, uv.y*3.0); return src(vec2(u.x, fract(u.y)/3.0+1.0/3.0)); }       // three screens
-  if (fx(12.0)) { float a = atan(c.y, c.x*asp)+uT*0.15; float r = length(vec2(c.x*asp,c.y)); float n = 6.283/8.0; a = abs(mod(a,n)-n*0.5);
+#endif
+#if FX == 6
+  { float b = pow(1.0-fract(uT*2.0),3.0); return src(c/(1.0+0.16*I*b)+0.5); }             // beat zoom
+#endif
+#if FX == 7
+  { vec2 d = vec2(0.012*I,0.004*I)*(0.8+0.4*sin(uT*3.0)); return vec3(src(mirror(uv+d)).r, src(uv).g, src(mirror(uv-d)).b); }
+#endif
+#if FX == 8
+  return src(vec2(0.5-abs(c.x), uv.y));                                 // mirror
+#endif
+#if FX == 9
+  { float n = mix(160.0,26.0,I); vec2 g = vec2(n, n/asp); return src((floor(uv*g)+0.5)/g); } // mosaic
+#endif
+#if FX == 10
+  return src(fract(uv*2.0));                                           // four screens
+#endif
+#if FX == 11
+  { vec2 u = vec2(uv.x, uv.y*3.0); return src(vec2(u.x, fract(u.y)/3.0+1.0/3.0)); }       // three screens
+#endif
+#if FX == 12
+  { float a = atan(c.y, c.x*asp)+uT*0.15; float r = length(vec2(c.x*asp,c.y)); float n = 6.283/8.0; a = abs(mod(a,n)-n*0.5);
     vec2 q = vec2(cos(a),sin(a))*r*1.1; q.x /= asp; return src(mirror(q+0.5)); }                      // kaleidoscope
-  if (fx(13.0)) { return src(mirror(uv+vec2(sin(uv.y*14.0+uT*4.0),cos(uv.x*12.0+uT*3.0))*0.012*I)); } // wave
-  if (fx(14.0)) { float r = length(c)*1.414; return src(mirror(c*(1.0-0.55*I*(1.0-r*r))+0.5)); }      // lens
-  if (fx(15.0)) { vec3 b = src(uv); vec3 g = blurred(uv, 0.07); g = max(g-0.35,0.0)*1.6; return 1.0-(1.0-b)*(1.0-g*I); } // glow
-  if (fx(16.0)) { vec2 d = 1.4/uOut*max(uOut.x,uOut.y)/1000.0*1.4; float x = luma(src(uv+vec2(d.x,0.)))-luma(src(uv-vec2(d.x,0.))); float y = luma(src(uv+vec2(0.,d.y)))-luma(src(uv-vec2(0.,d.y)));
+#endif
+#if FX == 13
+  { return src(mirror(uv+vec2(sin(uv.y*14.0+uT*4.0),cos(uv.x*12.0+uT*3.0))*0.012*I)); } // wave
+#endif
+#if FX == 14
+  { float r = length(c)*1.414; return src(mirror(c*(1.0-0.55*I*(1.0-r*r))+0.5)); }      // lens
+#endif
+#if FX == 15
+  { vec3 b = src(uv); vec3 g = blurred(uv, 0.07); g = max(g-0.35,0.0)*1.6; return 1.0-(1.0-b)*(1.0-g*I); } // glow
+#endif
+#if FX == 16
+  { vec2 d = 1.4/uOut*max(uOut.x,uOut.y)/1000.0*1.4; float x = luma(src(uv+vec2(d.x,0.)))-luma(src(uv-vec2(d.x,0.))); float y = luma(src(uv+vec2(0.,d.y)))-luma(src(uv-vec2(0.,d.y)));
     float e = clamp(length(vec2(x,y))*5.0,0.0,1.0); vec3 n = 0.5+0.5*cos(6.283*(uv.x*0.6+uv.y*0.4+uT*0.25+vec3(0.0,0.33,0.67))); return mix(src(uv), src(uv)*0.12+n*e*1.5, I); } // neon
-  if (fx(17.0)) { vec3 s = vec3(0.0); float j = hash(uv*uOut); for(int i=0;i<18;i++){ float k=(float(i)+j)/18.0; s+=src(c*(1.0-0.22*I*k*(0.6+0.4*sin(uT*4.0)))+0.5);} return s/18.0; } // zoom blur
+#endif
+#if FX == 17
+  { vec3 s = vec3(0.0); float j = hash(uv*uOut); for(int i=0;i<18;i++){ float k=(float(i)+j)/18.0; s+=src(c*(1.0-0.22*I*k*(0.6+0.4*sin(uT*4.0)))+0.5);} return s/18.0; } // zoom blur
+#endif
   return src(uv);
 }
 vec3 overFx(vec2 uv, vec3 k){
   float I = uFxI; float asp = uOut.x/uOut.y;
-  if (fx(4.0)) { float g = hash(floor(uv*uOut/max(uOut.y/900.0,1.0))+floor(uT*24.0)*17.0)-0.5; return k+g*0.28*I*(1.0-0.5*luma(k)); } // grain
-  if (fx(18.0)) { float g = hash(floor(uv*uOut/max(uOut.y/700.0,1.0))+floor(uT*18.0)*17.0)-0.5; float t = floor(uT*12.0);        // old film
+#if FX == 4
+  { float g = hash(floor(uv*uOut/max(uOut.y/900.0,1.0))+floor(uT*24.0)*17.0)-0.5; return k+g*0.28*I*(1.0-0.5*luma(k)); } // grain
+#endif
+#if FX == 18
+  { float g = hash(floor(uv*uOut/max(uOut.y/700.0,1.0))+floor(uT*18.0)*17.0)-0.5; float t = floor(uT*12.0);        // old film
     float sc = smoothstep(0.0016,0.0,abs(uv.x-hash(vec2(t,2.0))))*step(0.5,hash(vec2(t,4.0))); float f = 0.93+0.12*hash(vec2(t,8.0));
     vec3 s = luma(k)*vec3(1.12,0.96,0.74); k = mix(k,s,0.85*I)*mix(1.0,f,I)+g*0.18*I+sc*0.35*I; return k*(1.0-0.55*I*smoothstep(0.35,0.85,length(uv-0.5))); }
-  if (fx(19.0)) { float a = noise(vec2(uT*0.6,1.0)), b = noise(vec2(uT*0.5,5.0)); vec2 p = vec2(a*1.6-0.3,b*0.8+0.1);           // light leak
+#endif
+#if FX == 19
+  { float a = noise(vec2(uT*0.6,1.0)), b = noise(vec2(uT*0.5,5.0)); vec2 p = vec2(a*1.6-0.3,b*0.8+0.1);           // light leak
     float d = length((uv-p)*vec2(asp,1.0)); vec3 l = vec3(1.0,0.42,0.12)*exp(-d*d*4.0)+vec3(1.0,0.15,0.35)*exp(-pow(length((uv-vec2(1.0-p.x,1.0-p.y))*vec2(asp,1.0)),2.0)*5.0)*0.7; return 1.0-(1.0-k)*(1.0-clamp(l*I*0.9,0.0,1.0)); }
-  if (fx(20.0)) { return k + pow(1.0-fract(uT*2.0),4.0)*0.75*I; }                    // strobe
-  if (fx(21.0)) { vec3 s = vec3(0.0);                                                // snow
+#endif
+#if FX == 20
+  { return k + pow(1.0-fract(uT*2.0),4.0)*0.75*I; }                    // strobe
+#endif
+#if FX == 21
+  { vec3 s = vec3(0.0);                                                // snow
     for(int i=0;i<5;i++){ float z = float(i)+1.0; vec2 g = vec2(uv.x*asp,uv.y)*(4.0+z*3.0); g.y += uT*(1.6+z*0.35); g.x += sin(uT*0.7+z)*0.5; vec2 id = floor(g); vec2 f = fract(g)-0.5;
       float h = hash(id+z*31.0); vec2 o = (vec2(h,hash(id+z*57.0))-0.5)*0.7; float r = 0.05+0.09*hash(id+z*11.0); s += smoothstep(r,r*0.25,length(f-o))*step(0.45,h)*(1.0-z*0.12); } return k+s*0.9*I; }
-  if (fx(22.0)) { vec3 s = vec3(0.0);                                                // bokeh
+#endif
+#if FX == 22
+  { vec3 s = vec3(0.0);                                                // bokeh
     for(int i=0;i<3;i++){ float z = float(i)+1.0; vec2 g = vec2(uv.x*asp,uv.y)*(1.8+z*1.1); g.y -= uT*(0.10+z*0.04); vec2 id = floor(g); vec2 f = fract(g)-0.5; float h = hash(id+z*31.0);
       vec2 o = (vec2(h,hash(id+z*57.0))-0.5)*0.4; float r = 0.10+0.16*hash(id+z*11.0); float d = length(f-o); float m = smoothstep(r,r-0.03,d)*(0.35+0.65*smoothstep(r*0.6,r,d));
       s += m*step(0.4,h)*mix(vec3(1.0,0.72,0.35),vec3(1.0,0.45,0.6),hash(id+3.0))*(0.6+0.4*sin(uT*2.0+h*20.0)); } return 1.0-(1.0-k)*(1.0-clamp(s*0.6*I,0.0,1.0)); }
-  if (fx(23.0)) { vec2 q = vec2(uv.x*asp,uv.y); float s = 0.0;                      // rain
+#endif
+#if FX == 23
+  { vec2 q = vec2(uv.x*asp,uv.y); float s = 0.0;                      // rain
     for(int i=0;i<3;i++){ float z = float(i)+1.0; vec2 g = (q+vec2(q.y*0.12,0.0))*vec2(34.0+z*16.0,1.6+z*0.5); float col = floor(g.x); g.y += uT*(5.0+z)+hash(vec2(col,z))*9.0; float h = hash(vec2(col,floor(g.y))+z*9.0);
       s += smoothstep(0.35,0.0,abs(fract(g.x)-0.5))*smoothstep(0.0,0.5,fract(g.y))*smoothstep(1.0,0.75,fract(g.y))*step(0.62,h)*0.42; } return k*(1.0-0.15*I)+s*I*vec3(0.75,0.85,1.0); }
-  if (fx(24.0)) { float b = 0.105*I; return (uv.y<b||uv.y>1.0-b) ? vec3(0.0) : k; }  // cinema bars
+#endif
+#if FX == 24
+  { float b = 0.105*I; return (uv.y<b||uv.y>1.0-b) ? vec3(0.0) : k; }  // cinema bars
+#endif
   return k;
 }
 vec3 satc(vec3 c, float s){ return mix(vec3(luma(c)), c, s); }
@@ -142,8 +188,11 @@ vec3 filt(vec3 k, vec2 uv){
 }
 void main(){
   vec3 k = withFx(vUv);
-  if (uA[8] > 0.001 && uFx < 0.5) { vec2 d = 1.0/uOut*max(1.0, max(uOut.x,uOut.y)/1600.0);
+  
+#if FX == 0
+  if (uA[8] > 0.001) { vec2 d = 1.0/uOut*max(1.0, max(uOut.x,uOut.y)/1600.0);
     vec3 b = (src(vUv+vec2(d.x,0.))+src(vUv-vec2(d.x,0.))+src(vUv+vec2(0.,d.y))+src(vUv-vec2(0.,d.y)))*0.25; k = clamp(k+(k-b)*uA[8]*2.2,0.0,1.0); }
+#endif
   k = adjust(k);
   if (uFi > 0.001) k = filt(k, vUv);
   k = overFx(vUv, k);

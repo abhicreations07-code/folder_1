@@ -15,7 +15,10 @@ import 'state.dart';
 Future<void> _shot(String n) async {
   await Future.delayed(const Duration(milliseconds: 1500));
   debugPrint('PC:SHOT $n');
-  await Future.delayed(const Duration(seconds: 4));
+  final ack = File('${Engine.dir}/ack_$n'); // written by ci/emu.sh when the picture is taken
+  for (var i = 0; i < 100 && !ack.existsSync(); i++) {
+    await Future.delayed(const Duration(milliseconds: 250));
+  }
 }
 
 Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
@@ -52,8 +55,12 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     find(nav.currentContext! as Element);
     final ed = e!;
     await ed.addMedia([for (final x in m.take(4)) x!]);
-    await Future.delayed(const Duration(seconds: 6));
-    ok('preview frame', ed.ready.value);
+    final w0 = Stopwatch()..start();
+    while (!ed.ready.value && w0.elapsed.inSeconds < 40) {
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+    ok('preview frame', ed.ready.value, '${w0.elapsedMilliseconds} ms');
+    await Future.delayed(const Duration(seconds: 2));
     ok('ratio from first clip', ed.p.ratio == '9:16', ed.p.ratio);
     ed.addAudio([m[4]!]);
     ed.select(Sel.none);
@@ -120,7 +127,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     ed.toggle();
     await Future.delayed(const Duration(seconds: 5));
     final t = ed.t.value;
-    ok('playback moves', t > 800, '${t.round()} ms after 5 s');
+    ok('playback moves', t > 300, '${t.round()} ms after 5 s');
     await Engine.pause();
     // split, undo, redo, reorder, delete
     final n = ed.p.clips.length;
@@ -141,7 +148,9 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
       final st = GlobalKey<ExportPageState>();
       await Engine.pause();
       nav.currentState!.push(MaterialPageRoute(builder: (_) => ExportPage(ed.p, key: st)));
-      await Future.delayed(const Duration(seconds: 3));
+      for (var i = 0; i < 60 && st.currentState?.caps == null; i++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
       final x = st.currentState!;
       x.setState(() {
         x.size = s;

@@ -182,7 +182,12 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         if (s == null) p.clearVideoSurface() else p.setVideoSurface(s, surfaceSize)
     }
 
+    private var retries = 0
+    private var lastJson: String? = null
+    private var lastAt = 0L
+
     fun load(json: String, atMs: Long) {
+        lastJson = json; lastAt = atMs
         val p = JSONObject(json)
         if (p.getJSONArray("clips").length() == 0) { release(); return }
         val old = player
@@ -192,9 +197,18 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
             n.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(s: Int) { send(mapOf("ev" to "state", "s" to s)); if (s == Player.STATE_ENDED) n.pause() }
                 override fun onIsPlayingChanged(b: Boolean) { send(mapOf("ev" to "playing", "on" to b, "ms" to n.currentPosition)); if (b) main.post(tick) }
-                override fun onRenderedFirstFrame() { send(mapOf("ev" to "frame")) }
+                override fun onRenderedFirstFrame() { retries = 0; send(mapOf("ev" to "frame")) }
                 override fun onPlayerError(e: PlaybackException) {
                     Log.e(TAG, "player", e)
+                    // A busy phone can miss a deadline while the preview is rebuilt: start again quietly.
+                    val j = lastJson
+                    if (j != null && retries < 3 && e.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
+                        retries++
+                        val at = lastAt
+                        drop()
+                        main.postDelayed({ if (player == null && lastJson === j) load(j, at) }, 350L * retries)
+                        return
+                    }
                     send(mapOf("ev" to "error", "msg" to (e.cause?.message ?: e.message)))
                     drop()
                 }
@@ -231,9 +245,9 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
 
     fun play() { player?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } }
     fun pause() { player?.pause() }
-    fun seek(ms: Long) { player?.seekTo(max(0, ms)) }
+    fun seek(ms: Long) { lastAt = ms; player?.seekTo(max(0, ms)) }
     fun scrub(on: Boolean) { runCatching { player?.setScrubbingModeEnabled(on) } }
-    fun release() { drop() }
+    fun release() { lastJson = null; drop() }
 
     // ---- export ----
     fun caps(): Map<String, Any> {
@@ -252,7 +266,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
 
     fun export(json: String, fps: Int, bitrate: Int, hevc: Boolean, name: String) {
         cancelExport()
-        drop()
+        release()
         synchronized(tails) { tails.evictAll() }
         val out = File(ctx.cacheDir, "export.mp4").apply { delete() }
         val p = JSONObject(json)
