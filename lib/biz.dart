@@ -164,7 +164,7 @@ const labourMod = Mod(
     Fd('upi', 'UPI ID', FT.upi),
     Fd('work', 'Work', FT.choice,
         ['Flex fitting', 'Frame making', 'Fitting + frame', 'Board removing', 'Transport', 'Labour work', 'Other']),
-    Fd('size', 'Flex size (e.g. 20 x 10)'),
+    Fd('size', 'Flex size'),
     Fd('place', 'Place / site'),
     Fd('date', 'Work date', FT.date),
     Fd('fitting', 'Fitting charge (₹)', FT.num),
@@ -218,10 +218,14 @@ const supplierMod = Mod(
 );
 
 /// total owed for a record
+/// Flex sizes of a labour entry: size, quantity and price for one piece.
+double _sizeAmt(Map x) => (_n(x['q']) > 0 ? _n(x['q']) : 1) * _n(x['p']);
+double _sizesTotal(Map e) => _list(e, 'sizes').fold(0.0, (s, x) => s + _sizeAmt(x));
+
 double owed(Mod m, Map e) {
   switch (m.key) {
     case 'labour':
-      return ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(_s(e, k)));
+      return ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(_s(e, k))) + _sizesTotal(e);
     case 'supplier':
       return _n(_s(e, 'open')) + _sumL(e, 'buys');
     case 'rent':
@@ -528,6 +532,15 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
   final f = Map<String, dynamic>.from(e['f'] as Map);
   final ctl = {for (final d in m.fields) d.k: TextEditingController(text: '${f[d.k] ?? ''}')};
   if (old == null && m.key == 'labour') ctl['date']!.text = todayStr();
+  // Size rows: (size, quantity, price). Entries saved before this had one size and no price.
+  (TextEditingController, TextEditingController, TextEditingController) sizeRow([String z = '', String q = '1', String p = '']) =>
+      (TextEditingController(text: z), TextEditingController(text: q), TextEditingController(text: p));
+  final sizes = [
+    for (final x in _list(e, 'sizes')) sizeRow('${x['sz'] ?? ''}', '${x['q'] ?? '1'}', '${x['p'] ?? ''}'),
+  ];
+  if (sizes.isEmpty) sizes.add(sizeRow('${f['size'] ?? ''}'));
+  double rowAmt((TextEditingController, TextEditingController, TextEditingController) x) =>
+      _sizeAmt({'q': x.$2.text, 'p': x.$3.text});
   await showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -535,7 +548,56 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => StatefulBuilder(
       builder: (c, set) {
-        double tot() => ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(ctl[k]?.text));
+        double tot() =>
+            ['fitting', 'frame', 'transport', 'extra'].fold(0.0, (s, k) => s + _n(ctl[k]?.text)) +
+            sizes.fold(0.0, (s, x) => s + rowAmt(x));
+        Widget box(TextEditingController t, String l, {bool num = false}) => TextField(
+              controller: t,
+              onChanged: (_) => set(() {}),
+              keyboardType: num ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+              inputFormatters: num ? [AmountFmt()] : null,
+              decoration: InputDecoration(labelText: l),
+            );
+        Widget sizeCard(int i) {
+          final x = sizes[i];
+          return Container(
+            key: ObjectKey(x.$1),
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFD),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFD5DDEA))),
+            child: Column(children: [
+              SizedBox(
+                height: 36,
+                child: Row(children: [
+                  Expanded(
+                      child: Text('Size ${i + 1}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.nv))),
+                  if (rowAmt(x) > 0)
+                    Text(inr0(rowAmt(x)), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: C.nv)),
+                  if (sizes.length > 1)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => set(() => sizes.removeAt(i)),
+                      icon: const Icon(Icons.close_rounded, size: 20, color: C.red),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 6),
+              box(x.$1, 'Flex size (e.g. 20 x 10)'),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(flex: 2, child: box(x.$2, 'Quantity', num: true)),
+                const SizedBox(width: 10),
+                Expanded(flex: 3, child: box(x.$3, 'Price for one (₹)', num: true)),
+              ]),
+            ]),
+          );
+        }
+
+
         return Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
           child: SafeArea(
@@ -547,7 +609,26 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                   Text('${old == null ? 'Add' : 'Edit'} · ${m.title}',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   const SizedBox(height: 14),
-                  for (final d in m.fields) _field(c, d, ctl[d.k]!, () => set(() {})),
+                  for (final d in m.fields)
+                    if (m.key == 'labour' && d.k == 'size') ...[
+                      for (var i = 0; i < sizes.length; i++) sizeCard(i),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: SizedBox(
+                          height: 46,
+                          child: OutlinedButton.icon(
+                            onPressed: () => set(() => sizes.add(sizeRow())),
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: C.nv,
+                                side: const BorderSide(color: C.nv),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                            icon: const Icon(Icons.add_rounded, size: 20),
+                            label: const Text('Add size', style: TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                      ),
+                    ] else
+                      _field(c, d, ctl[d.k]!, () => set(() {})),
                   if (m.key == 'labour')
                     Container(
                       margin: const EdgeInsets.only(bottom: 14),
@@ -565,6 +646,18 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                     }
                     for (final d in m.fields) {
                       f[d.k] = ctl[d.k]!.text.trim();
+                    }
+                    if (m.key == 'labour') {
+                      final keep = sizes.where((x) => x.$1.text.trim().isNotEmpty || _n(x.$3.text) > 0).toList();
+                      e['sizes'] = [
+                        for (final x in keep) {'sz': x.$1.text.trim(), 'q': x.$2.text.trim(), 'p': x.$3.text.trim()}
+                      ];
+                      // Short text for the list: "20 x 10 (2), 6 x 4"
+                      f['size'] = [
+                        for (final x in keep)
+                          if (x.$1.text.trim().isNotEmpty)
+                            '${x.$1.text.trim()}${_n(x.$2.text) > 1 ? ' (${trimNum(_n(x.$2.text))})' : ''}'
+                      ].join(', ');
                     }
                     e['f'] = f;
                     await bz.put(m.key, e);
@@ -684,6 +777,10 @@ class RecPage extends StatelessWidget {
                 decoration: cardDeco(16),
                 child: Column(children: [
                   if (m.key == 'labour') ...[
+                    for (final x in _list(e, 'sizes'))
+                      if (_sizeAmt(x) > 0)
+                        _kv('${'${x['sz']}'.isEmpty ? 'Flex' : x['sz']} · ${trimNum(_n(x['q']) > 0 ? _n(x['q']) : 1)} × ${inr0(_n(x['p']))}',
+                            inr0(_sizeAmt(x))),
                     for (final k in ['fitting', 'frame', 'transport', 'extra'])
                       if (_n(_s(e, k)) > 0)
                         _kv(m.fields.firstWhere((d) => d.k == k).label.replaceAll(' (₹)', ''), inr0(_n(_s(e, k)))),

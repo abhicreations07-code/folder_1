@@ -136,6 +136,7 @@ class Charge {
         'Fitting' => 'Fixing labour charges',
         'Sticks rent' => 'Sticks rent charges',
         'Labour work' => 'Labour work charges',
+        'Rent' => 'Iron frame rent charges',
         _ => '$t charges',
       };
   String get qtyText => isRent
@@ -172,7 +173,7 @@ const chargeNames = {
   'Sticks rent': 'Sticks rent (కర్రల బాడుగ)',
   'Transport': 'Transport charges',
   'Labour work': 'Labour work charges',
-  'Rent': 'Rent charges',
+  'Rent': 'Iron frame rent charges',
   'Removing': 'Removing charges',
   'Other': 'Other',
 };
