@@ -449,7 +449,13 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                     ]),
                     Padding(
                       padding: const EdgeInsets.only(top: 6, left: 2),
-                      child: Text(canBanner ? 'Thumbnail 700×1000  ·  Banner 1000×1000 (class పైన)  ·  PDF 1080×2080' : 'Thumbnail 700×1000  ·  PDF 1080×2080', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.dim, fontSize: 10.5)),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (_grp != 'wb') const Text('PDF page: 1080 × 2080', style: TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+                          Text(canBanner ? 'Thumbnail 700×1000  ·  Banner 1000×1000 (class పైన)' : 'Thumbnail 700×1000', style: TextStyle(color: C.sub, fontSize: 11.5)),
+                        ]),
+                      ),
                     ),
                   ]),
                 ),
@@ -557,6 +563,8 @@ class _LessonsAdminState extends State<LessonsAdmin> {
             ],
             if (!_fixed && _cls > 0 && _grp != 'bn') _boxThumb(),
             Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'పాఠం మీద నొక్కితే — Video, PDF, Thumbnail, Banner upload', style: TextStyle(color: C.sub, fontSize: 10.5)),
+            const SizedBox(height: 4),
+            const Text('PDF page సైజు: 1080 × 2080 px', style: TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('ఇంకా పాఠాలు లేవు — "Add lesson" నొక్కండి', style: TextStyle(color: C.sub)))),

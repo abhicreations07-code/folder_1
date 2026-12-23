@@ -27,6 +27,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   bool _up = false; // Sign up page
   bool _show = false; // password చూపించు
   bool _busy = false;
+  bool _gBusy = false; // Google తో login అవుతోంది
   String? _err;
 
   // తెల్లని premium theme
@@ -57,17 +58,19 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       _err = null;
       _busy = true;
     });
+    var ok = false;
     try {
-      await _finish(_up ? 'signup' : 'signin', {'name': _name.text.trim(), 'email': email, 'password': pass});
+      ok = await _finish(_up ? 'signup' : 'signin', {'name': _name.text.trim(), 'email': email, 'password': pass});
     } catch (_) {
-      setState(() => _err = 'Internet చూడండి, మళ్ళీ ప్రయత్నించండి');
+      if (mounted) setState(() => _err = 'Internet చూడండి, మళ్ళీ ప్రయత్నించండి');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      // login అయితే spinner అలాగే — తర్వాతి page వచ్చేవరకు button మారి blink అవ్వకుండా
+      if (mounted && !ok) setState(() => _busy = false);
     }
   }
 
   /// server కి పంపి, సరైతే login పూర్తి
-  Future<void> _finish(String what, Map<String, dynamic> body) async {
+  Future<bool> _finish(String what, Map<String, dynamic> body) async {
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       final rq = await c.postUrl(Uri.parse('$kFilesBase/auth/$what'));
@@ -77,7 +80,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       final txt = await rs.transform(utf8.decoder).join();
       if (rs.statusCode != 200) {
         if (mounted) setState(() => _err = txt.length < 120 ? txt : 'Login కాలేదు (${rs.statusCode})');
-        return;
+        return false;
       }
       final m = jsonDecode(txt) as Map;
       final sp = await SharedPreferences.getInstance();
@@ -86,6 +89,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       Store.I.phone = '${m['email']}'; // login అయిన account (email)
       Store.I.save();
       widget.onDone();
+      return true;
     } finally {
       c.close();
     }
@@ -93,29 +97,35 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
 
   Future<void> _google() async {
     if (_busy) return;
+    FocusScope.of(context).unfocus(); // keyboard వల్ల page కదలకుండా
     setState(() {
       _err = null;
-      _busy = true;
+      _busy = _gBusy = true;
     });
+    var ok = false;
     try {
       final g = GoogleSignIn(scopes: const ['email'], serverClientId: kGoogleWebClientId);
       try {
         await g.signOut(); // ప్రతిసారి account ఎంచుకునేలా
       } catch (_) {}
       final acc = await g.signIn();
-      if (acc == null) return; // user వెనక్కి వెళ్ళారు
-      final idToken = (await acc.authentication).idToken;
-      if (idToken == null) {
-        setState(() => _err = 'Google login కాలేదు — మళ్ళీ ప్రయత్నించండి');
+      if (acc == null) {
+        // వెనక్కి వెళ్ళారు, లేదా Google login ఆపింది — ఏమీ చెప్పకుండా ఉండకూడదు
+        if (mounted) setState(() => _err = 'Google login పూర్తి కాలేదు — account ఎంచుకుని మళ్ళీ ప్రయత్నించండి');
         return;
       }
-      await _finish('google', {'idToken': idToken});
+      final idToken = (await acc.authentication).idToken;
+      if (idToken == null) {
+        if (mounted) setState(() => _err = 'Google login కాలేదు — మళ్ళీ ప్రయత్నించండి');
+        return;
+      }
+      ok = await _finish('google', {'idToken': idToken});
     } on PlatformException catch (e) {
-      setState(() => _err = e.code == 'network_error' ? 'Internet చూడండి' : 'Google login కాలేదు (${e.code})');
+      if (mounted) setState(() => _err = e.code == 'network_error' ? 'Internet చూడండి' : 'Google login కాలేదు (${e.code})');
     } catch (_) {
-      setState(() => _err = 'Google login కాలేదు — మళ్ళీ ప్రయత్నించండి');
+      if (mounted) setState(() => _err = 'Google login కాలేదు — మళ్ళీ ప్రయత్నించండి');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !ok) setState(() => _busy = _gBusy = false);
     }
   }
   void _forgot() => toast(context, 'Password మార్చడానికి admin ని సంప్రదించండి — త్వరలో email link వస్తుంది');
@@ -265,7 +275,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
             gradient: const LinearGradient(colors: [Color(0xFF3557C8), Color(0xFF233F9E)]),
             boxShadow: const [BoxShadow(color: Color(0x30233F9E), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -6)],
           ),
-          child: _busy
+          child: _busy && !_gBusy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
               : Text(_up ? 'Create account' : 'Sign in', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
         ),
@@ -281,10 +291,10 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
             border: Border.all(color: _line),
             boxShadow: const [BoxShadow(color: Color(0x0C14203F), blurRadius: 10, offset: Offset(0, 4), spreadRadius: -4)],
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
-            _GoogleG(),
-            SizedBox(width: 12),
-            Text('Google', style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w600)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (_gBusy) const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF3557C8))) else const _GoogleG(),
+            const SizedBox(width: 12),
+            const Text('Google', style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w600)),
           ]),
         ),
       );

@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:share_plus/share_plus.dart';
@@ -34,11 +34,8 @@ class HubPage extends StatefulWidget {
 }
 
 class _HubPageState extends State<HubPage> {
-  final _pc = ScrollController();
-  double _ext = 300; // ఒక box + gap
-  double _page = 0;
-
   static const _imgs = kHubAssets;
+  final ValueNotifier<int> _cur = ValueNotifier(0); // ముందున్న card (0 = Audio, 1–5 = Class)
 
   @override
   void initState() {
@@ -71,15 +68,11 @@ class _HubPageState extends State<HubPage> {
   @override
   void dispose() {
     Store.I.removeListener(_warm);
-    _pc.dispose();
+    _cur.dispose();
     super.dispose();
   }
 
-  void _open(int p, int i) {
-    if ((p - _page).abs() > .5) {
-      _pc.animateTo((p * _ext).clamp(0.0, _pc.position.maxScrollExtent), duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
-      return;
-    }
+  void _open(int i) {
     if (i == 0) {
       Navigator.pop(context); // Audio = చిన్నారి పాటల app
       return;
@@ -93,19 +86,13 @@ class _HubPageState extends State<HubPage> {
     final size = MediaQuery.of(context).size;
     final vis = [for (var i = 0; i < 6; i++) if (Store.I.shown('hub$i')) i];
     final learn = [for (final g in kLearnMore) if (Store.I.shown(g)) g];
-    // ఒక box పూర్తిగా, తర్వాతి box పావు భాగం కనిపించాలి
-    const pad = 12.0, gap = 12.0;
-    // 650 × 1000 box — ముందుకంటే కొంచెం పెద్దది; చిన్న phone లో పట్టేలా తగ్గుతుంది
     final mq = MediaQuery.of(context);
-    // పైన logo + 3 boxes + చుక్కలు పోగా మిగిలిన చోటులో, కింద gap తో — అన్ని phones లో ఒకే screen లో
-    final tileH = (size.width - 24 - 12) / 4 * 650 / 600 + 30;
-    final room = size.height - mq.padding.top - mq.padding.bottom - (118 + 14 + tileH + 50 + 30 + 16 + 30);
-    var boxW = (size.width - pad - gap) / 1.47; // ముందుకంటే కొంచెం చిన్నది, ratio అదే 650 × 1000
-    if (boxW / .65 > room) boxW = (room < 260 ? 260.0 : room) * .65;
-    final boxH = boxW / .65;
-    _ext = boxW + gap;
-    // పొడవైన phone లో మిగిలిన చోటు — పైన, మధ్యలో సమానంగా పంచి, కింద ఖాళీ పెద్దగా ఉండకుండా
-    final extra = (room - boxH).clamp(0.0, 400.0);
+    // banner: screen వెడల్పులో 349/412, ratio 349 × 442 — అన్ని phones లో ఒకే ఆకారం
+    final deckH = size.width * _Deck.kW * _Deck.kRatio;
+    final tileH = (size.width - 32 - 12) / 4 * 650 / 600 + 30;
+    final used = 20 + 54 + 22 + deckH + (learn.isEmpty ? 0 : 28 + 28 + 14 + tileH) + 24;
+    // పొడవైన phone లో మిగిలిన చోటు సమానంగా పంచి
+    final extra = (size.height - mq.padding.top - mq.padding.bottom - used).clamp(0.0, 160.0);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -119,6 +106,23 @@ class _HubPageState extends State<HubPage> {
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
+            // ముందున్న card బొమ్మ రంగు — వెనుక మెత్తగా
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: size.height * .74,
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _cur,
+                  builder: (_, i, __) => AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 600),
+                    layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, if (cur != null) cur]),
+                    child: _Glow(key: ValueKey('$i|${Store.I.hubImg['$i']}'), image: _hubImage(i)),
+                  ),
+                ),
+              ),
+            ),
             // పైభాగం కొంచెం light గా
             const Positioned(left: -80, right: -80, top: -140, height: 420, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0x283A4F8F), Color(0x003A4F8F)])))),
             const Positioned.fill(child: CustomPaint(painter: _Stars())),
@@ -128,7 +132,7 @@ class _HubPageState extends State<HubPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన రెండు lines
                 Padding(
-                  padding: EdgeInsets.fromLTRB(12, 66 + extra * .3, 12, 0),
+                  padding: EdgeInsets.fromLTRB(16, 20 + extra * .25, 16, 0),
                   child: Row(children: [
                     Container(
                       width: 52,
@@ -152,12 +156,22 @@ class _HubPageState extends State<HubPage> {
                     ]),
                   ]),
                 ),
-                // మంచి మాటలు, GK, Spoken English — పైన, heading లేకుండా
+                SizedBox(height: 22 + extra * .1),
+                if (vis.isNotEmpty) _Deck(key: ValueKey(vis.join(',')), items: vis, height: deckH, onOpen: _open, onCur: (i) => _cur.value = i),
+                // మంచి మాటలు, GK, Spoken, Tables — banner కింద
                 if (learn.isNotEmpty) ...[
-                  SizedBox(height: 14 + extra * .05),
+                  SizedBox(height: 28 + extra * .1),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 17),
+                    child: SizedBox(
+                      height: 28,
+                      child: Text('ఇవి కూడా నేర్చుకుందాం', maxLines: 1, style: TextStyle(color: Color(0xFFEDF0FA), fontSize: 18, fontWeight: FontWeight.w600, height: 1.4)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(children: [
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       for (var k = 0; k < 4; k++) ...[
                         if (k > 0) const SizedBox(width: 4),
                         // ఆపినవి రావు — మిగతావి ఎడమ నుంచి, అదే size లో
@@ -165,118 +179,220 @@ class _HubPageState extends State<HubPage> {
                       ],
                     ]),
                   ),
-                  // పైవాటికి, కింది boxes కి మధ్య — మూడు రంగుల మెరిసే చుక్కలు
-                  SizedBox(
-                    height: 50 + extra * .25,
-                    // చుక్కలకి అటు ఇటు గీత — మధ్యలో bold గా, చివరకి margin దాకా మసకగా
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(children: [
-                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x38FFFFFF)])), child: SizedBox(height: 2))),
-                      const SizedBox(width: 8),
-                      for (final c in const [Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)])
-                        Container(
-                          width: 9,
-                          height: 9,
-                          margin: const EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: c, boxShadow: [BoxShadow(color: c.withOpacity(.8), blurRadius: 8)]),
-                        ),
-                      const SizedBox(width: 8),
-                      const Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x38FFFFFF), Color(0x00FFFFFF)])), child: SizedBox(height: 2))),
-                    ]),
-                    ),
-                  ),
-                ] else
-                  const SizedBox(height: 24),
-                SizedBox(
-                  height: boxH + 30,
-                  // ఏ box కి slide చేసినా ఎడమ వైపు కొంచెం gap దగ్గరే ఆగుతుంది
-                  // చివరి box (Class 5) వచ్చేసరికి కుడి వైపు పూర్తిగా కనిపిస్తుంది
-                  // మామూలు apps లాగా — రెండు వైపులా margin, వేలితో ఎంత కావాలంటే అంత smooth గా; చివర Class 5 కుడి margin తో
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (n) {
-                      final m = n.metrics;
-                      final pg = m.maxScrollExtent > 0 && m.pixels >= m.maxScrollExtent - 2 ? (vis.length - 1).toDouble() : m.pixels / _ext;
-                      if ((pg - _page).abs() > .01) setState(() => _page = pg);
-                      return false;
-                    },
-                    child: ListView.builder(
-                    controller: _pc,
-                    scrollDirection: Axis.horizontal,
-                    physics: _SnapOne(_ext), // ఒక swipe కి ఒక box — ఎడమ margin దగ్గర మెత్తగా ఆగుతుంది
-                    padding: const EdgeInsets.only(left: pad, right: pad - gap),
-                    itemCount: vis.length,
-                    itemBuilder: (_, p) {
-                      final i = vis[p]; // Admin ఆపిన boxes రావు
-                      final d = (p - _page).abs().clamp(0.0, 1.0);
-                      final custom = Store.I.hubImg['$i']; // Admin upload చేసిన 700×1000 బొమ్మ
-                      return Padding(
-                        padding: const EdgeInsets.only(right: gap, top: 4, bottom: 26),
-                        child: (SizedBox(width: boxW, child: GestureDetector(
-                          onTap: () => _open(p, i),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(9),
-                              // box కిందే మెత్తని, dull నీడ
-                              boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 14, spreadRadius: -6, offset: Offset(0, 10)), BoxShadow(color: Color(0x335A78E6), blurRadius: 26, spreadRadius: -10, offset: Offset(0, 16))],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(9),
-                              child: Stack(fit: StackFit.expand, children: [
-                                custom != null ? warmImg(custom, width: 1000) : Image.asset(_imgs[i % _imgs.length], fit: BoxFit.cover),
-                                // సొంత బొమ్మ పెడితే దానిపై అంకె, పేరు రాయము — డిజైన్ ఉన్నది ఉన్నట్టే
-                                if (custom == null) ...[
-                                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment(-.2, -.4), colors: [Color(0x26FFFFFF), Color(0x00FFFFFF)]))),
-                                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0xDD000000)], stops: [0, .5, 1]))),
-                                if (i > 0)
-                                  Positioned(
-                                    right: 12,
-                                    top: 2,
-                                    child: Text('$i', style: const TextStyle(color: Color(0x8CFFFFFF), fontSize: 86, fontWeight: FontWeight.w900, letterSpacing: -4, shadows: [Shadow(color: Color(0x88000000), blurRadius: 20)])),
-                                  ),
-                                Positioned(
-                                  left: 14,
-                                  right: 14,
-                                  bottom: 14,
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                    Text(i == 0 ? 'Audio' : 'Class $i', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                                    const SizedBox(height: 2),
-                                    Text(i == 0 ? 'Songs · Rhymes · Padyalu' : 'Songs · Lessons · Stories', style: const TextStyle(color: Color(0xFFC9D4F0), fontSize: 11)),
-                                  ]),
-                                ),
-                                ],
-                                IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .1 * d))), // పక్క boxes లేత dull — banners లాగా
-                                // సన్నని glass అంచు
-                                IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0x38FFFFFF))))),
-                              ]),
-                            ),
-                          ),
-                        ))),
-                      );
-                    },
-                  ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (var i = 0; i < vis.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: _page.round() == i ? 20 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        color: _page.round() == i ? Colors.white : const Color(0x40FFFFFF),
-                      ),
-                    ),
-                ]),
-                const SizedBox(height: 28),
+                ],
+                const SizedBox(height: 24),
               ]),
               ),
             ),
           ]),
         ),
+        ),
+      ),
+    );
+  }
+}
+
+/// మొదటి page బొమ్మ: Admin పెట్టినది, లేకపోతే app లోనిది
+ImageProvider _hubImage(int i) {
+  final u = Store.I.hubImg['$i'];
+  return u != null ? imgProvider(u, width: 1000) : AssetImage(kHubAssets[i % kHubAssets.length]);
+}
+
+/// వెనుక మెత్తని రంగు — ముందున్న card బొమ్మ నుంచే
+class _Glow extends StatelessWidget {
+  final ImageProvider image;
+  const _Glow({super.key, required this.image});
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        ClipRect(
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 50, sigmaY: 50, tileMode: TileMode.clamp),
+            child: Opacity(opacity: .5, child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          ),
+        ),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xA60A1440), Color(0x800A1440), Color(0xFF050B22)], stops: [0, .5, 1]))),
+      ]);
+}
+
+/// పేర్చిన banners: ముందు పెద్ద card, కుడివైపు వెనుక రెండు cards అంచులు, ఎడమవైపు ముందటి card అంచు.
+/// పక్కకి swipe చేస్తే ముందు card జరిగి, వెనుకది ముందుకు వస్తుంది.
+class _Deck extends StatefulWidget {
+  static const kW = 349 / 412; // screen వెడల్పులో card వెడల్పు
+  static const kRatio = 442 / 349; // ఎత్తు / వెడల్పు
+  final List<int> items;
+  final double height;
+  final ValueChanged<int> onOpen, onCur;
+  const _Deck({super.key, required this.items, required this.height, required this.onOpen, required this.onCur});
+  @override
+  State<_Deck> createState() => _DeckState();
+}
+
+class _DeckState extends State<_Deck> {
+  static const _base = 1000;
+  final _pc = PageController(initialPage: _base);
+
+  int _at(int p) => widget.items[(p - _base) % widget.items.length];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onCur(_at(_base));
+    });
+  }
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  void _go(int d) {
+    const t = Duration(milliseconds: 420);
+    d > 0 ? _pc.nextPage(duration: t, curve: Curves.easeOutCubic) : _pc.previousPage(duration: t, curve: Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    final k = w / 412;
+    final cw = w * _Deck.kW, h = widget.height;
+    // స్థానాలు: -1 (ఎడమ అంచు), 0 (ముందు), 1, 2 (వెనుక), 3 (పూర్తిగా వెనుక) — కుడి అంచు, పైన gap, సైజు
+    final rights = [8 * k, 366 * k, 383 * k, 399 * k, 399 * k];
+    final tops = [0.0, 0.0, 12 * k, 23 * k, 30 * k];
+    const scales = [1.0, 1.0, .948, .896, .86];
+    double at(List<double> xs, double t) {
+      final u = (t + 1).clamp(0.0, 4.0);
+      final i = u.floor().clamp(0, 3);
+      return xs[i] + (xs[i + 1] - xs[i]) * (u - i);
+    }
+
+    return SizedBox(
+      height: h,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _pc,
+            builder: (_, __) {
+              final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
+              final kids = <Widget>[];
+              // వెనుక నుంచి ముందుకు గీస్తాం
+              for (var p = v.floor() + 3; p >= v.floor() - 1; p--) {
+                final t = p - v;
+                if (t >= 3 || t <= -2) continue;
+                final sc = at(scales, t);
+                // -1 దాటాక ఇంకా ఎడమకి పూర్తిగా బయటికి
+                final right = t < -1 ? 8 * k + (t + 1) * 20 * k : at(rights, t);
+                kids.add(Positioned(
+                  key: ValueKey(p),
+                  left: right - cw * sc,
+                  top: at(tops, t),
+                  width: cw,
+                  height: h,
+                  child: Transform.scale(
+                    scale: sc,
+                    alignment: Alignment.topLeft,
+                    child: Opacity(
+                      opacity: t > 2 ? (3 - t).clamp(0.0, 1.0) : 1,
+                      child: RepaintBoundary(child: _HubCard(i: _at(p), radius: 25 * k)),
+                    ),
+                  ),
+                ));
+              }
+              return Stack(clipBehavior: Clip.none, children: kids);
+            },
+          ),
+        ),
+        // swipe + tap కోసం కనిపించని పొర
+        Positioned.fill(
+          child: PageView.builder(
+            controller: _pc,
+            physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+            onPageChanged: (p) => widget.onCur(_at(p)),
+            itemBuilder: (_, p) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) {
+                final x = d.localPosition.dx;
+                if (x < 12 * k) {
+                  _go(-1);
+                } else if (x > 366 * k) {
+                  _go(1);
+                } else {
+                  widget.onOpen(_at(p));
+                }
+              },
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _HubCard extends StatelessWidget {
+  final int i; // 0 = Audio, 1–5 = Class
+  final double radius;
+  const _HubCard({required this.i, required this.radius});
+
+  Widget _glass(Widget child, {double? width}) => Container(
+        width: width,
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE62F3138), Color(0xE645474E)]),
+          border: Border.all(color: const Color(0x42FFFFFF)),
+        ),
+        child: child,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final own = Store.I.hubImg['$i'] != null; // Admin బొమ్మ పెడితే దానిపైనే పేరు ఉంటుంది — మళ్ళీ రాయము
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 16, spreadRadius: -4, offset: Offset(5, 0))]),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: ColoredBox(
+          color: const Color(0xFF04060D),
+          child: Stack(fit: StackFit.expand, children: [
+            Image(image: _hubImage(i), fit: BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: const [Color(0x0004060D), Color(0x9904060D), Color(0xF204060D), Color(0xFF04060D)],
+                  stops: own ? const [.68, .82, .92, 1] : const [.48, .64, .77, .81],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 13,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                if (!own) ...[
+                  Text(i == 0 ? 'Audio' : 'Class $i', style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: -1.2, height: 1.05)),
+                  const SizedBox(height: 9),
+                  Text(i == 0 ? 'Songs  •  Rhymes  •  Padyalu' : 'Songs  •  Lessons  •  Stories', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB9BDCB), fontSize: 13.5, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 15),
+                ],
+                Row(children: [
+                  Expanded(
+                    child: _glass(Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(i == 0 ? Icons.headphones_rounded : Icons.auto_stories_rounded, color: Colors.white, size: 21),
+                      const SizedBox(width: 9),
+                      Text(i == 0 ? 'పాటలు విందాం' : 'నేర్చుకుందాం', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w600)),
+                    ])),
+                  ),
+                  const SizedBox(width: 9),
+                  _glass(const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 22), width: 46),
+                ]),
+              ]),
+            ),
+          ]),
         ),
       ),
     );
@@ -990,6 +1106,45 @@ class _VideoReelsState extends State<VideoReels> {
     _warmNext(widget.start);
   }
 
+  // ఎర్ర గీత — video తో పాటు పైకి పోకుండా, కిందే కదలకుండా (YouTube లాగా). ఇప్పటి video కి మాత్రమే.
+  double? _seek;
+  Drag? _swipe;
+  Widget _bar(double bottom) {
+    final st = _pages[widget.items[_cur].id]?.currentState;
+    final c = st != null && st._ready ? st._v : null;
+    Widget bar(VideoPlayerValue? v) {
+      final total = v?.duration.inMilliseconds ?? 0;
+      return SeekBar(
+        value: _seek ?? (total == 0 ? 0.0 : (v!.position.inMilliseconds / total).clamp(0.0, 1.0)),
+        thick: 3,
+        youtube: true,
+        knob: st?._paused ?? false, // user pause చేస్తేనే చిన్న ఎర్ర round
+        color: const Color(0xFFFF0033),
+        enabled: total > 0,
+        onChanged: (x) => setState(() => _seek = x),
+        onEnd: (x) async {
+          await c?.seekTo(Duration(milliseconds: (total * x).round()));
+          if (mounted) setState(() => _seek = null);
+          st?._pub();
+        },
+      );
+    }
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: bottom,
+      // గీత మీద వేలు పెట్టి పైకి swipe చేసినా video మారాలి
+      child: GestureDetector(
+        onVerticalDragStart: (d) => _swipe = _pc.position.drag(d, () => _swipe = null),
+        onVerticalDragUpdate: (d) => _swipe?.update(d),
+        onVerticalDragEnd: (d) => _swipe?.end(d),
+        onVerticalDragCancel: () => _swipe?.cancel(),
+        child: c == null ? bar(null) : ValueListenableBuilder<VideoPlayerValue>(valueListenable: c, builder: (_, v, __) => bar(v)),
+      ),
+    );
+  }
+
   // ఒకే video కి ఒక్కసారే view (ఈ screen లో)
   final Set<String> _viewed = {};
   void _view(int i) {
@@ -1032,7 +1187,10 @@ class _VideoReelsState extends State<VideoReels> {
             allowImplicitScrolling: true,
             itemCount: widget.items.length,
             onPageChanged: (i) {
-              setState(() => _cur = i);
+              setState(() {
+                _cur = i;
+                _seek = null;
+              });
               _warmNext(i);
               _view(i);
               Store.I.played('L|${widget.items[i].id}');
@@ -1044,11 +1202,24 @@ class _VideoReelsState extends State<VideoReels> {
               key: _pages.putIfAbsent(widget.items[i].id, () => GlobalKey<_VideoPageState>()),
               l: widget.items[i],
               active: i == _cur,
+              last: i == widget.items.length - 1,
+              onState: () {
+                if (mounted && i == _cur) setState(() {}); // కింది గీత కి కొత్త స్థితి
+              },
               onDone: () {
                 if (i + 1 < widget.items.length) _pc.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
               },
             ),
           )),
+          // పైన నీడ — కదలదు, video ల మధ్య నల్ల పట్టీ రాకుండా
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: top + 110,
+            child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80000000), Color(0x00000000)])))),
+          ),
+          Positioned.fill(child: Builder(builder: (ctx) => Stack(children: [_bar(MediaQuery.of(ctx).padding.bottom)]))),
           if (!widget.embedded) Positioned(top: top + 8, left: 10, child: _backBtn(context)),
         ]),
       ),
@@ -1058,9 +1229,9 @@ class _VideoReelsState extends State<VideoReels> {
 
 class _VideoPage extends StatefulWidget {
   final Lesson l;
-  final bool active;
-  final VoidCallback onDone;
-  const _VideoPage({super.key, required this.l, required this.active, required this.onDone});
+  final bool active, last;
+  final VoidCallback onDone, onState;
+  const _VideoPage({super.key, required this.l, required this.active, required this.last, required this.onDone, required this.onState});
   @override
   State<_VideoPage> createState() => _VideoPageState();
 }
@@ -1068,7 +1239,13 @@ class _VideoPage extends StatefulWidget {
 class _VideoPageState extends State<_VideoPage> {
   VideoPlayerController? _v;
   bool _ready = false, _ended = false;
-  double? _drag;
+  bool _paused = false; // user ఆపితేనే ▶ కనిపించాలి — swipe లో కాదు
+
+  void _setPaused(bool v) {
+    if (!mounted) return;
+    setState(() => _paused = v);
+    widget.onState();
+  }
 
   /// Watch Together: host అయితే అందరికీ పంపు
   void _pub() {
@@ -1090,7 +1267,10 @@ class _VideoPageState extends State<_VideoPage> {
     final (playing, pos) = p;
     if ((c.value.position.inMilliseconds - pos).abs() > 700) c.seekTo(Duration(milliseconds: pos));
     playing ? c.play() : c.pause();
-    if (mounted) setState(() {});
+    _paused = !playing;
+    // build మధ్యలో పిలిచినా సురక్షితంగా
+    WidgetsBinding.instance.addPostFrameCallback((_) => _setPaused(!playing));
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
@@ -1107,6 +1287,7 @@ class _VideoPageState extends State<_VideoPage> {
     c.initialize().then((_) {
       if (!mounted) return;
       setState(() => _ready = true);
+      widget.onState();
       if (VideoReels.pend.containsKey(widget.l.id)) {
         applyPend();
       } else if (widget.active) {
@@ -1118,6 +1299,7 @@ class _VideoPageState extends State<_VideoPage> {
       final v = c.value;
       if (v.isInitialized && v.duration > Duration.zero && !v.isPlaying && v.position >= v.duration - const Duration(milliseconds: 300) && !_ended) {
         _ended = true;
+        if (widget.last) _setPaused(true); // చివరి video అయిపోయింది — మళ్ళీ play కోసం ▶
         widget.onDone();
       }
     });
@@ -1133,12 +1315,13 @@ class _VideoPageState extends State<_VideoPage> {
       if (VideoReels.pend.containsKey(widget.l.id)) {
         applyPend();
       } else {
-        c.seekTo(Duration.zero);
+        if (c.value.position > Duration.zero) c.seekTo(Duration.zero); // ఇప్పటికే మొదట్లో ఉంటే ఆగకుండా నేరుగా
         c.play();
         _pub();
       }
     } else if (!widget.active && old.active) {
       c.pause();
+      _paused = false;
     }
   }
 
@@ -1183,8 +1366,12 @@ class _VideoPageState extends State<_VideoPage> {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (!_ready) return;
-        (c.value.isPlaying ? c.pause() : c.play()).then((_) => _pub());
-        setState(() {});
+        final stop = c.value.isPlaying;
+        (stop ? c.pause() : c.play()).then((_) {
+          if (!stop) _ended = false;
+          _pub();
+        });
+        _setPaused(stop);
       },
       child: Stack(fit: StackFit.expand, children: [
         // thumbnail — video మొదలయ్యే వరకు
@@ -1194,22 +1381,20 @@ class _VideoPageState extends State<_VideoPage> {
             // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
             return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
-        else
+        else if (widget.active)
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
+        // అక్షరాల వెనుక మాత్రమే నీడ; అంచు దగ్గర ఉండదు — scroll లో నల్ల పట్టీ కనిపించదు
         const IgnorePointer(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)], stops: [0, .15, .7, 1])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x73000000), Color(0x00000000)], stops: [.62, .88, 1])),
           ),
         ),
         if (_ready)
-          ValueListenableBuilder<VideoPlayerValue>(
-            valueListenable: c,
-            builder: (_, v, __) => Center(
-              child: AnimatedOpacity(
-                opacity: v.isPlaying ? 0 : 1,
-                duration: const Duration(milliseconds: 200),
-                child: Container(width: 66, height: 66, decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
-              ),
+          Center(
+            child: AnimatedOpacity(
+              opacity: widget.active && _paused ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Container(width: 66, height: 66, decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
             ),
           ),
         // కుడివైపు icons — Bujji Badi reels లాగా
@@ -1269,34 +1454,6 @@ class _VideoPageState extends State<_VideoPage> {
             ),
           ]),
         ),
-        // play అయ్యే line — కింద navigation bar మీదనే, అంచు నుంచి అంచు వరకు
-        if (_ready)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: bottom, // YouTube reels లాగా — ఎర్ర line navigation bar కి అతుక్కుని
-            child: ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: c,
-              builder: (_, v, __) {
-                final total = v.duration.inMilliseconds;
-                final frac = _drag ?? (total == 0 ? 0.0 : (v.position.inMilliseconds / total).clamp(0.0, 1.0));
-                return SeekBar(
-                  value: frac,
-                  thick: 3,
-                  youtube: true,
-                  knob: !v.isPlaying, // pause చేస్తే చిన్న ఎర్ర round; play లో గీత మాత్రమే
-                  color: const Color(0xFFFF0033),
-                  enabled: total > 0,
-                  onChanged: (x) => setState(() => _drag = x),
-                  onEnd: (x) async {
-                    await c.seekTo(Duration(milliseconds: (total * x).round()));
-                    if (mounted) setState(() => _drag = null);
-                    _pub();
-                  },
-                );
-              },
-            ),
-          ),
       ]),
     );
   }
@@ -1651,35 +1808,6 @@ class _TablesPageState extends State<TablesPage> {
       ]),
     );
   }
-}
-
-
-/// మొదటి page boxes — ఒక swipe కి ఒక box, మెత్తని (bounce లేని) spring తో ఎడమ margin దగ్గర ఆగుతుంది; చివరి box కుడి margin తో
-class _SnapOne extends ScrollPhysics {
-  final double ext;
-  const _SnapOne(this.ext, {super.parent});
-  @override
-  _SnapOne applyTo(ScrollPhysics? ancestor) => _SnapOne(ext, parent: buildParent(const ClampingScrollPhysics()));
-  @override
-  SpringDescription get spring => const SpringDescription(mass: 1, stiffness: 120, damping: 22);
-  @override
-  Simulation? createBallisticSimulation(ScrollMetrics m, double v) {
-    final tol = toleranceFor(m);
-    final page = m.pixels / ext;
-    double t;
-    if (v > 250) {
-      t = page.floorToDouble() + 1;
-    } else if (v < -250) {
-      t = page.ceilToDouble() - 1;
-    } else {
-      t = page.roundToDouble();
-    }
-    final target = (t * ext).clamp(m.minScrollExtent, m.maxScrollExtent);
-    if ((target - m.pixels).abs() < tol.distance) return null;
-    return ScrollSpringSimulation(spring, m.pixels, target, v * .3, tolerance: tol);
-  }
-  @override
-  bool get allowImplicitScrolling => false;
 }
 
 

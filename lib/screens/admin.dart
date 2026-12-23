@@ -1218,7 +1218,7 @@ class HubThumbsAdmin extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 30), children: [
-          Text('Audio, Class 1–5: 650 × 1000  ·  మంచి మాటలు, GK, Spoken English, Tables: 600 × 650  ·  JPG / PNG', style: TextStyle(color: C.sub, fontSize: 11)),
+          Text('Audio, Class 1–5: 1000 × 1270 (కింద బటన్ వస్తుంది — పేరు పైభాగంలో)  ·  మంచి మాటలు, GK, Spoken English, Tables: 600 × 650  ·  JPG / PNG', style: TextStyle(color: C.sub, fontSize: 11)),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 3,

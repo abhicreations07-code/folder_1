@@ -48,6 +48,7 @@ class _PlayerPageState extends State<PlayerPage> {
   final List<PageController> _old = [];
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
+  bool _paused = false; // user ఆపితేనే Music Flow లో ▶
   bool _dragging = false; // time line ని వేలితో లాగుతున్నప్పుడు
   bool _buf = false; // పాట load అవుతోంది
   bool _loop = false;
@@ -184,7 +185,10 @@ class _PlayerPageState extends State<PlayerPage> {
       if (widget.startMs > 0 && _cur.song.hasAudio) await _ap.seek(Duration(milliseconds: widget.startMs));
       if (!widget.startPlaying && _playing) {
         await _ap.pause();
-        if (mounted) setState(() => _playing = false);
+        if (mounted) setState(() {
+          _playing = false;
+          _paused = true;
+        });
       }
     });
   }
@@ -208,7 +212,10 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     if (playing != _playing) {
       playing ? await _ap.resume() : await _ap.pause();
-      if (mounted) setState(() => _playing = playing);
+      if (mounted) setState(() {
+        _playing = playing;
+        _paused = !playing;
+      });
     }
     return true;
   }
@@ -246,6 +253,7 @@ class _PlayerPageState extends State<PlayerPage> {
     // screen మారగానే వెంటనే ఆ పాటే — పాత పాట ఆపడం playSrc లోనే
     setState(() {
       _idx = i;
+      _paused = !_items[i].song.hasAudio;
       _pos = Duration.zero;
       _dur = Duration.zero;
     });
@@ -299,7 +307,10 @@ class _PlayerPageState extends State<PlayerPage> {
       _since = DateTime.now();
       _timing = _cur;
     }
-    setState(() => _playing = !_playing);
+    setState(() {
+      _playing = !_playing;
+      _paused = !_playing;
+    });
     _pub();
   }
 
@@ -400,6 +411,14 @@ class _PlayerPageState extends State<PlayerPage> {
           },
           itemBuilder: (_, i) => _reel(i, bottom),
         ),
+        // పైన నీడ — కదలదు
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: top + 110,
+          child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)])))),
+        ),
         Positioned(
           top: top + 4,
           left: 4,
@@ -437,14 +456,15 @@ class _PlayerPageState extends State<PlayerPage> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xC7000000), Color(0x59000000), Color(0x00000000), Color(0x00000000), Color(0xA6000000), Color(0xF0000000)],
-              stops: [0, .07, .17, .52, .80, 1],
+              // అంచు దగ్గర నలుపు లేదు — scroll లో రెండు బొమ్మల మధ్య నల్ల పట్టీ కనిపించదు
+              colors: [Color(0x00000000), Color(0x99000000), Color(0x00000000)],
+              stops: [.55, .88, 1],
             ),
           ),
         ),
         Center(
           child: AnimatedOpacity(
-            opacity: isCur && _playing && !_buf ? 0 : 1,
+            opacity: isCur && (_paused || _buf) ? 1 : 0,
             duration: const Duration(milliseconds: 250),
             child: Container(
               width: 68,
@@ -527,9 +547,9 @@ class _PlayerPageState extends State<PlayerPage> {
               },
             ),
             Row(children: [
-              Text(isCur ? _mmss(_pos) : '0:00', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+              Text(isCur ? _mmss(_pos) : '0:00', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
               const Spacer(),
-              Text(isCur && _dur > Duration.zero ? _mmss(_dur) : '', style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w500)),
+              Text(isCur && _dur > Duration.zero ? _mmss(_dur) : '', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
             ]),
           ]),
         ),

@@ -88,20 +88,40 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
   bool _done = false;
   bool _in = Store.I.phone != null;
-  bool _hub = false; // మొదటి page (Audio + Class boxes) ఒక్కసారే
+  bool _hub = false; // మొదటి page (Audio + Class boxes) login కి ఒక్కసారే
+  bool _shell = false; // మొదటి page పూర్తిగా కప్పిన తర్వాతే వెనుక Shell
+  bool _fromLogin = false;
 
+  // మొదటి page ని Splash / Login మీదే మెల్లగా (fade) తెస్తాం; పూర్తిగా కప్పాక వెనుక Shell —
+  // మధ్యలో Home ఒక్క క్షణం కనిపించి blink అవ్వకుండా
   void _showHub() {
     if (_hub) return;
     _hub = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      navKey.currentState?.push(PageRouteBuilder(settings: const RouteSettings(name: kHubRoute), pageBuilder: (_, __, ___) => const HubPage(), transitionDuration: Duration.zero, reverseTransitionDuration: const Duration(milliseconds: 300), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
+      final nav = navKey.currentState;
+      if (!mounted) return;
+      if (nav == null) return setState(() => _shell = true);
+      final r = PageRouteBuilder<void>(settings: const RouteSettings(name: kHubRoute), pageBuilder: (_, __, ___) => const HubPage(), transitionDuration: const Duration(milliseconds: 350), reverseTransitionDuration: const Duration(milliseconds: 300), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c));
+      nav.push(r);
+      void ready() {
+        if (mounted && !_shell && Store.I.phone != null) setState(() => _shell = true);
+      }
+
+      r.animation?.addStatusListener((s) {
+        if (s == AnimationStatus.completed || s == AnimationStatus.dismissed) ready();
+      });
     });
   }
 
   // Logout అయితే Login పేజీకి
   void _auth() {
     final now = Store.I.phone != null;
-    if (now != _in && mounted) setState(() => _in = now);
+    if (now != _in && mounted) {
+      setState(() {
+        _in = now;
+        if (!now) _hub = _shell = false; // మళ్ళీ login అయితే మళ్ళీ మొదటి page
+      });
+    }
   }
 
   final Set<String> _warmed = {};
@@ -147,20 +167,18 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final logged = Store.I.phone != null;
+    if (_done && logged) {
+      if (_shell) return Shell(key: shellKey);
+      _showHub(); // అది కప్పే వరకు ఇప్పుడున్న page (Splash / Login) అలాగే
+    } else if (_done) {
+      _fromLogin = true;
+    }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
-      child: !_done
-          ? _splash()
-          : (Store.I.phone == null
-              ? LoginPage(key: const ValueKey('login'), onDone: () => setState(() => _in = true))
-              : _shellWithHub()),
+      child: _fromLogin ? LoginPage(key: const ValueKey('login'), onDone: () => setState(() => _in = true)) : _splash(),
     );
-  }
-
-  Widget _shellWithHub() {
-    _showHub();
-    return Shell(key: shellKey);
   }
 
   Widget _splash() {
