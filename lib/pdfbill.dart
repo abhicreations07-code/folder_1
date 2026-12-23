@@ -45,6 +45,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
   // column widths (points) for S.No, Size, Qty, Rate, Amount; particulars flexes
   const wNo = 42.0, wS = 76.0, wQ = 70.0, wR = 78.0, wA = 90.0;
+  final occ = PdfColor.fromHex('#B4122B');
   String size(Item i) => i.w > 0 ? '${trimNum(i.w)} × ${trimNum(i.h)} ft' : '—';
 
   pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c}) => pw.Padding(
@@ -91,7 +92,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('$n', center: true),
       cell(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(),
           f: _F.s, sub: it.offset ? 'Offset printing' : null),
-      cell(it.offset ? '—' : size(it), center: true),
+      cell(it.offset ? '—' : size(it),
+          center: true, sub: b.showFt && !it.perSqft && it.area > 0 ? '= ${trimNum(it.w * it.h)} sq.ft' : null),
       cell(it.offset ? '${trimNum(numOf(it.q))} nos' : (it.perSqft ? '${trimNum(it.area)} sq.ft' : '${trimNum(it.pieces)} nos'), right: true),
       cell(inr(numOf(it.r)), right: true),
       cell(inr(it.amount), right: true, f: _F.s),
@@ -271,7 +273,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.FittedBox(
                         fit: pw.BoxFit.scaleDown,
                         alignment: pw.Alignment.centerLeft,
-                        child: pw.Text('Occasion : ${b.occasion.trim().toUpperCase()}', style: _t(13.5, f: _F.b, c: _nv)),
+                        child: pw.RichText(
+                            text: pw.TextSpan(text: 'Occasion : ', style: _t(12, f: _F.s), children: [
+                          pw.TextSpan(text: b.occasion.trim().toUpperCase(), style: _t(13.5, f: _F.b, c: occ)),
+                        ])),
                       ),
                     ],
                     pw.SizedBox(height: 3),

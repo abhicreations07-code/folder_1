@@ -517,7 +517,30 @@ class _EditorPageState extends State<EditorPage> {
         _box('Flex & offset work', [
           _workSwitch('Flex printing', 'Size · quantity · price', Icons.panorama_outlined, b.flexOn, (v) => b.flexOn = v),
           if (b.flexOn) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+              decoration: BoxDecoration(
+                  color: const Color(0xFFF3F6FC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFDDE4EF))),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Show sq.ft in bill', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                    Text(b.showFt ? 'ON · customer sees 12 × 8 = 96 sq.ft' : 'OFF · customer sees only 12 × 8 ft',
+                        style: const TextStyle(fontSize: 12, color: C.mute)),
+                  ]),
+                ),
+                Switch(
+                  value: b.showFt,
+                  onChanged: (x) => setState(() => b.showFt = x),
+                  activeColor: Colors.white,
+                  activeTrackColor: const Color(0xFF15803D),
+                ),
+              ]),
+            ),
             for (var i = 0; i < b.items.length; i++)
               if (!b.items[i].offset) _itemCard(i),
             _addBtn('Add flex', Item.new),
@@ -948,6 +971,12 @@ class _EditorPageState extends State<EditorPage> {
             ),
           ),
         ]),
+        if (b.showFt && !it.perSqft && it.w * it.h > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),
+            child: Text('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)} sq.ft',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
+          ),
         const SizedBox(height: 12),
         Container(
           height: 46,

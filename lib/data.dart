@@ -205,6 +205,7 @@ class Totals {
 class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
   bool gstOn, sigOn, estimate, flexOn, offOn;
+  bool showFt; // print "= 96 sq.ft" under each flex size (off unless the owner turns it on)
   int created;
   List<Item> items;
   List<Charge> charges;
@@ -235,6 +236,7 @@ class Bill {
     this.estimate = false,
     this.flexOn = true,
     this.offOn = false,
+    this.showFt = false,
     this.created = 0,
     List<Item>? items,
     List<Pay>? pays,
@@ -261,7 +263,7 @@ class Bill {
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'created': created,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'showFt': showFt, 'created': created,
         'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -290,6 +292,7 @@ class Bill {
         sigOn: m['sigOn'] != false,
         estimate: m['estimate'] == true,
         flexOn: m['flexOn'] != false,
+        showFt: m['showFt'] == true,
         offOn: m['offOn'] == true || ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset'),
         charges: ((m['charges'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList(),
         created: (m['created'] is int) ? m['created'] as int : 0,
