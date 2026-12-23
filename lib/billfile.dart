@@ -29,6 +29,6 @@ class BillFile {
   /// Installed ones out of WhatsApp and WhatsApp Business.
   static Future<List<String>> whatsApps() async => await _ch.invokeListMethod<String>('whatsapps') ?? const [];
 
-  Future<bool> sendTo(String app, String text) async =>
-      await _ch.invokeMethod<bool>('send', {'path': await _copy(), 'mime': mime, 'app': app, 'text': text}) ?? false;
+  Future<bool> sendTo(String app) async =>
+      await _ch.invokeMethod<bool>('send', {'path': await _copy(), 'mime': mime, 'app': app}) ?? false;
 }

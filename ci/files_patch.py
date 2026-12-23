@@ -34,7 +34,6 @@ class MainActivity : FlutterActivity() {
                     } else {
                         Intent(Intent.ACTION_SEND).setType(mime)
                             .putExtra(Intent.EXTRA_STREAM, uri)
-                            .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
                             .setPackage(call.argument<String>("app"))
                     }
                     i.clipData = ClipData.newRawUri("", uri)

@@ -364,10 +364,8 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  String get _msg => 'Maniraj Flex Printing · ${b.estimate ? 'Estimate' : 'Bill ${b.billNo}'}';
-
   Future<void> _shareFile(BillFile f) =>
-      Share.shareXFiles([XFile.fromData(f.bytes, name: f.name, mimeType: f.mime)], text: _msg);
+      Share.shareXFiles([XFile.fromData(f.bytes, name: f.name, mimeType: f.mime)]);
 
   /// Straight into WhatsApp, where the customer is picked. Without WhatsApp: the usual share list.
   Future<void> _toWhatsApp(BillFile f) async {
@@ -379,7 +377,7 @@ class _EditorPageState extends State<EditorPage> {
           labels: [for (final a in apps) a.endsWith('w4b') ? 'WhatsApp Business' : 'WhatsApp']);
       if (app == null) return;
     }
-    if (app == null || !await f.sendTo(app, _msg)) await _shareFile(f);
+    if (app == null || !await f.sendTo(app)) await _shareFile(f);
   }
 
   Future<bool?> _askJpg() async {
@@ -1097,6 +1095,7 @@ class _EditorPageState extends State<EditorPage> {
 
 
 /// RGBA page to JPG. Clear areas become white, JPG has no transparency.
+/// The empty part of the page under the bill is cut out, so the photo is just the bill.
 Uint8List _toJpg((Uint8List, int, int) x) {
   final (px, w, h) = x;
   final rgb = Uint8List(w * h * 3);
@@ -1106,7 +1105,28 @@ Uint8List _toJpg((Uint8List, int, int) x) {
       rgb[o++] = a == 255 ? px[i + k] : (px[i + k] * a + 255 * (255 - a)) ~/ 255;
     }
   }
-  return img.encodeJpg(img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3), quality: 92);
+  final row = w * 3;
+  final strip = (h * 12 / 842).ceil() + 2; // colour strip at the foot of the page
+  final gap = h * 22 ~/ 842;
+  var last = h - strip - 1;
+  bool blank(int y) {
+    for (var i = y * row; i < (y + 1) * row; i++) {
+      if (rgb[i] < 245) return false;
+    }
+    return true;
+  }
+
+  while (last > 0 && blank(last)) {
+    last--;
+  }
+  final top = last + 1 + gap;
+  if (last <= 0 || top >= h - strip) {
+    return img.encodeJpg(img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3), quality: 92);
+  }
+  final fit = Uint8List((top + strip) * row)
+    ..setRange(0, top * row, rgb)
+    ..setRange(top * row, (top + strip) * row, rgb, (h - strip) * row);
+  return img.encodeJpg(img.Image.fromBytes(width: w, height: top + strip, bytes: fit.buffer, numChannels: 3), quality: 92);
 }
 
 const offsetTypes = [
