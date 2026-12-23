@@ -469,11 +469,12 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 ]),
               ),
             ]),
-            if (!b.estimate) ...[
+            // an estimate has only the owner's signature, and only when it is switched on
+            if (!b.estimate || b.sigOn) ...[
               pw.SizedBox(height: 18),
               pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
                 // customer (left)
-                pw.SizedBox(
+                if (!b.estimate) pw.SizedBox(
                   width: 210,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.SizedBox(height: 50),
