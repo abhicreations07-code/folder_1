@@ -106,7 +106,7 @@ class _HomeTabState extends State<HomeTab> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: C.ink)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
