@@ -31,10 +31,10 @@ final _brand = PdfColor.fromHex('#D7141A');
 final _g7 = PdfColor.fromHex('#374151');
 final _g5 = PdfColor.fromHex('#6B7280');
 final _ln = PdfColor.fromHex('#E5E7EB');
-final _vl = PdfColor.fromHex('#C9D3E6');
+final _vl = PdfColor.fromHex('#8FA0C0'); // lines inside the table
 final _soft = PdfColor.fromHex('#F8FAFC');
 final _blue50 = PdfColor.fromHex('#F1F5FF');
-final _green = PdfColor.fromHex('#15803D');
+final _deep = PdfColor.fromHex('#0B5226');
 
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
     pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
@@ -57,7 +57,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     : pw.CrossAxisAlignment.start,
             children: [
               pw.Text(s, style: _t(11.5, f: f, c: c)),
-              if (sub != null) pw.Text(sub, style: _t(9.5, f: _F.m, c: _v)),
+              if (sub != null) pw.Text(sub, style: _t(10, f: _F.m)),
             ]),
       );
 
@@ -154,6 +154,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         ]),
       );
 
+  // customer cards: taller when the occasion line is there
+  final cardH = 64.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 10 : 26));
+
   final addr = shop.addr.replaceFirst(', Trunk', ',\nTrunk');
 
   doc.addPage(pw.Page(
@@ -242,7 +245,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               pw.Expanded(
                 flex: 3,
                 child: pw.Container(
-                  height: b.occasion.trim().isEmpty ? 64 : 80,
+                  height: cardH,
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                     color: _soft,
@@ -258,8 +261,12 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     pw.SizedBox(height: 2),
                     pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
                     if (b.occasion.trim().isNotEmpty) ...[
-                      pw.SizedBox(height: 2),
-                      pw.Text(b.occasion.trim(), style: _t(11, f: _F.s, c: _v), maxLines: 1),
+                      pw.SizedBox(height: 3),
+                      pw.FittedBox(
+                        fit: pw.BoxFit.scaleDown,
+                        alignment: pw.Alignment.centerLeft,
+                        child: pw.Text('Occasion : ${b.occasion.trim().toUpperCase()}', style: _t(13.5, f: _F.b, c: _nv)),
+                      ),
                     ],
                     pw.SizedBox(height: 3),
                     pw.Row(children: [
@@ -280,7 +287,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               if (!b.estimate) pw.Expanded(
                 flex: 2,
                 child: pw.Container(
-                  height: b.occasion.trim().isEmpty ? 64 : 80,
+                  height: cardH,
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                       borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _ln, width: .8)),
@@ -326,8 +333,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         4: const pw.FixedColumnWidth(wA),
                       },
                       border: pw.TableBorder(
-                        verticalInside: pw.BorderSide(color: _vl, width: .8),
-                        horizontalInside: pw.BorderSide(color: PdfColor.fromHex('#E6EBF3'), width: .8),
+                        verticalInside: pw.BorderSide(color: _vl, width: 1),
+                        horizontalInside: pw.BorderSide(color: _vl, width: .7),
                       ),
                       children: rows,
                     ),
@@ -343,12 +350,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     final amt = showBal ? t.bal : t.grand;
                     return pw.Container(
                       width: double.infinity,
-                      padding: const pw.EdgeInsets.all(10),
-                      decoration: pw.BoxDecoration(color: _blue50, borderRadius: pw.BorderRadius.circular(7)),
-                      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                        pw.Text(showBal ? 'BALANCE IN WORDS' : 'AMOUNT IN WORDS', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
-                        pw.SizedBox(height: 3),
-                        pw.Text('${words(amt)} Rupees Only', style: _t(11.5, f: _F.b, c: _nv)),
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                      decoration: pw.BoxDecoration(
+                          color: _blue50, border: pw.Border.all(color: _vl, width: .8), borderRadius: pw.BorderRadius.circular(9)),
+                      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                        pw.Text(showBal ? 'BALANCE AMOUNT' : 'TOTAL AMOUNT', style: _t(8.5, f: _F.b, c: _g7, ls: 1)),
+                        pw.SizedBox(height: 4),
+                        pw.Text(inr(amt), style: _t(24, f: _F.x, c: _nv)),
+                        pw.SizedBox(height: 5),
+                        pw.Text('${words(amt)} Rupees Only',
+                            textAlign: pw.TextAlign.center, style: _t(13.5, f: _F.b).copyWith(lineSpacing: 2)),
                       ]),
                     );
                   }(),
@@ -383,9 +394,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                           totRow('Total amount', inr(t.grand),
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
                           totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${inr(t.paid)}',
-                              fc: PdfColor.fromHex('#0E6B30'), f: _F.b, size: 14),
+                              fc: _deep, f: _F.b, size: 14.5),
                           totRow('Balance due', inr(t.bal),
-                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.s, size: 21, last: true),
+                              bg: _deep, fc: PdfColors.white, f: _F.b, size: 14.5, last: true),
                         ],
                       ]),
                     ),
