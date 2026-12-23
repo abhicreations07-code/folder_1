@@ -47,7 +47,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
     try {
       await Cloud.setLesson(l.id, l.toMap());
     } catch (_) {
-      if (mounted) toast(context, 'Save కాలేదు — Admin login / internet చూడండి', ok: false);
+      if (mounted) toast(context, 'Not saved — check admin login / internet', ok: false);
     }
   }
 
@@ -72,25 +72,25 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   // Upload ఎందుకు కాలేదో అసలు కారణం చూపిస్తుంది (Firebase code తో)
   void _showErr(Object e) {
     final m = e.toString();
-    String why = 'Internet చూసి మళ్ళీ try చేయండి.';
+    String why = 'Check the internet and try again.';
     if (m.contains('unauthorized') || m.contains('permission')) {
-      why = 'Firebase Storage rules upload ని ఆపుతున్నాయి (permission లేదు). Admin login అయ్యారో చూడండి.';
+      why = 'Storage rules blocked the upload (no permission). Check that you are logged in as admin.';
     } else if (m.contains('bucket-not-found') || m.contains('project-not-found') || m.contains('billing') || m.contains('Blaze') || m.contains('402')) {
-      why = 'Firebase Storage on లో లేదు / Blaze plan కావాలి — Firebase console లో Storage చూడండి.';
+      why = 'Firebase Storage is off / needs the Blaze plan — check Storage in the Firebase console.';
     } else if (m.contains('Server 412') || m.contains('Server 404')) {
-      why = 'Firebase Storage bucket సరిగ్గా set కాలేదు. Firebase console → Storage తెరిచి "Get started" చేయండి.';
+      why = 'Firebase Storage bucket is not set up. Open Firebase console → Storage and press "Get started".';
     } else if (m.contains('Server ')) {
       why = m;
     } else if (m.contains('quota')) {
-      why = 'Firebase Storage limit అయిపోయింది.';
+      why = 'Firebase Storage limit reached.';
     } else if (m.contains('canceled') || m.contains('cancelled')) {
-      why = 'Upload మధ్యలో ఆగిపోయింది — app ని మూయకుండా మళ్ళీ try చేయండి.';
+      why = 'Upload stopped midway — keep the app open and try again.';
     }
     showDialog(
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: C.card,
-        title: Text('Upload కాలేదు', style: TextStyle(color: C.text, fontSize: 16)),
+        title: Text('Upload failed', style: TextStyle(color: C.text, fontSize: 16)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(why, style: TextStyle(color: C.text, fontSize: 14)),
           const SizedBox(height: 10),
@@ -104,7 +104,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   Future<void> _add() async {
     final c = TextEditingController();
     if (_fixed) c.text = 'Worksheet ${Store.I.realLessonsOf(_cls, _grp, _subj).length + 1}';
-    final t = await _ask(_fixed ? 'కొత్త worksheet' : 'కొత్త పాఠం', c);
+    final t = await _ask(_fixed ? 'New worksheet' : 'New lesson', c);
     if (t == null || t.isEmpty) return;
     final list = Store.I.realLessonsOf(_cls, _grp, _subj);
     final l = Lesson(
@@ -125,7 +125,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
         builder: (d) => AlertDialog(
           backgroundColor: C.card,
           title: Text(title, style: TextStyle(color: C.text, fontSize: 16)),
-          content: TextField(controller: c, autofocus: true, style: TextStyle(color: C.text), decoration: const InputDecoration(hintText: 'పాఠం పేరు')),
+          content: TextField(controller: c, autofocus: true, style: TextStyle(color: C.text), decoration: const InputDecoration(hintText: 'Lesson name')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
             TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
@@ -134,7 +134,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
       );
 
   Future<void> _thumb(Lesson l) async {
-    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 700, imageQuality: 85);
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: _grp == 'bn' ? 1000 : 700, imageQuality: _grp == 'bn' ? 88 : 85);
     if (x == null) return;
     final u = await _up(l, x.path, 'lessons/thumbs');
     if (u == null) return;
@@ -151,13 +151,13 @@ class _LessonsAdminState extends State<LessonsAdmin> {
     if (u == null) return;
     l.banner = u;
     await _save(l);
-    if (mounted) toast(context, l.hasVideo ? 'Banner ✓ — Class $_cls పైన కనిపిస్తుంది' : 'Banner ✓ — video upload చేస్తే పైన కనిపిస్తుంది');
+    if (mounted) toast(context, l.hasVideo ? 'Banner ✓ — shown at the top of Class $_cls' : 'Banner ✓ — shows at the top once a video is uploaded');
   }
 
   Future<void> _noBanner(Lesson l) async {
     l.banner = null;
     await _save(l);
-    if (mounted) toast(context, 'Banner తీసేశాను');
+    if (mounted) toast(context, 'Banner removed');
   }
 
   Future<void> _video(Lesson l) async {
@@ -288,7 +288,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
   }
 
   Future<void> _rename(Lesson l) async {
-    final t = await _ask('పేరు మార్చండి', TextEditingController(text: l.title));
+    final t = await _ask('Rename', TextEditingController(text: l.title));
     if (t == null || t.isEmpty) return;
     l.title = t;
     setState(() {});
@@ -300,7 +300,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: C.card,
-        title: Text('"${l.title}" తీసేయాలా?', style: TextStyle(color: C.text, fontSize: 16)),
+        title: Text('Delete "${l.title}"?', style: TextStyle(color: C.text, fontSize: 16)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFFF6B6B)))),
@@ -361,7 +361,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
             ),
           ),
         );
-    final status = up ? (_packing ? 'Video చిన్నగా చేస్తోంది… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p', if (Song.isUrl(l.banner)) 'Banner'].join(' · ').ifEmpty('No video / PDF yet');
+    final status = up ? (_packing ? 'Compressing video… ${(_prog * 100).round()}%' : 'Uploading… ${(_prog * 100).round()}%') : [if (l.hasVideo) 'Video', if (l.hasPdf) 'PDF ${l.pages}p', if (Song.isUrl(l.banner)) 'Banner'].join(' · ').ifEmpty('No video / PDF yet');
     final canBanner = _cls > 0 && _grp != 'bn' && _grp != 'ws';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -439,10 +439,10 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                           if (v == 'del') _delete(l);
                         },
                         itemBuilder: (_) => [
-                          const PopupMenuItem(value: 'name', child: Text('పేరు మార్చు')),
-                          if (i > 0) const PopupMenuItem(value: 'up', child: Text('పైకి జరుపు')),
-                          if (i < n - 1) const PopupMenuItem(value: 'dn', child: Text('కిందకి జరుపు')),
-                          if (Song.isUrl(l.banner)) const PopupMenuItem(value: 'bn', child: Text('Banner తీసేయి')),
+                          const PopupMenuItem(value: 'name', child: Text('Rename')),
+                          if (i > 0) const PopupMenuItem(value: 'up', child: Text('Move up')),
+                          if (i < n - 1) const PopupMenuItem(value: 'dn', child: Text('Move down')),
+                          if (Song.isUrl(l.banner)) const PopupMenuItem(value: 'bn', child: Text('Remove banner')),
                           const PopupMenuItem(value: 'del', child: Text('Delete', style: TextStyle(color: C.red))),
                         ],
                       ),
@@ -453,7 +453,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                         width: double.infinity,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (_grp != 'wb') const Text('PDF page: 1080 × 2080', style: TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w700)),
-                          Text(canBanner ? 'Thumbnail 700×1000  ·  Banner 1000×1000 (class పైన)' : 'Thumbnail 700×1000', style: TextStyle(color: C.sub, fontSize: 11.5)),
+                          Text(_grp == 'bn' ? 'Banner image 1000 × 1270 (use Thumbnail)' : canBanner ? 'Thumbnail 700 × 1000  ·  Banner 1000 × 1270' : 'Thumbnail 700 × 1000', style: TextStyle(color: C.sub, fontSize: 11.5)),
                         ]),
                       ),
                     ),
@@ -483,9 +483,9 @@ class _LessonsAdminState extends State<LessonsAdmin> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Class $_cls · $name box బొమ్మ', style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text('Class $_cls · $name box image', style: TextStyle(color: C.text, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),
-            Text(_boxBusy ? 'Uploading…' : (_grp == 'sub' ? '750 × 1000' : '700 × 1000') + '  ·  class లోపల container కి', style: TextStyle(color: _boxBusy ? C.gold : C.sub, fontSize: 10.5)),
+            Text(_boxBusy ? 'Uploading…' : (_grp == 'sub' ? '750 × 1000' : '700 × 1000') + '  ·  box inside the class page', style: TextStyle(color: _boxBusy ? C.gold : C.sub, fontSize: 10.5)),
           ]),
         ),
         if (u != null)
@@ -498,7 +498,7 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                 Store.I.hubImg.remove(_boxKey);
                 Store.I.applyHub(Map<String, dynamic>.from(Store.I.hubImg));
               } catch (_) {
-                if (mounted) toast(context, 'తీసేయడం కాలేదు', ok: false);
+                if (mounted) toast(context, 'Could not remove', ok: false);
               }
             },
           ),
@@ -515,14 +515,14 @@ class _LessonsAdminState extends State<LessonsAdmin> {
                     await Cloud.setBoxImg(key, url);
                     Store.I.hubImg[key] = url;
                     Store.I.applyHub(Map<String, dynamic>.from(Store.I.hubImg));
-                    if (mounted) toast(context, 'Box బొమ్మ ✓');
+                    if (mounted) toast(context, 'Box image ✓');
                   } catch (e) {
                     if (mounted) _showErr(e);
                   } finally {
                     if (mounted) setState(() => _boxBusy = false);
                   }
                 },
-          child: Text(u != null ? 'మార్చు' : 'Upload', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+          child: Text(u != null ? 'Change' : 'Upload', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
         ),
       ]),
     );
@@ -562,12 +562,12 @@ class _LessonsAdminState extends State<LessonsAdmin> {
             const SizedBox(height: 6),
             ],
             if (!_fixed && _cls > 0 && _grp != 'bn') _boxThumb(),
-            Text(_grp == 'wb' ? 'Lesson కి Thumbnail పెట్టి, "Sheets" నొక్కి worksheets (PDF) add చేయండి' : 'పాఠం మీద నొక్కితే — Video, PDF, Thumbnail, Banner upload', style: TextStyle(color: C.sub, fontSize: 10.5)),
+            Text(_grp == 'wb' ? 'Add a thumbnail to the lesson, then press "Sheets" to add worksheets (PDF)' : 'Tap a lesson to upload Video, PDF, Thumbnail or Banner', style: TextStyle(color: C.sub, fontSize: 10.5)),
             const SizedBox(height: 4),
-            const Text('PDF page సైజు: 1080 × 2080 px', style: TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text('PDF page size: 1080 × 2080 px', style: TextStyle(color: C.gold, fontSize: 13, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             if (list.isEmpty)
-              Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('ఇంకా పాఠాలు లేవు — "Add lesson" నొక్కండి', style: TextStyle(color: C.sub)))),
+              Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('No lessons yet — press "Add lesson"', style: TextStyle(color: C.sub)))),
             for (var i = 0; i < list.length; i++)
               Builder(builder: (context) {
                 final l = list[i];

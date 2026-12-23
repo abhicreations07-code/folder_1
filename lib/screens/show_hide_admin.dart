@@ -28,7 +28,7 @@ class ShowHideAdmin extends StatelessWidget {
 
   Future<void> _set(BuildContext context, String key, bool show) async {
     if (!Cloud.ready || !Cloud.admin) {
-      toast(context, 'Admin login, internet అవసరం', ok: false);
+      toast(context, 'Admin login and internet needed', ok: false);
       return;
     }
     final before = Set<String>.from(Store.I.hidden);
@@ -40,7 +40,7 @@ class ShowHideAdmin extends StatelessWidget {
       await Cloud.setHidden(key, !show);
     } catch (_) {
       Store.I.applyHidden({for (final k in before) k: true});
-      if (context.mounted) toast(context, 'Save కాలేదు — internet చూడండి', ok: false);
+      if (context.mounted) toast(context, 'Not saved — check the internet', ok: false);
     }
   }
 
@@ -69,7 +69,7 @@ class ShowHideAdmin extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 30), children: [
-          Text('OFF చేస్తే ఆ box / భాగం app లో ఎవరికీ కనిపించదు. ON చేస్తే మళ్ళీ వస్తుంది.', style: TextStyle(color: C.sub, fontSize: 12)),
+          Text('OFF hides that box / section for everyone in the app. ON brings it back.', style: TextStyle(color: C.sub, fontSize: 12)),
           const SizedBox(height: 12),
           _group(context, 'Home page', _home()),
           for (var c = 1; c <= 5; c++) _group(context, 'Class $c', _cls(c)),

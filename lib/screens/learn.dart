@@ -12,6 +12,7 @@ import 'package:video_player/video_player.dart';
 
 import '../cloud.dart';
 import '../data.dart';
+import '../deck.dart';
 import '../ui.dart';
 import 'lists.dart';
 import 'extras.dart';
@@ -86,7 +87,7 @@ class _HubPageState extends State<HubPage> {
     final learn = [for (final g in kLearnMore) if (Store.I.shown(g)) g];
     final mq = MediaQuery.of(context);
     // banner: screen వెడల్పులో 349/412, ratio 349 × 442 — అన్ని phones లో ఒకే ఆకారం
-    final deckH = size.width * _Deck.kW * _Deck.kRatio;
+    final deckH = BannerDeck.heightOf(context);
     final tileH = (size.width - 32 - 12) / 4 * 650 / 600 + 30;
     final used = 20 + 54 + 22 + deckH + (learn.isEmpty ? 0 : 28 + 28 + 14 + tileH) + 24;
     // పొడవైన phone లో మిగిలిన చోటు సమానంగా పంచి
@@ -136,7 +137,22 @@ class _HubPageState extends State<HubPage> {
                   ]),
                 ),
                 SizedBox(height: 22 + extra * .1),
-                if (vis.isNotEmpty) _Deck(key: ValueKey(vis.join(',')), items: vis, height: deckH, onOpen: _open),
+                if (vis.isNotEmpty) BannerDeck(
+                    key: ValueKey(vis.join(',')),
+                    bg: _kHubBg,
+                    items: [
+                      for (final i in vis)
+                        DeckItem(
+                          image: _hubImage(i),
+                          title: i == 0 ? 'పాటలు' : '${i}వ తరగతి',
+                          titleSize: 29,
+                          sub: i == 0 ? 'Songs  •  Rhymes  •  Padyalu' : 'Songs  •  Lessons  •  Stories',
+                          button: i == 0 ? 'Listen Now' : 'Start Learning',
+                          icon: i == 0 ? Icons.headphones_rounded : Icons.auto_stories_rounded,
+                          onTap: () => _open(i),
+                        ),
+                    ],
+                  ),
                 // మంచి మాటలు, GK, Spoken, Tables — banner కింద
                 if (learn.isNotEmpty) ...[
                   SizedBox(height: 28 + extra * .1),
@@ -187,245 +203,6 @@ class _TopGlow extends StatelessWidget {
         decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0E2D4C), Color(0xFF152D53), Color(0xFF1F284F), Color(0xFF281F42), Color(0xFF2B1731), Color(0xFF251225), Color(0xFF1D111B), Color(0xFF141217), Color(0xFF121116)], stops: [0, .14, .25, .37, .5, .63, .74, .85, 1])),
         child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000F1014), Color(0x290F1014), Color(0x730F1014), _kHubBg], stops: [0, .48, .72, 1]))),
       );
-}
-
-/// పేర్చిన banners: ముందు పెద్ద card, కుడివైపు వెనుక రెండు cards అంచులు, ఎడమవైపు ముందటి card అంచు.
-/// పక్కకి swipe చేస్తే ముందు card జరిగి, వెనుకది ముందుకు వస్తుంది.
-class _Deck extends StatefulWidget {
-  static const kW = 349 / 412; // screen వెడల్పులో card వెడల్పు
-  static const kRatio = 442 / 349; // ఎత్తు / వెడల్పు
-  final List<int> items;
-  final double height;
-  final ValueChanged<int> onOpen;
-  const _Deck({super.key, required this.items, required this.height, required this.onOpen});
-  @override
-  State<_Deck> createState() => _DeckState();
-}
-
-class _DeckState extends State<_Deck> {
-  static const _base = 1000;
-  final _pc = PageController(initialPage: _base);
-
-  int _at(int p) => widget.items[(p - _base) % widget.items.length];
-
-  // banners లాగా తనంతట తానే — 4 సెకన్లకి ఒకసారి; వేలితో తాకితే మళ్ళీ మొదటి నుంచి లెక్క
-  Timer? _auto;
-  void _startAuto() {
-    _auto?.cancel();
-    _auto = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted || widget.items.length < 2 || !_pc.hasClients) return;
-      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return; // వేరే page తెరిచి ఉంటే ఆగు
-      _pc.nextPage(duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _startAuto();
-  }
-
-  @override
-  void dispose() {
-    _auto?.cancel();
-    _pc.dispose();
-    super.dispose();
-  }
-
-  /// వెనుక cards (e = 1): మధ్య నుంచి మెల్లగా ముదురై, కింద background లో పూర్తిగా కలిసిపోతాయి. e = 0: మామూలుగా
-  Widget _fade(double e, Widget child) {
-    Color d(double a) => Color.fromRGBO(15, 16, 20, a * e);
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (r) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Colors.white, Colors.white, Colors.white.withOpacity(1 - e), Colors.white.withOpacity(1 - e)],
-        stops: const [0, .78, .99, 1],
-      ).createShader(r),
-      child: Stack(fit: StackFit.expand, children: [
-        child,
-        IgnorePointer(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(25 * MediaQuery.of(context).size.width / 412),
-            child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [d(0), d(0), d(.3), d(.65), d(.85)], stops: const [0, .55, .75, .9, 1]))),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  void _go(int d) {
-    _startAuto();
-    const t = Duration(milliseconds: 420);
-    d > 0 ? _pc.nextPage(duration: t, curve: Curves.easeOutCubic) : _pc.previousPage(duration: t, curve: Curves.easeOutCubic);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-    final k = w / 412;
-    final cw = w * _Deck.kW, h = widget.height;
-    // స్థానాలు: -1 (ఎడమ అంచు), 0 (ముందు), 1, 2 (వెనుక), 3 (పూర్తిగా వెనుక) — కుడి అంచు, పైన gap, సైజు
-    final rights = [8 * k, 366 * k, 383 * k, 399 * k, 399 * k];
-    final tops = [0.0, 0.0, 12 * k, 23 * k, 30 * k];
-    const scales = [1.0, 1.0, .948, .896, .86];
-    double at(List<double> xs, double t) {
-      final u = (t + 1).clamp(0.0, 4.0);
-      final i = u.floor().clamp(0, 3);
-      return xs[i] + (xs[i + 1] - xs[i]) * (u - i);
-    }
-
-    return SizedBox(
-      height: h,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(
-          child: AnimatedBuilder(
-            animation: _pc,
-            builder: (_, __) {
-              final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
-              final kids = <Widget>[];
-              // వెనుక నుంచి ముందుకు గీస్తాం
-              for (var p = v.floor() + 3; p >= v.floor() - 1; p--) {
-                final t = p - v;
-                if (t >= 3 || t <= -2) continue;
-                final sc = at(scales, t);
-                // -1 దాటాక ఇంకా ఎడమకి పూర్తిగా బయటికి
-                final right = t < -1 ? 8 * k + (t + 1) * 20 * k : at(rights, t);
-                kids.add(Positioned(
-                  key: ValueKey(p),
-                  left: right - cw * sc,
-                  top: at(tops, t),
-                  width: cw,
-                  height: h,
-                  child: Transform.scale(
-                    scale: sc,
-                    alignment: Alignment.topLeft,
-                    child: Opacity(
-                      opacity: t > 2 ? (3 - t).clamp(0.0, 1.0) : 1,
-                      // వెనుక cards: కింది భాగం background లో కలిసిపోతుంది, బటన్లు / పేరు కనిపించవు — ముందుకు వచ్చేకొద్దీ వస్తాయి
-                      child: _fade(
-                        t > 0 ? t.clamp(0.0, 1.0) : ((-t - .7) / .3).clamp(0.0, 1.0),
-                        RepaintBoundary(child: _HubCard(i: _at(p), radius: 25 * k, info: t > 0 ? (1 - t * 1.7).clamp(0.0, 1.0) : 1)),
-                      ),
-                    ),
-                  ),
-                ));
-              }
-              return Stack(clipBehavior: Clip.none, children: kids);
-            },
-          ),
-        ),
-        // swipe + tap కోసం కనిపించని పొర
-        Positioned.fill(
-          child: Listener(
-            onPointerDown: (_) => _auto?.cancel(), // వేలు పెట్టి ఉన్నంతసేపు ఆగు
-            onPointerUp: (_) => _startAuto(),
-            onPointerCancel: (_) => _startAuto(),
-            child: PageView.builder(
-            controller: _pc,
-            physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-            itemBuilder: (_, p) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (d) {
-                final x = d.localPosition.dx;
-                if (x < 12 * k) {
-                  _go(-1);
-                } else if (x > 366 * k) {
-                  _go(1);
-                } else {
-                  widget.onOpen(_at(p));
-                }
-              },
-              child: const SizedBox.expand(),
-            ),
-          ),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-class _HubCard extends StatelessWidget {
-  final int i; // 0 = Audio, 1–5 = Class
-  final double radius;
-  final double info; // పేరు, బటన్లు ఎంత కనిపించాలి (ముందు card = 1, వెనుకవి = 0)
-  const _HubCard({required this.i, required this.radius, this.info = 1});
-
-  Widget _glass(Widget child, {double? width}) => Container(
-        width: width,
-        height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C1C1C), Color(0xFF38393B)]),
-          border: Border.all(color: const Color(0x42FFFFFF)),
-        ),
-        child: child,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final own = Store.I.hubImg['$i'] != null; // Admin పెట్టిన బొమ్మ — card మొత్తం నిండుతుంది
-    return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 16, spreadRadius: -4, offset: Offset(5, 0))]),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: ColoredBox(
-          color: Colors.black,
-          child: Stack(fit: StackFit.expand, children: [
-            if (own)
-              Image(image: _hubImage(i), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink())
-            else
-              // app లోని చదరపు బొమ్మ card కంటే పొట్టి — కింద అదే బొమ్మ తలకిందులుగా, fade లో అంచు కనిపించకుండా
-              OverflowBox(
-                alignment: Alignment.topCenter,
-                minHeight: 0,
-                maxHeight: double.infinity,
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Image(image: _hubImage(i), fit: BoxFit.fitWidth, gaplessPlayback: true, filterQuality: FilterQuality.medium),
-                  Transform.flip(flipY: true, child: Image(image: _hubImage(i), fit: BoxFit.fitWidth, gaplessPlayback: true)),
-                ]),
-              ),
-            // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం, 90% దగ్గర పూర్తి నలుపు
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xDB000000), Color(0xF4000000), Color(0xFC000000), Color(0xFF000000)],
-                  stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .86, .90],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 14,
-              right: 14,
-              bottom: 13,
-              child: Opacity(opacity: info, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(i == 0 ? 'పాటలు' : '${i}వ తరగతి', maxLines: 1, style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 29, fontWeight: FontWeight.w400, height: 1.35, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
-                const SizedBox(height: 3),
-                Text(i == 0 ? 'Songs  •  Rhymes  •  Padyalu' : 'Songs  •  Lessons  •  Stories', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB9BDCB), fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.4)),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: _glass(Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(i == 0 ? Icons.headphones_rounded : Icons.auto_stories_rounded, color: Colors.white, size: 21),
-                      const SizedBox(width: 9),
-                      Text(i == 0 ? 'Listen Now' : 'Start Learning', maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w600)),
-                    ])),
-                  ),
-                  const SizedBox(width: 9),
-                  _glass(const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 22), width: 46),
-                ]),
-              ])),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
 }
 
 // ═════════════════════ తరగతి home — కింద navigation ═════════════════════
@@ -1502,36 +1279,11 @@ class ClassBanners extends StatefulWidget {
 }
 
 class _ClassBannersState extends State<ClassBanners> {
-  static const _base = 1000;
-  final _pc = PageController(initialPage: _base);
-  Timer? _t;
-
   // Banners: Admin 'Banners' లో పెట్టినవి + ఏ పాఠానికైనా banner బొమ్మ పెడితే అది కూడా ఇక్కడ
   List<Lesson> get _items => [
         ...Store.I.lessonsOf(widget.cls, 'bn', 'bn').where((l) => l.hasVideo || Lesson.isSrc(l.thumb)),
         ...Store.I.lessons.values.where((l) => l.cls == widget.cls && l.grp != 'bn' && l.grp != 'ws' && Song.isUrl(l.banner) && l.hasVideo).toList()..sort((a, b) => a.order.compareTo(b.order)),
       ];
-
-  @override
-  void initState() {
-    super.initState();
-    _startTimer();
-  }
-
-  void _startTimer() {
-    _t?.cancel();
-    _t = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (_items.length < 2 || !_pc.hasClients) return;
-      _pc.nextPage(duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
-    });
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    _pc.dispose();
-    super.dispose();
-  }
 
   void _open(List<Lesson> items, int i) {
     final vids = items.where((x) => x.hasVideo).toList();
@@ -1541,128 +1293,30 @@ class _ClassBannersState extends State<ClassBanners> {
     Navigator.push(context, slideRoute(VideoReels(items: vids, start: at)));
   }
 
-  Widget _content(Lesson l, double bigW) {
-    return SizedBox(
-      width: bigW,
-      child: Stack(fit: StackFit.expand, children: [
-        Song.isUrl(l.banner)
-            ? pathImage(l.banner!, cacheWidth: 1000, fade: false)
-            : Lesson.isSrc(l.thumb)
-            ? pathImage(l.thumb!, cacheWidth: 1000, fade: false)
-            : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF233A6B), Color(0xFF0E1630)], begin: Alignment.topLeft, end: Alignment.bottomRight))),
-        if (l.hasVideo)
-          const Align(
-            alignment: Alignment(0, .62),
-            child: Icon(Icons.play_arrow_rounded, size: 54, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 14)]),
-          ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xB3000000), Color(0xE0000000)],
-              stops: [0, .5, .70, .86, 1],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 14,
-          right: 14,
-          bottom: 13,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700, height: 1.25)),
-            const SizedBox(height: 1),
-            Text('Class ${widget.cls}  •  Video', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
-          ]),
-        ),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final items = _items;
-    if (items.isEmpty) return const SizedBox.shrink();
-    final w = MediaQuery.of(context).size.width;
-    final W = w;
-    final small = W * .093;
-    final gap = W * .022;
-    final big = W - small * 2 - gap * 2;
-    final h = big * 1.10; // Audio home banner లాగే
-    final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
-    final rights = [-gap, small, small + gap + big, W, W + gap + small];
-    double lerpAt(List<double> xs, double t) {
-      final u = (t + 2).clamp(0.0, 4.0);
-      final i = u.floor().clamp(0, 3);
-      final f = u - i;
-      return xs[i] + (xs[i + 1] - xs[i]) * f;
-    }
-
-    int at(int p) => ((p % items.length) + items.length) % items.length;
-
-    return SizedBox(
-      height: h,
-      child: Stack(children: [
-        Positioned.fill(
-          child: AnimatedBuilder(
-            animation: _pc,
-            builder: (_, __) {
-              final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
-              final first = v.floor() - 2;
-              final kids = <Widget>[];
-              for (var p = first; p <= first + 5; p++) {
-                final t = p - v;
-                if (t <= -2 || t >= 2) continue;
-                final l = lerpAt(lefts, t), r = lerpAt(rights, t);
-                final cw = r - l;
-                if (cw <= 0.5) continue;
-                kids.add(Positioned(
-                  left: l,
-                  width: cw,
-                  top: 0,
-                  bottom: 0,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(cw < 40 ? 8 : 12),
-                    child: Stack(fit: StackFit.expand, children: [
-                      OverflowBox(minWidth: big, maxWidth: big, alignment: Alignment.center, child: _content(items[at(p)], big)),
-                      IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * t.abs().clamp(0.0, 1.0)))),
-                    ]),
-                  ),
-                ));
-              }
-              return Stack(clipBehavior: Clip.none, children: kids);
-            },
-          ),
-        ),
-        Positioned.fill(
-          child: NotificationListener<ScrollStartNotification>(
-            onNotification: (n) {
-              if (n.dragDetails != null) _startTimer();
-              return false;
-            },
-            child: PageView.builder(
-              controller: _pc,
-              physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-              itemBuilder: (_, p) => GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) {
-                  final x = d.localPosition.dx;
-                  if (x < small + gap / 2) {
-                    _pc.previousPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
-                    _startTimer();
-                  } else if (x > small + gap * 1.5 + big) {
-                    _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
-                    _startTimer();
-                  } else {
-                    _open(items, at(p));
-                  }
-                },
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-        ),
-      ]),
+    return BannerDeck(
+      key: ValueKey(items.length),
+      bg: C.bg,
+      items: [
+        for (var i = 0; i < items.length; i++)
+          () {
+            final l = items[i], ref = 'L|${items[i].id}';
+            final src = Song.isUrl(l.banner) ? l.banner : (Lesson.isSrc(l.thumb) ? l.thumb : null);
+            final liked = Store.I.liked(ref);
+            return DeckItem(
+              image: src == null ? null : imgProvider(src, width: 1000),
+              title: l.title,
+              sub: l.hasVideo ? 'Class ${widget.cls}  •  Video' : 'Class ${widget.cls}',
+              button: l.hasVideo ? 'Play' : null,
+              sideIcon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              sideColor: liked ? const Color(0xFFFF4D6A) : Colors.white,
+              onTap: () => _open(items, i),
+              onSide: l.hasVideo ? () => Store.I.toggleLike(ref) : null,
+            );
+          }(),
+      ],
     );
   }
 }

@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../cloud.dart';
 import '../data.dart';
+import '../deck.dart';
 import '../main.dart';
 import '../ui.dart';
 import 'extras.dart';
@@ -54,7 +53,7 @@ class _HomeTabState extends State<HomeTab> {
         child: ListView(
         controller: _sc,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: top + 58 + 2), // Chinnari title కి దగ్గరగా banner (size మారదు)
+        padding: EdgeInsets.only(top: top + 58 + 6), // Chinnari title కి దగ్గరగా banner
         children: [
           const BannerCarousel(),
           const SizedBox(height: 18), // banner కింద neat gap
@@ -316,20 +315,14 @@ class _HomeTabState extends State<HomeTab> {
   }
 }
 
-/// పైన బ్యానర్లు — మధ్యలో పెద్ద card, పక్కన చిన్నగా కనిపిస్తాయి, దానంతట అదే జరుగుతుంది
+/// పైన బ్యానర్లు — మొదటి page లాంటి పేర్చిన cards, దానంతట అదే జరుగుతుంది
 class BannerCarousel extends StatefulWidget {
   const BannerCarousel({super.key});
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
 }
 
-/// Reference video లాంటి carousel: మధ్యలో పెద్ద card, రెండు వైపులా సన్నని ముక్కలు.
-/// కదిలేటప్పుడు card చిన్న ముక్కగా కుంచించుకుపోతుంది (mask), image మధ్యలోనే ఉంటుంది.
 class _BannerCarouselState extends State<BannerCarousel> {
-  static const _base = 1000; // అటు ఇటు ఎంతైనా swipe
-  final _pc = PageController(initialPage: _base);
-  Timer? _t;
-
   List<int> get _on => [for (var i = 0; i < Store.I.bannerCount; i++) if (Store.I.bannerOn[i]) i];
 
   void _rb() => mounted ? setState(() {}) : null;
@@ -338,22 +331,11 @@ class _BannerCarouselState extends State<BannerCarousel> {
   void initState() {
     super.initState();
     Store.I.addListener(_rb);
-    _startTimer();
-  }
-
-  void _startTimer() {
-    _t?.cancel();
-    _t = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (_on.length < 2 || !_pc.hasClients) return;
-      _pc.nextPage(duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
-    });
   }
 
   @override
   void dispose() {
     Store.I.removeListener(_rb);
-    _t?.cancel();
-    _pc.dispose();
     super.dispose();
   }
 
@@ -386,167 +368,35 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   int _clsOf(int idx) => _songOf(idx)?.cls ?? (Store.I.cls < 0 ? 1 : Store.I.cls);
 
-  static bool _isTelugu(String t) => t.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
-
-  /// card లోపలి భాగం — ఎప్పుడూ పెద్ద card సైజులోనే గీస్తాం, బయట mask మాత్రమే మారుతుంది
-  Widget _content(int idx, double bigW) {
+  DeckItem _item(int idx) {
     final custom = Store.I.bannerImg['$idx'] as String?;
     final asset = Store.I.bData(idx)?.asset;
-    final linked = _songOf(idx)?.song;
+    final pick = _songOf(idx);
+    final linked = pick?.song;
     final art = linked == null ? null : (Song.ok(linked.cover) ? linked.cover : (Song.ok(linked.thumb) ? linked.thumb : null));
-    final Widget img = Song.ok(custom)
-        ? pathImage(custom!, cacheWidth: 1000)
-        : asset != null
-            ? Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true)
-            : art != null
-                ? pathImage(art, cacheWidth: 1000)
-                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF233A6B), Color(0xFF0E1630)], begin: Alignment.topLeft, end: Alignment.bottomRight)));
-    final title = Store.I.bTitle(idx).isNotEmpty ? Store.I.bTitle(idx) : (linked?.title ?? '');
-    final te = _isTelugu(title);
-    final sub = Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : '${clsName(_clsOf(idx))}  •  ${kSecShort[_songOf(idx)?.sec ?? Store.I.bSec(idx)]}';
-    return SizedBox(
-      width: bigW,
-      child: Stack(fit: StackFit.expand, children: [
-        img,
-        // మధ్యలో play గుర్తు
-        const Align(
-          alignment: Alignment(0, .62),
-          child: Icon(Icons.play_arrow_rounded, size: 54, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 14)]),
-        ),
-        // కింద మెత్తని fade — title చక్కగా కనిపించడానికి
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              // కింది భాగం బాగా ముదురు — తెల్లని పేరు స్పష్టంగా కనిపించాలి
-              colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xB3000000), Color(0xE0000000)],
-              stops: [0, .5, .70, .86, 1],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 14,
-          right: 14,
-          bottom: 13,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: te ? kRam : null,
-                  color: Colors.white,
-                  fontSize: te ? 19 : 17,
-                  fontWeight: te ? FontWeight.w400 : FontWeight.w700,
-                  height: 1.25,
-                )),
-            const SizedBox(height: 1),
-            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xBFFFFFFF), fontSize: 12.5)),
-          ]),
-        ),
-      ]),
+    final liked = pick != null && Store.I.liked(pick.ref);
+    return DeckItem(
+      image: Song.ok(custom)
+          ? imgProvider(custom!, width: 1000)
+          : asset != null
+              ? AssetImage(asset)
+              : art != null
+                  ? imgProvider(art, width: 1000)
+                  : null,
+      title: Store.I.bTitle(idx).isNotEmpty ? Store.I.bTitle(idx) : (linked?.title ?? ''),
+      sub: Store.I.bSub(idx).isNotEmpty ? Store.I.bSub(idx) : '${clsName(_clsOf(idx))}  •  ${kSecShort[pick?.sec ?? Store.I.bSec(idx)]}',
+      button: 'Listen Now',
+      icon: Icons.headphones_rounded,
+      sideIcon: pick == null ? Icons.arrow_forward_rounded : (liked ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+      sideColor: liked ? const Color(0xFFFF4D6A) : Colors.white,
+      onTap: () => _open(idx),
+      onSide: pick == null ? null : () => Store.I.toggleLike(pick.ref),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
     final on = _on;
-    // Echo Music లాంటి banner: మధ్యలో పెద్ద card (~77%), రెండు వైపులా ~9% పక్క cards, మధ్య ~2% gap
-    const pad = 0.0;
-    final W = w - pad * 2;
-    final small = W * .093;
-    final gap = W * .022;
-    final big = W - small * 2 - gap * 2;
-    final h = big * 1.10; // కొంచెం పొడవైన card
-
-    // t = item - page.  t:-2..-1 బయటి నుంచి ఎడమ ముక్కకి, -1..0 ఎడమ→పెద్ద, 0..1 పెద్ద→కుడి, 1..2 కుడి→బయటికి
-    final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, W + gap];
-    final rights = [-gap, small, small + gap + big, W, W + gap + small];
-    double lerpAt(List<double> xs, double t) {
-      final u = (t + 2).clamp(0.0, 4.0);
-      final i = u.floor().clamp(0, 3);
-      final f = u - i;
-      return xs[i] + (xs[i + 1] - xs[i]) * f;
-    }
-
-    return Column(children: [
-      if (on.isNotEmpty)
-        SizedBox(
-          height: h,
-          child: Stack(children: [
-            // గీసే భాగం
-            Positioned.fill(
-              left: pad,
-              right: pad,
-              child: AnimatedBuilder(
-                animation: _pc,
-                builder: (_, __) {
-                  final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
-                  final first = v.floor() - 2;
-                  final kids = <Widget>[];
-                  for (var p = first; p <= first + 5; p++) {
-                    final t = p - v;
-                    if (t <= -2 || t >= 2) continue;
-                    final l = lerpAt(lefts, t), r = lerpAt(rights, t);
-                    final cw = r - l;
-                    if (cw <= 0.5) continue;
-                    final idx = on[((p % on.length) + on.length) % on.length];
-                    kids.add(Positioned(
-                      left: l,
-                      width: cw,
-                      top: 0,
-                      bottom: 0,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(cw < 40 ? 8 : 12),
-                        child: Stack(fit: StackFit.expand, children: [
-                          OverflowBox(
-                            minWidth: big,
-                            maxWidth: big,
-                            alignment: Alignment.center,
-                            child: _content(idx, big),
-                          ),
-                          // పక్క banners కొంచెం dull గా
-                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * t.abs().clamp(0.0, 1.0)))),
-                        ]),
-                      ),
-                    ));
-                  }
-                  return Stack(clipBehavior: Clip.none, children: kids);
-                },
-              ),
-            ),
-            // swipe + tap కోసం కనిపించని పొర
-            Positioned.fill(
-              child: NotificationListener<ScrollStartNotification>(
-                onNotification: (n) {
-                  if (n.dragDetails != null) _startTimer();
-                  return false;
-                },
-                child: PageView.builder(
-                  controller: _pc,
-                  physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-                  itemBuilder: (_, p) => GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (d) {
-                      final x = d.localPosition.dx - pad;
-                      if (x < small + gap / 2) {
-                        _pc.previousPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
-                        _startTimer();
-                      } else if (x > small + gap * 1.5 + big) {
-                        _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
-                        _startTimer();
-                      } else {
-                        _open(on[((p % on.length) + on.length) % on.length]);
-                      }
-                    },
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
-    ]);
+    return BannerDeck(key: ValueKey(on.join(',')), bg: C.bg, items: [for (final i in on) _item(i)]);
   }
 }

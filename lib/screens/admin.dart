@@ -101,9 +101,9 @@ class _AdminTabState extends State<AdminTab> {
   Widget _keyView() {
     final step = _useKey ? 'key' : (_sent ? 'otp' : 'send');
     String title = 'Admin login';
-    String note = 'మీ number 8184995371 కి SMS OTP వస్తుంది.';
-    if (step == 'otp') note = '8184995371 కి వచ్చిన 6 అంకెల OTP టైప్ చేయండి.';
-    if (step == 'key') note = 'Admin key ఒక్కసారి ఇవ్వండి.';
+    String note = 'An SMS OTP will be sent to your number 8184995371.';
+    if (step == 'otp') note = 'Type the 6-digit OTP sent to 8184995371.';
+    if (step == 'key') note = 'Enter the admin key once.';
     final btn = step == 'send' ? 'Send OTP' : (step == 'otp' ? 'Verify OTP' : 'Open Admin Panel');
     final onBtn = step == 'send' ? _sendOtp : (step == 'otp' ? _verifyOtp : _claim);
     return Scaffold(
@@ -842,7 +842,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       final why = m.contains('unauthorized') || m.contains('permission')
           ? 'Server permission denied — Firebase Storage rules block this upload.'
           : m.contains('Server 412') || m.contains('Server 404')
-              ? 'Firebase Storage bucket సరిగ్గా set కాలేదు. Firebase console → Storage తెరిచి "Get started" చేయండి.\n\n$m'
+              ? 'Firebase Storage bucket is not set up. Open Firebase console → Storage and press "Get started".\n\n$m'
               : (m.contains('network') || m.contains('host') ? 'No internet. Check internet and try again.' : m);
       if (mounted) await showDone(context, 'Upload failed', message: why, ok: false);
       return null;
@@ -953,11 +953,11 @@ class _BannerAdmin extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 90),
       children: [
         const SizeGuide(items: [
-          GuideItem('Banner', '1000 × 1080', 'Home top banner (centre card)', 1000 / 1080),
+          GuideItem('Banner', '1000 × 1270', 'Home top banner', 1000 / 1270),
         ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
-          child: Text('Change image, title, subtitle, or turn on / off. Keep faces and text in the middle — the sides peek in the carousel.',
+          child: Text('Change image, title, subtitle, or turn on / off. Keep faces and text in the top half — the title and button come at the bottom.',
               style: TextStyle(color: C.sub, fontSize: 12.5, height: 1.35)),
         ),
         for (var i = 0; i < Store.I.bannerCount; i++)
@@ -968,7 +968,7 @@ class _BannerAdmin extends StatelessWidget {
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 child: AspectRatio(
-                  aspectRatio: 1000 / 1080,
+                  aspectRatio: 1000 / 1270,
                   child: () {
                     final c = Store.I.bannerImg['$i'] as String?;
                     final a = Store.I.bData(i)?.asset;
@@ -1182,7 +1182,7 @@ class HubThumbsAdmin extends StatelessWidget {
       await Cloud.setHub(i, u);
       Store.I.hubImg['$i'] = u;
       Store.I.applyHub(Map<String, dynamic>.from(Store.I.hubImg));
-      if (context.mounted) await showDone(context, '${_name(i)} thumbnail ✓', message: 'Home page లో ఇప్పుడే కనిపిస్తుంది.');
+      if (context.mounted) await showDone(context, '${_name(i)} thumbnail ✓', message: 'It shows on the home page now.');
     } catch (_) {
       if (context.mounted) await showDone(context, 'Upload failed', message: 'Check internet and try again.', ok: false);
     }
@@ -1193,8 +1193,8 @@ class HubThumbsAdmin extends StatelessWidget {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: C.card,
-        title: Text('${_name(i)} thumbnail తీసేయాలా?', style: TextStyle(color: C.text, fontSize: 16)),
-        content: Text('పాత default బొమ్మ మళ్ళీ కనిపిస్తుంది.', style: TextStyle(color: C.sub, fontSize: 13)),
+        title: Text('Remove ${_name(i)} image?', style: TextStyle(color: C.text, fontSize: 16)),
+        content: Text('The default image will show again.', style: TextStyle(color: C.sub, fontSize: 13)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Remove', style: TextStyle(color: Color(0xFFFF6B6B)))),
@@ -1207,7 +1207,7 @@ class HubThumbsAdmin extends StatelessWidget {
       final m = Map<String, dynamic>.from(Store.I.hubImg)..remove('$i');
       Store.I.applyHub(m);
     } catch (_) {
-      if (context.mounted) await showDone(context, 'Remove కాలేదు', message: 'Admin login / internet చూడండి.', ok: false);
+      if (context.mounted) await showDone(context, 'Could not remove', message: 'Check admin login / internet.', ok: false);
     }
   }
 
@@ -1218,7 +1218,7 @@ class HubThumbsAdmin extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Store.I,
         builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 30), children: [
-          Text('Audio, Class 1–5: 1000 × 1270 (కింద బటన్ వస్తుంది — పేరు పైభాగంలో)  ·  మంచి మాటలు, GK, Spoken English, Tables: 600 × 650  ·  JPG / PNG', style: TextStyle(color: C.sub, fontSize: 11)),
+          Text('Audio, Class 1–5: 1000 × 1270 — keep faces and text in the top half (the name and button come at the bottom)\nమంచి మాటలు, GK, Spoken English, Tables: 600 × 650  ·  JPG / PNG', style: TextStyle(color: C.sub, fontSize: 11)),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 3,
@@ -1233,7 +1233,7 @@ class HubThumbsAdmin extends StatelessWidget {
                   final u = Store.I.hubImg['$i'];
                   return Column(children: [
                     AspectRatio(
-                      aspectRatio: 7 / 10,
+                      aspectRatio: i < 6 ? 1000 / 1270 : 600 / 650,
                       child: GestureDetector(
                         onTap: () => _upload(context, i),
                         child: ClipRRect(
