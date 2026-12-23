@@ -99,10 +99,10 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF02050F), systemNavigationBarDividerColor: Color(0xFF02050F)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF010207), systemNavigationBarDividerColor: Color(0xFF010207)),
         // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1440), Color(0xFF070F2E), Color(0xFF02050F)], stops: [0, .45, 1])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1440), Color(0xFF060C24), Color(0xFF020510), Color(0xFF010207)], stops: [0, .42, .7, 1])),
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
@@ -210,7 +210,7 @@ class _Glow extends StatelessWidget {
             child: Opacity(opacity: .5, child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
           ),
         ),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xA60A1440), Color(0x800A1440), Color(0xFF050B22)], stops: [0, .5, 1]))),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xA60A1440), Color(0x99081034), Color(0xFF020510)], stops: [0, .5, .95]))),
       ]);
 }
 
@@ -262,7 +262,7 @@ class _DeckState extends State<_Deck> {
 
   /// వెనుక cards (e = 1): మధ్య నుంచి మెల్లగా ముదురై, కింద background లో పూర్తిగా కలిసిపోతాయి. e = 0: మామూలుగా
   Widget _fade(double e, Widget child) {
-    Color d(double a) => Color.fromRGBO(6, 11, 30, a * e);
+    Color d(double a) => Color.fromRGBO(3, 6, 18, a * e);
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (r) => LinearGradient(
@@ -405,14 +405,14 @@ class _HubCard extends StatelessWidget {
           color: const Color(0xFF000000),
           child: Stack(fit: StackFit.expand, children: [
             Image(image: _hubImage(i), fit: own ? BoxFit.cover : BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            // కింద మాత్రమే తేలికపాటి fade — బొమ్మ స్పష్టంగా కనిపించాలి
-            DecoratedBox(
+            // కింద నుంచి పైకి మెల్లమెల్లగా తగ్గే fade — ఎక్కడా ఒకేచోట మందంగా, గీతలా ఉండదు
+            const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: own ? const [Color(0x00000000), Color(0x59000000), Color(0xB3000000)] : const [Color(0x00000000), Color(0x73000000), Color(0xFF000000)],
-                  stops: own ? const [.6, .78, 1] : const [.6, .74, .81],
+                  colors: [Color(0x00000000), Color(0x04000000), Color(0x15000000), Color(0x32000000), Color(0x59000000), Color(0x85000000), Color(0xB2000000), Color(0xD9000000), Color(0xF5000000), Color(0xFF000000)],
+                  stops: [.28, .34, .40, .46, .52, .58, .64, .70, .76, .82],
                 ),
               ),
             ),
