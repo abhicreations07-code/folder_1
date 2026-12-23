@@ -1292,7 +1292,7 @@ class _StockPageState extends State<StockPage> {
                     TextSpan(text: '${w > 0 ? '${trimNum(w)} ft' : 'No size'} ', children: [
                       TextSpan(
                           text: '× ${trimNum(byW[w]!)}',
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: C.v)),
+                          style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink)),
                     ]),
                     style: const TextStyle(fontSize: 12, height: 1.3, color: C.ink),
                   ),
