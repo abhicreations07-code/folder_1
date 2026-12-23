@@ -52,7 +52,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
   // column widths (points) for S.No, Size, Qty, Rate, Amount; particulars flexes
   final wS = b.showFt ? 122.0 : 76.0; // room for "12 × 8 = 96 ft" on one line
-  const wNo = 42.0, wQ = 66.0, wR = 78.0, wA = 90.0;
+  const wNo = 50.0, wQ = 66.0, wR = 78.0, wA = 90.0;
   final occ = PdfColor.fromHex('#B4122B');
   String size(Item i) => i.w > 0 ? '${trimNum(i.w)} × ${trimNum(i.h)} ft' : '—';
 
@@ -82,7 +82,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             : center
                 ? pw.Alignment.center
                 : pw.Alignment.centerLeft,
-        child: pw.Text(s, style: _t(9.2, f: _F.b, c: PdfColors.white, ls: .5)),
+        // shrinks rather than breaking onto a second line
+        child: pw.FittedBox(
+            fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(9.2, f: _F.b, c: PdfColors.white, ls: .5))),
       );
 
   final rows = <pw.TableRow>[
@@ -107,7 +109,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       c(''),
       cell('Total', f: _F.b, c: _nv),
       c('${trimNum(b.flexFt)} ft', center: true),
-      c(old ? '' : '${trimNum(flex.fold(0.0, (a, i) => a + i.pieces))} nos', right: true),
+      c(old ? '' : trimNum(flex.fold(0.0, (a, i) => a + i.pieces)), right: true),
       c(_rs(flex.fold(0.0, (a, i) => a + numOf(i.r))), right: true),
       c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
     ]));
@@ -134,7 +136,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                   : size(it)),
           center: true,
           oneLine: true),
-      cell(it.offset ? '${trimNum(numOf(it.q))} nos' : (it.perSqft ? '${trimNum(it.area)} sq.ft' : '${trimNum(it.pieces)} nos'), right: true),
+      cell(it.offset ? trimNum(numOf(it.q)) : (it.perSqft ? '${trimNum(it.area)} sq.ft' : trimNum(it.pieces)), right: true),
       cell(_rs(numOf(it.r)), right: true),
       cell(_rs(it.amount), right: true, f: _F.s),
     ]));
@@ -181,7 +183,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell('$n', center: true),
       cell(c.label, f: _F.s),
       cell(c.hasSize ? size(it) : '—', center: true),
-      cell(c.qtyText, right: true),
+      cell(c.qtyText.replaceFirst(RegExp(r' nos$'), ''), right: true),
       cell(_rs(numOf(c.r)), right: true),
       cell(_rs(c.amount), right: true, f: _F.s),
     ]));
@@ -272,8 +274,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 pw.Container(width: 3, height: 15, color: _v),
                 pw.SizedBox(width: 8),
                 pw.Text(b.estimate ? 'ESTIMATE BILL' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
-                pw.SizedBox(width: 10),
-                pw.Container(
+                if (!b.estimate) pw.SizedBox(width: 10),
+                if (!b.estimate) pw.Container(
                   padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: pw.BoxDecoration(
                       border: pw.Border.all(color: _brand, width: .9), borderRadius: pw.BorderRadius.circular(3)),
@@ -448,8 +450,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
                         if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
                         if (b.estimate)
-                          totRow('Estimated total', _rs(t.grand),
-                              bg: PdfColor.fromHex('#EEF3FF'), fc: _nv, f: _F.s, size: 19, last: true)
+                          totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5, last: true)
                         else ...[
                           totRow('Total amount', _rs(t.grand),
                               bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
