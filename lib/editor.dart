@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:share_plus/share_plus.dart';
 
+import 'billfile.dart';
 import 'data.dart';
 import 'pdfbill.dart';
 import 'ui.dart';
@@ -192,7 +193,7 @@ class _EditorPageState extends State<EditorPage> {
                 Row(children: [
                   Expanded(
                       child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 21, height: 21), 'WhatsApp',
-                          const Color(0xFF15803D), _share)),
+                          const Color(0xFF15803D), _whatsApp)),
                   const SizedBox(width: 10),
                   Expanded(
                       child: _pdfBtn(const Icon(Icons.share_outlined, size: 20), 'Share', const Color(0xFF0E7490), _share)),
@@ -256,11 +257,15 @@ class _EditorPageState extends State<EditorPage> {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          onPressed: _busy ? null : f,
+          onPressed: f, // only the pressed one shows that it is working
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              ic,
+              if (_busy == l)
+                const SizedBox(
+                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              else
+                ic,
               const SizedBox(width: 7),
               Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             ]),
@@ -268,56 +273,128 @@ class _EditorPageState extends State<EditorPage> {
         ),
       );
 
-  bool _busy = false;
+  String? _busy; // label of the button that is working
 
   /// The bill as a file: the PDF itself, or its page as a JPG photo.
-  Future<(Uint8List, String)> _file(bool jpg) async {
+  Future<BillFile> _file(bool jpg) async {
     final pdf = await buildBillPdf(b, Store.i.shop);
-    if (!jpg) return (pdf, billFileName(b));
+    if (!jpg) return BillFile(pdf, billFileName(b));
     final page = await Printing.raster(pdf, pages: const [0], dpi: 200).first;
     final bytes = await compute(_toJpg, (page.pixels, page.width, page.height));
-    return (bytes, billFileName(b).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
+    return BillFile(bytes, billFileName(b).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
   }
 
-  Future<void> _run(Future<void> Function() job) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<T?> _run<T>(String button, Future<T> Function() job) async {
+    if (_busy != null) return null;
+    setState(() => _busy = button);
     try {
-      await job();
+      return await job();
     } catch (_) {
       if (mounted) toast(context, 'Could not make the file. Try again.');
+      return null;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = null);
     }
   }
 
-  Future<void> _keep({required bool jpg}) => _run(() async {
-        final (bytes, name) = await _file(jpg);
-        try {
-          final dir = Directory('/storage/emulated/0/Download/Maniraj');
-          await dir.create(recursive: true);
-          await File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
-          if (mounted) toast(context, '${jpg ? 'JPG' : 'PDF'} saved in Download / Maniraj');
-        } catch (_) {
-          // older phones do not allow it: system "Save as PDF", or the share list for the photo
-          if (jpg) {
-            await Share.shareXFiles([XFile.fromData(bytes, name: name, mimeType: 'image/jpeg')]);
-          } else {
-            await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
-          }
-        }
-      });
-
-  Future<void> _share() async {
-    final v = await pickSheet(context, 'File to send', const ['jpg', 'pdf'], '', labels: const ['JPG photo', 'PDF file']);
-    if (v == null) return;
-    await _run(() async {
-      final (bytes, name) = await _file(v == 'jpg');
-      await Share.shareXFiles(
-        [XFile.fromData(bytes, name: name, mimeType: v == 'jpg' ? 'image/jpeg' : 'application/pdf')],
-        text: 'Maniraj Flex Printing · Bill ${b.billNo}',
-      );
+  Future<void> _keep({required bool jpg}) async {
+    var saved = false;
+    final f = await _run(jpg ? 'Download JPG' : 'Download PDF', () async {
+      final f = await _file(jpg);
+      try {
+        final dir = Directory('/storage/emulated/0/Download/Maniraj');
+        await dir.create(recursive: true);
+        await File('${dir.path}/${f.name}').writeAsBytes(f.bytes, flush: true);
+        saved = true;
+      } catch (_) {
+        // older phones do not allow it: system "Save as PDF" for the PDF, opening or sending for the photo
+        if (!jpg) await Printing.layoutPdf(onLayout: (_) async => f.bytes, name: f.name);
+      }
+      return f;
     });
+    if (f == null || !mounted || (!saved && !jpg)) return;
+    await _next(f, saved);
+  }
+
+  /// After a download: open it, send it on WhatsApp or share it.
+  Future<void> _next(BillFile f, bool saved) async {
+    final kind = f.jpg ? 'JPG' : 'PDF';
+    final v = await sheet<String>(context,
+        title: saved ? '$kind downloaded' : '$kind ready',
+        sub: saved ? 'Saved in Download / Maniraj' : 'This phone did not allow saving. Open or send it from here.',
+        children: [
+          Builder(
+            builder: (c) => Column(children: [
+              for (final (k, l, ic, col) in [
+                ('open', 'Open file', const Icon(Icons.visibility_outlined, size: 22), C.nv),
+                ('wa', 'Send on WhatsApp', Image.asset('assets/img/wa_white.png', width: 22, height: 22),
+                    const Color(0xFF15803D)),
+                ('share', 'Share', const Icon(Icons.share_outlined, size: 21), const Color(0xFF0E7490)),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: col,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: () => Navigator.pop(c, k),
+                      icon: ic,
+                      label: Text(l, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ]);
+    if (v == null || !mounted) return;
+    try {
+      if (v == 'open') {
+        if (!await f.open() && mounted) toast(context, 'No app on this phone to open a $kind');
+      } else if (v == 'wa') {
+        await _toWhatsApp(f);
+      } else {
+        await _shareFile(f);
+      }
+    } catch (_) {
+      if (mounted) toast(context, 'Could not open the file. Try again.');
+    }
+  }
+
+  String get _msg => 'Maniraj Flex Printing · ${b.estimate ? 'Estimate' : 'Bill ${b.billNo}'}';
+
+  Future<void> _shareFile(BillFile f) =>
+      Share.shareXFiles([XFile.fromData(f.bytes, name: f.name, mimeType: f.mime)], text: _msg);
+
+  /// Straight into WhatsApp, where the customer is picked. Without WhatsApp: the usual share list.
+  Future<void> _toWhatsApp(BillFile f) async {
+    final apps = await BillFile.whatsApps();
+    if (!mounted) return;
+    var app = apps.firstOrNull;
+    if (apps.length > 1) {
+      app = await pickSheet(context, 'WhatsApp', apps, '',
+          labels: [for (final a in apps) a.endsWith('w4b') ? 'WhatsApp Business' : 'WhatsApp']);
+      if (app == null) return;
+    }
+    if (app == null || !await f.sendTo(app, _msg)) await _shareFile(f);
+  }
+
+  Future<bool?> _askJpg() async {
+    final v = await pickSheet(context, 'File to send', const ['jpg', 'pdf'], '', labels: const ['JPG photo', 'PDF file']);
+    return v == null ? null : v == 'jpg';
+  }
+
+  Future<void> _whatsApp() => _send('WhatsApp', _toWhatsApp);
+  Future<void> _share() => _send('Share', _shareFile);
+
+  Future<void> _send(String button, Future<void> Function(BillFile) to) async {
+    if (_busy != null) return;
+    final jpg = await _askJpg();
+    if (jpg == null || !mounted) return;
+    await _run(button, () async => to(await _file(jpg)));
   }
 
   Widget _preview() => Container(
