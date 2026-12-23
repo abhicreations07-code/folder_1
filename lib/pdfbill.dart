@@ -89,8 +89,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       cell(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(),
-          f: _F.s, sub: it.offset ? 'Offset printing' : 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft'),
-      cell(it.offset ? '${trimNum(numOf(it.q))} nos' : '${trimNum(it.area)} sq.ft', right: true),
+          f: _F.s, sub: it.offset ? 'Offset printing' : (it.w > 0 ? 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft' : null)),
+      cell(it.offset ? '${trimNum(numOf(it.q))} nos' : (it.perSqft ? '${trimNum(it.area)} sq.ft' : '${trimNum(it.pieces)} nos'), right: true),
       cell(inr(numOf(it.r)), right: true),
       cell(inr(it.amount), right: true, f: _F.s),
     ]));
@@ -242,7 +242,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               pw.Expanded(
                 flex: 3,
                 child: pw.Container(
-                  height: 64,
+                  height: b.occasion.trim().isEmpty ? 64 : 80,
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                     color: _soft,
@@ -257,6 +257,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(7.5, f: _F.b, c: _g7, ls: 1)),
                     pw.SizedBox(height: 2),
                     pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
+                    if (b.occasion.trim().isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(b.occasion.trim(), style: _t(11, f: _F.s, c: _v), maxLines: 1),
+                    ],
                     pw.SizedBox(height: 3),
                     pw.Row(children: [
                       if (b.cPhone.isNotEmpty) ...[
@@ -276,7 +280,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               if (!b.estimate) pw.Expanded(
                 flex: 2,
                 child: pw.Container(
-                  height: 64,
+                  height: b.occasion.trim().isEmpty ? 64 : 80,
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                       borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _ln, width: .8)),

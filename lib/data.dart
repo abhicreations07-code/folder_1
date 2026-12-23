@@ -94,7 +94,14 @@ String words(double value) {
 
 class Item {
   String d, sz, r, k, q;
-  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = ''});
+
+  /// 'pc': r is the price of one flex. 'sq': r is ₹/sq.ft, kept for bills made before quantity was added.
+  String u;
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc'});
+  bool get perSqft => !offset && u == 'sq';
+
+  /// How many flexes of this size (left empty = 1).
+  double get pieces => offset || perSqft || q.trim().isEmpty ? 1 : numOf(q);
   bool get offset => k == 'offset';
   double get w => _parse().$1;
   double get h => _parse().$2;
@@ -105,9 +112,9 @@ class Item {
     return (o != null ? numOf(o.group(0)) : 0, 0);
   }
 
-  double get area => offset ? 0 : w * h;
-  double get amount => offset ? numOf(q) * numOf(r) : area * numOf(r);
-  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q};
+  double get area => offset ? 0 : w * h * pieces;
+  double get amount => offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
+  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
@@ -116,7 +123,8 @@ class Item {
         sz: sz,
         r: (m['r'] ?? '').toString(),
         k: (m['k'] ?? 'flex').toString(),
-        q: (m['q'] ?? '').toString());
+        q: (m['q'] ?? '').toString(),
+        u: (m['u'] ?? 'sq').toString());
   }
 }
 
@@ -195,7 +203,7 @@ class Totals {
 }
 
 class Bill {
-  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise;
+  String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
   bool gstOn, sigOn, estimate, flexOn, offOn;
   int created;
   List<Item> items;
@@ -221,6 +229,7 @@ class Bill {
     this.pMode = 'Cash',
     this.notes = '',
     this.promise = '',
+    this.occasion = '',
     this.gstOn = false,
     this.sigOn = true,
     this.estimate = false,
@@ -252,7 +261,7 @@ class Bill {
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'created': created,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'created': created,
         'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -276,6 +285,7 @@ class Bill {
         pMode: (m['pMode'] ?? 'Cash').toString(),
         notes: (m['notes'] ?? '').toString(),
         promise: (m['promise'] ?? '').toString(),
+        occasion: (m['occasion'] ?? '').toString(),
         gstOn: m['gstOn'] == true,
         sigOn: m['sigOn'] != false,
         estimate: m['estimate'] == true,

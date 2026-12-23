@@ -19,7 +19,7 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   late Bill b = widget.bill.copy();
   int tab = 0;
-  final _items = <(TextEditingController, TextEditingController, TextEditingController)>[];
+  final _items = <(TextEditingController, TextEditingController, TextEditingController, TextEditingController)>[];
 
   @override
   void initState() {
@@ -34,6 +34,7 @@ class _EditorPageState extends State<EditorPage> {
     }
     if (!b.items.any((x) => x.offset)) b.items.add(Item(k: 'offset'));
     for (final it in b.items) {
+      if (it.perSqft && numOf(it.r) == 0) it.u = 'pc'; // nothing priced yet
       _addCtl(it);
     }
   }
@@ -42,7 +43,8 @@ class _EditorPageState extends State<EditorPage> {
     _items.add((
       TextEditingController(text: it.d),
       TextEditingController(text: it.offset ? it.q : it.sz),
-      TextEditingController(text: it.r)
+      TextEditingController(text: it.r),
+      TextEditingController(text: it.q.isEmpty ? '1' : it.q)
     ));
   }
 
@@ -52,6 +54,7 @@ class _EditorPageState extends State<EditorPage> {
       c.$1.dispose();
       c.$2.dispose();
       c.$3.dispose();
+      c.$4.dispose();
     }
     super.dispose();
   }
@@ -461,6 +464,8 @@ class _EditorPageState extends State<EditorPage> {
           if (!b.estimate) _f('Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
           _date(b.estimate ? 'Estimate date' : 'Bill date', b.billDate, (v) => b.billDate = v),
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
+          _f('Occasion', b.occasion, (v) => b.occasion = v,
+              hint: 'Birthday, function, ceremony…', cap: TextCapitalization.words),
           _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
           if (!b.estimate) _date('Delivery date', b.dDate, (v) => b.dDate = v),
           if (!b.estimate) _time(),
@@ -468,15 +473,12 @@ class _EditorPageState extends State<EditorPage> {
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
         _box('Flex & offset work', [
-          _workSwitch('Flex printing', 'Boards · size × ₹/sq.ft', Icons.panorama_outlined, b.flexOn, (v) => b.flexOn = v),
+          _workSwitch('Flex printing', 'Size · quantity · price', Icons.panorama_outlined, b.flexOn, (v) => b.flexOn = v),
           if (b.flexOn) ...[
             const SizedBox(height: 10),
             for (var i = 0; i < b.items.length; i++)
               if (!b.items[i].offset) _itemCard(i),
-            _addBtn('Flex board', () {
-              final last = b.items.where((x) => !x.offset).lastOrNull;
-              return Item(r: last?.r ?? '');
-            }),
+            _addBtn('Add flex', Item.new),
           ],
           const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
           _workSwitch('Offset printing', 'Cards, calendars · qty × ₹/piece', Icons.style_outlined, b.offOn, (v) => b.offOn = v),
@@ -773,10 +775,16 @@ class _EditorPageState extends State<EditorPage> {
         ),
       );
 
+  InputDecoration _cellDec(String l, String h) => InputDecoration(
+      labelText: l,
+      hintText: h,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14));
+
   Widget _itemCard(int i) {
     final it = b.items[i];
     final c = _items[i];
-    final a = it.area;
+    final no = b.items.take(i + 1).where((x) => x.offset == it.offset).length;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
@@ -787,7 +795,7 @@ class _EditorPageState extends State<EditorPage> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text(it.offset ? 'Offset work ${i + 1}' : 'Flex board ${i + 1}',
+          Text(it.offset ? 'Offset work $no' : 'Flex $no',
               style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.mute, fontWeight: FontWeight.w600)),
           const Spacer(),
           if (b.items.length > 1)
@@ -798,6 +806,7 @@ class _EditorPageState extends State<EditorPage> {
                 r.$1.dispose();
                 r.$2.dispose();
                 r.$3.dispose();
+                r.$4.dispose();
               }),
               child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
             ),
@@ -859,20 +868,33 @@ class _EditorPageState extends State<EditorPage> {
             : const Text('Type quantity and rate — it calculates automatically',
                 style: TextStyle(color: C.mute, fontSize: 13)),
         ] else ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Row(children: [
           Expanded(
-            flex: 13,
+            flex: 11,
             child: TextField(
               controller: c.$2,
               onChanged: (v) => setState(() => it.sz = v),
               autocorrect: false,
               enableSuggestions: false,
               keyboardType: TextInputType.visiblePassword,
-              decoration: const InputDecoration(labelText: 'Size in feet', hintText: '3 x 4'),
+              decoration: _cellDec('Size (ft)', '10 x 4'),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
+          if (!it.perSqft) ...[
+            Expanded(
+              flex: 8,
+              child: TextField(
+                controller: c.$4,
+                onChanged: (v) => setState(() => it.q = v),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [AmountFmt()],
+                decoration: _cellDec('Quantity', '1'),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             flex: 10,
             child: TextField(
@@ -880,22 +902,32 @@ class _EditorPageState extends State<EditorPage> {
               onChanged: (v) => setState(() => it.r = v),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [AmountFmt()],
-              decoration: const InputDecoration(labelText: '₹ / sq.ft'),
+              decoration: _cellDec(it.perSqft ? '₹ / sq.ft' : 'Price (₹)', '0'),
             ),
           ),
         ]),
-        const SizedBox(height: 8),
-        a > 0
-            ? Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
-                TextSpan(text: '${trimNum(it.w)} × ${trimNum(it.h)} = '),
-                TextSpan(
-                    text: '${trimNum(a)} sq.ft',
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-                TextSpan(text: ' × ₹${trimNum(numOf(it.r))} = '),
-                TextSpan(text: inr(it.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-              ]))
-            : const Text('Type size like 3 x 4 — it calculates automatically',
-                style: TextStyle(color: C.mute, fontSize: 13)),
+        const SizedBox(height: 12),
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            Text(
+                it.perSqft
+                    ? '${trimNum(it.area)} sq.ft × ₹${trimNum(numOf(it.r))}'
+                    : '${trimNum(it.pieces)} × ₹${trimNum(numOf(it.r))}',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: C.mute)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(inr(it.amount),
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: C.nv)),
+              ),
+            ),
+          ]),
+        ),
         ],
       ]),
     );
