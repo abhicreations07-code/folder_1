@@ -35,7 +35,6 @@ class HubPage extends StatefulWidget {
 
 class _HubPageState extends State<HubPage> {
   static const _imgs = kHubAssets;
-  final ValueNotifier<int> _cur = ValueNotifier(0); // ముందున్న card (0 = Audio, 1–5 = Class)
 
   @override
   void initState() {
@@ -68,7 +67,6 @@ class _HubPageState extends State<HubPage> {
   @override
   void dispose() {
     Store.I.removeListener(_warm);
-    _cur.dispose();
     super.dispose();
   }
 
@@ -99,33 +97,14 @@ class _HubPageState extends State<HubPage> {
         if (!didPop) SystemNavigator.pop(); // ఇక్కడ back నొక్కితే app మూసివేయి
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF02050F), systemNavigationBarDividerColor: Color(0xFF02050F)),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: _kHubBg, systemNavigationBarDividerColor: _kHubBg),
         // gradient screen మొత్తం — కింద navigation bar వెనుక వరకు, ఎక్కడా cut లేకుండా
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1440), Color(0xFF070F2E), Color(0xFF02050F)], stops: [0, .45, 1])),
+          decoration: const BoxDecoration(color: _kHubBg),
           child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: [
-            // ముందున్న card బొమ్మ రంగు — వెనుక మెత్తగా
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: size.height * .74,
-              child: RepaintBoundary(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _cur,
-                  builder: (_, i, __) => AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 600),
-                    layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, if (cur != null) cur]),
-                    child: _Glow(key: ValueKey('$i|${Store.I.hubImg['$i']}'), image: _hubImage(i)),
-                  ),
-                ),
-              ),
-            ),
-            // పైభాగం కొంచెం light గా
-            const Positioned(left: -80, right: -80, top: -140, height: 420, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0x283A4F8F), Color(0x003A4F8F)])))),
-            const Positioned.fill(child: CustomPaint(painter: _Stars())),
+            const Positioned(left: 0, right: 0, top: 0, height: 240, child: _TopGlow()),
             SafeArea(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -157,7 +136,7 @@ class _HubPageState extends State<HubPage> {
                   ]),
                 ),
                 SizedBox(height: 22 + extra * .1),
-                if (vis.isNotEmpty) _Deck(key: ValueKey(vis.join(',')), items: vis, height: deckH, onOpen: _open, onCur: (i) => _cur.value = i),
+                if (vis.isNotEmpty) _Deck(key: ValueKey(vis.join(',')), items: vis, height: deckH, onOpen: _open),
                 // మంచి మాటలు, GK, Spoken, Tables — banner కింద
                 if (learn.isNotEmpty) ...[
                   SizedBox(height: 28 + extra * .1),
@@ -198,20 +177,16 @@ ImageProvider _hubImage(int i) {
   return u != null ? imgProvider(u, width: 1000) : AssetImage(kHubAssets[i % kHubAssets.length]);
 }
 
-/// వెనుక మెత్తని రంగు — ముందున్న card బొమ్మ నుంచే
-class _Glow extends StatelessWidget {
-  final ImageProvider image;
-  const _Glow({super.key, required this.image});
+const _kHubBg = Color(0xFF0F1014); // మొదటి page — దాదాపు నలుపు
+
+/// పైన మాత్రమే మెత్తని రంగు: ఎడమ నీలం → మధ్య ఊదా → కుడి నలుపు; కిందకి background లో కలిసిపోతుంది
+class _TopGlow extends StatelessWidget {
+  const _TopGlow();
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        ClipRect(
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 50, sigmaY: 50, tileMode: TileMode.clamp),
-            child: Opacity(opacity: .5, child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-          ),
-        ),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xA60A1440), Color(0x800A1440), Color(0xFF050B22)], stops: [0, .5, 1]))),
-      ]);
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0E2D4C), Color(0xFF152D53), Color(0xFF1F284F), Color(0xFF281F42), Color(0xFF2B1731), Color(0xFF251225), Color(0xFF1D111B), Color(0xFF141217), Color(0xFF121116)], stops: [0, .14, .25, .37, .5, .63, .74, .85, 1])),
+        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000F1014), Color(0x290F1014), Color(0x730F1014), _kHubBg], stops: [0, .48, .72, 1]))),
+      );
 }
 
 /// పేర్చిన banners: ముందు పెద్ద card, కుడివైపు వెనుక రెండు cards అంచులు, ఎడమవైపు ముందటి card అంచు.
@@ -221,8 +196,8 @@ class _Deck extends StatefulWidget {
   static const kRatio = 442 / 349; // ఎత్తు / వెడల్పు
   final List<int> items;
   final double height;
-  final ValueChanged<int> onOpen, onCur;
-  const _Deck({super.key, required this.items, required this.height, required this.onOpen, required this.onCur});
+  final ValueChanged<int> onOpen;
+  const _Deck({super.key, required this.items, required this.height, required this.onOpen});
   @override
   State<_Deck> createState() => _DeckState();
 }
@@ -234,18 +209,22 @@ class _DeckState extends State<_Deck> {
   int _at(int p) => widget.items[(p - _base) % widget.items.length];
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onCur(_at(_base));
-    });
-  }
-
-  @override
   void dispose() {
     _pc.dispose();
     super.dispose();
   }
+
+  /// e = 1: కింద పూర్తిగా మాయం; 0: మామూలుగా
+  Widget _fade(double e, Widget child) => ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white, Colors.white, Colors.white.withOpacity(1 - e), Colors.white.withOpacity(1 - e)],
+          stops: const [0, .35, .8, 1],
+        ).createShader(r),
+        child: child,
+      );
 
   void _go(int d) {
     const t = Duration(milliseconds: 420);
@@ -294,7 +273,11 @@ class _DeckState extends State<_Deck> {
                     alignment: Alignment.topLeft,
                     child: Opacity(
                       opacity: t > 2 ? (3 - t).clamp(0.0, 1.0) : 1,
-                      child: RepaintBoundary(child: _HubCard(i: _at(p), radius: 25 * k)),
+                      // వెనుక cards: కింది భాగం background లో కలిసిపోతుంది, బటన్లు / పేరు కనిపించవు — ముందుకు వచ్చేకొద్దీ వస్తాయి
+                      child: _fade(
+                        t > 0 ? t.clamp(0.0, 1.0) : ((-t - .7) / .3).clamp(0.0, 1.0),
+                        RepaintBoundary(child: _HubCard(i: _at(p), radius: 25 * k, info: t > 0 ? (1 - t * 1.7).clamp(0.0, 1.0) : 1)),
+                      ),
                     ),
                   ),
                 ));
@@ -308,7 +291,6 @@ class _DeckState extends State<_Deck> {
           child: PageView.builder(
             controller: _pc,
             physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-            onPageChanged: (p) => widget.onCur(_at(p)),
             itemBuilder: (_, p) => GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) {
@@ -333,7 +315,8 @@ class _DeckState extends State<_Deck> {
 class _HubCard extends StatelessWidget {
   final int i; // 0 = Audio, 1–5 = Class
   final double radius;
-  const _HubCard({required this.i, required this.radius});
+  final double info; // పేరు, బటన్లు ఎంత కనిపించాలి (ముందు card = 1, వెనుకవి = 0)
+  const _HubCard({required this.i, required this.radius, this.info = 1});
 
   Widget _glass(Widget child, {double? width}) => Container(
         width: width,
@@ -341,7 +324,7 @@ class _HubCard extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(15),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE62F3138), Color(0xE645474E)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C1C1C), Color(0xFF38393B)]),
           border: Border.all(color: const Color(0x42FFFFFF)),
         ),
         child: child,
@@ -354,7 +337,7 @@ class _HubCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: ColoredBox(
-          color: const Color(0xFF04060D),
+          color: const Color(0xFF000000),
           child: Stack(fit: StackFit.expand, children: [
             Image(image: _hubImage(i), fit: BoxFit.fitWidth, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
             const DecoratedBox(
@@ -362,7 +345,7 @@ class _HubCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x0004060D), Color(0x9904060D), Color(0xF204060D), Color(0xFF04060D)],
+                  colors: [Color(0x00000000), Color(0x99000000), Color(0xF2000000), Color(0xFF000000)],
                   stops: [.52, .67, .78, .82],
                 ),
               ),
@@ -371,7 +354,7 @@ class _HubCard extends StatelessWidget {
               left: 14,
               right: 14,
               bottom: 13,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              child: Opacity(opacity: info, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(i == 0 ? 'పాటలు' : '${i}వ తరగతి', maxLines: 1, style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 29, fontWeight: FontWeight.w400, height: 1.35, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
                 const SizedBox(height: 3),
                 Text(i == 0 ? 'Songs  •  Rhymes  •  Padyalu' : 'Songs  •  Lessons  •  Stories', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB9BDCB), fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.4)),
@@ -387,28 +370,13 @@ class _HubCard extends StatelessWidget {
                   const SizedBox(width: 9),
                   _glass(const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 22), width: 46),
                 ]),
-              ]),
+              ])),
             ),
           ]),
         ),
       ),
     );
   }
-}
-
-class _Stars extends CustomPainter {
-  const _Stars();
-  static const _pts = [(.1, .07), (.79, .11), (.24, .26), (.87, .3), (.53, .05), (.16, .9), (.84, .85), (.62, .72), (.33, .62), (.93, .55)];
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0x88FFFFFF);
-    for (final (x, y) in _pts) {
-      c.drawCircle(Offset(x * s.width, y * s.height), 1.1, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
 }
 
 // ═════════════════════ తరగతి home — కింద navigation ═════════════════════
