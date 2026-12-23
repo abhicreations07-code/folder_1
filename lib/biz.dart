@@ -1784,8 +1784,8 @@ class _RollsStripState extends State<RollsStrip> {
 
 const flexWidths = [4.0, 5.0, 6.0, 8.0, 10.0];
 
-/// 5 L of each colour prints about 1000 sq.ft.
-const inkSqftPerL = 200.0;
+/// sq.ft printed by one 5 L tin. Yellow runs out sooner.
+double tinSqft(String colour) => colour == 'Yellow' ? 800 : 1000;
 const inkColours = <(String, Color)>[
   ('Cyan', Color(0xFF00A6D6)),
   ('Magenta', Color(0xFFD6188B)),
@@ -1819,7 +1819,7 @@ class StockLine {
   final double have, order;
   final int? rolls; // rolls left, an opened one counts as one
   const StockLine(this.name, this.have, this.order, {this.dot, this.rolls, this.perRoll = 0});
-  final double perRoll; // sq.ft in one full roll
+  final double perRoll; // sq.ft in one full roll or 5 L tin
   double get need => max(0.0, order - have);
 }
 
@@ -1857,7 +1857,7 @@ class StockLine {
     ],
     [
       for (final (c, col) in inkColours)
-        StockLine(c, max(0.0, (litres[c] ?? 0) * inkSqftPerL - bz.usedInk), ordered, dot: col),
+        StockLine(c, max(0.0, (litres[c] ?? 0) * tinSqft(c) / 5 - bz.usedInk), ordered, dot: col, perRoll: tinSqft(c)),
     ],
   );
 }
@@ -2143,9 +2143,8 @@ class _StockPanelState extends State<_StockPanel> {
                   ]),
                   style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
                 ),
-                if (x.rolls != null)
-                  Text('1 roll = ${trimNum(x.perRoll.roundToDouble())} ft',
-                      style: const TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w600, color: C.mute)),
+                Text('1 ${x.rolls != null ? 'roll' : 'tin (5 L)'} = ${trimNum(x.perRoll.roundToDouble())} ft',
+                    style: const TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w600, color: C.mute)),
               ]),
             ]),
           ),
@@ -2189,7 +2188,7 @@ class _StockPanelState extends State<_StockPanel> {
               padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
               child: Row(children: [
                 const Expanded(
-                    child: Text('ft = sq.ft · ink 5 L = 1000 ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.ink))),
+                    child: Text('ft = sq.ft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.ink))),
                 TextButton(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StockPage())),
                     child: const Text('Add stock', style: TextStyle(fontWeight: FontWeight.w700))),
