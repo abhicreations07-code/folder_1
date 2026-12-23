@@ -43,8 +43,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final t = b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
-  // column widths (points) for S.No, Qty, Rate, Amount; particulars flexes
-  const wNo = 46.0, wQ = 82.0, wR = 79.0, wA = 98.0;
+  // column widths (points) for S.No, Size, Qty, Rate, Amount; particulars flexes
+  const wNo = 42.0, wS = 76.0, wQ = 70.0, wR = 78.0, wA = 90.0;
+  String size(Item i) => i.w > 0 ? '${trimNum(i.w)} × ${trimNum(i.h)} ft' : '—';
 
   pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c}) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
@@ -75,6 +76,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     pw.TableRow(children: [
       head('S.NO.', center: true),
       head('PARTICULARS'),
+      head('SIZE', center: true),
       head('QTY.', right: true),
       head('RATE', right: true),
       head('AMOUNT', right: true),
@@ -88,7 +90,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       cell(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(),
-          f: _F.s, sub: it.offset ? 'Offset printing' : (it.w > 0 ? 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft' : null)),
+          f: _F.s, sub: it.offset ? 'Offset printing' : null),
+      cell(it.offset ? '—' : size(it), center: true),
       cell(it.offset ? '${trimNum(numOf(it.q))} nos' : (it.perSqft ? '${trimNum(it.area)} sq.ft' : '${trimNum(it.pieces)} nos'), right: true),
       cell(inr(numOf(it.r)), right: true),
       cell(inr(it.amount), right: true, f: _F.s),
@@ -99,6 +102,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       cell('Design charges', f: _F.s),
+      cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
       cell(inr(t.design), right: true, f: _F.s),
@@ -109,6 +113,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       cell('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges', f: _F.s),
+      cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
       cell(inr(t.iron), right: true, f: _F.s),
@@ -119,6 +124,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       cell('Fitting / other charges', f: _F.s),
+      cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
       cell(inr(t.other), right: true, f: _F.s),
@@ -130,7 +136,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     final it = Item(sz: c.sz);
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell(c.label, f: _F.s, sub: c.hasSize && it.w > 0 ? 'Size ${trimNum(it.w)} × ${trimNum(it.h)} ft' : null),
+      cell(c.label, f: _F.s),
+      cell(c.hasSize ? size(it) : '—', center: true),
       cell(c.qtyText, right: true),
       cell(inr(numOf(c.r)), right: true),
       cell(inr(c.amount), right: true, f: _F.s),
@@ -327,9 +334,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       columnWidths: {
                         0: const pw.FixedColumnWidth(wNo),
                         1: const pw.FlexColumnWidth(),
-                        2: const pw.FixedColumnWidth(wQ),
-                        3: const pw.FixedColumnWidth(wR),
-                        4: const pw.FixedColumnWidth(wA),
+                        2: const pw.FixedColumnWidth(wS),
+                        3: const pw.FixedColumnWidth(wQ),
+                        4: const pw.FixedColumnWidth(wR),
+                        5: const pw.FixedColumnWidth(wA),
                       },
                       border: pw.TableBorder(
                         verticalInside: pw.BorderSide(color: _vl, width: 1),
