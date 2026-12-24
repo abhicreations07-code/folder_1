@@ -4,6 +4,8 @@ import {FXHEAD} from './pro.js';
 import {Flow} from './flow.js';
 import {caOf,coOf} from './anims.js';
 import {cubeOf} from './grade.js';
+import {TXM,setTx,way} from './trans.js';
+const trSrc=id=>TXM.get(id)?.src||(D.tr[id]?S.tr_head+D.tr[id]+S.tr_tail:null);
 import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt,srcOf} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
@@ -92,7 +94,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(proOn(c))a(PRO);if(c.cube)a(LUT);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&trSrc(c.tr))a(trSrc(c.tr));if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(proOn(c))a(PRO);if(c.cube)a(LUT);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -159,8 +161,8 @@ export class Renderer{
     const one=(c,lt,role,dst)=>{const tx=this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
       const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
-      if(x&&D.tr[p.clips[x.b].tr]){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
-        this.into(base);const f=this.ask(S.tr_head+D.tr[B.tr]+S.tr_tail)||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);f.f('progress',/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);f.f('ratio',W/H);this.draw();
+      if(x&&trSrc(p.clips[x.b].tr)){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
+        this.into(base);const f=this.ask(trSrc(B.tr))||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);const tm=TXM.get(B.tr);f.f('progress',tm?way(B.trp,k):/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);if(tm)setTx(f,tm,B.trp);f.f('ratio',W/H);this.draw();
       }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
     for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;

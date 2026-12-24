@@ -1,6 +1,6 @@
 // The timeline: rows, clips, cutting, dragging, magnet.
 import{h,icon,menu,$}from'./dom.js';
-import{dur,startOf,total,clamp,mmss,newId,shot,sound,bend,trLen,srcOf,ramped}from'./model.js';
+import{dur,startOf,total,clamp,mmss,newId,shot,sound,bend,trLen,trPre,srcOf,ramped}from'./model.js';
 import{strip,wave,stripEvents}from'./media.js';
 let HT={overs:28,layers:50,clips:66,audio:38};try{HT={...HT,...JSON.parse(localStorage.tracks||'{}')};}catch{}const GAP=4,TOP=32;
 export class Timeline{
@@ -42,8 +42,8 @@ export class Timeline{
     const y=this.rowY('clips');p.clips.forEach((c,i)=>{if(!i)return;const at=startOf(p,i)*this.px+this.pad,len=trLen(p,i),w=Math.max(20,len*this.px),open=()=>{this.s.select('clips',c.id);this.ui.tab('trans');};
       if(!len){this.inn.append(h('button.jt',{title:'Add a transition','aria-label':'Add a transition',style:`left:${at-10}px;top:${y+HT.clips/2-10}px`,onpointerdown:e=>e.stopPropagation(),onclick:open},icon('plus',12)));return;}
       // like in Final Cut: a block over the cut; its ends change the time
-      const b=h('div.trb'+(this.s.sel?.id===c.id&&this.ui.on?.()==='trans'?'.on':''),{title:'Transition. Drag an end to change the time, double-click to change it.',style:`left:${at-w/2}px;width:${w}px;top:${y}px;height:${HT.clips}px`},h('i.a'),h('i.b'),h('u.l'),h('u.r'));
-      b.onpointerdown=e=>{if(e.button)return;e.stopPropagation();const side=e.target.tagName==='U'?(e.target.classList.contains('l')?-1:1):0;if(!side)return;b.setPointerCapture(e.pointerId);const s=this.s,x0=e.clientX,m0=len;s.begin();const mv=ev=>{c.trMs=Math.round(clamp(m0+(ev.clientX-x0)*side*2/this.px,120,Math.min(6000,dur(c)*.9,dur(p.clips[i-1])*.9)));const n=Math.max(20,trLen(p,i)*this.px);b.style.left=at-n/2+'px';b.style.width=n+'px';s.live();};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',()=>s.commit(),{once:true});};
+      const b=h('div.trb'+(this.s.sel?.id===c.id&&this.ui.on?.()==='trans'?'.on':''),{title:'Transition. Drag an end to change the time, double-click to change it.',style:`left:${at-w*trPre(c)}px;width:${w}px;top:${y}px;height:${HT.clips}px`},h('i.a'),h('i.b'),h('u.l'),h('u.r'));
+      b.onpointerdown=e=>{if(e.button)return;e.stopPropagation();const side=e.target.tagName==='U'?(e.target.classList.contains('l')?-1:1):0;if(!side)return;b.setPointerCapture(e.pointerId);const s=this.s,x0=e.clientX,m0=len;s.begin();const mv=ev=>{c.trMs=Math.round(clamp(m0+(ev.clientX-x0)*side*2/this.px,120,Math.min(6000,dur(c)*.9,dur(p.clips[i-1])*.9)));const n=Math.max(20,trLen(p,i)*this.px);b.style.left=at-n*trPre(c)+'px';b.style.width=n+'px';s.live();};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',()=>s.commit(),{once:true});};
       b.onclick=e=>{if(e.target.tagName!=='U')open();};b.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();menu(e.clientX,e.clientY,[['Change transition',open],['Delete transition',()=>this.s.edit(()=>{c.tr='';c.trMs=0;}),'','red']]);};this.inn.append(b);});
     // a plus after the last video and the last sound
     const plus=(k,x,y,z,t)=>this.inn.append(h('button.more',{title:t,'aria-label':t,style:`left:${x}px;top:${y}px;height:${z}px`,onpointerdown:e=>e.stopPropagation(),onclick:()=>this.ui.plus(k,{lane:0,end:true})},icon('plus',18)));

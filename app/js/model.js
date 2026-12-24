@@ -36,7 +36,9 @@ export const seen=(c,lt)=>{let k=1;const d=dur(c);if(c.vin>0&&lt<c.vin)k*=bend(l
 /** Length of the transition before clip i. */
 export const trLen=(p,i)=>{const c=p.clips[i];if(!i||!c?.tr)return 0;const m=Math.min(c.trMs||0,dur(c)*.9,dur(p.clips[i-1])*.9);return m>20?m:0;};
 /** The transition that is seen at t: from clip a to clip b, k from 0 to 1. */
-export function trAt(p,t){if(p.clips.length<2)return null;const i=clipAt(p,t),st=startOf(p,i),h=trLen(p,i)/2;if(h&&t<st+h&&t>=st-h)return{a:i-1,b:i,cut:st,k:(t-st+h)/(2*h)};if(i+1<p.clips.length){const e=st+dur(p.clips[i]),g=trLen(p,i+1)/2;if(g&&t>=e-g)return{a:i,b:i+1,cut:e,k:(t-e+g)/(2*g)};}return null;}
+/** How much of a transition lies before the cut: all of it, half, or nothing. */
+export const trPre=c=>c?.trAl==='start'?0:c?.trAl==='end'?1:.5;
+export function trAt(p,t){if(p.clips.length<2)return null;const i=clipAt(p,t),st=startOf(p,i),one=(b,cut)=>{const L=trLen(p,b);if(!L)return null;const a=cut-L*trPre(p.clips[b]);return t>=a&&t<a+L?{a:b-1,b,cut,k:(t-a)/L}:null;};return one(i,st)||(i+1<p.clips.length?one(i+1,st+dur(p.clips[i])):null);}
 /** The moment of its file that a clip shows t ms after its start; before the start and after the end it goes on as far as the file reaches. */
 export const srcAt=(c,lt)=>{const v=srcOf(c,lt);return c.type==='image'?v:Math.max(0,Math.min(v,Math.max(c.outMs-40,c.srcMs-60)));};
 export const project=(name,ratio='16:9')=>({id:newId(),name,ratio,updated:Date.now(),clips:[],layers:[],audio:[],overs:[],media:[]});

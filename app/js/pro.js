@@ -1,5 +1,6 @@
 // Professional transitions and effects for the desktop app. Added to the lists of data.js when the app starts.
 import D from './data.js';
+import{TX}from'./trans.js';
 // ---- shared pieces of the transitions ----
 const LIB=`
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -171,5 +172,5 @@ const wed=/Petal|Blossom|Champagne|Gold spiral|Golden hour|Bloom|Glow|Lantern|Gl
 for(const t of D.transitions){if(wed.test(t.name)&&/Premium|Festive|Light/.test(t.group))t.group='Wedding';}
 const order=['Cinematic blur','Professional','Wedding','Cinematic','Camera','Premium','Light','Basic','Liquid','Glitch','3D','Action','Festive','Shapes','More'];
 for(const t of PRO)D.tr[t.id]=t.src;
-D.transitions=[...PRO.map(({src,...t})=>({...t,pro:1})),...D.transitions].sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group));
+D.transitions=[...TX.map(t=>({id:t.id,name:t.name,group:t.group,x:1})),...[...PRO.map(({src,...t})=>({...t,pro:1})),...D.transitions].sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))];
 D.effects=[...PROFX.map(({src,...t})=>({...t,pro:1})),...D.effects];D.fxsrc=Object.fromEntries(PROFX.map(f=>[f.id,f.src]));
