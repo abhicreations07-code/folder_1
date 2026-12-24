@@ -27,6 +27,6 @@ static class Pc{
         using(var pn=new Pen(Color.FromArgb(70,70,75)))g.DrawPath(pn,q);}
       using(var f=new Font("Segoe UI",12*k,FontStyle.Regular,GraphicsUnit.Pixel))using(var br=new SolidBrush(Color.FromArgb(165,166,172)))using(var c=new StringFormat{Alignment=StringAlignment.Center}){g.DrawString(left,f,br,new RectangleF(0,h+8*k,Width,24*k),new StringFormat());string z=Math.Round(all*shown/1048576)+" of "+Math.Round(all/1048576)+" MB";c.Alignment=StringAlignment.Far;g.DrawString(z,f,br,new RectangleF(0,h+8*k,Width-1,24*k),c);}}
   }
-  [STAThread]static void Main(string[] v){try{SetProcessDPIAware();var p=new IntPtr(long.Parse(v[0]));int x=int.Parse(v[1]),y=int.Parse(v[2]),w=int.Parse(v[3]),h=int.Parse(v[4]);float k=int.Parse(v[5])/100f;
+  [STAThread]static void Main(string[] v){if(v.Length<9)return;try{SetProcessDPIAware();var p=new IntPtr(long.Parse(v[0]));int x=int.Parse(v[1]),y=int.Parse(v[2]),w=int.Parse(v[3]),h=int.Parse(v[4]);float k=int.Parse(v[5])/100f;
     Log("start "+string.Join(" ",v));var f=new Bar(p,x,y,w,h,k,double.Parse(v[6]),v[7],v[8]);f.Follow();f.Load+=(o,e)=>f.Follow();f.Shown+=(o,e)=>{f.Follow();f.Go();Log("shown at "+f.Location+" "+f.Size);};f.Show(new Own(GetAncestor(p,2)));Application.Run();Log("end");}catch(Exception e){Log(e.ToString());}}
 }

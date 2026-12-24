@@ -211,7 +211,7 @@ let fontsV=0;export const fontsChanged=()=>fontsV++;
 const photos=new Map();let photoCb=()=>{};export const onPhoto=f=>photoCb=f;
 export function photo(uri){if(!photos.has(uri)){photos.set(uri,null);loadPhoto(uri).then(b=>{photos.set(uri,b);photoCb();}).catch(()=>{});}return photos.get(uri);}
 let urlOf=u=>u;export const setUrl=f=>urlOf=f;
-export async function loadPhoto(uri,max=4096){const b=await(await fetch(urlOf(uri))).blob();let i=await createImageBitmap(b);const k=max/Math.max(i.width,i.height);if(k<1){const j=await createImageBitmap(i,{resizeWidth:Math.round(i.width*k),resizeHeight:Math.round(i.height*k),resizeQuality:'high'});i.close();i=j;}return i;}
+export async function loadPhoto(uri,max=4096){const b=await(await fetch(/^blob:/.test(uri)?uri:urlOf(uri))).blob();let i=await createImageBitmap(b);const k=max/Math.max(i.width,i.height);if(k<1){const j=await createImageBitmap(i,{resizeWidth:Math.round(i.width*k),resizeHeight:Math.round(i.height*k),resizeQuality:'high'});i.close();i=j;}return i;}
 
 /** Puts a square of -1..1 at (x,y) of the canvas, y down, with a size in px and a clockwise turn. */
 /** px, py: how far the picture turns away in space, like a card seen from the side. */

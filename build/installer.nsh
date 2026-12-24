@@ -217,6 +217,8 @@ Function pcWelcome
   ${If} ${UAC_IsInnerInstance}
     Abort
   ${EndIf}
+  ; virus scanners look at a new program for some seconds before it may start: that happens now, while the person reads
+  Exec '"$PLUGINSDIR\pcbar.exe" warm'
   !insertmacro pcTop "Install ProCut" "$pcDir"
   ${If} $hasPerMachineInstallation != "1"
     !insertmacro PC Link 40 420 200 24 "Change folder"
@@ -292,12 +294,12 @@ Function pcProgress
   GetDlgItem $0 $pcInner 1004
   ShowWindow $0 0
   System::Call 'user32::SetWindowPos(p r0, p 0, i -3000, i -3000, i 0, i 0, i 0x15)'
-  !insertmacro PX $R2 412
+  !insertmacro PX $R2 402
   !insertmacro PX $R3 700
-  !insertmacro PX $R4 6
+  !insertmacro PX $R4 22
   System::Call 'user32::CreateWindowEx(i 0, t "msctls_progress32", t "", i 0x50000009, i $R1, i $R2, i $R3, i $R4, p $pcInner, p 0, p 0, p 0)p.r0'
   !insertmacro pcGold
-  SendMessage $0 0x40A 1 15
+  SendMessage $0 0x40A 1 12
   ; over it: the thick bar with the percent and the time (ci/pcbar.cs); if it cannot start, the thin one stays
   !ifndef ESTIMATED_SIZE
     !define ESTIMATED_SIZE 620000
@@ -311,7 +313,7 @@ FunctionEnd
 
 Function pcDone
   !insertmacro pcTop "ProCut is installed" "Everything is ready. You will find it on the desktop and in the Start menu."
-  !insertmacro PC ProgressBar 40 452 700 6 ""
+  !insertmacro PC ProgressBar 40 446 700 10 ""
   !insertmacro pcGold
   SendMessage $0 0x402 100 0
   !insertmacro PC Bitmap 564 372 176 48 ""
