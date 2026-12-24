@@ -26,7 +26,7 @@ export class Player extends EventTarget{
   pic=(c,ms,role)=>{if(c.type==='image')return image(c.uri,()=>this.dirty=true);const e=this.el(c,ms),v=e.v,t=Math.max(0,Math.min(ms,c.srcMs-30))/1000;if(v.readyState<1)return null;
     if(this.on&&this.started){const gap=v.currentTime-t;if(role==='tail'&&ms>=c.srcMs-61){if(!v.paused)v.pause();}else if(role==='head'&&ms<=1){if(!v.paused)v.pause();if(gap>.04&&!e.seeking)this.go(e,0);}else if(v.paused&&!e.seeking){if(Math.abs(gap)>.04)this.go(e,t+.03);v.playbackRate=clamp(vAt(c,ms),.1,16);v.play().catch(()=>{});}
       else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else v.playbackRate=clamp(vAt(c,ms)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
-    else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking||performance.now()-e.t0>2500)this.go(e,t);else this.dirty=true;}
+    else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking||performance.now()-e.t0>7000)this.go(e,t);else this.dirty=true;}
       if(e.src!==c.uri&&!e.seeking&&performance.now()-this.seekT>260){const f=this.rest(c,ms);if(f)return f;}}
     if(this.on&&v.readyState>=2&&e.m!=null&&!e.seeking&&!v.paused&&vAt(c,ms)<.9&&smooth(c))return{img:v,w:v.videoWidth,h:v.videoHeight,v:'s'+e.m,m:e.m,at:v.currentTime};
     return v.readyState>=2?{img:v,w:v.videoWidth,h:v.videoHeight,v:this.on?e.n+'p':e.n+'_'+v.currentTime}:null;};
@@ -41,7 +41,7 @@ export class Player extends EventTarget{
     if(!this.on&&!this.dirty)return;this.dirty=false;this.miss=false;this.vis=this.see(this.s.p,this.t);
     try{this.r.render(this.s.p,Math.min(this.t,Math.max(0,T-1)),this.get,{show:this.s.sel?.kind==='overs'&&!this.on?this.s.sel.id:null,playing:this.on,hold:this.had});if(this.r.late)this.dirty=true;this.had=true;this.frames=(this.frames||0)+1;}catch(e){if(this.last!==String(e)){this.last=String(e);console.error(e);this.dispatchEvent(new CustomEvent('bad',{detail:e}));}}
     // a video that was not ready yet is asked for again, also while nothing moves
-    if(this.miss&&!this.on&&!this.mt)this.mt=setTimeout(()=>{this.mt=0;this.dirty=true;},90);
+    if(this.miss&&!this.on&&!this.mt)this.mt=setTimeout(()=>{this.mt=0;this.dirty=true;},240);
     if(++this.n%30===0||!this.on)this.near();}
   /** Opens what comes next and closes what is far away. */
   near(){const p=this.s.p,t=this.t;if(this.on){const i=clipAt(p,t),q=p.clips[i+1];const c=p.clips[i];if(q&&startOf(p,i+1)-t<3200&&!(q.uri===c.uri&&!q.tr&&q.speed===c.speed&&!q.ramp&&!c.ramp&&Math.abs(q.inMs-c.outMs)<60))this.ready(q);if(t<(p.lead||0)&&c)this.ready(c);for(const c of p.layers)if(c.startMs>t&&c.startMs-t<2500)this.ready(c);}
