@@ -73,6 +73,8 @@ class MainActivity : FlutterActivity() {
                     "thumb" -> bg(r, pics) { Media.thumb(applicationContext, c.argument<String>("uri")!!, c.argument<Boolean>("image")!!, c.argument<Number>("ms")!!.toLong(), c.argument<Int>("size")!!) }
                     "wave" -> waves.execute { val x = Media.wave(applicationContext, c.arguments as String); main.post { r.success(x) } }
                     "freeze" -> bg(r) { Media.freeze(applicationContext, c.argument<String>("uri")!!, c.argument<Number>("ms")!!.toLong()) }
+                    "hear" -> { hear(c.argument<String>("uri")!!, c.argument<Number>("from")!!.toInt(), c.argument<Number>("to")!!.toInt()); r.success(null) }
+                    "hearStop" -> { hearStop(); r.success(null) }
                     "recStart" -> startRec(r)
                     "recStop" -> r.success(stopRec())
                     "share" -> {
@@ -125,6 +127,26 @@ class MainActivity : FlutterActivity() {
         bg(r) { list.mapNotNull { Media.probe(applicationContext, it) } }
     }
 
+    private var ear: android.media.MediaPlayer? = null
+    private val earEnd = Runnable { hearStop(); ch.invokeMethod("event", mapOf("ev" to "hearEnd")) }
+
+    /** Plays a part of a sound in the music page. */
+    private fun hear(uri: String, from: Int, to: Int) {
+        hearStop()
+        val m = android.media.MediaPlayer()
+        ear = m
+        m.setDataSource(this, Uri.parse(uri))
+        m.setOnPreparedListener {
+            if (ear !== m) return@setOnPreparedListener
+            m.setOnSeekCompleteListener { if (ear === m) { m.start(); main.postDelayed(earEnd, (to - from).coerceAtLeast(100).toLong()) } }
+            m.seekTo(from.toLong(), android.media.MediaPlayer.SEEK_CLOSEST)
+        }
+        m.setOnErrorListener { _, _, _ -> earEnd.run(); true }
+        m.prepareAsync()
+    }
+
+    private fun hearStop() { main.removeCallbacks(earEnd); ear?.let { runCatching { it.release() } }; ear = null }
+
     private fun startRec(r: MethodChannel.Result) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             recWait = r
@@ -163,6 +185,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         if (rec == null) engine.pause()
+        hearStop()
         super.onStop()
     }
 

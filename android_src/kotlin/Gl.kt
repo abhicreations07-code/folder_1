@@ -187,7 +187,9 @@ class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
     val my = if (j.optBoolean("my")) -1f else 1f
     val bg = if (layer) 0 else j.optInt("bg", 0)
     val bgCol = j.optJSONArray("bgCol")?.floats() ?: floatArrayOf(0f, 0f, 0f)
-    val adj = j.optJSONArray("adj")?.floats()?.copyOf(42) ?: FloatArray(42)
+    val adj = j.optJSONArray("adj")?.floats()?.copyOf(53) ?: FloatArray(53)
+    val key = if (j.optBoolean("key")) (j.optJSONArray("keyCol")?.floats() ?: floatArrayOf(0f, 0.8f, 0.2f)) else null   // green screen
+    val keySet = j.optJSONArray("keySet")?.floats()?.copyOf(3) ?: floatArrayOf(0.6f, 0.35f, 0.9f)
     val hsl = (18 until 42).any { adj[it] != 0f }   // single colours are changed
     val flt = j.optJSONArray("flt")?.floats()?.copyOf(16) ?: FloatArray(16)
     val fi = j.optDouble("fi", 0.0).toFloat()
@@ -198,14 +200,29 @@ class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
     val animOut = j.optInt("aout", 0)
     val animOutS = j.optDouble("aoutd", 0.5).toFloat()
     val tr: String? = j.optString("tr", "").ifEmpty { null }
+    /** Slow movement for the whole length, as in films: 1 closer, 2 away, 3 to the left, 4 to the right, 5 up, 6 with a slight turn. */
+    val move = j.optInt("move", 0)
     val trUs = j.optLong("trMs", 0) * 1000L
 
     class Pose(var a: Float = 1f, var s: Float = 1f, var x: Float = 0f, var y: Float = 0f, var r: Float = 0f)
 
-    fun pose(t: Float): Pose {
+    fun pose(t: Float, still: Boolean = false): Pose {
         val p = Pose()
         val d = durUs / 1e6f
+        if (move > 0) {
+            val k = (t / d).coerceIn(0f, 1f)
+            val c = k - 0.5f
+            when (move) {
+                1 -> p.s *= 1.02f + 0.16f * k
+                2 -> p.s *= 1.18f - 0.16f * k
+                3 -> { p.s *= 1.16f; p.x -= 0.13f * c }
+                4 -> { p.s *= 1.16f; p.x += 0.13f * c }
+                5 -> { p.s *= 1.16f; p.y -= 0.13f * c }
+                6 -> { p.s *= 1.10f + 0.12f * k; p.r += 0.05f * c }
+            }
+        }
         if (animIn > 0 && t < animInS) apply(p, animIn, (t / animInS).coerceIn(0f, 1f))
+        if (still) return p   // the last picture in a transition: no leaving animation on top of it
         if (animOut > 0 && t > d - animOutS) apply(p, animOut, ((d - t) / animOutS).coerceIn(0f, 1f))
         return p
     }
@@ -288,7 +305,8 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             back()
             trans.apply {
                 use(); tex("uFrom", a.tex, 0); tex("uTo", b.tex, 1)
-                f("progress", (t / trS).coerceIn(0f, 1f)); f("ratio", W.toFloat() / H); draw()
+                f("progress", (t / trS).coerceIn(0f, 1f).let { it * 0.45f + it * it * (3f - 2f * it) * 0.55f })   // eased, so it starts and stops softly
+                f("ratio", W.toFloat() / H); draw()
             }
         }
         val e = GLES20.glGetError()
@@ -301,7 +319,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
         val rh = if (turned) w else h
         val kx = W.toFloat() / rw
         val ky = H.toFloat() / rh
-        val p = if (still || l.layer) Look.Pose() else l.pose(t)
+        val p = if (l.layer) Look.Pose() else l.pose(if (still) l.durUs / 1e6f else t, still)
         val zoom = if (l.layer) 1f else l.zoom
         val ox = if (l.layer) 0f else l.ox
         val oy = if (l.layer) 0f else l.oy
@@ -316,7 +334,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             }
         }
         dst()
-        prog("clip.glsl", "#define FX ${l.fx}\n#define HSL ${if (l.hsl) 1 else 0}\n").apply {
+        prog("clip.glsl", "#define FX ${l.fx}\n#define HSL ${if (l.hsl) 1 else 0}\n#define KEY ${if (l.key != null) 1 else 0}\n#define LAYER ${if (l.layer) 1 else 0}\n").apply {
             use()
             tex("uTex", tex, 0)
             tex("uBg", bgA?.tex ?: tex, 1)
@@ -326,6 +344,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             f("uAng", ang); f2("uOff", ox + p.x, -(oy + p.y)); f2("uMir", l.mx, l.my)
             f("uBgMode", l.bg.toFloat()); f3("uBgCol", l.bgCol); f("uAlpha", p.a)
             fv("uA", l.adj); fv("uF", l.flt); f("uFi", l.fi)
+            l.key?.let { f3("uKeyCol", it); f3("uKey", l.keySet) }
             f("uFxI", l.fxi); f("uT", max(0f, t))
             draw()
         }
@@ -350,7 +369,11 @@ class Over(j: JSONObject) {
     val h = j.getDouble("h").toFloat()
     val rot = j.getDouble("rot").toFloat()
     val fps = j.getInt("fps")
-    val anim = j.getJSONArray("anim").floats()   // alpha, scale, dx, dy, rot for each step
+    val anim = j.getJSONArray("anim").floats()   // 9 numbers for each step: see pieceAt in overs.dart
+    val add = j.optBoolean("add")
+    val bx = j.optDouble("bx", 0.0).toFloat()
+    val by = j.optDouble("by", 0.0).toFloat()
+    val band = j.optDouble("sw", 0.1).toFloat()
 }
 
 class OverFx(private val list: List<Over>) : GlEffect {
@@ -376,8 +399,9 @@ private class OverProgram(private val ctx: Context, private val list: List<Over>
                 continue
             }
             if (texs[i] == 0) texs[i] = upload(BitmapFactory.decodeFile(o.png) ?: continue, 0)
-            val n = o.anim.size / 5
-            val k = ((presentationTimeUs - o.startUs) * o.fps / 1_000_000L).toInt().coerceIn(0, n - 1) * 5
+            val n = o.anim.size / 9
+            val k = ((presentationTimeUs - o.startUs) * o.fps / 1_000_000L).toInt().coerceIn(0, n - 1) * 9
+            if (o.anim[k] < 0.004f || o.anim[k + 1] <= 0f) continue
             val m = FloatArray(16)
             Matrix.setIdentityM(m, 0)
             Matrix.scaleM(m, 0, 2f / w, 2f / h, 1f)
@@ -386,8 +410,10 @@ private class OverProgram(private val ctx: Context, private val list: List<Over>
             val s = o.anim[k + 1]
             Matrix.scaleM(m, 0, o.w * w * s / 2f, o.h * h * s / 2f, 1f)
             GLES20.glEnable(GLES20.GL_BLEND)
-            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            p.use(); p.m4("uM", m); p.f("uAlpha", o.anim[k]); p.tex("uTex", texs[i], 0); p.draw()
+            GLES20.glBlendFunc(GLES20.GL_ONE, if (o.add) GLES20.GL_ONE else GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            p.use(); p.m4("uM", m); p.f("uAlpha", o.anim[k])
+            p.f2("uShow", o.anim[k + 5], o.anim[k + 6]); p.f2("uBlur", o.anim[k + 7] * o.bx, o.anim[k + 7] * o.by); p.f("uShine", o.anim[k + 8]); p.f("uBand", o.band)
+            p.tex("uTex", texs[i], 0); p.draw()
         }
         GLES20.glDisable(GLES20.GL_BLEND)
     }

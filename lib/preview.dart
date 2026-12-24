@@ -173,10 +173,7 @@ class _PreviewState extends State<Preview> {
                       valueListenable: ed.t,
                       builder: (_, t, __) => ListenableBuilder(
                         listenable: Thumbs.changed,
-                        builder: (_, __) => Stack(children: [
-                          for (final o in ed.p.overs)
-                            if (t >= o.startMs && t < o.endMs || (ed.selId == o.id && !ed.playing.value)) _over(o, t),
-                        ]),
+                        builder: (_, __) => CustomPaint(size: view, painter: OversPaint(ed.p.overs, t, chosen: ed.panel == 'overanim' ? '' : ed.selId, playing: ed.playing.value)),
                       ),
                     ),
                   ),
@@ -192,24 +189,6 @@ class _PreviewState extends State<Preview> {
           ),
         );
       });
-
-  Widget _over(Over o, double t) {
-    final art = OverArt(o, view.width, photo: o.kind == 'photo' ? Photos.get(o.uri) : null);
-    final still = ed.selId == o.id && !ed.playing.value && ed.panel != 'text';
-    final q = still || t < o.startMs || t > o.endMs ? [o.alpha, 1.0, 0.0, 0.0, 0.0] : poseOf(o, t - o.startMs);
-    return Positioned(
-      left: (o.x + q[2]) * view.width - art.size.width / 2,
-      top: o.y * view.height + q[3] * view.width - art.size.height / 2,
-      width: art.size.width,
-      height: art.size.height,
-      child: IgnorePointer(
-        child: Opacity(
-          opacity: q[0],
-          child: Transform.rotate(angle: o.rot + q[4], child: Transform.scale(scale: q[1], child: CustomPaint(painter: OverPaint(art)))),
-        ),
-      ),
-    );
-  }
 
   List<Widget> _box() {
     final o = ed.over!;

@@ -434,11 +434,11 @@ class Ed extends ChangeNotifier {
   void addAudio(List<Map> items, {String kind = 'music'}) {
     edit(() {
       // Songs all begin at 00:00, one row under another. A voice begins where it was recorded.
-      var at = kind == 'music' ? 0 : t.value.round();
-      if (at >= p.durMs - 200) at = 0;
       for (final m in items) {
+        var at = kind == 'music' && m['sfx'] != true ? 0 : t.value.round();
+        if (at >= p.durMs - 200) at = 0;
         if (m['type'] == 'image' || m['hasAudio'] == false) continue;
-        final a = Audio.fromJson({'uri': m['uri'], 'name': m['name'], 'srcMs': m['srcMs'], 'kind': kind, 'startMs': at, 'inMs': 0, 'outMs': m['srcMs']});
+        final a = Audio.fromJson({'uri': m['uri'], 'name': m['name'], 'srcMs': m['srcMs'], 'kind': kind, 'startMs': at, 'inMs': m['inMs'] ?? 0, 'outMs': m['outMs'] ?? m['srcMs']});
         if (kind == 'music' && at + a.durMs > p.durMs) {
           a.outMs = math.max(500, p.durMs - at);
           a.fadeOut = math.min(1000, a.durMs ~/ 3);
@@ -469,6 +469,26 @@ class Ed extends ChangeNotifier {
       }
     });
     if (t.value > (layer?.durMs ?? 0)) seek(0);
+  }
+
+  /// Puts another file in place of the chosen video or sound; its look, place and length stay.
+  void replace(Map m) {
+    edit(() {
+      final c = clip, a = audio;
+      if (c != null) {
+        final len = c.durMs;
+        final n = Shot.fromJson({...c.toJson(), ...m, 'id': newId(), 'inMs': 0, 'outMs': m['srcMs'], 'speed': m['type'] == 'image' ? 1 : c.speed});
+        n.outMs = n.image ? len : math.min(n.srcMs, (len * n.speed).round());
+        final l = layer != null ? p.layers : p.clips;
+        l[l.indexOf(c)] = n;
+        selId = n.id;
+      } else if (a != null) {
+        final n = Audio.fromJson({...a.toJson(), 'id': newId(), 'uri': m['uri'], 'name': m['name'], 'srcMs': m['srcMs'], 'inMs': m['inMs'] ?? 0, 'outMs': m['outMs'] ?? m['srcMs']});
+        n.outMs = math.min(n.outMs, n.inMs + ((a.outMs - a.inMs) / a.speed * n.speed).round());
+        p.audio[p.audio.indexOf(a)] = n;
+        selId = n.id;
+      }
+    });
   }
 
   void addOver(Map m) {

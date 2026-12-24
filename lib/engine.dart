@@ -36,6 +36,8 @@ class Engine {
   static Future<List<Map>> pick(String kind) async => [for (final m in await _ch.invokeMethod<List>('pick', kind) ?? []) m as Map];
   static Future<Map?> probe(String uri) => _ch.invokeMethod<Map>('probe', uri);
   static Future<String?> freeze(String uri, int ms) => _ch.invokeMethod<String>('freeze', {'uri': uri, 'ms': ms});
+  static Future<void> hear(String uri, int from, int to) => _ch.invokeMethod('hear', {'uri': uri, 'from': from, 'to': to});
+  static Future<void> hearStop() => _ch.invokeMethod('hearStop');
   static Future<bool> recStart() async => await _ch.invokeMethod<bool>('recStart') ?? false;
   static Future<String?> recStop() => _ch.invokeMethod<String>('recStop');
   static Future<void> share(String uri) => _ch.invokeMethod('share', uri);

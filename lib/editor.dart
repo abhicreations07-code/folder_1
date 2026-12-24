@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'engine.dart';
 import 'export.dart';
+import 'library.dart';
 import 'models.dart';
 import 'panels.dart';
 import 'preview.dart';
@@ -41,12 +42,23 @@ class EditorPageState extends State<EditorPage> {
     ed.addLayers(l);
   }
 
+  bool _swap = false;
+
+  Future<void> _replace() async {
+    if (ed.audio != null) {
+      _swap = true;
+      await _music();
+      _swap = false;
+      return;
+    }
+    final l = await Engine.pick('media');
+    if (l.isNotEmpty) ed.replace(l.first);
+  }
+
   Future<void> _music() async {
-    final l = await Engine.pick('audio');
-    if (l.isEmpty) return;
-    if (!mounted) return;
-    if (l.every((m) => m['hasAudio'] == false)) return toast(context, 'That file has no sound.');
-    ed.addAudio(l);
+    final l = await Navigator.of(context).push<List<Map>>(MaterialPageRoute(builder: (_) => const MusicPage()));
+    if (l == null || l.isEmpty) return;
+    ed.audio != null && _swap ? ed.replace(l.first) : ed.addAudio(l);
   }
 
   Future<void> export() async {
@@ -216,7 +228,10 @@ class EditorPageState extends State<EditorPage> {
         if (!c.image) Tool(Icons.speed_rounded, 'Speed', () => ed.open('speed')),
         if (!c.image) Tool(Icons.volume_up_rounded, 'Volume', () => ed.open('volume')),
         if (!c.image && c.hasAudio) Tool(Icons.equalizer_rounded, 'Sound FX', () => ed.open('sound')),
+        if (!c.image && c.hasAudio) Tool(Icons.noise_aware_rounded, 'Noise', () => ed.open('noise')),
+        Tool(Icons.person_remove_alt_1_rounded, 'Green screen', () => ed.open('key')),
         if (ed.layer == null && ed.clipIndex > 0) Tool(Icons.auto_awesome_motion_rounded, 'Transition', () => ed.open('transition')),
+        Tool(Icons.gradient_rounded, 'Fade', () => ed.open('fade')),
         Tool(Icons.animation_rounded, 'Animation', () => ed.open('clipanim')),
         Tool(Icons.auto_fix_high_rounded, 'Effects', () => ed.open('effect')),
         Tool(Icons.filter_vintage_rounded, 'Filters', () => ed.open('filter')),
@@ -231,7 +246,8 @@ class EditorPageState extends State<EditorPage> {
         if (ed.layer == null) Tool(Icons.wallpaper_rounded, 'Background', () => ed.open('background')),
         if (!c.image && ed.layer == null) Tool(Icons.ac_unit_rounded, 'Freeze', ed.freeze),
         if (!c.image && c.hasAudio) Tool(c.mute ? Icons.volume_off_rounded : Icons.volume_mute_rounded, c.mute ? 'Unmute' : 'Mute', () => ed.edit(() => c.mute = !c.mute)),
-        if (!c.image && c.hasAudio) Tool(Icons.graphic_eq_rounded, 'Take sound', () => _takeSound(c)),
+        if (!c.image && c.hasAudio && !c.mute) Tool(Icons.link_off_rounded, 'Unlink audio', () => _takeSound(c)),
+        Tool(Icons.find_replace_rounded, 'Replace', _replace),
         Tool(Icons.copy_rounded, 'Copy', ed.duplicate),
         Tool(Icons.delete_outline_rounded, 'Delete', ed.remove, color: K.red),
       ];
@@ -239,8 +255,10 @@ class EditorPageState extends State<EditorPage> {
       l = [
         Tool(Icons.volume_up_rounded, 'Volume', () => ed.open('volume')),
         Tool(Icons.equalizer_rounded, 'Sound FX', () => ed.open('sound')),
+        Tool(Icons.noise_aware_rounded, 'Noise', () => ed.open('noise')),
         Tool(Icons.content_cut_rounded, 'Split', ed.split),
         Tool(Icons.speed_rounded, 'Speed', () => ed.open('speed')),
+        Tool(Icons.find_replace_rounded, 'Replace', _replace),
         Tool(Icons.copy_rounded, 'Copy', ed.duplicate),
         Tool(Icons.delete_outline_rounded, 'Delete', ed.remove, color: K.red),
       ];

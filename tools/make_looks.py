@@ -27,6 +27,9 @@ E_=[(1,"Blur","Basic"),(15,"Glow","Basic"),(17,"Zoom blur","Basic"),(14,"Lens","
 (5,"Shake","Motion"),(6,"Beat zoom","Motion"),(20,"Strobe","Motion"),(13,"Wave","Motion"),
 (2,"Glitch","Retro"),(7,"RGB split","Retro"),(3,"VHS","Retro"),(18,"Old film","Retro"),(4,"Grain","Retro"),(16,"Neon","Retro"),
 (19,"Light leak","Light"),(22,"Bokeh","Light"),(21,"Snow","Light"),(23,"Rain","Light"),
+(36,"Dust","Particles"),(29,"Gold dust","Particles"),(32,"Embers","Particles"),(38,"Stars","Particles"),(41,"Star speed","Particles"),(31,"Bubbles","Particles"),
+(37,"Smoke","Smoke"),(34,"Fog","Smoke"),(39,"Colour smoke","Smoke"),(33,"Lightning","Smoke"),(40,"Sun rays","Smoke"),
+(25,"Hearts","Festive"),(26,"Confetti","Festive"),(28,"Fireworks","Festive"),(27,"Sparkles","Festive"),(30,"Petals","Festive"),(42,"Marigold","Festive"),(35,"Neon frame","Festive"),
 (8,"Mirror","Split"),(10,"Four","Split"),(11,"Three","Split"),(12,"Kaleido","Split")]
 if __name__=="__main__":
     o="// Made by tools/make_looks.py\n\nclass FilterDef {\n  final String id, name, group;\n  final List<double> v;\n  const FilterDef(this.id, this.name, this.group, this.v);\n}\n\nconst filters = <FilterDef>[\n"

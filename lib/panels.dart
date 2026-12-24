@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import 'engine.dart';
 import 'formats.dart';
+import 'library.dart';
 import 'looks.dart';
 import 'models.dart';
 import 'overs.dart';
@@ -13,7 +15,7 @@ import 'transitions.dart';
 import 'ui.dart';
 
 const _titles = {
-  'transition': 'Transition', 'filter': 'Filters', 'adjust': 'Adjust', 'effect': 'Effects', 'speed': 'Speed', 'volume': 'Volume', 'sound': 'Sound effects', 'clipanim': 'Animation',
+  'transition': 'Transition', 'filter': 'Filters', 'adjust': 'Adjust', 'effect': 'Effects', 'speed': 'Speed', 'volume': 'Volume', 'sound': 'Sound effects', 'noise': 'Remove noise', 'fade': 'Fade in and out', 'key': 'Green screen', 'clipanim': 'Animation',
   'place': 'Position', 'ratio': 'Video size', 'background': 'Background', 'text': 'Text', 'sticker': 'Stickers', 'overanim': 'Animation', 'opacity': 'Opacity', 'voice': 'Record voice',
 };
 
@@ -106,6 +108,12 @@ class Panel extends StatelessWidget {
         return _speed(c, a);
       case 'volume' when c != null || a != null:
         return _volume(c, a);
+      case 'fade' when c != null:
+        return _fade(c);
+      case 'noise' when c != null || a != null:
+        return _noise(c, a);
+      case 'key' when c != null:
+        return _Key(ed, c, key: ValueKey(c.id));
       case 'sound' when c != null || a != null:
         return _sound(c, a);
       case 'clipanim' when c != null:
@@ -202,6 +210,45 @@ class Panel extends StatelessWidget {
       }),
       fade('Fade in', c?.fadeIn ?? a!.fadeIn, (x) => c != null ? c.fadeIn = x : a!.fadeIn = x),
       fade('Fade out', c?.fadeOut ?? a!.fadeOut, (x) => c != null ? c.fadeOut = x : a!.fadeOut = x),
+    ]);
+  }
+
+  Widget _fade(Shot c) {
+    final top = math.max(0.5, math.min(4.0, c.durMs / 2000));
+    Widget one(String n, double v, void Function(double) set) => Bar(n, v, 0, top, '${v.toStringAsFixed(1)}s', onStart: ed.begin, onEnd: ed.commit, onChanged: (x) {
+          set(x < 0.08 ? 0 : (x * 10).round() / 10);
+          ed.live();
+        });
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 14), children: [
+      const Text('Picture', style: TextStyle(color: K.gold, fontWeight: FontWeight.w600)),
+      one('Fade in', c.ain == 1 ? c.aind : 0, (x) {
+        c.ain = x == 0 ? 0 : 1;
+        if (x > 0) c.aind = x;
+      }),
+      one('Fade out', c.aout == 1 ? c.aoutd : 0, (x) {
+        c.aout = x == 0 ? 0 : 1;
+        if (x > 0) c.aoutd = x;
+      }),
+      if (!c.image && c.hasAudio) ...[
+        const Text('Sound', style: TextStyle(color: K.gold, fontWeight: FontWeight.w600)),
+        one('Fade in', c.fadeIn / 1000, (x) => c.fadeIn = (x * 1000).round()),
+        one('Fade out', c.fadeOut / 1000, (x) => c.fadeOut = (x * 1000).round()),
+      ],
+    ]);
+  }
+
+  Widget _noise(Shot? c, Audio? a) {
+    final v = c?.nr ?? a!.nr;
+    void set(double x) => c != null ? c.nr = x : a!.nr = x;
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 16, 18, 14), children: [
+      Row(children: [for (final (n, x) in const [('Off', 0.0), ('Light', 0.35), ('Medium', 0.65), ('Strong', 1.0)]) Pill(n, (v - x).abs() < 0.01, () => ed.edit(() => set(x)))]),
+      const SizedBox(height: 12),
+      Bar('Strength', v, 0, 1, '${(v * 100).round()}', mid: 0, onStart: ed.begin, onEnd: ed.commit, onChanged: (x) {
+        set(x < 0.03 ? 0 : x);
+        ed.refresh();
+      }),
+      const SizedBox(height: 6),
+      const Text('For fan, wind and hiss behind a voice. It needs about one second to learn the noise.', style: TextStyle(color: K.dim, fontSize: 12.5)),
     ]);
   }
 
@@ -372,6 +419,98 @@ class _ShelfState extends State<_Shelf> {
 
 List<String> _groups(Iterable<String> l) => l.toSet().toList();
 
+/// Green screen.
+class _Key extends StatefulWidget {
+  final Ed ed;
+  final Shot c;
+  const _Key(this.ed, this.c, {super.key});
+  @override
+  State<_Key> createState() => _KeyState();
+}
+
+class _KeyState extends State<_Key> {
+  Ed get ed => widget.ed;
+  Shot get c => ed.clip ?? widget.c;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!c.key) WidgetsBinding.instance.addPostFrameCallback((_) => _auto());
+  }
+
+  /// Finds the colour behind the person: the most common strong colour along the edges of the picture.
+  Future<void> _auto() async {
+    final at = c.image ? 0 : c.inMs + (c.outMs - c.inMs) ~/ 3;
+    final b = await Engine.thumbBytes(c.uri, c.image, at, 160);
+    var col = [0.0, 0.8, 0.2];
+    if (b != null) {
+      final im = (await (await ui.instantiateImageCodec(b)).getNextFrame()).image;
+      final d = (await im.toByteData())!;
+      final n = <int, List<double>>{};
+      for (var y = 0; y < im.height; y += 2) {
+        for (var x = 0; x < im.width; x += 2) {
+          if (y > im.height * 0.25 && x > im.width * 0.14 && x < im.width * 0.86) continue;
+          final i = (y * im.width + x) * 4;
+          final r = d.getUint8(i) / 255, g = d.getUint8(i + 1) / 255, bl = d.getUint8(i + 2) / 255;
+          final hi = math.max(r, math.max(g, bl)), lo = math.min(r, math.min(g, bl));
+          if (hi - lo < 0.18) continue;
+          final h = HSVColor.fromColor(Color.from(alpha: 1, red: r, green: g, blue: bl)).hue ~/ 24;
+          final e = n.putIfAbsent(h, () => [0, 0, 0, 0]);
+          e[0] += r;
+          e[1] += g;
+          e[2] += bl;
+          e[3]++;
+        }
+      }
+      if (n.isNotEmpty) {
+        final e = n.values.reduce((a, b) => a[3] >= b[3] ? a : b);
+        col = [e[0] / e[3], e[1] / e[3], e[2] / e[3]];
+      }
+    }
+    if (!mounted) return;
+    ed.edit(() {
+      c.key = true;
+      c.keyCol = col;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(String n, int i) => Bar(n, c.keySet[i], 0, 1, '${(c.keySet[i] * 100).round()}', mid: const [0.6, 0.35, 0.9][i], onStart: ed.begin, onEnd: ed.commit, onChanged: (v) {
+          c.keySet[i] = v;
+          ed.live();
+        });
+    Widget dot(List<double> k, String name) => Tooltip(
+          message: name,
+          child: GestureDetector(
+            onTap: () => ed.edit(() {
+              c.key = true;
+              c.keyCol = [...k];
+            }),
+            child: Container(
+              width: 38,
+              height: 38,
+              margin: const EdgeInsets.only(right: 10),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Color.from(alpha: 1, red: k[0], green: k[1], blue: k[2]), border: Border.all(color: Colors.white54, width: 1.5)),
+            ),
+          ),
+        );
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 12), children: [
+      Row(children: [
+        Pill('Off', !c.key, () => ed.edit(() => c.key = false)),
+        Pill('Auto', false, _auto),
+        dot(const [0.0, 0.85, 0.25], 'Green'),
+        dot(const [0.05, 0.25, 0.9], 'Blue'),
+        const Spacer(),
+        if (c.key) Container(width: 46, height: 30, decoration: BoxDecoration(color: Color.from(alpha: 1, red: c.keyCol[0], green: c.keyCol[1], blue: c.keyCol[2]), borderRadius: BorderRadius.circular(8), border: Border.all(color: K.gold, width: 1.5))),
+      ]),
+      const SizedBox(height: 8),
+      if (c.key) ...[bar('Strength', 0), bar('Soft edge', 1), bar('Clean edge', 2)],
+      if (ed.layer == null) const Text('To put a person over another video, add the green screen video with "Add layer".', style: TextStyle(color: K.dim, fontSize: 12.5)),
+    ]);
+  }
+}
+
 class _Transitions extends StatelessWidget {
   final Ed ed;
   final Shot c;
@@ -477,11 +616,19 @@ class _AdjustState extends State<_Adjust> {
     ('Brightness', Icons.light_mode_rounded, 0, true), ('Contrast', Icons.contrast_rounded, 1, true), ('Saturation', Icons.palette_rounded, 2, true), ('Vibrance', Icons.colorize_rounded, 17, true),
     ('Exposure', Icons.exposure_rounded, 3, true), ('Brilliance', Icons.flare_rounded, 12, true), ('Highlights', Icons.wb_sunny_outlined, 6, true), ('Shadows', Icons.nights_stay_rounded, 7, true),
     ('Whites', Icons.circle_outlined, 13, true), ('Blacks', Icons.circle, 14, true), ('Warmth', Icons.thermostat_rounded, 4, true), ('Tint', Icons.water_drop_rounded, 5, true), ('Hue', Icons.color_lens_rounded, 11, true),
-    ('Sharpen', Icons.change_history_rounded, 8, false), ('Clarity', Icons.hdr_strong_rounded, 15, true), ('Grain', Icons.grain_rounded, 16, false), ('Fade', Icons.blur_linear_rounded, 10, false), ('Vignette', Icons.vignette_rounded, 9, false),
+    ('Sharpen', Icons.change_history_rounded, 8, false), ('Clarity', Icons.hdr_strong_rounded, 15, true), ('Texture', Icons.texture_rounded, 43, true), ('Dehaze', Icons.foggy, 42, true), ('Grain', Icons.grain_rounded, 16, false), ('Fade', Icons.blur_linear_rounded, 10, false), ('Vignette', Icons.vignette_rounded, 9, false),
   ];
   static const colours = [0xFFFF4B4B, 0xFFFF9A3D, 0xFFFFE04A, 0xFF4CD964, 0xFF35D6E0, 0xFF4C7DFF, 0xFF9B5CFF, 0xFFFF4FC3];
   int i = 0, h = 0;
-  bool hsl = false;
+  String tab = 'Adjust';
+  bool get hsl => tab == 'HSL';
+  bool busy = false;
+
+  Future<void> _auto(bool all) async {
+    setState(() => busy = true);
+    await autoAdjust(widget.ed, all ? [...widget.ed.p.clips, ...widget.ed.p.layers] : [widget.c]);
+    if (mounted) setState(() => busy = false);
+  }
 
   Widget _bar(String name, int k, bool both) {
     final c = widget.c, ed = widget.ed;
@@ -500,23 +647,38 @@ class _AdjustState extends State<_Adjust> {
         height: 38,
         child: Row(children: [
           const SizedBox(width: 14),
-          Pill('Adjust', !hsl, () => setState(() => hsl = false)),
-          Pill('HSL colours', hsl, () => setState(() => hsl = true)),
-          const Spacer(),
-          IconButton(
-            tooltip: 'Enhance',
-            onPressed: () => ed.edit(() {
-              for (final (k, v) in const [(1, 0.12), (17, 0.25), (12, 0.20), (7, 0.12), (15, 0.18), (8, 0.15)]) {
-                c.adj[k] = v;
-              }
-            }),
-            icon: const Icon(Icons.auto_awesome_rounded, color: K.gold),
+          Expanded(
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final x in const ['Adjust', 'HSL', 'Curve', 'Grading']) Pill(x, tab == x, () => setState(() => tab = x)),
+            ]),
           ),
-          IconButton(tooltip: 'Reset', onPressed: () => ed.edit(() => c.adj = List.filled(42, 0.0, growable: true)), icon: const Icon(Icons.restart_alt_rounded)),
+          if (busy)
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)))
+          else ...[
+            TextButton.icon(onPressed: () => _auto(false), icon: const Icon(Icons.auto_awesome_rounded, size: 18), label: const Text('Auto')),
+            if (ed.p.clips.length + ed.p.layers.length > 1) TextButton(onPressed: () => _auto(true), child: const Text('Auto all')),
+          ],
+          IconButton(tooltip: 'Reset', onPressed: () => ed.edit(() => c.adj = List.filled(53, 0.0, growable: true)), icon: const Icon(Icons.restart_alt_rounded)),
           const SizedBox(width: 6),
         ]),
       ),
-      if (!hsl) ...[
+      if (tab == 'Curve')
+        Expanded(child: _Curve(ed, c))
+      else if (tab == 'Grading')
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 8), children: [
+            for (final (n, k) in const [('Shadows', 44), ('Highlights', 46)]) ...[
+              Text(n, style: const TextStyle(color: K.gold, fontWeight: FontWeight.w600)),
+              _Hue(c.adj[k], (v) {
+                c.adj[k] = v;
+                if (c.adj[k + 1] == 0) c.adj[k + 1] = 0.35;
+                ed.live();
+              }, ed.begin, ed.commit),
+              _bar('Amount', k + 1, false),
+            ],
+          ]),
+        )
+      else if (!hsl) ...[
         const SizedBox(height: 8),
         SizedBox(
           height: 88,
@@ -582,6 +744,194 @@ class _AdjustState extends State<_Adjust> {
   }
 }
 
+/// Colour strip.
+class _Hue extends StatelessWidget {
+  final double v;
+  final ValueChanged<double> set;
+  final VoidCallback start, end;
+  const _Hue(this.v, this.set, this.start, this.end);
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, b) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) {
+            start();
+            set((d.localPosition.dx / b.maxWidth).clamp(0.0, 0.999));
+            end();
+          },
+          onHorizontalDragStart: (_) => start(),
+          onHorizontalDragUpdate: (d) => set((d.localPosition.dx / b.maxWidth).clamp(0.0, 0.999)),
+          onHorizontalDragEnd: (_) => end(),
+          child: SizedBox(
+            height: 40,
+            child: Stack(alignment: Alignment.centerLeft, children: [
+              Container(height: 14, decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: LinearGradient(colors: [for (var i = 0; i <= 12; i++) HSVColor.fromAHSV(1, i * 30 % 360, 0.85, 1).toColor()]))),
+              Positioned(
+                left: v * (b.maxWidth - 24),
+                child: Container(width: 24, height: 24, decoration: BoxDecoration(shape: BoxShape.circle, color: HSVColor.fromAHSV(1, v * 360 % 360, 0.85, 1).toColor(), border: Border.all(color: Colors.white, width: 3))),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Light curve with five points: dark on the left, bright on the right.
+class _Curve extends StatefulWidget {
+  final Ed ed;
+  final Shot c;
+  const _Curve(this.ed, this.c);
+  @override
+  State<_Curve> createState() => _CurveState();
+}
+
+class _CurveState extends State<_Curve> {
+  int at = 2;
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.c.adj, ed = widget.ed;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+      child: Row(children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (_, b) => GestureDetector(
+              onPanDown: (d) => setState(() => at = (d.localPosition.dx / b.maxWidth * 4).round().clamp(0, 4)),
+              onPanStart: (_) => ed.begin(),
+              onPanUpdate: (d) => setState(() {
+                a[48 + at] = (a[48 + at] - d.delta.dy / b.maxHeight * 4).clamp(-1.0, 1.0);
+                ed.live();
+              }),
+              onPanEnd: (_) => ed.commit(),
+              child: CustomPaint(size: Size.infinite, painter: _CurvePaint(a.sublist(48, 53), at)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(const ['Blacks', 'Darks', 'Middle', 'Lights', 'Whites'][at], style: const TextStyle(color: K.dim, fontSize: 12.5)),
+          Text('${(a[48 + at] * 100).round()}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: K.gold)),
+          TextButton(
+            onPressed: () => ed.edit(() {
+              const s = [-0.12, -0.32, 0.0, 0.32, 0.10];
+              for (var i = 0; i < 5; i++) {
+                a[48 + i] = s[i];
+              }
+            }),
+            child: const Text('S curve'),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _CurvePaint extends CustomPainter {
+  final List<double> p;
+  final int at;
+  _CurvePaint(this.p, this.at);
+  double f(double x) {
+    var y = x;
+    for (var i = 0; i < 5; i++) {
+      final t = (1 - (x - i / 4).abs() * 4).clamp(0.0, 1.0);
+      y += t * t * (3 - 2 * t) * p[i] * 0.25;
+    }
+    return y.clamp(0.0, 1.0);
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(12)), Paint()..color = K.card);
+    final g = Paint()..color = K.line;
+    for (var i = 1; i < 4; i++) {
+      c.drawLine(Offset(s.width * i / 4, 0), Offset(s.width * i / 4, s.height), g);
+      c.drawLine(Offset(0, s.height * i / 4), Offset(s.width, s.height * i / 4), g);
+    }
+    c.drawLine(Offset(0, s.height), Offset(s.width, 0), g);
+    final l = Path()..moveTo(0, s.height * (1 - f(0)));
+    for (var i = 1; i <= 60; i++) {
+      l.lineTo(s.width * i / 60, s.height * (1 - f(i / 60)));
+    }
+    c.drawPath(
+        l,
+        Paint()
+          ..color = K.gold
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5);
+    for (var i = 0; i < 5; i++) {
+      final o = Offset((s.width * i / 4).clamp(8, s.width - 8), s.height * (1 - f(i / 4)));
+      c.drawCircle(o, i == at ? 9 : 6, Paint()..color = i == at ? K.gold : Colors.white);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CurvePaint o) => true;
+}
+
+/// Looks at each video and sets light, contrast and colours that suit it.
+Future<void> autoAdjust(Ed ed, List<Shot> l) async {
+  final done = <Shot, Map<int, double>>{};
+  for (final c in l) {
+    final hist = List.filled(256, 0);
+    var n = 0, sat = 0.0, gr = 0.0, gg = 0.0, gb = 0.0, gn = 0;
+    for (final f in c.image ? const [0.0] : const [0.15, 0.5, 0.85]) {
+      final b = await Engine.thumbBytes(c.uri, c.image, c.image ? 0 : (c.inMs + (c.outMs - c.inMs) * f).round(), 160);
+      if (b == null) continue;
+      final im = (await (await ui.instantiateImageCodec(b)).getNextFrame()).image;
+      final d = (await im.toByteData())!;
+      for (var i = 0; i + 3 < d.lengthInBytes; i += 8) {
+        final r = d.getUint8(i), g = d.getUint8(i + 1), bl = d.getUint8(i + 2);
+        hist[(0.2126 * r + 0.7152 * g + 0.0722 * bl).round().clamp(0, 255)]++;
+        n++;
+        final hi = math.max(r, math.max(g, bl)), lo = math.min(r, math.min(g, bl)), s = hi == 0 ? 0.0 : (hi - lo) / hi;
+        sat += s;
+        // nearly grey places show the colour of the light
+        if (s < 0.28 && hi > 50 && hi < 245) {
+          gr += r;
+          gg += g;
+          gb += bl;
+          gn++;
+        }
+      }
+      im.dispose();
+    }
+    if (n == 0) continue;
+    double at(double part) {
+      var s = 0;
+      for (var i = 0; i < 256; i++) {
+        s += hist[i];
+        if (s >= n * part) return i / 255;
+      }
+      return 1;
+    }
+
+    final mid = at(0.5), dark = at(0.02), light = at(0.98), low = at(0.12);
+    sat /= n;
+    double r2(double v) => (v * 100).round() / 100;
+    final ev = (math.log(0.46 / math.max(0.06, mid)) / math.ln2 * 0.55).clamp(-0.5, 0.7);
+    final m = <int, double>{
+      3: r2(ev / 1.1),
+      1: r2(((0.86 / math.max(0.2, light - dark) - 1) * 0.5).clamp(0.04, 0.32)),
+      6: light > 0.96 ? -0.28 : 0,
+      7: low < 0.10 ? 0.24 : 0.08,
+      42: dark > 0.14 ? r2(math.min(0.5, (dark - 0.10) * 2)) : 0,
+      17: r2(sat < 0.22 ? 0.36 : (sat < 0.4 ? 0.24 : 0.10)),
+      15: 0.16,
+      8: 0.14,
+    };
+    if (gn > n * 0.03) {
+      final a = (gr + gg + gb) / gn / 3 / 255;
+      m[4] = r2((-(gr - gb) / gn / 255 / math.max(0.25, a) * 0.9).clamp(-0.32, 0.32));
+      m[5] = r2(((gg - (gr + gb) / 2) / gn / 255 / math.max(0.25, a) * 1.6).clamp(-0.25, 0.25));
+    }
+    done[c] = m;
+  }
+  if (done.isEmpty) return;
+  ed.edit(() {
+    done.forEach((c, m) => m.forEach((k, v) => c.adj[k] = v));
+  });
+}
+
 class _ClipAnim extends StatefulWidget {
   final Ed ed;
   final Shot c;
@@ -593,12 +943,31 @@ class _ClipAnim extends StatefulWidget {
 class _ClipAnimState extends State<_ClipAnim> {
   bool out = false;
   static const n = ['None', 'Fade', 'Zoom out', 'Zoom in', 'From left', 'From right', 'From top', 'From bottom', 'Spin', 'Bounce'];
+  bool slow = false;
+  static const moves = ['None', 'Closer', 'Away', 'To left', 'To right', 'Up', 'Turn'];
   @override
   Widget build(BuildContext context) {
     final c = widget.c, ed = widget.ed;
     final v = out ? c.aout : c.ain, d = out ? c.aoutd : c.aind;
+    final tabs = Row(children: [
+      Pill('Start', !out && !slow, () => setState(() => out = slow = false)),
+      Pill('End', out && !slow, () => setState(() {
+            out = true;
+            slow = false;
+          })),
+      Pill('Cinematic move', slow, () => setState(() => slow = true)),
+    ]);
+    if (slow) {
+      return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 12), children: [
+        tabs,
+        const SizedBox(height: 14),
+        Wrap(runSpacing: 8, children: [for (var i = 0; i < moves.length; i++) Pill(moves[i], c.move == i, () => ed.edit(() => c.move = i))]),
+        const SizedBox(height: 10),
+        const Text('The picture moves slowly for its whole length.', style: TextStyle(color: K.dim, fontSize: 12.5)),
+      ]);
+    }
     return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 12), children: [
-      Row(children: [Pill('Start', !out, () => setState(() => out = false)), Pill('End', out, () => setState(() => out = true))]),
+      tabs,
       const SizedBox(height: 14),
       Wrap(runSpacing: 8, children: [
         for (var i = 0; i < n.length; i++)
@@ -634,20 +1003,39 @@ class _OverAnimState extends State<_OverAnim> {
   Widget build(BuildContext context) {
     final o = widget.o, ed = widget.ed;
     final names = [inAnims, outAnims, loopAnims][k];
-    final v = [o.ain, o.aout, o.loop][k];
+    final v = [o.ain, o.aout, o.loop, o.deco][k];
+    void show() {
+      ed.seek(math.max(o.startMs, k == 1 ? o.endMs - 1800 : o.startMs).toDouble());
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (!ed.playing.value && ed.panel == 'overanim') ed.toggle();
+      });
+    }
+
+    Widget pill(int i, String n) => Pill(n, v == i, () {
+          ed.edit(() => switch (k) { 0 => o.ain = i, 1 => o.aout = i, 2 => o.loop = i, _ => o.deco = i });
+          show();
+        });
+    final text = o.kind == 'text';
     return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 12), children: [
-      Row(children: [for (var i = 0; i < 3; i++) Pill(['Start', 'End', 'Repeat'][i], k == i, () => setState(() => k = i))]),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [for (var i = 0; i < (text ? 4 : 3); i++) Pill(['Start', 'End', 'Repeat', 'Light and particles'][i], k == i, () => setState(() => k = i))]),
+      ),
       const SizedBox(height: 14),
-      Wrap(runSpacing: 8, children: [
-        for (var i = 0; i < names.length; i++)
-          Pill(names[i], v == i, () {
-            ed.edit(() => k == 0 ? o.ain = i : (k == 1 ? o.aout = i : o.loop = i));
-            ed.seek(math.max(o.startMs, k == 1 ? o.endMs - 900 : o.startMs).toDouble());
-            Future.delayed(const Duration(milliseconds: 300), () {
-              if (!ed.playing.value && ed.panel == 'overanim') ed.toggle();
-            });
-          }),
-      ]),
+      if (k < 2 && text) ...[
+        const Text('Letter by letter', style: TextStyle(color: K.gold, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(runSpacing: 8, children: [for (final (i, n) in letterAnims) pill(i, n)]),
+        const SizedBox(height: 12),
+        const Text('Whole text', style: TextStyle(color: K.gold, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+      ],
+      if (k < 3) Wrap(runSpacing: 8, children: [for (var i = 0; i < names.length; i++) pill(i, names[i])]),
+      if (k == 3) ...[
+        Wrap(runSpacing: 8, children: [for (var i = 0; i < decos.length; i++) pill(i, decos[i])]),
+        const SizedBox(height: 12),
+        if (o.deco > 0) Colours(o.decoColor, (c) => ed.edit(() => o.decoColor = c)),
+      ],
     ]);
   }
 }
@@ -899,7 +1287,9 @@ class _VoiceState extends State<_Voice> {
     final m = await Engine.probe(u);
     if (m == null) return;
     ed.t.value = from.toDouble();
-    ed.addAudio([{...m, 'name': 'Voice'}], kind: 'voice');
+    final v = {...m, 'name': 'Voice ${mmss(m['srcMs'] as num)}'};
+    Library.add(v);
+    ed.addAudio([v], kind: 'voice');
   }
 
   @override

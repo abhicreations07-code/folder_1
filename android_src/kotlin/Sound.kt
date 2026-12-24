@@ -18,11 +18,14 @@ import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /** Volume, fades and sound effects. Loud sound is rounded off softly, so 300% does not crackle. */
-class Sound(private val volume: Float, private val inUs: Long, private val outUs: Long, private val durUs: Long, private val fx: Int) : BaseAudioProcessor() {
+class Sound(private val volume: Float, private val inUs: Long, private val outUs: Long, private val durUs: Long, private val fx: Int, private val clean: Float) : BaseAudioProcessor() {
     private var rate = 44100
     private var ch = 2
     private var frame = 0L
     private var fxs: Array<Voice> = emptyArray()
+    private var cleaners: Array<Clean> = emptyArray()
+    private var skip = 0   // the cleaner answers a little late: that much is dropped at the start
+    private var owed = 0   // ... and still has to come at the end
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT && inputAudioFormat.encoding != C.ENCODING_PCM_FLOAT)
@@ -36,6 +39,9 @@ class Sound(private val volume: Float, private val inUs: Long, private val outUs
         ch = inputAudioFormat.channelCount
         frame = streamMetadata.positionOffsetUs * rate / 1_000_000
         fxs = Array(ch) { Voice(fx, rate, it) }
+        cleaners = if (clean > 0.01f) Array(ch) { Clean(rate, clean) } else emptyArray()
+        skip = if (cleaners.isEmpty()) 0 else Clean.DELAY
+        owed = 0
     }
 
     private fun gain(us: Long): Float {
@@ -56,16 +62,40 @@ class Sound(private val volume: Float, private val inUs: Long, private val outUs
         val out = replaceOutputBuffer(inputBuffer.remaining())
         val float = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         while (inputBuffer.hasRemaining()) {
-            val g = gain(frame * 1_000_000 / rate)
-            for (c in 0 until ch) {
-                val x = if (float) inputBuffer.float else inputBuffer.short / 32768f
-                val y = soft((if (fx == 0) x else fxs[c].run(x, frame)) * g)
-                if (float) out.putFloat(y) else out.putShort((y * 32767f).toInt().toShort())
-            }
-            frame++
+            for (c in 0 until ch) one[c] = if (float) inputBuffer.float else inputBuffer.short / 32768f
+            put(out, float)
         }
         out.flip()
     }
+
+    private val one = FloatArray(16)
+
+    private fun put(out: ByteBuffer, float: Boolean) {
+        if (cleaners.isNotEmpty()) {
+            for (c in 0 until ch) one[c] = cleaners[c].run(one[c])
+            if (skip > 0) { skip--; owed++; return }
+        }
+        val g = gain(frame * 1_000_000 / rate)
+        for (c in 0 until ch) {
+            val y = soft((if (fx == 0) one[c] else fxs[c].run(one[c], frame)) * g)
+            if (float) out.putFloat(y) else out.putShort((y * 32767f).toInt().toShort())
+        }
+        frame++
+    }
+
+    override fun getOutput(): ByteBuffer {
+        if (super.isEnded() && owed > 0) {
+            val n = owed
+            owed = 0
+            skip = 0
+            val out = replaceOutputBuffer(n * inputAudioFormat.bytesPerFrame)
+            for (i in 0 until n) { one.fill(0f); put(out, inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT) }
+            out.flip()
+        }
+        return super.getOutput()
+    }
+
+    override fun isEnded() = super.isEnded() && owed == 0
 
     /** One speaker side of an effect. */
     private class Voice(private val fx: Int, private val rate: Int, private val side: Int) {

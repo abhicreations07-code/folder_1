@@ -122,7 +122,10 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
         final oy = _ruler + 6.0;
         final my = oy + overL.length * (_lane + _gap) + (overL.isEmpty ? 10 : 4);
         final layL = lanes(ed.p.layers, (l) => l.startMs, (l) => l.endMs);
-        final ly = my + _main + 8;
+        // the sound that belongs to the main videos lies right under them until it is unlinked
+        final linked = ed.p.clips.any((c) => !c.image && c.hasAudio && !c.mute);
+        final sy = my + _main + 3;
+        final ly = my + _main + (linked ? 34 : 8);
         final ay = ly + layL.length * (_film + _gap) + 2;
         final full = ay + math.max(1, audL.length) * (_lane + _gap) + 16;
         final free = math.max(0.0, full - box.maxHeight);
@@ -175,6 +178,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
                                 if (_from == null) ...[
                                   for (var l = 0; l < overL.length; l++)
                                     for (final o in _lastOn(overL[l], (x) => x.id)) ..._bar(o.id, Sel.over, o.startMs, o.endMs, oy + l * (_lane + _gap), _overBody(o), over: o),
+                                  if (linked) ..._linked(sy),
                                   for (var l = 0; l < layL.length; l++)
                                     for (final c in _lastOn(layL[l], (x) => x.id)) ..._bar(c.id, Sel.layer, c.startMs, c.endMs, ly + l * (_film + _gap), _face(c, false, at: c.startMs), layer: c),
                                   for (var l = 0; l < audL.length; l++)
@@ -206,6 +210,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
                     child: Stack(children: [
                       for (var l = 0; l < overL.length; l++) _name(lead - vy + oy + l * (_lane + _gap), _lane, _overName(overL[l]), overL[l].every((o) => o.kind == 'text') ? Icons.title_rounded : Icons.emoji_emotions_rounded, K.violet),
                       _name(lead - vy + my, _main, layL.isEmpty ? 'Video' : 'Video 1', Icons.movie_rounded, K.gold),
+                      if (linked) _name(lead - vy + sy, 26, 'Sound', Icons.link_rounded, const Color(0xFF5CC8E8)),
                       for (var l = 0; l < layL.length; l++) _name(lead - vy + ly + l * (_film + _gap), _film, layL[l].every((c) => c.image) ? 'Photo ${l + 2}' : 'Video ${l + 2}', layL[l].every((c) => c.image) ? Icons.image_rounded : Icons.movie_rounded, K.gold),
                       for (var l = 0; l < audL.length; l++)
                         _name(lead - vy + ay + l * (_lane + _gap), _lane, '${audL[l].every((a) => a.kind == 'voice') ? 'Voice' : 'Audio'} ${l + 1}', audL[l].every((a) => a.kind == 'voice') ? Icons.mic_rounded : Icons.music_note_rounded, const Color(0xFF43D6C5)),
@@ -258,12 +263,42 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           ),
           alignment: Alignment.center,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: h > 40 ? 17 : 13, color: c),
-            const SizedBox(height: 1),
+            if (h > 28) Icon(icon, size: h > 40 ? 17 : 13, color: c),
+            if (h > 28) const SizedBox(height: 1),
             Text(text, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 10.5, height: 1.1, fontWeight: FontWeight.w600)),
           ]),
         ),
       );
+
+  List<Widget> _linked(double y) {
+    final out = <Widget>[];
+    var t = 0;
+    for (final c in ed.p.clips) {
+      final s = t;
+      t += c.durMs;
+      if (c.image || !c.hasAudio || c.mute) continue;
+      final a = Audio.fromJson({'uri': c.uri, 'srcMs': c.srcMs, 'startMs': s, 'inMs': c.inMs, 'outMs': c.outMs, 'speed': c.speed, 'volume': c.volume});
+      out.add(Positioned(
+        key: ValueKey('s${c.id}'),
+        left: at(s) + 1,
+        top: y,
+        width: math.max(4, px(c.durMs) - 2),
+        height: 26,
+        child: GestureDetector(
+          onTap: () => ed.select(Sel.clip, c.id),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: const Color(0xFF0C3F4F), borderRadius: BorderRadius.circular(7), border: Border.all(color: ed.selId == c.id ? K.gold : Colors.transparent, width: 1.5)),
+            child: Stack(fit: StackFit.expand, children: [
+              CustomPaint(painter: _Wave(a, pps, _near(px(s)))),
+              const Align(alignment: Alignment.topLeft, child: Padding(padding: EdgeInsets.fromLTRB(5, 2, 0, 0), child: Icon(Icons.link_rounded, size: 12, semanticLabel: 'Linked sound'))),
+            ]),
+          ),
+        ),
+      ));
+    }
+    return out;
+  }
 
   // ---- main track ----
   List<Widget> _clips(double y) {
@@ -627,7 +662,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 2, 6, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(a.kind == 'voice' ? Icons.mic_rounded : Icons.music_note_rounded, size: 12),
+              Icon(a.kind == 'voice' ? Icons.mic_rounded : (a.kind == 'sfx' ? Icons.bolt_rounded : Icons.music_note_rounded), size: 12),
               const SizedBox(width: 3),
               Expanded(child: Text('${a.volume == 1 ? '' : '${(a.volume * 100).round()}  '}${a.snd == 0 ? '' : '${sounds[a.snd]}  '}${a.name}', maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500))),
             ]),

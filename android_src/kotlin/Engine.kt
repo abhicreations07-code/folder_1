@@ -74,7 +74,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         val mix = ChannelMixingAudioProcessor()
         for (n in 1..6) mix.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantPower(n, 2))
         val fx = c.optInt("snd", 0)
-        return listOfNotNull(mix, Sound.pitch(fx), Sound(c.optDouble("volume", 1.0).toFloat(), c.optLong("fadeInMs") * 1000, c.optLong("fadeOutMs") * 1000, durUs, fx))
+        return listOfNotNull(mix, Sound.pitch(fx), Sound(c.optDouble("volume", 1.0).toFloat(), c.optLong("fadeInMs") * 1000, c.optLong("fadeOutMs") * 1000, durUs, fx, c.optDouble("nr", 0.0).toFloat()))
     }
 
     /** One video or photo with its cut, speed, sound and look. */
@@ -299,7 +299,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
                     Log.e(TAG, "player", e)
                     // A busy phone can miss a deadline while the preview is rebuilt: start again quietly.
                     val j = lastJson
-                    if (j != null && retries < 3 && e.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
+                    if (j != null && retries < 4 && e.errorCode != PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND && e.errorCode != PlaybackException.ERROR_CODE_IO_NO_PERMISSION) {
                         retries++
                         val at = lastAt
                         drop()

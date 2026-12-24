@@ -13,11 +13,11 @@ int _i(Object? v, [int or = 0]) => (v as num?)?.toInt() ?? or;
 class Shot {
   String id, uri, type, mime, name;
   int srcMs, w, h, inMs, outMs, startMs, snd;
-  bool hasAudio, mute, mx, my;
-  double speed, volume, zoom, ox, oy, ang, fi, fxi, aind, aoutd, alpha;
+  bool hasAudio, mute, mx, my, key;
+  double speed, volume, zoom, ox, oy, ang, fi, fxi, aind, aoutd, alpha, nr;
   String fit, filter, tr;
-  int rot90, bg, fx, ain, aout, trMs, fadeIn, fadeOut;
-  List<double> bgCol, adj;
+  int rot90, bg, fx, ain, aout, trMs, fadeIn, fadeOut, move;
+  List<double> bgCol, adj, keyCol, keySet; // key: green screen colour, and strength / softness / edge cleaning
 
   Shot.fromJson(Map m)
       : id = m['id'] ?? newId(),
@@ -32,6 +32,10 @@ class Shot {
         outMs = _i(m['outMs'], _i(m['srcMs'])),
         startMs = _i(m['startMs']),
         snd = _i(m['snd']),
+        nr = _d(m['nr']),
+        key = m['key'] ?? false,
+        keyCol = [for (final x in (m['keyCol'] ?? [0.0, 0.8, 0.2])) _d(x)],
+        keySet = [for (final x in (m['keySet'] ?? [0.6, 0.35, 0.9])) _d(x)],
         alpha = _d(m['alpha'], 1),
         hasAudio = m['hasAudio'] ?? false,
         mute = m['mute'] ?? false,
@@ -55,11 +59,12 @@ class Shot {
         fx = _i(m['fx']),
         ain = _i(m['ain']),
         aout = _i(m['aout']),
+        move = _i(m['move']),
         trMs = _i(m['trMs']),
         fadeIn = _i(m['fadeIn']),
         fadeOut = _i(m['fadeOut']),
         bgCol = [for (final x in (m['bgCol'] ?? [0, 0, 0])) _d(x)],
-        adj = [for (var i = 0; i < 42; i++) i < ((m['adj'] as List?)?.length ?? 0) ? _d(m['adj'][i]) : 0.0];
+        adj = [for (var i = 0; i < 53; i++) i < ((m['adj'] as List?)?.length ?? 0) ? _d(m['adj'][i]) : 0.0];
 
   int get endMs => startMs + durMs;
   bool get image => type == 'image';
@@ -69,7 +74,7 @@ class Shot {
         'id': id, 'uri': uri, 'type': type, 'mime': mime, 'name': name, 'srcMs': srcMs, 'w': w, 'h': h, 'inMs': inMs, 'outMs': outMs,
         'hasAudio': hasAudio, 'mute': mute, 'mx': mx, 'my': my, 'speed': speed, 'volume': volume, 'zoom': zoom, 'ox': ox, 'oy': oy, 'ang': ang,
         'fi': fi, 'fxi': fxi, 'aind': aind, 'aoutd': aoutd, 'fit': fit, 'filter': filter, 'tr': tr, 'rot90': rot90, 'bg': bg, 'fx': fx,
-        'ain': ain, 'aout': aout, 'trMs': trMs, 'fadeIn': fadeIn, 'fadeOut': fadeOut, 'bgCol': bgCol, 'adj': adj, 'startMs': startMs, 'alpha': alpha, 'snd': snd,
+        'ain': ain, 'aout': aout, 'move': move, 'trMs': trMs, 'fadeIn': fadeIn, 'fadeOut': fadeOut, 'bgCol': bgCol, 'adj': adj, 'startMs': startMs, 'alpha': alpha, 'snd': snd, 'nr': nr, 'key': key, 'keyCol': keyCol, 'keySet': keySet,
       };
 
   /// What the engine needs. [canTr] is false for the first clip.
@@ -87,14 +92,14 @@ class Shot {
   }
 
   /// If this text changes the preview must be rebuilt; anything else is only a look.
-  String get structure => jsonEncode([id, uri, inMs, outMs, speed, volume, mute, snd, fadeIn, fadeOut, tr.isEmpty ? 0 : trMs]);
+  String get structure => jsonEncode([id, uri, inMs, outMs, speed, volume, mute, snd, nr, fadeIn, fadeOut, tr.isEmpty ? 0 : trMs]);
 }
 
 /// A song, a sound taken from a video, or a recorded voice.
 class Audio {
   String id, uri, name, kind;
   int srcMs, startMs, inMs, outMs, fadeIn, fadeOut, snd;
-  double speed, volume;
+  double speed, volume, nr;
 
   Audio.fromJson(Map m)
       : id = m['id'] ?? newId(),
@@ -108,6 +113,7 @@ class Audio {
         fadeIn = _i(m['fadeIn']),
         fadeOut = _i(m['fadeOut']),
         snd = _i(m['snd']),
+        nr = _d(m['nr']),
         speed = _d(m['speed'], 1),
         volume = _d(m['volume'], 1);
 
@@ -116,7 +122,7 @@ class Audio {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'uri': uri, 'name': name, 'kind': kind, 'srcMs': srcMs, 'startMs': startMs, 'inMs': inMs, 'outMs': outMs,
-        'fadeIn': fadeIn, 'fadeOut': fadeOut, 'speed': speed, 'volume': volume, 'snd': snd,
+        'fadeIn': fadeIn, 'fadeOut': fadeOut, 'speed': speed, 'volume': volume, 'snd': snd, 'nr': nr,
       };
   Map<String, dynamic> engine() => {...toJson(), 'fadeInMs': fadeIn, 'fadeOutMs': fadeOut};
 }
@@ -125,7 +131,7 @@ class Audio {
 class Over {
   String id, kind, text, font, uri;
   double x, y, scale, rot, aspect, stroke, boxA, alpha;
-  int startMs, endMs, color, color2, strokeColor, boxColor, glow, ain, aout, loop, align;
+  int startMs, endMs, color, color2, strokeColor, boxColor, glow, ain, aout, loop, align, deco, decoColor, frame;
   bool shadow;
 
   Over.fromJson(Map m)
@@ -152,13 +158,16 @@ class Over {
         ain = _i(m['ain'], 2),
         aout = _i(m['aout'], 1),
         loop = _i(m['loop']),
+        deco = _i(m['deco']),
+        frame = _i(m['frame']),
+        decoColor = _i(m['decoColor'], 0xFFFFC247),
         align = _i(m['align'], 1),
         shadow = m['shadow'] ?? true;
 
   Map<String, dynamic> toJson() => {
         'id': id, 'kind': kind, 'text': text, 'font': font, 'uri': uri, 'x': x, 'y': y, 'scale': scale, 'rot': rot, 'aspect': aspect,
         'stroke': stroke, 'boxA': boxA, 'alpha': alpha, 'startMs': startMs, 'endMs': endMs, 'color': color, 'color2': color2,
-        'strokeColor': strokeColor, 'boxColor': boxColor, 'glow': glow, 'ain': ain, 'aout': aout, 'loop': loop, 'align': align, 'shadow': shadow,
+        'strokeColor': strokeColor, 'boxColor': boxColor, 'glow': glow, 'ain': ain, 'aout': aout, 'loop': loop, 'deco': deco, 'frame': frame, 'decoColor': decoColor, 'align': align, 'shadow': shadow,
       };
 }
 

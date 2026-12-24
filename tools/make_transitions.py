@@ -12,6 +12,14 @@ L=[("Fade","fade","Dissolve","Basic",{}),("FadeColor","black","Fade black","Basi
 ("CrossWarp","warp","Warp","Liquid",{}),("DirectionalWarp","dwarp","Soft wipe","Liquid",{}),("Swirl","swirl","Swirl","Liquid",{}),("Ripple","ripple","Ripple","Liquid",{}),("WaterDrop","drop","Water drop","Liquid",{}),("InkBleed","ink","Ink","Liquid",{}),("SmokeDissolve","smoke","Smoke","Liquid",{}),
 ("CircleOpen","circle","Circle","Shapes",{}),("HeartWipe","heart","Heart","Shapes",{}),("StarWipe","star","Star","Shapes",{}),("RadialWipe","clock","Clock","Shapes",{}),("WindowBlinds","blinds","Blinds","Shapes",{}),("WindowSlices","slices","Slices","Shapes",{}),("RandomSquares","squares","Squares","Shapes",{}),("Hexagonalize","hexa","Hexagon","Shapes",{}),("PaperTear","paper","Paper tear","Shapes",{}),("Bounce","bounce","Bounce","Shapes",{}),("Kaleidoscope","kalei","Kaleido","Shapes",{}),
 ]
+# more, chosen for a finished look
+for g,l in {"Premium":"GlowDissolve:Glow GoldenHour:Golden_hour LensPush:Lens_push BloomDissolve:Bloom BokehDissolve:Bokeh GlintDissolve:Glint GlitterDissolve:Glitter MotionDrift:Drift EchoSlide:Echo_slide DirectionalEased:Smooth_slide StickySplit:Sticky_split FacetedGlass:Cut_glass ReededGlass:Reeded_glass Prisms:Prisms Hologram:Hologram PhotoDevelop:Photo SplitDiopter:Diopter FilmDissolve:Film",
+"Festive":"Kolam:Muggu SkyLanterns:Lanterns PetalGust:Petals FlowerWipe:Flower Blossom:Blossom Champagne:Champagne SparkCurtain:Sparks Sparkler:Sparkler ButterflyFlight:Butterfly CurtainRise:Curtain_up Curtains:Curtains GoldenSpiral:Gold_spiral",
+"Action":"Shockwave:Shockwave LightningFlash:Lightning WarpSpeed:Warp_speed CameraShake:Shake KickSnare:Beat_kick ImpactFrames:Impact SlashSplit:Slash Snap:Snap Vortex:Vortex Wormhole:Wormhole Tunnel:Tunnel Whirlwind:Whirlwind FlameWipe:Flames NeonTrails:Neon ZoomInOut:Zoom_bounce",
+"3D":"BookFlip:Book QuadTurn:Turn CylinderRoll:Roll PaperFold:Fold FilmStrip:Film_strip CardDeal:Cards InsideCube:Inside_cube Unbox:Unbox",
+"Liquid":"GooeyWipe:Gooey LiquidFill:Liquid WatercolorDissolve:Watercolour PaintDissolve:Paint ViscousFingers:Oil TidalBands:Tide"}.items():
+    for x in l.split(): f,n=x.split(':'); L.append((f,'x'+f.lower(),n.replace('_',' '),g,{}))
+order=["Premium","Basic","Camera","Action","Light","Festive","3D","Liquid","Glitch","Shapes"]; L.sort(key=lambda r:order.index(r[3]))
 rows=[]
 for f,i,n,g,o in L:
     s=open(f"{SRC}/{f}.glsl").read()

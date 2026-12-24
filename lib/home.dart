@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'editor.dart';
 import 'engine.dart';
 import 'formats.dart';
+import 'makers.dart';
 import 'models.dart';
 import 'state.dart';
 import 'ui.dart';
@@ -21,18 +22,85 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() => l = Store.all());
   }
 
-  Future<void> _new() async {
-    final f = await Navigator.of(context).push<Fmt>(MaterialPageRoute(builder: (_) => const NewVideoPage()));
+  String _date() {
+    final d = DateTime.now();
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${d.day} ${mon[d.month - 1]} ${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// Ordinary editing: the size is asked first, except for reels.
+  Future<void> _new({Fmt? size}) async {
+    final f = size ?? await Navigator.of(context).push<Fmt>(MaterialPageRoute(builder: (_) => const NewVideoPage()));
     if (f == null) return;
     final m = await Engine.pick('media');
     if (m.isEmpty) return;
-    final d = DateTime.now();
-    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final p = Project(name: '${d.day} ${mon[d.month - 1]} ${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}');
+    final p = Project(name: '${size == null ? 'Video' : 'Reel'} ${_date()}');
     f.ratio.isEmpty ? p.sizeFrom(m.first) : p.ratio = f.ratio;
-    p.clips = [for (final x in m) Shot.fromJson({...x, 'id': newId()})];
+    p.clips = [
+      for (final x in m) Shot.fromJson({...x, 'id': newId(), if (size != null) 'fit': (x['h'] as num) > (x['w'] as num) ? 'fill' : 'fit'}),
+    ];
     Store.save(p);
     if (mounted) await _open(p);
+  }
+
+  Future<void> _maker(Widget page) async {
+    final p = await Navigator.of(context).push<Project>(MaterialPageRoute(builder: (_) => page));
+    if (p != null && mounted) await _open(p);
+  }
+
+  Widget _box(String t, String sub, IconData i, List<Color> c, VoidCallback tap, {bool big = false}) => Material(
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c)),
+          child: InkWell(
+            onTap: tap,
+            child: Stack(children: [
+              Positioned(right: -14, top: -12, child: Icon(i, size: big ? 104 : 78, color: const Color(0x2BFFFFFF))),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(i, size: big ? 32 : 27, color: Colors.white),
+                  const Spacer(),
+                  Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: big ? 19 : 15.5, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _boxes() {
+    Widget row(double h, List<Widget> l) => SizedBox(
+          height: h,
+          child: Row(children: [
+            for (var i = 0; i < l.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: l[i])],
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      row(136, [
+        _box('Video editing', 'Any size, all tools', Icons.movie_edit, const [Color(0xFFFFA51F), Color(0xFFE8590C)], _new, big: true),
+        _box('Photo slideshow', 'Made by itself', Icons.auto_awesome_motion_rounded, const [Color(0xFF7B61FF), Color(0xFF4326C9)], () => _maker(const SlidesPage()), big: true),
+      ]),
+      const SizedBox(height: 10),
+      row(112, [
+        _box('Reels', '9:16', Icons.play_circle_outline_rounded, const [Color(0xFFFF3D77), Color(0xFFB5179E)], () => _new(size: formats[1])),
+        _box('Wedding', 'Invitation', Icons.favorite_rounded, const [Color(0xFFC2182B), Color(0xFF6E0A16)], () => _maker(const InvitePage())),
+        _box('Birthday', 'Invitation', Icons.cake_rounded, const [Color(0xFF13A8A8), Color(0xFF0B6E8A)], () => _maker(const InvitePage(kind: 'birthday'))),
+      ]),
+      const SizedBox(height: 26),
+      const Text('Slideshow styles', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 158,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final x in looks) GestureDetector(onTap: () => _maker(SlidesPage(look: x.id)), child: LookCard(x, false)),
+          SizedBox(width: 116, child: _box('Housewarming', 'Invitation', Icons.home_rounded, const [Color(0xFFE8890C), Color(0xFF9A3412)], () => _maker(const InvitePage(kind: 'home')))),
+        ]),
+      ),
+    ]);
   }
 
   void _menu(Project p) => showModalBottomSheet(
@@ -111,7 +179,7 @@ class _HomePageState extends State<HomePage> {
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 38, height: 38)),
@@ -119,30 +187,7 @@ class _HomePageState extends State<HomePage> {
                     const Text('ProCut', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                   ]),
                   const SizedBox(height: 22),
-                  Material(
-                    borderRadius: BorderRadius.circular(22),
-                    clipBehavior: Clip.antiAlias,
-                    child: Ink(
-                      height: 148,
-                      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD36B), Color(0xFFFFB02E), Color(0xFFFF8A3D)])),
-                      child: InkWell(
-                        onTap: _new,
-                        child: const Padding(
-                          padding: EdgeInsets.all(22),
-                          child: Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
-                                Text('New video', style: TextStyle(color: K.ink, fontSize: 27, fontWeight: FontWeight.w700)),
-                                SizedBox(height: 3),
-                                Text('Pick videos and photos', style: TextStyle(color: Color(0xCC1B1300), fontSize: 14.5, fontWeight: FontWeight.w500)),
-                              ]),
-                            ),
-                            Icon(Icons.add_circle_rounded, color: K.ink, size: 58),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _boxes(),
                   const SizedBox(height: 28),
                   const Text('My projects', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),

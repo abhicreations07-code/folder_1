@@ -16,7 +16,8 @@ uniform vec3 uBgCol;
 uniform float uAlpha;
 // 0 bright, contrast, sat, exposure, 4 temp, tint, highlights, shadows, 8 sharpen, vignette, fade, hue,
 // 12 brilliance, whites, blacks, clarity, 16 grain, vibrance, then 8 colours x (hue, sat, light) from 18
-uniform float uA[42];
+// 42 dehaze, texture, 44 shadow colour + amount, 46 highlight colour + amount, 48 five points of the curve
+uniform float uA[53];
 uniform float uF[16];   // filter
 uniform float uFi;
 uniform float uFxI;
@@ -35,6 +36,34 @@ vec3 back(vec2 uv){
     + texture2D(uBg, uv+vec2(0.,d.y)).rgb + texture2D(uBg, uv-vec2(0.,d.y)).rgb;
   return c/6.0*0.62;
 }
+#if KEY
+uniform vec3 uKeyCol;
+uniform vec3 uKey;      // strength, softness, clean the edge colour
+float gA = 0.0, gN = 0.0;
+vec2 cbcr(vec3 c){ return vec2(dot(c,vec3(-0.1146,-0.3854,0.5)), dot(c,vec3(0.5,-0.4542,-0.0458))); }
+float green(vec3 c, vec2 dir, float full){ vec2 v = cbcr(c); return (dot(v,dir) - abs(dot(v,vec2(-dir.y,dir.x)))*0.9)/full; }
+vec4 keyed(vec2 q){
+  vec2 k = cbcr(uKeyCol); float full = max(length(k),0.02); vec2 dir = k/full; vec2 d = 1.0/uSrc; vec3 c = texture2D(uTex,q).rgb;
+  // the colour part of video is coarse: look at the neighbours too, so the edge is smooth
+  float g = green(c,dir,full)*4.0;
+  g += (green(texture2D(uTex,q+vec2(d.x,0.)).rgb,dir,full)+green(texture2D(uTex,q-vec2(d.x,0.)).rgb,dir,full)+green(texture2D(uTex,q+vec2(0.,d.y)).rgb,dir,full)+green(texture2D(uTex,q-vec2(0.,d.y)).rgb,dir,full))*2.0;
+  g += green(texture2D(uTex,q+d*1.5).rgb,dir,full)+green(texture2D(uTex,q-d*1.5).rgb,dir,full)+green(texture2D(uTex,q+vec2(d.x,-d.y)*1.5).rgb,dir,full)+green(texture2D(uTex,q+vec2(-d.x,d.y)*1.5).rgb,dir,full);
+  g /= 16.0;
+  float lo = mix(0.62,0.04,uKey.x), hi = lo+mix(0.05,0.50,uKey.y);
+  float a = 1.0-smoothstep(lo,hi,g);
+  // take the reflected key colour out of what stays
+  vec2 v = cbcr(c); float s = max(0.0, dot(v,dir)-abs(dot(v,vec2(-dir.y,dir.x)))*0.35)*uKey.z; v = -dir*s; float y0 = dot(c,vec3(0.2126,0.7152,0.0722));
+  c += vec3(1.5748*v.y, -0.1873*v.x-0.4681*v.y, 1.8556*v.x);
+  return vec4(clamp(c,0.0,1.0), a);
+}
+#endif
+vec3 pic(vec2 q, vec2 uv){
+#if KEY
+  vec4 k = keyed(q); gA += k.a; gN += 1.0; return LAYER == 1 ? k.rgb : mix(back(uv), k.rgb, k.a);
+#else
+  return texture2D(uTex, q).rgb;
+#endif
+}
 vec3 src(vec2 uv){
   vec2 p = (uv - 0.5 - uOff) * uOut;
   float c = cos(uAng), s = sin(uAng);
@@ -42,11 +71,11 @@ vec3 src(vec2 uv){
   vec2 q = p / uSrc * uMir + 0.5;
   vec2 e = (0.5 - abs(q - 0.5)) * uSrc * uPx;   // px inside the edge
   float a = clamp(min(e.x, e.y) + 0.5, 0.0, 1.0);
-  if (a >= 1.0) { q.y = mix(q.y, 1.0-q.y, uFlipY); return texture2D(uTex, q).rgb; }
+  if (a >= 1.0) { q.y = mix(q.y, 1.0-q.y, uFlipY); return pic(q, uv); }
   vec3 b = back(uv);
   if (a <= 0.0) return b;
   q = clamp(q, 0.0, 1.0); q.y = mix(q.y, 1.0-q.y, uFlipY);
-  return mix(b, texture2D(uTex, q).rgb, a);
+  return mix(b, pic(q, uv), a);
 }
 vec2 mirror(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }
 
@@ -123,6 +152,13 @@ vec3 withFx(vec2 uv){
 #endif
   return src(uv);
 }
+#if FX > 24
+#define CELLS(N,A,B) for(int i=0;i<N;i++){ float z = float(i)+1.0; vec2 g = q*(A+z*B);
+#define CELL vec2 id = floor(g); vec2 f = fract(g)-0.5; float h = hash(id+z*31.0), h2 = hash(id+z*57.0), h3 = hash(id+z*11.0); vec2 o = (vec2(h2,h3)-0.5)*0.55; vec2 d = f-o;
+vec2 turn(vec2 v, float a){ return vec2(cos(a)*v.x-sin(a)*v.y, sin(a)*v.x+cos(a)*v.y); }
+float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<5;i++){ s += a*noise(p); p = turn(p*2.03,0.5)+7.1; a *= 0.5; } return s; }
+vec3 scr(vec3 k, vec3 l){ return 1.0-(1.0-k)*(1.0-clamp(l,0.0,1.0)); }
+#endif
 vec3 overFx(vec2 uv, vec3 k){
   float I = uFxI; float asp = uOut.x/uOut.y;
 #if FX == 4
@@ -159,6 +195,92 @@ vec3 overFx(vec2 uv, vec3 k){
 #if FX == 24
   { float b = 0.105*I; return (uv.y<b||uv.y>1.0-b) ? vec3(0.0) : k; }  // cinema bars
 #endif
+#if FX == 25
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 c = k; CELLS(3,2.2,1.1) g.y -= uT*(0.55+z*0.16); g.x += sin(uT*0.9+z*2.0+g.y)*0.16; CELL float r = 0.13+0.12*h3; vec2 p = turn(d,sin(uT+h*9.0)*0.35)/r; p.y += 0.12; float y = p.y-0.62*sqrt(abs(p.x)); float m = smoothstep(1.0,0.90,sqrt(p.x*p.x+y*y))*step(0.52,h);
+    vec3 col = mix(vec3(1.0,0.12,0.30),vec3(1.0,0.45,0.62),h2)*(0.80+0.5*smoothstep(0.9,0.0,length(p-vec2(-0.35,0.4)))); c = mix(c,col,m*I*(1.0-z*0.13)); } return c; }
+#endif
+#if FX == 26
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 c = k; CELLS(4,3.0,1.6) g.y += uT*(1.3+z*0.35); g.x += sin(uT*1.3+z*3.0+floor(g.y))*0.22; CELL float w = uT*(3.0+h2*5.0)+h*20.0; vec2 p = turn(d,w*0.45); p.y /= 0.25+0.75*abs(cos(w)); float m = step(abs(p.x),0.075)*step(abs(p.y),0.125)*step(0.42,h);
+    vec3 col = 0.55+0.45*cos(6.283*(h3+vec3(0.0,0.33,0.67))); col = mix(col,vec3(1.0,0.82,0.25),step(0.7,h2)); c = mix(c,col*(0.65+0.45*abs(cos(w))),m*I); } return c; }
+#endif
+#if FX == 27
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); CELLS(3,2.6,1.7) g += z*3.7; CELL float tw = pow(max(0.0,sin(uT*(1.5+h2*2.5)+h*40.0)),6.0)*step(0.45,h); float r = length(d); float st = exp(-abs(d.x)*70.0)*exp(-abs(d.y)*9.0)+exp(-abs(d.y)*70.0)*exp(-abs(d.x)*9.0); s += (st*1.3+exp(-r*r*900.0)*1.6+exp(-r*18.0)*0.35)*tw*smoothstep(0.5,0.25,max(abs(f.x),abs(f.y)))*mix(vec3(1.0,0.92,0.70),vec3(0.85,0.93,1.0),h3); } return scr(k,s*I*1.2); }
+#endif
+#if FX == 28
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); for(int i=0;i<5;i++){ float z = float(i); float T = uT*0.62+z*0.37; float n = floor(T), a = fract(T); vec2 c = vec2(0.15+0.7*hash(vec2(n,z)), 0.58+0.32*hash(vec2(z,n+4.0))); vec2 p = (uv-c)*vec2(asp,1.0);
+      vec3 col = 0.6+0.4*cos(6.283*(hash(vec2(n+7.0,z))+vec3(0.0,0.33,0.67))); float e = 1.0-pow(1.0-a,3.0);
+      for(int j=0;j<26;j++){ float an = float(j)*0.24166+hash(vec2(n,float(j)))*0.18; float R = e*0.24*(0.72+0.28*hash(vec2(float(j),n+z))); vec2 q = p-vec2(cos(an),sin(an))*R+vec2(0.0,a*a*0.10); float l = length(q); s += col*(0.0000105/(l*l+0.0000075)+0.0007/(l+0.004))*pow(1.0-a,1.4)*(0.75+0.25*sin(uT*40.0+float(j)))*0.62; }
+      s += col*exp(-dot(p,p)*260.0)*exp(-a*16.0)*1.5; } return scr(k*(1.0-0.30*I),s*I); }
+#endif
+#if FX == 29
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); CELLS(5,3.5,2.4) g.y -= uT*(0.16+z*0.05); g.x += sin(uT*0.4+z*2.0+g.y*0.7)*0.35; CELL float r = 0.016+0.055*h3*h3; float tw = 0.45+0.55*sin(uT*(2.0+h2*4.0)+h*30.0); float l = length(d); s += (smoothstep(r,r*0.2,l)+exp(-l*26.0)*0.35)*step(0.35,h)*tw*mix(vec3(1.0,0.72,0.25),vec3(1.0,0.90,0.62),h2); }
+    s += vec3(1.0,0.62,0.2)*0.12*fbm(q*1.6+vec2(uT*0.05,-uT*0.07)); return scr(k,s*I); }
+#endif
+#if FX == 30
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 c = k; CELLS(4,2.6,1.3) g.y += uT*(0.55+z*0.16); g.x += sin(uT*0.7+z*2.0+g.y*0.8)*0.45+uT*0.14; CELL float w = uT*(0.9+h2)+h*20.0; vec2 p = turn(d,w); p.x /= 0.45+0.55*abs(sin(w*0.8)); p /= 0.15+0.06*h3; p.x += 0.25*p.y*p.y; float m = smoothstep(1.0,0.86,length(vec2(p.x*1.75,p.y)))*step(0.40,h);
+    vec3 col = mix(vec3(0.96,0.28,0.42),vec3(1.0,0.72,0.78),clamp(p.y*0.5+0.5,0.0,1.0))*(0.78+0.3*abs(sin(w*0.8))); c = mix(c,col,m*I); } return c; }
+#endif
+#if FX == 31
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 c = k; CELLS(3,1.9,1.2) g.y -= uT*(0.35+z*0.12); g.x += sin(uT*0.8+z*2.0+g.y)*0.12; CELL float r = 0.10+0.16*h3; float l = length(d)/r; float m = step(0.42,h)*smoothstep(1.0,0.965,l); vec3 rim = 0.65+0.35*cos(6.283*(atan(d.y,d.x)*0.16+uT*0.1+h+vec3(0.0,0.33,0.67)));
+    float hi = smoothstep(0.22,0.05,length(d/r-vec2(-0.42,0.45)))+0.5*smoothstep(0.12,0.02,length(d/r-vec2(0.45,-0.45))); c = scr(c,(rim*pow(l,6.0)*0.75+rim*0.07+hi)*m*I); } return c; }
+#endif
+#if FX == 32
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); CELLS(5,3.0,2.2) g.y -= uT*(0.85+z*0.22); g.x += (noise(vec2(uT*0.8+z*5.0,g.y*0.6))-0.5)*1.5; CELL float r = 0.018+0.05*h3*h3; float l = length(d*vec2(1.0,0.75)); float fl = 0.5+0.5*noise(vec2(uT*9.0,h*70.0)); s += (smoothstep(r,0.0,l)*1.5+exp(-l*24.0)*0.42)*step(0.45,h)*fl*mix(vec3(1.0,0.25,0.03),vec3(1.0,0.66,0.18),h2); }
+    s += vec3(1.0,0.28,0.05)*0.35*pow(1.0-uv.y,2.5)*(0.7+0.5*noise(vec2(uT*2.0,uv.x*3.0))); return scr(k,s*I); }
+#endif
+#if FX == 33
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { float T = uT*0.55; float n = floor(T), a = fract(T); float x = 0.2+0.6*hash(vec2(n,2.0)); float s = 0.0; float on = step(a,0.30)*(0.45+0.55*step(0.35,hash(vec2(floor(uT*26.0),n))))*(1.0-a/0.34);
+      for(int j=0;j<3;j++){ float jj = float(j); float off = (fbm(vec2(uv.y*4.0+jj*9.0,n*3.0+jj))-0.48)*0.55+(noise(vec2(uv.y*26.0,n+jj*4.0))-0.5)*0.045+jj*0.13*(1.0-uv.y)*(hash(vec2(n,jj))-0.5)*3.0; float l = abs((uv.x-x-off)*asp); float len = j==0?1.0:smoothstep(0.25,0.55,uv.y); s += (0.0016/(l+0.0012)+0.012/(l+0.05))*len*(j==0?1.0:0.45); }
+      return scr(k*(1.0-0.38*I),(s*vec3(0.72,0.80,1.0)+vec3(0.35,0.42,0.62)*0.55)*on*I*1.1); }
+#endif
+#if FX == 34
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec2 p = q*1.7; float n = fbm(p+vec2(uT*0.12,uT*0.02)+fbm(p*1.4-uT*0.07)*1.1); float m = smoothstep(0.30,0.82,n)*(0.45+0.65*smoothstep(1.0,0.0,uv.y)); return mix(k,vec3(0.90,0.93,0.97),clamp(m*I*0.95,0.0,0.92)); }
+#endif
+#if FX == 35
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec2 p = abs((uv-0.5)*vec2(asp,1.0)); vec2 b = vec2(0.5*asp,0.5)-0.055*min(asp,1.0); float r = 0.05*min(asp,1.0); vec2 e = p-b+r; float l = abs(length(max(e,0.0))+min(max(e.x,e.y),0.0)-r); float an = atan(uv.y-0.5,uv.x-0.5)/6.283; vec3 col = 0.5+0.5*cos(6.283*(an*1.0-uT*0.35+vec3(0.0,0.33,0.67)));
+    float run = 0.65+0.6*pow(0.5+0.5*sin(6.283*(an*2.0-uT*0.8)),6.0); return scr(k,(col*(0.0040/(l+0.0016)+0.010/(l+0.03))+smoothstep(0.0030,0.0,l)*0.8)*run*I); }
+#endif
+#if FX == 36
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); CELLS(6,2.6,2.6) g += vec2(uT*(0.10+z*0.02),uT*0.06*sin(z*2.0))+vec2(noise(vec2(uT*0.25,z*7.0)),noise(vec2(z*3.0,uT*0.22)))*0.8; CELL float r = 0.012+0.10*h3*h3*h3; float l = length(d); s += smoothstep(r,r*0.35,l)*step(0.40,h)*(0.30+0.45*sin(uT*0.8+h*40.0)*0.5+0.2)*mix(0.85,0.30,smoothstep(0.02,0.10,r)); }
+    float beam = pow(max(0.0,1.0-abs((q.x*0.75+uv.y)-0.95)*1.3),3.0); return scr(k,(s*vec3(1.0,0.95,0.86)*(0.65+beam)+beam*vec3(1.0,0.9,0.7)*0.16)*I*1.15); }
+#endif
+#if FX == 37
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec2 p = vec2(q.x*2.2,uv.y*1.5-uT*0.32); float w = fbm(p*0.9+vec2(0.0,-uT*0.12)); float n = fbm(p+vec2(w*1.5,w*0.7)); float side = smoothstep(0.62,0.12,abs(uv.x-0.5+(w-0.5)*0.35)); float m = smoothstep(0.34,0.80,n)*side*smoothstep(1.05,0.15,uv.y)*1.35+smoothstep(0.35,0.8,n)*pow(1.0-uv.y,3.0)*0.9; return mix(k,mix(vec3(0.50,0.53,0.58),vec3(0.94,0.95,0.97),n*1.25),clamp(m*I,0.0,0.94)); }
+#endif
+#if FX == 38
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); CELLS(4,4.0,3.2) g += z*5.3; CELL float tw = 0.35+0.65*pow(0.5+0.5*sin(uT*(1.0+h2*3.0)+h*50.0),3.0); float l = length(d); float b = h3*h3; s += (exp(-l*l*(2600.0-1900.0*b))*1.3+b*(exp(-abs(d.x)*110.0-abs(d.y)*13.0)+exp(-abs(d.y)*110.0-abs(d.x)*13.0)))*tw*step(0.38,h)*mix(vec3(0.78,0.86,1.0),vec3(1.0,0.90,0.75),h2); } return scr(k*(1.0-0.22*I),s*I); }
+#endif
+#if FX == 39
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec2 p = q*1.5; float a = fbm(p+vec2(uT*0.10,-uT*0.13)); float b = fbm(p*1.3+vec2(-uT*0.12,uT*0.05)+a*1.6); vec3 col = mix(vec3(0.98,0.16,0.55),vec3(0.15,0.55,1.0),smoothstep(0.3,0.7,b)); col = mix(col,vec3(1.0,0.72,0.18),smoothstep(0.55,0.8,a)*0.8); float e = smoothstep(0.20,0.62,length((uv-0.5)*vec2(1.0,0.95))); return scr(k,col*smoothstep(0.30,0.78,b)*(0.30+0.95*e)*I); }
+#endif
+#if FX == 40
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec2 p = (uv-vec2(0.18,1.12))*vec2(asp,1.0); float an = atan(p.x,-p.y); float r = noise(vec2(an*9.0+uT*0.12,1.0))*0.6+noise(vec2(an*23.0-uT*0.17,5.0))*0.4; float m = smoothstep(0.42,0.95,r)*exp(-length(p)*0.75)*1.6; return scr(k,(m*vec3(1.0,0.86,0.58)+exp(-dot(p,p)*3.0)*vec3(1.0,0.72,0.38)*0.55)*I); }
+#endif
+#if FX == 41
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 s = vec3(0.0); vec2 p = (uv-0.5)*vec2(asp,1.0); float an = atan(p.y,p.x), l = length(p); for(int i=0;i<3;i++){ float z = float(i)+1.0; float N = 46.0+z*30.0; float id = floor(an/6.283*N); float h = hash(vec2(id,z*7.0)); float a = fract(h*9.0+uT*(0.35+0.5*hash(vec2(id,z)))); float R = a*a*1.1; float w = abs(fract(an/6.283*N)-0.5)/N*6.283*l; s += step(0.45,h)*smoothstep(0.0022+0.002*a,0.0,w)*smoothstep(R*0.22+0.01,0.0,abs(l-R))*a*1.8*mix(vec3(0.7,0.82,1.0),vec3(1.0),h); } return scr(k,s*I); }
+#endif
+#if FX == 42
+  vec2 q = vec2(uv.x*asp,uv.y);
+  { vec3 c = k; CELLS(3,2.3,1.2) g.y += uT*(0.55+z*0.14); g.x += sin(uT*0.6+z*2.0+g.y*0.7)*0.30; CELL float R = 0.15+0.08*h3; vec2 p = turn(d,uT*(0.5+h2)+h*20.0)/R; float l = length(p), an = atan(p.y,p.x); float e = 0.86+0.13*sin(an*13.0); float m = smoothstep(e,e-0.06,l)*step(0.46,h); float ring = 0.62+0.38*abs(sin(an*6.5+floor(l*4.0)*1.6))*(0.6+0.4*fract(l*4.0));
+    c = mix(c,mix(vec3(1.0,0.42,0.04),vec3(1.0,0.76,0.10),step(0.5,h2))*ring*(1.05-0.35*smoothstep(0.35,0.0,l)),m*I); } return c; }
+#endif
   return k;
 }
 vec3 satc(vec3 c, float s){ return mix(vec3(luma(c)), c, s); }
@@ -182,6 +304,8 @@ vec3 hsl(vec3 k){
   return clamp(o,0.0,1.0);
 }
 #endif
+vec3 hueCol(float h){ vec3 c = clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0); return c-luma(c); }
+vec3 hat(vec3 x, float c){ vec3 t = clamp(1.0-abs(x-c)*4.0,0.0,1.0); return t*t*(3.0-2.0*t); }
 vec3 adjust(vec3 k){
 #if HSL
   k = hsl(k);
@@ -198,6 +322,10 @@ vec3 adjust(vec3 k){
   k = satc(k, 1.0+(uA[2]>0.0?uA[2]*1.2:uA[2]));
   if (abs(uA[17])>0.001) { float v = max(k.r,max(k.g,k.b))-min(k.r,min(k.g,k.b)); k = satc(k, 1.0+uA[17]*(uA[17]>0.0?1.3:0.9)*(1.0-smoothstep(0.1,0.7,v))); }
   if (abs(uA[11])>0.001) k = hueRot(k, uA[11]*PI);
+  k = clamp(k,0.0,1.0);
+  k += (hat(k,0.0)*uA[48]+hat(k,0.25)*uA[49]+hat(k,0.5)*uA[50]+hat(k,0.75)*uA[51]+hat(k,1.0)*uA[52])*0.25;
+  l = clamp(luma(k),0.0,1.0);
+  k += hueCol(uA[44])*uA[45]*0.30*(1.0-l)*(1.0-l) + hueCol(uA[46])*uA[47]*0.26*l*l;
   k = mix(k, k*0.72+0.17, uA[10]);
   return clamp(k,0.0,1.0);
 }
@@ -220,14 +348,21 @@ void main(){
 #if FX == 0
   if (uA[8] > 0.001) { vec2 d = 1.0/uOut*max(1.0, max(uOut.x,uOut.y)/1600.0);
     vec3 b = (src(vUv+vec2(d.x,0.))+src(vUv-vec2(d.x,0.))+src(vUv+vec2(0.,d.y))+src(vUv-vec2(0.,d.y)))*0.25; k = clamp(k+(k-b)*uA[8]*2.2,0.0,1.0); }
-  if (abs(uA[15]) > 0.001) { vec3 b = vec3(0.0); float r = min(uOut.x,uOut.y)*0.022;
-    for (int i=0;i<12;i++){ float a = float(i)*2.39996; b += src(vUv+vec2(cos(a),sin(a))*r*sqrt((float(i)+0.5)/12.0)/uOut); }
-    float m = luma(k); m = 1.0-abs(m*2.0-1.0)*0.6; k = clamp(k+(luma(k)-luma(b/12.0))*uA[15]*1.1*m,0.0,1.0); }
+  if (abs(uA[43]) > 0.001) { vec2 d = vec2(min(uOut.x,uOut.y)*0.0042)/uOut;
+    float b = luma(src(vUv+d))+luma(src(vUv-d))+luma(src(vUv+vec2(d.x,-d.y)))+luma(src(vUv+vec2(-d.x,d.y))); k = clamp(k+(luma(k)-b*0.25)*uA[43]*1.5,0.0,1.0); }
+  if (abs(uA[15])+abs(uA[42]) > 0.001) { vec3 b = vec3(0.0); float r = min(uOut.x,uOut.y)*0.022; float dark = 0.0;
+    for (int i=0;i<12;i++){ float a = float(i)*2.39996; vec3 c = src(vUv+vec2(cos(a),sin(a))*r*sqrt((float(i)+0.5)/12.0)/uOut); b += c; dark += min(c.r,min(c.g,c.b)); }
+    float m = luma(k); m = 1.0-abs(m*2.0-1.0)*0.6; k = clamp(k+(luma(k)-luma(b/12.0))*uA[15]*1.1*m,0.0,1.0);
+    float hz = clamp(dark/12.0,0.0,1.0)*uA[42]*0.62; k = uA[42] > 0.0 ? clamp((k-hz)/(1.0-hz),0.0,1.0) : mix(k,vec3(0.88),-uA[42]*0.42); }
 #endif
   k = adjust(k);
   if (uFi > 0.001) k = filt(k, vUv);
   k = overFx(vUv, k);
   k *= 1.0-uA[9]*0.9*smoothstep(0.30,0.82,length(vUv-0.5));
   if (uA[16] > 0.001) k += (hash(floor(vUv*uOut/max(min(uOut.x,uOut.y)/900.0,1.0))+floor(uT*24.0)*17.0)-0.5)*0.30*uA[16];
+#if KEY && LAYER
+  gl_FragColor = vec4(clamp(k,0.0,1.0), gN > 0.0 ? gA/gN : 1.0);
+#else
   gl_FragColor = vec4(clamp(k,0.0,1.0)*uAlpha, 1.0);
+#endif
 }

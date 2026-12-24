@@ -9,8 +9,11 @@ import 'editor.dart';
 import 'engine.dart';
 import 'export.dart';
 import 'formats.dart';
+import 'library.dart';
+import 'makers.dart';
 import 'models.dart';
 import 'overs.dart';
+import 'panels.dart';
 import 'state.dart';
 
 Future<void> _shot(String n) async {
@@ -23,6 +26,11 @@ Future<void> _shot(String n) async {
 }
 
 Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
+  final part = File('${Engine.dir}/part');
+  for (var i = 0; i < 40 && !part.existsSync(); i++) {
+    await Future.delayed(const Duration(milliseconds: 250));
+  }
+  if (part.existsSync() && part.readAsStringSync().trim() == '2') return runMakers(nav);
   final log = <String>[];
   void ok(String n, bool b, [Object? x]) {
     log.add('${b ? 'PASS' : 'FAIL'} $n ${x ?? ''}');
@@ -322,8 +330,146 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await _shot('16_home');
     ok('project saved', Store.all().any((q) => q.id == p.id && q.clips.length == n));
   } catch (x, st) {
+    log.add('FAIL crash $x');
     debugPrint('PC:FAIL crash $x\n$st');
   }
   File('${Engine.dir}/result.txt').writeAsStringSync(log.join('\n'));
   debugPrint('PC:END ${math.max(0, log.where((x) => x.startsWith('FAIL')).length)}');
+}
+
+/// Second test phone: slideshow, invitation, green screen, music pages.
+Future<void> runMakers(GlobalKey<NavigatorState> nav) async {
+  final log = <String>[];
+  void ok(String n, bool b, [Object? x]) {
+    log.add('${b ? 'PASS' : 'FAIL'} $n ${x ?? ''}');
+    debugPrint('PC:${log.last}');
+  }
+
+  try {
+    Engine.events.listen((e) {
+      if (e['ev'] == 'error' || e['ev'] == 'exportError' || e['ev'] == 'exportAgain') debugPrint('PC:EVENT $e');
+    });
+    await _shot('20_home');
+    final m = <String, Map>{};
+    for (final n in ['p1.jpg', 'p2.jpg', 'p3.jpg', 'p4.jpg', 'v2.mp4', 'green.mp4', 'logo.png', 'song.mp3']) {
+      final u = await Library.file('assets/demo/$n');
+      final x = await Engine.probe(u);
+      ok('file $n', x != null, x?['type']);
+      m[n] = x!;
+    }
+    Library.load();
+    Library.add(m['song.mp3']!);
+    Library.love('pandaga');
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => const MusicPage()));
+    await _shot('21_my_music');
+    nav.currentState!.pop();
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => TrimPage(m['song.mp3']!)));
+    await Future.delayed(const Duration(seconds: 3));
+    await _shot('22_trim');
+    nav.currentState!.pop();
+    final sp = GlobalKey<SlidesPageState>();
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => SlidesPage(key: sp, look: 'wedding')));
+    await Future.delayed(const Duration(seconds: 1));
+    sp.currentState!.media.addAll([m['p1.jpg']!, m['p2.jpg']!, m['p3.jpg']!, m['v2.mp4']!]);
+    // ignore: invalid_use_of_protected_member
+    sp.currentState!.setState(() {});
+    await _shot('23_slides_page');
+    nav.currentState!.pop();
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => const InvitePage()));
+    await _shot('24_invite_page');
+    nav.currentState!.pop();
+
+    Future<Ed> open(Project p) async {
+      Store.save(p);
+      nav.currentState!.push(MaterialPageRoute(builder: (_) => EditorPage(p)));
+      await Future.delayed(const Duration(seconds: 2));
+      Ed? e;
+      void find(Element x) {
+        if (x is StatefulElement && x.state is EditorPageState) e = (x.state as EditorPageState).ed;
+        x.visitChildren(find);
+      }
+
+      find(nav.currentContext! as Element);
+      final w = Stopwatch()..start();
+      while (!e!.ready.value && w.elapsed.inSeconds < 120) {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+      ok('${p.name}: preview', e!.ready.value, '${w.elapsedMilliseconds} ms, ${p.clips.length} clips, ${p.overs.length} texts, ${p.audio.length} sounds, ${p.durMs} ms');
+      return e!;
+    }
+
+    Future<void> at(Ed ed, int ms, String n) async {
+      ed.seek(ms.toDouble());
+      await Future.delayed(const Duration(seconds: 4));
+      await _shot(n);
+    }
+
+    Future<void> out(Ed ed, String n) async {
+      final st = GlobalKey<ExportPageState>();
+      nav.currentState!.push(MaterialPageRoute(builder: (_) => ExportPage(ed.p, key: st)));
+      for (var i = 0; i < 60 && st.currentState?.caps == null; i++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+      final x = st.currentState!;
+      // ignore: invalid_use_of_protected_member
+      x.setState(() => x.size = 720);
+      final sw = Stopwatch()..start();
+      await x.start();
+      while (x.step == 'work' && sw.elapsed < const Duration(minutes: 14)) {
+        await Future.delayed(const Duration(seconds: 1));
+        if (sw.elapsed.inSeconds % 30 == 0) debugPrint('PC:PCT ${x.pct}');
+      }
+      ok('export $n', x.step == 'done', '${x.res} in ${sw.elapsed.inSeconds}s, length ${ed.p.durMs}');
+      if (x.step == 'done') File(x.res['path']).copySync('${Engine.dir}/out_$n.mp4');
+      if (x.step == 'work') await Engine.cancelExport();
+      nav.currentState!.pop();
+      await Future.delayed(const Duration(seconds: 1));
+    }
+
+    var ed = await open(await makeSlides(media: [m['p1.jpg']!, m['p2.jpg']!, m['p3.jpg']!, m['v2.mp4']!], look: looks[1], ratio: '9:16', title: 'మా పెళ్లి వేడుక', line: '24 డిసెంబర్ 2026', ending: 'ధన్యవాదాలు', logo: m['logo.png'], secs: 2.6));
+    await at(ed, 1100, '25_slides_cover_start');
+    await at(ed, 3000, '26_slides_cover');
+    await at(ed, ed.p.startOf(1) + 500, '27_slides_transition');
+    await at(ed, ed.p.startOf(2) + 2000, '28_slides_photo');
+    ed.select(Sel.clip, ed.p.clips[2].id);
+    ed.open('adjust');
+    await autoAdjust(ed, ed.p.clips);
+    ok('auto adjust', ed.p.clips.every((c) => c.adj[1] != 0), ed.p.clips[2].adj.sublist(0, 18).join(' '));
+    await Future.delayed(const Duration(seconds: 3));
+    await _shot('29_auto_adjust');
+    ed.select(Sel.over, ed.p.overs.first.id);
+    ed.seek(2500);
+    ed.open('overanim');
+    await _shot('30_text_animation');
+    ed.select(Sel.none);
+    await out(ed, 'slides');
+    nav.currentState!.pop();
+    await Future.delayed(const Duration(seconds: 2));
+
+    ed = await open(await makeInvite(v: invites[0], bg: 'wed1', say: [for (final a in invites[0].ask) a.$2], photos: [m['p1.jpg']!]));
+    await at(ed, 3600, '31_invite_names');
+    await at(ed, ed.p.startOf(1) + 2200, '32_invite_photo');
+    await at(ed, ed.p.startOf(2) + 3400, '33_invite_place');
+    await out(ed, 'invite');
+    // a green screen video over the invitation
+    ed.addLayers([m['green.mp4']!]);
+    ed.edit(() {
+      ed.layer!.key = true;
+      ed.layer!.keyCol = [0.09, 0.72, 0.25];
+      ed.layer!.zoom = 0.9;
+      ed.layer!.ox = 0;
+      ed.layer!.oy = 0.1;
+    });
+    ed.open('key');
+    await Future.delayed(const Duration(seconds: 15));
+    await at(ed, 1500, '34_green_screen');
+    ok('green screen shown', ed.error.value == null, ed.error.value);
+    nav.currentState!.popUntil((r) => r.isFirst);
+    await _shot('35_home_projects');
+  } catch (x, st) {
+    log.add('FAIL crash $x');
+    debugPrint('PC:FAIL crash $x\n$st');
+  }
+  File('${Engine.dir}/result.txt').writeAsStringSync(log.join('\n'));
+  debugPrint('PC:END ${log.where((x) => x.startsWith('FAIL')).length}');
 }
