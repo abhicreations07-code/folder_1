@@ -33,6 +33,15 @@ object Shaders {
     }
 }
 
+/** The colour tables of the cinema looks: pictures of 1024 x 32 points. */
+object Luts {
+    private val all = HashMap<String, Bitmap?>()
+    @Synchronized
+    fun get(ctx: Context, id: String): Bitmap? = all.getOrPut(id) {
+        runCatching { ctx.assets.open("flutter_assets/assets/lut/$id.png").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) } }.getOrNull()
+    }
+}
+
 /** A very small GL program: uniforms the driver removed are ignored. */
 class Prog(vert: String, frag: String) {
     private val id: Int
@@ -193,6 +202,8 @@ class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
     val hsl = (18 until 42).any { adj[it] != 0f }   // single colours are changed
     val flt = j.optJSONArray("flt")?.floats()?.copyOf(16) ?: FloatArray(16)
     val fi = j.optDouble("fi", 0.0).toFloat()
+    /** A table of colours from assets/lut, or nothing. */
+    val lut = j.optString("lut", "")
     val fx = j.optInt("fx", 0)
     val fxi = j.optDouble("fxi", 0.7).toFloat()
     val animIn = j.optInt("ain", 0)
@@ -270,6 +281,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
     private var full: Target? = null
     private var full2: Target? = null
     private var tailTex = 0
+    private val lutTex = HashMap<String, Int>()
     private var tailIdx = -1
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -333,11 +345,13 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
                 f("uFlipY", if (flip) 1f else 0f); f("uAng", (l.rot90 * PI / 2).toFloat()); f2("uMir", l.mx, l.my); f("uRot", if (turned) 1f else 0f); draw()
             }
         }
+        val table = if (l.lut.isEmpty() || l.fi <= 0.001f) 0 else lutTex.getOrPut(l.lut) { Luts.get(ctx, l.lut)?.let { upload(it, 0) } ?: 0 }
         dst()
-        prog("clip.glsl", "#define FX ${l.fx}\n#define HSL ${if (l.hsl) 1 else 0}\n#define KEY ${if (l.key != null) 1 else 0}\n#define LAYER ${if (l.layer) 1 else 0}\n").apply {
+        prog("clip.glsl", "#define FX ${l.fx}\n#define LUT ${if (table != 0) 1 else 0}\n#define HSL ${if (l.hsl) 1 else 0}\n#define KEY ${if (l.key != null) 1 else 0}\n#define LAYER ${if (l.layer) 1 else 0}\n").apply {
             use()
             tex("uTex", tex, 0)
             tex("uBg", bgA?.tex ?: tex, 1)
+            if (table != 0) tex("uLut", table, 2)
             f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
             f("uFlipY", if (flip) 1f else 0f)
             f("uPx", (if (l.fill) max(kx, ky) else min(kx, ky)) * zoom * p.s)
@@ -355,6 +369,8 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
         ProgPool.done(gen, used.keys); used.clear()
         bgA?.release(); full?.release(); full2?.release()
         if (tailTex != 0) GLES20.glDeleteTextures(1, intArrayOf(tailTex), 0)
+        for (t in lutTex.values) if (t != 0) GLES20.glDeleteTextures(1, intArrayOf(t), 0)
+        lutTex.clear()
     }
 }
 

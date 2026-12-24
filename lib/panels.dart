@@ -1050,7 +1050,7 @@ class TextPanel extends StatefulWidget {
 
 class _TextPanelState extends State<TextPanel> {
   late final t = TextEditingController(text: widget.o.text);
-  String tab = 'Font';
+  String tab = 'Cinema';
   Ed get ed => widget.ed;
   Over get o => ed.over ?? widget.o;
 
@@ -1096,7 +1096,7 @@ class _TextPanelState extends State<TextPanel> {
           height: 40,
           child: Row(children: [
             const SizedBox(width: 6),
-            for (final x in ['Font', 'Style', 'Colour', 'Outline'])
+            for (final x in ['Cinema', 'Font', 'Style', 'Colour', 'Outline'])
               TextButton(
                 onPressed: () {
                   FocusScope.of(context).unfocus();
@@ -1126,6 +1126,31 @@ class _TextPanelState extends State<TextPanel> {
     }
 
     switch (tab) {
+      case 'Cinema':
+        return GridView(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 130, mainAxisExtent: 66, crossAxisSpacing: 8, mainAxisSpacing: 8),
+          children: [
+            for (final (n, f, s, a) in cinema)
+              GestureDetector(
+                onTap: () => live(() {
+                  o.font = f;
+                  o.ain = a;
+                  applyStyle(o, s);
+                }),
+                child: Container(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF34302C), Color(0xFF131110)]),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: o.font == f && o.color == s['color'] ? K.gold : Colors.transparent, width: 2),
+                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: _word(n, f, s)),
+                ),
+              ),
+          ],
+        );
       case 'Font':
         return GridView(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
@@ -1182,6 +1207,13 @@ class _TextPanelState extends State<TextPanel> {
           Bar('Size', o.scale, 0.2, 5, '${(o.scale * 100).round()}%', mid: 1, onStart: () {}, onEnd: () {}, onChanged: (v) => live(() => o.scale = v)),
         ]);
     }
+  }
+
+  Widget _word(String n, String f, Map<String, dynamic> s) {
+    final x = Over.fromJson({'text': n, 'font': f});
+    applyStyle(x, s);
+    final a = OverArt(x, 300);
+    return SizedBox(width: a.size.width, height: a.size.height, child: CustomPaint(painter: OverPaint(a)));
   }
 
   Widget _sample(Map<String, dynamic> s) {

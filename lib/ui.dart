@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Colours: near-black surfaces, warm gold accent.
+/// Colours: near-black surfaces, white accent, as in ProCut for Windows.
 class K {
-  static const bg = Color(0xFF0A0B0E), panel = Color(0xFF14161C), card = Color(0xFF1D2028), line = Color(0xFF2A2E39);
-  static const text = Color(0xFFF3F4F7), dim = Color(0xFF9AA1B1), gold = Color(0xFFFFC247), ink = Color(0xFF1B1300);
-  static const violet = Color(0xFF7B61FF), teal = Color(0xFF17A398), red = Color(0xFFFF5D5D), voice = Color(0xFF3E7BFA);
+  static const bg = Color(0xFF070708), panel = Color(0xFF131315), card = Color(0xFF1F1F22), line = Color(0xFF2B2B2F);
+  static const text = Color(0xFFF3F4F7), dim = Color(0xFF97999F), gold = Color(0xFFF2F3F6), ink = Color(0xFF0C0C0E);
+  static const violet = Color(0xFF6E5CE0), teal = Color(0xFF17A398), red = Color(0xFFFF5D5D), voice = Color(0xFF3E7BFA);
 }
 
 ThemeData theme() => ThemeData(
@@ -16,7 +16,7 @@ ThemeData theme() => ThemeData(
       splashFactory: InkSparkle.splashFactory,
       sliderTheme: const SliderThemeData(
         trackHeight: 3, activeTrackColor: K.gold, inactiveTrackColor: K.line, thumbColor: Colors.white,
-        overlayColor: Color(0x22FFC247), thumbShape: RoundSliderThumbShape(enabledThumbRadius: 9), showValueIndicator: ShowValueIndicator.never,
+        overlayColor: Color(0x22FFFFFF), thumbShape: RoundSliderThumbShape(enabledThumbRadius: 9), showValueIndicator: ShowValueIndicator.never,
       ),
       snackBarTheme: const SnackBarThemeData(backgroundColor: K.card, contentTextStyle: TextStyle(color: K.text, fontFamily: 'Outfit'), behavior: SnackBarBehavior.floating),
     );
@@ -146,7 +146,7 @@ class Gold extends StatelessWidget {
         height: 54,
         child: FilledButton.icon(
           onPressed: onTap,
-          style: FilledButton.styleFrom(backgroundColor: K.gold, foregroundColor: K.ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), padding: const EdgeInsets.symmetric(horizontal: 12)),
+          style: FilledButton.styleFrom(backgroundColor: K.gold, foregroundColor: K.ink, shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 12)),
           icon: Icon(icon, size: 22),
           label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
         ),

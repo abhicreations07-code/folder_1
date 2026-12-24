@@ -41,6 +41,17 @@ const fonts = <(String, String)>[
   ('Pacifico', 'Pacifico'),
   ('Dancing', 'Dancing'),
   ('Playfair', 'Playfair'),
+  ('Cinzel', 'Cinzel'),
+  ('CormorantGaramond', 'Cormorant'),
+  ('BodoniModa', 'Bodoni'),
+  ('Italianno', 'Italianno'),
+  ('Allura', 'Allura'),
+  ('GreatVibes', 'Great Vibes'),
+  ('Parisienne', 'Parisienne'),
+  ('Oswald', 'Oswald'),
+  ('Montserrat', 'Montserrat'),
+  ('Lato', 'Lato'),
+  ('Bangers', 'Bangers'),
 ];
 
 const textColors = [
@@ -63,6 +74,24 @@ const textStyles = <Map<String, dynamic>>[
   {'color': 0xFF111111, 'boxColor': 0xFFFFFFFF, 'boxA': 1.0},
   {'color': 0xFF1B1300, 'boxColor': 0xFFFFC247, 'boxA': 1.0},
   {'color': 0xFFFFFFFF, 'boxColor': 0xFFE5232E, 'boxA': 1.0},
+];
+
+/// Cinema titles: a font with its colours and the way it comes in.
+const cinema = <(String, String, Map<String, dynamic>, int)>[
+  ('Epic', 'Cinzel', {'color': 0xFFFFF6DC, 'color2': 0xFFC79A4B, 'shadow': true}, 25),
+  ('Luxury', 'BodoniModa', {'color': 0xFFFFFFFF, 'color2': 0xFFB9BECB, 'shadow': true}, 24),
+  ('Trailer', 'Bebas', {'color': 0xFFFFFFFF, 'shadow': true}, 30),
+  ('Action', 'Oswald', {'color': 0xFFFFD9A0, 'color2': 0xFFE2571E, 'stroke': 0.03, 'strokeColor': 0xFF1A0A04, 'shadow': true}, 30),
+  ('Romantic', 'GreatVibes', {'color': 0xFFFFFFFF, 'shadow': true}, 28),
+  ('Wedding', 'Allura', {'color': 0xFFFFF3C4, 'color2': 0xFFE0A93B, 'shadow': true}, 28),
+  ('Memories', 'Italianno', {'color': 0xFFFFF4E2, 'shadow': true}, 24),
+  ('Classic', 'CormorantGaramond', {'color': 0xFFF6EFE2, 'shadow': true}, 23),
+  ('Modern', 'Montserrat', {'color': 0xFFFFFFFF, 'shadow': true}, 21),
+  ('Comic', 'Bangers', {'color': 0xFFFFE14D, 'stroke': 0.08, 'strokeColor': 0xFF111111}, 26),
+  ('మాస్', 'Ramabhadra', {'color': 0xFFFFE9A8, 'color2': 0xFFE0861B, 'stroke': 0.05, 'strokeColor': 0xFF2A0E00, 'shadow': true}, 30),
+  ('ప్రేమ', 'Sirivennela', {'color': 0xFFFFFFFF, 'glow': 0xFFFF5C93}, 24),
+  ('రాజసం', 'Ramaraja', {'color': 0xFFFFF6DC, 'color2': 0xFFC79A4B, 'shadow': true}, 25),
+  ('ఊరు', 'Suranna', {'color': 0xFFFFFFFF, 'shadow': true}, 23),
 ];
 
 void applyStyle(Over o, Map<String, dynamic> s) {

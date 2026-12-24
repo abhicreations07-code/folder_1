@@ -85,6 +85,7 @@ class Shot {
       'fadeInMs': fadeIn,
       'fadeOutMs': fadeOut,
       'flt': f.isEmpty ? List.filled(16, 0) : f.first.v,
+      'lut': f.isNotEmpty && f.first.table ? f.first.id : '',
       'fi': f.isEmpty ? 0 : fi,
       'tr': canTr ? tr : '',
       'trMs': canTr && tr.isNotEmpty ? math.min(trMs, (durMs * 0.8).round()) : 0,

@@ -54,7 +54,7 @@ class FormatGrid extends StatelessWidget {
   }
 
   Widget _card(String name, String sub, double a, bool on, VoidCallback tap) => Material(
-        color: on ? const Color(0xFF2A2415) : K.card,
+        color: on ? const Color(0xFF2C2C30) : K.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: on ? K.gold : Colors.transparent, width: 2)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

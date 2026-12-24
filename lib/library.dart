@@ -191,7 +191,7 @@ class _MusicPageState extends State<MusicPage> {
     final on = playing == id, love = Library.loved.contains(id);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(color: on ? const Color(0xFF2A2415) : K.panel, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: on ? const Color(0xFF2C2C30) : K.panel, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
         IconButton(iconSize: 40, onPressed: () => _hear(id, m), tooltip: on ? 'Stop' : 'Listen', icon: Icon(on ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: K.gold)),
         Expanded(

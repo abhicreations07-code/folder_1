@@ -186,7 +186,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
                                 ],
                                 ..._clips(my),
                                 // the place where two edges stick together
-                                if (_snapAt != null) Positioned(key: const ValueKey('snap'), left: this.at(_snapAt!) - 1, top: 0, bottom: 0, width: 2, child: const ColoredBox(color: K.gold)),
+                                if (_snapAt != null) Positioned(key: const ValueKey('snap'), left: this.at(_snapAt!) - 1, top: 0, bottom: 0, width: 2, child: const ColoredBox(color: Color(0xFF35D6E0))),
                               ]),
                             ),
                           ]),
@@ -257,7 +257,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
         width: 54,
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xF2181B22),
+            color: Color(0xF2151517),
             borderRadius: BorderRadius.horizontal(right: Radius.circular(9)),
             boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
           ),
@@ -288,7 +288,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           onTap: () => ed.select(Sel.clip, c.id),
           child: Container(
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(color: const Color(0xFF0C3F4F), borderRadius: BorderRadius.circular(7), border: Border.all(color: ed.selId == c.id ? K.gold : Colors.transparent, width: 1.5)),
+            decoration: BoxDecoration(color: const Color(0xFF17363F), borderRadius: BorderRadius.circular(7), border: Border.all(color: ed.selId == c.id ? K.gold : Colors.transparent, width: 1.5)),
             child: Stack(fit: StackFit.expand, children: [
               CustomPaint(painter: _Wave(a, pps, _near(px(s)))),
               const Align(alignment: Alignment.topLeft, child: Padding(padding: EdgeInsets.fromLTRB(5, 2, 0, 0), child: Icon(Icons.link_rounded, size: 12, semanticLabel: 'Linked sound'))),
@@ -423,7 +423,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
   }
 
   Widget _face(Shot c, bool on, {bool square = false, int at = 0}) => Container(
-        foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: on ? Border.all(color: K.gold, width: 2.5) : null),
+        foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: on ? Border.all(color: Colors.white, width: 2.5) : null),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Stack(fit: StackFit.expand, children: [
@@ -656,7 +656,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       );
 
   Widget _audioBody(Audio a) => Container(
-        color: a.kind == 'voice' ? const Color(0xFF1C3F86) : const Color(0xFF0E5F59),
+        color: a.kind == 'voice' ? const Color(0xFF1C3F86) : const Color(0xFF16514D),
         child: Stack(fit: StackFit.expand, children: [
           CustomPaint(painter: _Wave(a, pps, _near(px(a.startMs)))),
           Padding(

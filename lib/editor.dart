@@ -133,7 +133,7 @@ class EditorPageState extends State<EditorPage> {
                     height: keys ? (box.maxHeight * 0.55).clamp(150.0, low) : low,
                     child: Stack(children: [
                       Column(children: [
-                        Expanded(child: ColoredBox(color: const Color(0xFF0F1116), child: Timeline(ed, onAdd: _add))),
+                        Expanded(child: ColoredBox(color: const Color(0xFF0C0C0E), child: Timeline(ed, onAdd: _add))),
                         SizedBox(height: 74, child: _tools()),
                       ]),
                       Positioned.fill(
@@ -178,7 +178,7 @@ class EditorPageState extends State<EditorPage> {
         child: GestureDetector(
           onTap: _add,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 88, height: 88, decoration: BoxDecoration(color: K.gold, borderRadius: BorderRadius.circular(26)), child: const Icon(Icons.add_rounded, size: 52, color: K.ink)),
+            Container(width: 88, height: 88, decoration: BoxDecoration(color: K.gold, borderRadius: BorderRadius.circular(44)), child: const Icon(Icons.add_rounded, size: 52, color: K.ink)),
             const SizedBox(height: 16),
             const Text('Add videos or photos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           ]),
@@ -308,7 +308,7 @@ class EditorPageState extends State<EditorPage> {
     } else {
       l = [
         Tool(Icons.content_cut_rounded, 'Edit', f(() => ed.select(Sel.clip, ed.p.clips[ed.p.clipAt(ed.t.value.round())].id))),
-        Tool(Icons.picture_in_picture_alt_rounded, 'Add layer', f(_layers)),
+        Tool(Icons.picture_in_picture_alt_rounded, 'Overlay', f(_layers)),
         Tool(Icons.music_note_rounded, 'Audio', f(_music)),
         Tool(Icons.mic_rounded, 'Voice', f(() => ed.open('voice'))),
         Tool(Icons.title_rounded, 'Text', f(() {

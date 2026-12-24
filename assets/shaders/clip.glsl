@@ -20,6 +20,14 @@ uniform float uAlpha;
 uniform float uA[53];
 uniform float uF[16];   // filter
 uniform float uFi;
+#ifndef LUT
+#define LUT 0
+#endif
+#if LUT
+uniform sampler2D uLut;  // 32 x 32 x 32 colours side by side
+vec3 table(vec3 c){ c = clamp(c,0.0,1.0)*31.0; float b = floor(c.b); vec2 p = vec2((c.r+0.5)/1024.0,(c.g+0.5)/32.0);
+  return mix(texture2D(uLut,p+vec2(b/32.0,0.0)).rgb, texture2D(uLut,p+vec2(min(b+1.0,31.0)/32.0,0.0)).rgb, c.b-b); }
+#endif
 uniform float uFxI;
 uniform float uT;
 const float PI = 3.14159265;
@@ -329,8 +337,28 @@ vec3 adjust(vec3 k){
   k = mix(k, k*0.72+0.17, uA[10]);
   return clamp(k,0.0,1.0);
 }
+#if LUT
+float skinOf(vec3 c){ float a = max(c.r,max(c.g,c.b)), b = min(c.r,min(c.g,c.b)), d = a-b; if (d < 0.0001) return 0.0;
+  float h = a == c.r ? (c.g-c.b)/d : (a == c.g ? (c.b-c.r)/d+2.0 : (c.r-c.g)/d+4.0); h *= 60.0; float s = d/max(a,0.001);
+  return smoothstep(-6.0,8.0,h)*(1.0-smoothstep(33.0,44.0,h))*smoothstep(0.10,0.22,s)*(1.0-smoothstep(0.66,0.84,s))*smoothstep(0.10,0.22,a); }
+// soft skin (uF[0]), clear detail (uF[2]) and a glow of the light (uF[1]), before the colours
+vec3 beauty(vec3 k, vec2 uv){
+  float u = min(uOut.x,uOut.y)/1080.0; float y = luma(k), s = 0.0, w = 0.0;
+  if (uF[0]+uF[2] > 0.001) {
+    for (int i=0;i<12;i++){ float f = (float(i)+0.5)/12.0, a = float(i)*2.39996; float v = luma(src(uv+vec2(cos(a),sin(a))*sqrt(f)*7.0*u/uOut)); float g = exp(-abs(v-y)*9.0); s += v*g; w += g; }
+    float d = y-(s+y)/(w+1.0); float sk = skinOf(k); k += clamp(d,-0.10,0.10)*(uF[2]*1.6*(1.0-sk)-min(1.0,uF[0]*4.0)*0.85*sk); }
+  if (uF[1] > 0.001) { vec3 g = vec3(0.0); for (int i=0;i<14;i++){ float f = (float(i)+0.5)/14.0, a = float(i)*2.39996; g += max(src(mirror(uv+vec2(cos(a),sin(a))*sqrt(f)*46.0*u/uOut))-0.30,0.0)*(1.2-f); } k = 1.0-(1.0-clamp(k,0.0,1.0))*(1.0-g/9.8*uF[1]*0.55); }
+  return clamp(k,0.0,1.0);
+}
+#endif
 vec3 filt(vec3 k, vec2 uv){
   vec3 o = k;
+#if LUT
+  k = table(k);
+  k *= 1.0-uF[13]*0.9*smoothstep(0.30,0.82,length(uv-0.5));
+  k += (hash(floor(uv*uOut/max(min(uOut.x,uOut.y)/900.0,1.0))+floor(uT*24.0)*17.0)-0.5)*0.30*uF[14];
+  return mix(o, clamp(k,0.0,1.0), uFi);
+#endif
   k += vec3(0.13,0.02,-0.13)*uF[3] + vec3(0.06,-0.08,0.06)*uF[4] + uF[2];
   k = pow(clamp(k,0.0,1.0), vec3(uF[6]));
   k = (k-0.5)*uF[1]+0.5;
@@ -354,6 +382,9 @@ void main(){
     for (int i=0;i<12;i++){ float a = float(i)*2.39996; vec3 c = src(vUv+vec2(cos(a),sin(a))*r*sqrt((float(i)+0.5)/12.0)/uOut); b += c; dark += min(c.r,min(c.g,c.b)); }
     float m = luma(k); m = 1.0-abs(m*2.0-1.0)*0.6; k = clamp(k+(luma(k)-luma(b/12.0))*uA[15]*1.1*m,0.0,1.0);
     float hz = clamp(dark/12.0,0.0,1.0)*uA[42]*0.62; k = uA[42] > 0.0 ? clamp((k-hz)/(1.0-hz),0.0,1.0) : mix(k,vec3(0.88),-uA[42]*0.42); }
+#endif
+#if LUT && FX == 0
+  if (uFi > 0.001) k = mix(k, beauty(k, vUv), uFi);
 #endif
   k = adjust(k);
   if (uFi > 0.001) k = filt(k, vUv);

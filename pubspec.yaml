@@ -14,7 +14,8 @@ flutter:
     - assets/th/
     - assets/music/
     - assets/sfx/
-    - assets/bg/
+    - assets/lut/
+    - assets/home/
     - assets/shaders/
     - assets/shaders/tr/
     #DEMO
@@ -118,3 +119,36 @@ flutter:
     - family: TiroTelugu
       fonts:
         - asset: assets/fonts/TiroTelugu.ttf
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel.ttf
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond.ttf
+    - family: BodoniModa
+      fonts:
+        - asset: assets/fonts/BodoniModa.ttf
+    - family: Italianno
+      fonts:
+        - asset: assets/fonts/Italianno.ttf
+    - family: Allura
+      fonts:
+        - asset: assets/fonts/Allura.ttf
+    - family: GreatVibes
+      fonts:
+        - asset: assets/fonts/GreatVibes.ttf
+    - family: Parisienne
+      fonts:
+        - asset: assets/fonts/Parisienne.ttf
+    - family: Oswald
+      fonts:
+        - asset: assets/fonts/Oswald.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf
+    - family: Lato
+      fonts:
+        - asset: assets/fonts/Lato.ttf
+    - family: Bangers
+      fonts:
+        - asset: assets/fonts/Bangers.ttf
