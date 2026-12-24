@@ -108,3 +108,48 @@ class Bar extends StatelessWidget {
         ]),
       );
 }
+
+/// A sheet with a few choices; each has an icon, a name and one line about it.
+Future<void> choose(BuildContext context, String title, List<(IconData, String, String, VoidCallback)> l) => showModalBottomSheet(
+      context: context,
+      backgroundColor: K.panel,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 8), child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+            for (final (i, t, sub, f) in l)
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                leading: Icon(i, color: K.gold, size: 27),
+                title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(color: K.dim, fontSize: 12.5)),
+                onTap: () {
+                  Navigator.pop(c);
+                  f();
+                },
+              ),
+          ]),
+        ),
+      ),
+    );
+
+/// The big gold button of a page.
+class Gold extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  const Gold(this.icon, this.label, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 54,
+        child: FilledButton.icon(
+          onPressed: onTap,
+          style: FilledButton.styleFrom(backgroundColor: K.gold, foregroundColor: K.ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), padding: const EdgeInsets.symmetric(horizontal: 12)),
+          icon: Icon(icon, size: 22),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+        ),
+      );
+}

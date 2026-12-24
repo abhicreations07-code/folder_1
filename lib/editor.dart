@@ -12,7 +12,8 @@ import 'ui.dart';
 
 class EditorPage extends StatefulWidget {
   final Project p;
-  const EditorPage(this.p, {super.key});
+  final bool sync; // a reel filmed with a song: put the song under the lips at once
+  const EditorPage(this.p, {super.key, this.sync = false});
   @override
   State<EditorPage> createState() => EditorPageState();
 }
@@ -24,12 +25,36 @@ class EditorPageState extends State<EditorPage> {
   void initState() {
     super.initState();
     ed.sync();
+    if (widget.sync) WidgetsBinding.instance.addPostFrameCallback((_) => lipSync());
   }
 
   @override
   void dispose() {
     ed.dispose();
     super.dispose();
+  }
+
+  bool _syncing = false;
+
+  Future<void> lipSync() async {
+    final song = ed.audio ?? ed.p.audio.where((a) => a.kind == 'music').firstOrNull;
+    if (song == null || _syncing) return;
+    setState(() => _syncing = true);
+    try {
+      final (ok, all) = await ed.lipSync(song);
+      if (!mounted) return;
+      toast(context, all == 0
+          ? 'Lip sync needs a video in which the song can be heard.'
+          : ok == 0
+              ? 'This song was not heard in the video. Play it loudly while filming, or move it by hand.'
+              : ok < all
+                  ? 'Song matched to $ok of $all videos.'
+                  : 'The song now matches the lips.');
+    } catch (_) {
+      if (mounted) toast(context, 'Lip sync could not read this file.');
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
   }
 
   Future<void> _add() async {
@@ -254,6 +279,7 @@ class EditorPageState extends State<EditorPage> {
     } else if (ed.audio != null) {
       l = [
         Tool(Icons.volume_up_rounded, 'Volume', () => ed.open('volume')),
+        if (ed.audio?.kind == 'music') Tool(_syncing ? Icons.hourglass_top_rounded : Icons.record_voice_over_rounded, _syncing ? 'Working' : 'Lip sync', _syncing ? null : lipSync, color: K.gold),
         Tool(Icons.equalizer_rounded, 'Sound FX', () => ed.open('sound')),
         Tool(Icons.noise_aware_rounded, 'Noise', () => ed.open('noise')),
         Tool(Icons.content_cut_rounded, 'Split', ed.split),

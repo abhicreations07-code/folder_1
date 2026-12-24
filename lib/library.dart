@@ -17,6 +17,8 @@ class Library {
   static File get _f => File('${Engine.dir}/library.json');
   static List<Map> mine = [];
   static Set<String> loved = {};
+  static List<Map> rings = []; // finished ringtones: path, name, ms
+  static List<Map> takes = []; // finished recordings and studio work
   static bool _read = false;
 
   static void load() {
@@ -26,10 +28,13 @@ class Library {
       final j = jsonDecode(_f.readAsStringSync());
       mine = [for (final m in j['mine']) m as Map];
       loved = {for (final x in j['loved']) x as String};
+      rings = [for (final m in j['rings'] ?? []) m as Map];
+      takes = [for (final m in j['takes'] ?? []) m as Map];
     } catch (_) {}
   }
 
-  static void _save() => _f.writeAsStringSync(jsonEncode({'mine': mine, 'loved': loved.toList()}));
+  static void keep() => _save();
+  static void _save() => _f.writeAsStringSync(jsonEncode({'mine': mine, 'loved': loved.toList(), 'rings': rings, 'takes': takes}));
 
   static void add(Map m) {
     load();

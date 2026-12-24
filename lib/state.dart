@@ -450,6 +450,43 @@ class Ed extends ChangeNotifier {
     });
   }
 
+  /// Lip sync: finds where the song is heard in each video and puts the clean song exactly there.
+  /// Returns how many videos fitted, and how many were tried.
+  Future<(int, int)> lipSync(Audio song) async {
+    final todo = [for (final c in p.clips) if (!c.image && c.hasAudio && c.speed == 1 && c.durMs > 1500) c];
+    final found = <(Shot, double)>[];
+    for (final c in todo) {
+      final r = await Engine.sSync(c.uri, c.inMs, c.outMs, song.uri);
+      if (r != null && (r['sure'] as num) >= 8) found.add((c, (r['songMs'] as num).toDouble()));
+    }
+    if (found.isEmpty || _dead) return (0, todo.length);
+    edit(() {
+      p.audio.removeWhere((a) => a.id == song.id);
+      for (final (c, at) in found) {
+        final i = p.clips.indexOf(c);
+        if (i < 0) continue;
+        final from = p.startOf(i), late = math.max(0, -at).round();
+        final a = Audio.fromJson({...song.toJson(), 'id': newId(), 'speed': 1, 'fadeIn': 0, 'fadeOut': 0});
+        a.startMs = from + late;
+        a.inMs = math.max(0, at).round();
+        a.outMs = math.min(a.srcMs, a.inMs + c.durMs - late);
+        if (a.outMs - a.inMs < 200) continue;
+        c.mute = true;
+        // a take that goes on where the last one stopped keeps one unbroken song
+        final b = p.audio.lastOrNull;
+        if (b != null && b.uri == a.uri && (b.endMs - a.startMs).abs() < 3 && (b.outMs - a.inMs).abs() < 12) {
+          b.outMs = a.outMs;
+          selId = b.id;
+        } else {
+          p.audio.add(a);
+          selId = a.id;
+        }
+        sel = Sel.audio;
+      }
+    });
+    return (found.length, todo.length);
+  }
+
   /// Videos and photos over the main video. Everything begins at 00:00, one row for each.
   void addLayers(List<Map> items) {
     if (items.isEmpty || p.clips.isEmpty) return;

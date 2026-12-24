@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'engine.dart';
 import 'models.dart';
 import 'overs.dart';
+import 'sound.dart';
 import 'ui.dart';
 
 /// Video bits per second for a size, speed and quality.
@@ -230,6 +231,12 @@ class ExportPageState extends State<ExportPage> {
                 ),
               ),
             ]),
+            const SizedBox(height: 14),
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudioPage({'uri': res['uri'], 'name': widget.p.name, 'srcMs': widget.p.durMs}))),
+              icon: const Icon(Icons.graphic_eq_rounded, color: K.gold),
+              label: const Text('Save only the sound (MP3, M4A, WAV)', style: TextStyle(color: K.text)),
+            ),
           ]),
         ),
       );

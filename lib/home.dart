@@ -4,7 +4,10 @@ import 'editor.dart';
 import 'engine.dart';
 import 'formats.dart';
 import 'makers.dart';
+import 'library.dart';
 import 'models.dart';
+import 'photos.dart';
+import 'sound.dart';
 import 'state.dart';
 import 'ui.dart';
 
@@ -17,8 +20,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   List<Project> l = Store.all();
 
-  Future<void> _open(Project p) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPage(p)));
+  Future<void> _open(Project p, {bool sync = false}) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPage(p, sync: sync)));
     if (mounted) setState(() => l = Store.all());
   }
 
@@ -41,6 +44,35 @@ class _HomePageState extends State<HomePage> {
     ];
     Store.save(p);
     if (mounted) await _open(p);
+  }
+
+  void _go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+  void _reels() => choose(context, 'New reel', [
+        (Icons.record_voice_over_rounded, 'Film with a song', 'The song plays while you film. Lips and song are matched by themselves.', _film),
+        (Icons.video_library_rounded, 'Choose videos', 'From your gallery', () => _new(size: formats[1])),
+      ]);
+
+  Future<void> _film() async {
+    final l = await Navigator.of(context).push<List<Map>>(MaterialPageRoute(builder: (_) => const MusicPage()));
+    if (l == null || l.isEmpty || !mounted) return;
+    final s = l.first;
+    final from = (s['inMs'] ?? 0) as num, to = (s['outMs'] ?? s['srcMs']) as num;
+    try {
+      Engine.hear(s['uri'], from.toInt(), to.toInt());
+      final m = await Engine.film();
+      Engine.hearStop();
+      if (m == null) return;
+      final p = Project(name: 'Reel ${_date()}')..clips = [Shot.fromJson({...m, 'id': newId(), 'fit': (m['h'] as num) > (m['w'] as num) ? 'fill' : 'fit'})];
+      final a = Audio.fromJson({'uri': s['uri'], 'name': s['name'], 'srcMs': s['srcMs'], 'inMs': from, 'outMs': to});
+      if (a.durMs > p.durMs) a.outMs = a.inMs + p.durMs;
+      p.audio = [a];
+      Store.save(p);
+      if (mounted) await _open(p, sync: true);
+    } catch (_) {
+      Engine.hearStop();
+      if (mounted) toast(context, 'The camera could not be opened.');
+    }
   }
 
   Future<void> _maker(Widget page) async {
@@ -86,9 +118,15 @@ class _HomePageState extends State<HomePage> {
       ]),
       const SizedBox(height: 10),
       row(112, [
-        _box('Reels', '9:16', Icons.play_circle_outline_rounded, const [Color(0xFFFF3D77), Color(0xFFB5179E)], () => _new(size: formats[1])),
+        _box('Reels', '9:16', Icons.play_circle_outline_rounded, const [Color(0xFFFF3D77), Color(0xFFB5179E)], _reels),
         _box('Wedding', 'Invitation', Icons.favorite_rounded, const [Color(0xFFC2182B), Color(0xFF6E0A16)], () => _maker(const InvitePage())),
         _box('Birthday', 'Invitation', Icons.cake_rounded, const [Color(0xFF13A8A8), Color(0xFF0B6E8A)], () => _maker(const InvitePage(kind: 'birthday'))),
+      ]),
+      const SizedBox(height: 10),
+      row(112, [
+        _box('Audio studio', 'Record, clean, MP3', Icons.mic_rounded, const [Color(0xFF2F6BFF), Color(0xFF1B3FA8)], () => _go(const SoundsPage(ring: false))),
+        _box('Ringtones', 'Made by itself', Icons.ring_volume_rounded, const [Color(0xFF1E9E62), Color(0xFF0C6340)], () => _go(const SoundsPage(ring: true))),
+        _box('Photo size', 'Fewer MB, same look', Icons.photo_size_select_large_rounded, const [Color(0xFF8A4DFF), Color(0xFF5B21B6)], () => _go(const PhotosPage())),
       ]),
       const SizedBox(height: 26),
       const Text('Slideshow styles', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),

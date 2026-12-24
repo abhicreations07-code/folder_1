@@ -16,4 +16,7 @@ P
 ffmpeg $F -loop 1 -framerate 30 -i /tmp/g.png -t 6 -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p $O/green.mp4
 ffmpeg $F -loop 1 -framerate 30 -i demo/d.jpg -vf "$(Z 1920x1080 2880 1620)" -t 8 -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p $O/v3.mp4
 ffmpeg $F -f lavfi -i "aevalsrc='0.35*sin(2*PI*(220+110*floor(mod(t*2,4)))*t)*exp(-3*mod(t,0.5))':d=30:s=44100" -c:a libmp3lame -b:a 128k $O/song.mp3 || ffmpeg $F -f lavfi -i "sine=f=220:d=30" $O/song.mp3
+# a reel filmed while the song played from a phone speaker: weak, thin, with room noise; it begins at 7.3 s of the song
+ffmpeg $F -loop 1 -framerate 30 -t 12 -i demo/b.jpg -ss 7.3 -t 12 -i assets/music/party.m4a -f lavfi -t 12 -i "anoisesrc=c=pink:a=0.05:r=48000" -filter_complex "[1:a]aresample=48000,highpass=f=350,lowpass=f=4200,aecho=0.8:0.5:23|37:0.3|0.2,volume=0.35[a];[a][2:a]amix=inputs=2:normalize=0[s];[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280[v]" -map "[v]" -map "[s]" -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 128k $O/lips.mp4
+for i in 1 2; do s=$([ $i = 1 ] && echo a || echo c); ffmpeg $F -i demo/$s.jpg -vf "scale=2400:-2:flags=lanczos,noise=alls=4:allf=t" -q:v 1 $O/big$i.jpg; done
 sed -i 's|    #DEMO|    - assets/demo/|' pubspec.yaml; ls -la $O

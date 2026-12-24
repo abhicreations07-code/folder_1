@@ -8,12 +8,13 @@ g='android/app/build.gradle.kts'; s=open(g).read()
 s=re.sub(r'namespace = "[^"]*"','namespace = "com.abhicreations.procut"',s)
 s=re.sub(r'applicationId = "[^"]*"','applicationId = "com.abhicreations.procut"',s)
 s=re.sub(r'minSdk = .*','minSdk = 29',s); s=re.sub(r'compileSdk = .*','compileSdk = maxOf(36, flutter.compileSdkVersion)',s)
+s=s.replace('android {','android {\n    externalNativeBuild { cmake { path = file("../../android_src/cpp/CMakeLists.txt") } }',1)
 V='1.11.2'
 s+='\ndependencies {\n'+''.join(f'    implementation("androidx.media3:media3-{m}:{V}")\n' for m in('common','effect','exoplayer','transformer'))+'    implementation("androidx.annotation:annotation-experimental:1.4.1")\n}\n'
 open(g,'w').write(s)
 m=A+'AndroidManifest.xml'; s=open(m).read()
 s=re.sub(r'android:label="[^"]*"','android:label="ProCut"',s)
-s=s.replace('<application','<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-feature android:name="android.hardware.microphone" android:required="false"/>\n    <application android:largeHeap="true"',1)
+s=s.replace('<application','<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>\n    <uses-permission android:name="android.permission.READ_CONTACTS"/>\n    <uses-permission android:name="android.permission.WRITE_CONTACTS"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <uses-feature android:name="android.hardware.microphone" android:required="false"/>\n    <application android:largeHeap="true"',1)
 s=s.replace('<queries>','<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:mimeType="video/*"/></intent>',1)
 open(m,'w').write(s)
 from PIL import Image

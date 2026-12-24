@@ -98,7 +98,7 @@ class Sound(private val volume: Float, private val inUs: Long, private val outUs
     override fun isEnded() = super.isEnded() && owed == 0
 
     /** One speaker side of an effect. */
-    private class Voice(private val fx: Int, private val rate: Int, private val side: Int) {
+    internal class Voice(private val fx: Int, private val rate: Int, private val side: Int) {
         private val delays: Array<FloatArray> = when (fx) {
             1 -> arrayOf(FloatArray((rate * 0.30).toInt()))
             2 -> intArrayOf(1557, 1617, 1491, 1422, 225, 556).map { FloatArray(((it + side * 23) * (rate / 44100f)).toInt()) }.toTypedArray()
@@ -136,7 +136,7 @@ class Sound(private val volume: Float, private val inUs: Long, private val outUs
     }
 
     /** Standard second-order filter (RBJ cookbook). */
-    private class Eq(private val b0: Double, private val b1: Double, private val b2: Double, private val a1: Double, private val a2: Double) {
+    internal class Eq(private val b0: Double, private val b1: Double, private val b2: Double, private val a1: Double, private val a2: Double) {
         private var z1 = 0.0
         private var z2 = 0.0
         fun run(x: Float): Float { val y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y.toFloat() }

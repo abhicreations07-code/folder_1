@@ -7,6 +7,7 @@ adb logcat -c; adb logcat -G 8M
 adb install -r demo.apk || exit 1
 adb logcat -v time > out/full.log & L=$!
 adb shell "mkdir -p /data/data/$PK/files; echo ${PART:-1} > /data/data/$PK/files/part; chown -R \$(stat -c %u:%g /data/data/$PK) /data/data/$PK/files; restorecon -R /data/data/$PK/files"
+adb shell appops set $PK WRITE_SETTINGS allow; adb shell pm grant $PK android.permission.RECORD_AUDIO
 adb shell am start -W -n $PK/.MainActivity
 END=$((SECONDS+2700)); seen=0
 while [ $SECONDS -lt $END ]; do
@@ -20,7 +21,7 @@ while [ $SECONDS -lt $END ]; do
   sleep 0.5
 done
 kill $L
-D=/data/data/$PK/files; [ -n "$(ls out/threads* 2>/dev/null)" ] || true; adb pull $D/result.txt out/ ; for s in 720 1080 2160 slides invite; do adb pull $D/out_$s.mp4 out/ 2>/dev/null; done
+D=/data/data/$PK/files; [ -n "$(ls out/threads* 2>/dev/null)" ] || true; adb pull $D/result.txt out/ ; adb pull $D/t out/ 2>/dev/null; adb shell settings get system ringtone; adb shell settings get system notification_sound; for s in 720 1080 2160 slides invite; do adb pull $D/out_$s.mp4 out/ 2>/dev/null; done
 grep -aE " E/|FATAL|AndroidRuntime|ProCut|Media3|Transformer|CompositionPlayer|flutter " out/full.log | tail -400 > out/err.log
 for f in out/out_*.mp4; do [ -f "$f" ] || continue; ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration,bit_rate,nb_frames:stream_side_data=rotation -of compact "$f" | tee "$f.txt"
   ffmpeg -hide_banner -loglevel error -y -i "$f" -vf "fps=2,scale=180:-2,tile=9x5" -frames:v 1 "$f.jpg"; done

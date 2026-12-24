@@ -13,6 +13,9 @@ import 'library.dart';
 import 'makers.dart';
 import 'models.dart';
 import 'overs.dart';
+import 'photos.dart';
+import 'sound.dart';
+import 'transitions.dart';
 import 'panels.dart';
 import 'state.dart';
 
@@ -31,6 +34,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await Future.delayed(const Duration(milliseconds: 250));
   }
   if (part.existsSync() && part.readAsStringSync().trim() == '2') return runMakers(nav);
+  if (part.existsSync() && part.readAsStringSync().trim() == '3') return runSounds(nav);
   final log = <String>[];
   void ok(String n, bool b, [Object? x]) {
     log.add('${b ? 'PASS' : 'FAIL'} $n ${x ?? ''}');
@@ -470,6 +474,223 @@ Future<void> runMakers(GlobalKey<NavigatorState> nav) async {
     log.add('FAIL crash $x');
     debugPrint('PC:FAIL crash $x\n$st');
   }
+  File('${Engine.dir}/result.txt').writeAsStringSync(log.join('\n'));
+  debugPrint('PC:END ${log.where((x) => x.startsWith('FAIL')).length}');
+}
+
+/// Third test phone: ringtones, audio studio, recorder, lip sync, photo size, every transition.
+Future<void> runSounds(GlobalKey<NavigatorState> nav) async {
+  final log = <String>[];
+  void ok(String n, bool b, [Object? x]) {
+    log.add('${b ? 'PASS' : 'FAIL'} $n ${x ?? ''}');
+    debugPrint('PC:${log.last}');
+  }
+
+  Future<void> safe(String n, Future<void> Function() f) async {
+    try {
+      await f();
+    } catch (x, st) {
+      ok(n, false, x);
+      debugPrint('$st');
+    }
+    nav.currentState!.popUntil((r) => r.isFirst);
+    await Future.delayed(const Duration(milliseconds: 600));
+  }
+
+  String? bad;
+  var endAt = 0;
+  num pos = 0;
+  Engine.events.listen((e) {
+    if (e['ev'] == 'error' || e['ev'] == 'studioError') {
+      bad = '${e['msg']}';
+      debugPrint('PC:EVENT $e');
+    }
+    if (e['ev'] == 'studioPos') pos = e['ms'] as num;
+    if (e['ev'] == 'studioEnd') endAt = DateTime.now().millisecondsSinceEpoch;
+  });
+  Library.load();
+  final song = await Library.tune('party');
+  Directory('${Engine.dir}/t').createSync();
+
+  await safe('home', () async => _shot('40_home'));
+  await safe('formats', () async {
+    for (final (k, b) in [('mp3', 128), ('mp3', 320), ('m4a', 192), ('wav', 0)]) {
+      final f = '${Engine.dir}/t/a_$b.$k';
+      final w = Stopwatch()..start();
+      final n = await Engine.sSave({'uri': song['uri'], 'segs': [[2000, 12000, false]], 'even': true}, f, b);
+      final m = await Engine.probe(Uri.file(f).toString());
+      ok('save $k $b', m != null && ((m['srcMs'] as num) - 10000).abs() < 120, '$n bytes, ${m?['srcMs']} ms, took ${w.elapsedMilliseconds} ms');
+    }
+  });
+  await safe('effects', () async {
+    for (final (n, _, m) in presets) {
+      final f = '${Engine.dir}/t/fx.m4a';
+      final w = Stopwatch()..start();
+      await Engine.sSave({...m, 'uri': song['uri'], 'segs': [[2000, 8000, false], [9000, 11000, true]]}, f, 192);
+      final x = await Engine.probe(Uri.file(f).toString());
+      ok('sound "$n"', x != null && ((x['srcMs'] as num) - 8000).abs() < 120, '${x?['srcMs']} ms, took ${w.elapsedMilliseconds} ms');
+    }
+  });
+  await safe('auto ringtones', () async {
+    final k = GlobalKey<SoundsPageState>();
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => SoundsPage(ring: true, key: k)));
+    await _shot('41_ring_start');
+    k.currentState!.secs = 15;
+    final w = Stopwatch()..start();
+    final n = await k.currentState!.auto(song);
+    ok('auto ringtones', n > 0, '$n in ${w.elapsed.inSeconds} s: ${[for (final r in Library.rings) '${r['from']}-${r['to']}'].join(', ')}');
+    await _shot('42_ring_list');
+    final r = Library.rings.first;
+    ok('allowed to set', await Engine.sCanSet());
+    ok('set ringtone', await setRing(nav.currentContext!, File(r['path']), r['name'], 'ring'));
+    ok('set notification', await setRing(nav.currentContext!, File(r['path']), r['name'], 'note'));
+    ok('set alarm', await setRing(nav.currentContext!, File(r['path']), r['name'], 'alarm'));
+    choose(nav.currentContext!, r['name'], ringActions(nav.currentContext!, File(r['path']), r['name'], r));
+    await _shot('43_ring_set');
+  });
+  await safe('studio', () async {
+    final k = GlobalKey<StudioPageState>();
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => StudioPage(song, ring: true, key: k)));
+    for (var i = 0; i < 80 && k.currentState?.wave == null; i++) {
+      await Future.delayed(const Duration(milliseconds: 250));
+    }
+    final s = k.currentState!;
+    ok('studio opens', s.wave != null, '${s.wave?.length} points');
+    // ignore: invalid_use_of_protected_member
+    s.setState(() {
+      s.a = 5000;
+      s.b = 9000;
+      s.head = 5000;
+    });
+    await _shot('44_ring_cut');
+    pos = 0;
+    endAt = 0;
+    final t0 = DateTime.now().millisecondsSinceEpoch;
+    s.toggle();
+    for (var i = 0; i < 100 && endAt == 0; i++) {
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+    ok('studio plays the cut to its end', endAt > 0 && (pos - 4000).abs() < 150, 'last place $pos ms, ${endAt - t0} ms, $bad');
+    s.toggle();
+    await Future.delayed(const Duration(seconds: 1));
+    s.preset(presets[7].$3); // while it plays
+    await Future.delayed(const Duration(seconds: 1));
+    s.put('gain', 0.5);
+    await Future.delayed(const Duration(milliseconds: 800));
+    ok('settings change while it plays', bad == null && s.on, bad);
+    s.stop();
+    final was = s.total;
+    s.cutOut();
+    ok('remove a part', (was - s.total - 4000).abs() < 1, '${s.total}');
+    s.a = 1000;
+    s.b = 3000;
+    s.flip();
+    s.twice();
+    for (final t in ['Cut', 'Volume', 'Noise', 'Equaliser', 'Echo', 'Voice', 'Speed', 'Music']) {
+      // ignore: invalid_use_of_protected_member
+      s.setState(() => s.tab = t);
+      if (const ['Cut', 'Volume', 'Equaliser', 'Echo'].contains(t)) await _shot('45_studio_${t.toLowerCase()}');
+      await Future.delayed(const Duration(milliseconds: 300));
+    }
+    s.save();
+    await _shot('46_save_sheet');
+  });
+  await safe('recorder', () async {
+    final k = GlobalKey<RecordPageState>();
+    Map? got;
+    nav.currentState!.push<Map>(MaterialPageRoute(builder: (_) => RecordPage(key: k))).then((x) => got = x);
+    await Future.delayed(const Duration(seconds: 1));
+    await k.currentState!.go();
+    await Future.delayed(const Duration(seconds: 3));
+    await _shot('47_record');
+    final n = k.currentState!.ms;
+    await k.currentState!.stop();
+    await Future.delayed(const Duration(milliseconds: 500));
+    ok('recorder', got != null && n > 1500, '${got?['name']} ${got?['srcMs']} ms, mic "${k.currentState?.mic}"');
+    if (got == null) return;
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => StudioPage(got!, preset: 'Studio voice')));
+    await Future.delayed(const Duration(seconds: 3));
+    await _shot('48_recording_studio');
+  });
+  await safe('lip sync', () async {
+    final v = await Engine.probe(await Library.file('assets/demo/lips.mp4'));
+    final p = Project(name: 'Reel')..clips = [Shot.fromJson({...v!, 'id': newId()})];
+    p.audio = [Audio.fromJson({'uri': song['uri'], 'name': 'Song', 'srcMs': song['srcMs'], 'outMs': p.durMs})];
+    final e = Ed(p);
+    final w = Stopwatch()..start();
+    final (n, all) = await e.lipSync(p.audio.first);
+    final a = e.p.audio.first;
+    ok('lip sync', n == 1 && (a.inMs - a.startMs - 7300).abs() <= 25, '$n of $all, song from ${a.inMs} at ${a.startMs} (true 7300 at 0), ${w.elapsedMilliseconds} ms');
+    ok('lip sync mutes the video', e.p.clips.first.mute);
+    final other = await Library.tune('gudi');
+    e.p.clips.first.mute = false;
+    final (z, _) = await e.lipSync(Audio.fromJson({'uri': other['uri'], 'name': 'x', 'srcMs': other['srcMs']}));
+    ok('wrong song is refused', z == 0, z);
+    e.dispose();
+  });
+  await safe('photos', () async {
+    final k = GlobalKey<PhotosPageState>();
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => PhotosPage(key: k)));
+    await Future.delayed(const Duration(milliseconds: 500));
+    final s = k.currentState!;
+    final m = <Map>[];
+    for (final n in ['big1.jpg', 'big2.jpg', 'logo.png']) {
+      m.add((await Engine.probe(await Library.file('assets/demo/$n')))!);
+    }
+    final w = Stopwatch()..start();
+    await s.add(m);
+    for (final x in s.l) {
+      final o = x['out'] as Map?;
+      ok('photo same look ${x['name']}', o != null && (o['bytes'] as num) <= (x['was'] as num) && o['w'] == x['w'], '${kb(x['was'])} to ${o == null ? '' : kb(o['bytes'])}, ${o?['w']}x${o?['h']}, likeness ${o?['like']}');
+    }
+    debugPrint('PC:photo time ${w.elapsedMilliseconds} ms');
+    await _shot('49_photos');
+    s.want = 200;
+    await s.work();
+    ok('photo 200 KB', s.done.length == 3 && s.done.every((x) => (x['out']['bytes'] as num) <= 200 * 1024), [for (final x in s.done) '${kb(x['out']['bytes'])} ${x['out']['w']}x${x['out']['h']} ${x['out']['like']}'].join(', '));
+    s.want = 0;
+    s.size = 'Custom';
+    s.cw = 800;
+    s.ch = 0;
+    s.kind = 'webp';
+    await s.work();
+    ok('photo width 800', s.done.length == 3 && s.done.every((x) => x['out']['w'] == 800), [for (final x in s.done) '${x['out']['w']}x${x['out']['h']} ${kb(x['out']['bytes'])}'].join(', '));
+    await s.save();
+    await _shot('50_photos_saved');
+    ok('photos in Gallery', s.done.every((x) => x['saved'] != null));
+    final f = File(s.done.first['out']['path']);
+    f.copySync('${Engine.dir}/t/photo.webp');
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => ComparePage(s.done.first)));
+    await _shot('51_photo_compare');
+  });
+  await safe('transitions', () async {
+    final m = <Map>[for (final n in ['p1.jpg', 'p2.jpg']) (await Engine.probe(await Library.file('assets/demo/$n')))!];
+    final p = Project(name: 'Transitions')..clips = [for (final x in m) Shot.fromJson({...x, 'id': newId()})];
+    Store.save(p);
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => EditorPage(p)));
+    await Future.delayed(const Duration(seconds: 6));
+    Ed? e;
+    void find(Element x) {
+      if (x is StatefulElement && x.state is EditorPageState) e = (x.state as EditorPageState).ed;
+      x.visitChildren(find);
+    }
+
+    find(nav.currentContext! as Element);
+    var n = 0;
+    final broken = <String>[];
+    for (final t in transitions.where((t) => t.id.startsWith('x'))) {
+      bad = null;
+      e!.edit(() {
+        e!.p.clips[1].tr = t.id;
+        e!.p.clips[1].trMs = 1000;
+      });
+      e!.seek(e!.p.startOf(1) + 480.0);
+      await Future.delayed(const Duration(milliseconds: 900));
+      if (bad != null || e!.error.value != null) broken.add('${t.id}: ${bad ?? e!.error.value}');
+      if (++n % 9 == 0) await _shot('60_tr_${t.id}');
+    }
+    ok('$n transitions on the phone', broken.isEmpty, broken.join(' | '));
+  });
   File('${Engine.dir}/result.txt').writeAsStringSync(log.join('\n'));
   debugPrint('PC:END ${log.where((x) => x.startsWith('FAIL')).length}');
 }

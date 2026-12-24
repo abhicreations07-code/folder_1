@@ -54,7 +54,7 @@ jobs:
     timeout-minutes: 65
     strategy:
       fail-fast: false
-      matrix: { part: ['1', '2'] }
+      matrix: { part: ['1', '2', '3'] }
     env: { PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +80,7 @@ jobs:
       - name: Keep the pictures and results
         if: always()
         run: |
-          B=procut-logs; [ "$PART" = 2 ] && B=procut-logs-2
+          B=procut-logs; [ "$PART" != 1 ] && B=procut-logs-$PART
           cd out; git init -q -b $B; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
           echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "test run"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B
       - run: grep -q "^PASS export" out/result.txt && ! grep -q "^FAIL" out/result.txt
