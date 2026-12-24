@@ -1,0 +1,400 @@
+12-24 19:38:22.551 E/d       ( 1921): 	at com.google.android.libraries.gsa.k.a.i.apply(PG:2)
+12-24 19:38:22.551 E/d       ( 1921): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-24 19:38:22.551 E/d       ( 1921): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-24 19:38:22.551 E/d       ( 1921): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-24 19:38:22.551 E/d       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.551 E/d       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.551 E/d       ( 1921): 	at com.google.android.libraries.i.i.run(PG:2)
+12-24 19:38:22.551 E/d       ( 1921): 	at com.google.android.libraries.i.p.run(PG:4)
+12-24 19:38:22.551 E/d       ( 1921): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.551 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:38:22.551 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:38:22.551 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:38:22.637 E/A       ( 1921): unrecognized content type: text/html; charset=UTF-8
+12-24 19:38:22.890 E/bwfc    ( 5649): Phenotype API error. Event # edax@f145a242, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.890 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.dtdi#com.google.android.gms(change count changed - expected 3  but was 1)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.890 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.891 E/bwfc    ( 5649): Phenotype API error. Event # edax@9c319c87, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.891 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.891 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.897 E/bwfc    ( 5649): Phenotype API error. Event # edax@890fa7b1, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.897 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.maps#com.google.android.gms(change count changed - expected 6  but was 3)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.897 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.900 E/bwfc    ( 5649): Phenotype API error. Event # edax@230b8475, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.900 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.900 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.903 E/bwfc    ( 5649): Phenotype API error. Event # edax@be78197, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.903 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.personalsafety(change count changed - expected 1  but was 0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.903 E/bwfc    ( 5649): Phenotype API error. Event # edax@ebbd33a9, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.903 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.phonesky_recovery(change count changed - expected 1  but was 0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.903 E/bwfc    ( 5649): Phenotype API error. Event # edax@164ce0cc, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.903 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.vision(change count changed - expected 1  but was 0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.903 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:22.904 E/bwfc    ( 5649): Phenotype API error. Event # edax@e54d4eb7, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:22.904 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.trustagent.activeunlock.primary#com.google.android.gms(change count changed - expected 3  but was 1)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:22.904 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:23.018 E/WorkSourceUtil( 5706): Could not find package: com.google.android.gms.westworld
+12-24 19:38:23.156 E/NanoAppLogging( 5649): Failed to begin contexthub communication
+12-24 19:38:23.462 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-24 19:38:23.465 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-24 19:38:24.446 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-24 19:38:24.451 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-24 19:38:24.855 E/MDD     ( 5706): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-24 19:38:27.578 E/Pay     ( 5706): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-24 19:38:27.610 E/system_server(  546): No package ID 7f found for resource ID 0x7f080107.
+12-24 19:38:27.610 E/system_server(  546): No package ID 7f found for resource ID 0x7f150560.
+12-24 19:38:27.663 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-24 19:38:27.664 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-24 19:38:29.261 E/Pay     ( 5706): [SeTosMigration] payCapabilities gating flag: enabled [CONTEXT service_id=198 ]
+12-24 19:38:29.261 E/Pay     ( 5706): [SeTosMigration] payCapabilities RoW use_wallet: true, use_wallet_jp: false [CONTEXT service_id=198 ]
+12-24 19:38:30.243 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-24 19:38:30.253 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-24 19:38:30.727 E/bwfc    ( 5649): Phenotype API error. Event # edax@76aeaddd, EventCode: 5 [CONTEXT service_id=51 ]
+12-24 19:38:30.727 E/bwfc    ( 5649): bwdx: 29501: Stale snapshot for com.google.android.gms.smartdevice(change count changed - expected 3  but was 2)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:30.727 E/bwfc    ( 5649): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:32.260 E/PhenotypeModule( 1671): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-24 19:38:32.453 E/PhenotypeModule( 1671): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-24 19:38:33.234 E/NanoAppLogging( 5649): Failed to begin contexthub communication
+12-24 19:38:33.328 E/MDD     ( 5706): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-24 19:38:33.497 E/Pay     ( 5706): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-24 19:38:34.326 E/ModelDnldProcssHelpr( 1921): pending download info for pending_hotword_model_download_info is null
+12-24 19:38:34.326 E/ModelDnldProcssHelpr( 1921): pending download info for pending_xgoogle_hotword_model_download_info is null
+12-24 19:38:34.571 I/flutter ( 4130): PC:SHOT 51_c_cinematic_wedding
+12-24 19:38:34.668 E/system_server(  546): No package ID 7f found for resource ID 0x7f080107.
+12-24 19:38:34.668 E/system_server(  546): No package ID 7f found for resource ID 0x7f150560.
+12-24 19:38:36.960 E/NanoAppLogging( 5649): Failed to begin contexthub communication
+12-24 19:38:37.053 E/Pay     ( 5706): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-24 19:38:44.263 E/DowngradeHelper( 5706): isModuleDowngradeRequired false
+12-24 19:38:44.328 E/PhenotypeRegOp( 5706): Attempting to overwrite config package for com.google.android.gms.games [CONTEXT service_id=231 ]
+12-24 19:38:44.329 E/PhenotypeRegOp( 5706): Attempting to overwrite config package for com.google.android.gms.maps#com.google.android.gms [CONTEXT service_id=231 ]
+12-24 19:38:44.329 E/PhenotypeRegOp( 5706): Attempting to overwrite config package for com.google.android.gms.cast [CONTEXT service_id=231 ]
+12-24 19:38:44.329 E/PhenotypeRegOp( 5706): Attempting to overwrite config package for com.google.android.gms.mobile_data_plan [CONTEXT service_id=231 ]
+12-24 19:38:44.329 E/PhenotypeRegOp( 5706): Attempting to overwrite config package for com.google.android.gms.udc [CONTEXT service_id=231 ]
+12-24 19:38:44.710 E/system_server(  546): No package ID 7f found for resource ID 0x7f080107.
+12-24 19:38:44.710 E/system_server(  546): No package ID 7f found for resource ID 0x7f150560.
+12-24 19:38:45.835 I/flutter ( 4130): PC:SHOT 51_c_vintage_reel
+12-24 19:38:47.631 E/NanoAppLogging( 5649): Failed to begin contexthub communication
+12-24 19:38:47.673 E/MDD     ( 5706): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-24 19:38:47.787 E/Pay     ( 5706): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-24 19:38:50.150 E/constellation( 5706): [api_verify_phone_operation] Failed to generate Client Signature
+12-24 19:38:50.150 E/constellation( 5706): acwp: Stored private key deleted
+12-24 19:38:50.150 E/constellation( 5706): 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-24 19:38:50.150 E/constellation( 5706): 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:50.150 E/constellation( 5706): 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-24 19:38:50.150 E/constellation( 5706): 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-24 19:38:50.150 E/constellation( 5706): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-24 19:38:50.150 E/constellation( 5706): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-24 19:38:50.150 E/constellation( 5706): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-24 19:38:50.150 E/constellation( 5706): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-24 19:38:50.150 E/constellation( 5706): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-24 19:38:50.150 E/constellation( 5706): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:38:50.150 E/constellation( 5706): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:38:50.150 E/constellation( 5706): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-24 19:38:50.150 E/constellation( 5706): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:38:57.350 I/flutter ( 4130): PC:SHOT 51_c_rich_nature
+12-24 19:38:57.366 E/system_server(  546): No package ID 7f found for resource ID 0x7f080107.
+12-24 19:38:57.366 E/system_server(  546): No package ID 7f found for resource ID 0x7f150560.
+12-24 19:39:03.987 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062356
+12-24 19:39:03.990 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062354
+12-24 19:39:04.025 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062355
+12-24 19:39:04.049 E/SingleDataFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.053 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.054 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.054 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.054 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.054 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.055 E/d       ( 1921): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@20b3aef} with executor MoreExecutors.directExecutor()
+12-24 19:39:04.055 E/d       ( 1921): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.gf.apply(Unknown Source:4)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.apps.tiktok.tracing.eo.apply(PG:2)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.common.util.concurrent.do.run(PG:4)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-24 19:39:04.055 E/d       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:39:04.055 E/d       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.i.i.run(PG:2)
+12-24 19:39:04.055 E/d       ( 1921): 	at com.google.android.libraries.i.p.run(PG:4)
+12-24 19:39:04.055 E/d       ( 1921): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:39:04.058 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.058 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:04.058 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:05.053 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062358_a64a3f98d26fa7e7180cd6d29bf44fced216fc32
+12-24 19:39:05.175 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062357_1d48ae4b292cd15bc945ae5ddedb9565d268f7e2
+12-24 19:39:05.554 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062359_5e9da2701f510020f2592c1e5b468922569445d7
+12-24 19:39:06.110 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062360_b56351a773b9354cf1ebcacf86f309b6489173ac
+12-24 19:39:07.286 E/SingleDataFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/d       ( 1921): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@6ceeaf} with executor MoreExecutors.directExecutor()
+12-24 19:39:07.287 E/d       ( 1921): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.mdi.download.gf.apply(Unknown Source:4)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.apps.tiktok.tracing.eo.apply(PG:2)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.common.util.concurrent.do.run(PG:4)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-24 19:39:07.287 E/d       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:39:07.287 E/d       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.i.i.run(PG:2)
+12-24 19:39:07.287 E/d       ( 1921): 	at com.google.android.libraries.i.p.run(PG:4)
+12-24 19:39:07.287 E/d       ( 1921): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.287 E/PhFileGroupPop( 1921): Failed to add file group 
+12-24 19:39:07.893 E/BpfHandler(  357): Unsupported protocol: 1
+12-24 19:39:08.132 E/Pay     ( 5706): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-24 19:39:08.374 E/WorkSourceUtil( 5706): Could not find package: com.google.android.gms.westworld
+12-24 19:39:08.904 E/WakeLock( 5706): DG:service ** IS FORCE-RELEASED ON TIMEOUT **
+12-24 19:39:08.909 I/flutter ( 4130): PC:SHOT 51_c_coal_and_silver
+12-24 19:39:08.916 E/A       ( 1921): onError
+12-24 19:39:08.916 E/A       ( 1921): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.cd.g.a.f.e(PG:2)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-24 19:39:08.916 E/A       ( 1921): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-24 19:39:08.916 E/A       ( 1921): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-24 19:39:08.916 E/A       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:39:08.916 E/A       ( 1921): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:39:08.916 E/A       ( 1921): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-24 19:39:08.916 E/A       ( 1921): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-24 19:39:08.916 E/A       ( 1921): 	... 15 more
+12-24 19:39:08.916 E/A       ( 1921): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-24 19:39:08.916 E/A       ( 1921): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-24 19:39:08.916 E/A       ( 1921): 	... 12 more
+12-24 19:39:08.933 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-24 19:39:08.934 E/RoleControllerServiceImpl(  914): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-24 19:39:11.199 E/system_server(  546): No package ID 7f found for resource ID 0x7f080107.
+12-24 19:39:11.199 E/system_server(  546): No package ID 7f found for resource ID 0x7f150560.
+12-24 19:39:21.122 I/flutter ( 4130): PC:SHOT 51_c_soft_grey
+12-24 19:39:21.154 E/system_server(  546): No package ID 7f found for resource ID 0x7f080107.
+12-24 19:39:21.154 E/system_server(  546): No package ID 7f found for resource ID 0x7f150560.
+12-24 19:39:21.876 I/flutter ( 4130): PC:PASS 91 looks on the phone 
+12-24 19:39:21.877 D/CompositionPlayer-0( 4130): positionDiscontinuity [eventTime=117.24, mediaPos=2.50, window=0, period=0, reason=SEEK, PositionInfo:old [mediaItem=0, period=0, pos=1200], PositionInfo:new [mediaItem=0, period=0, pos=2500]]
+12-24 19:39:21.877 D/CompositionPlayer-0( 4130): state [eventTime=117.24, mediaPos=2.50, window=0, period=0, BUFFERING]
+12-24 19:39:21.878 D/CompositionPlayer( 4130): positionDiscontinuity [eventTime=117.25, mediaPos=2.50, window=0, reason=SEEK, PositionInfo:old [mediaItem=0, period=0, pos=1200], PositionInfo:new [mediaItem=0, period=0, pos=2500]]
+12-24 19:39:21.878 D/CompositionPlayer( 4130): state [eventTime=117.25, mediaPos=2.50, window=0, BUFFERING]
+12-24 19:39:21.921 D/CompositionPlayer-0( 4130): rendererReady [eventTime=117.29, mediaPos=2.50, window=0, period=0, rendererIndex=2, image, false]
+12-24 19:39:21.922 D/CompositionPlayer-0( 4130): loading [eventTime=117.29, mediaPos=2.50, window=0, period=0, true]
+12-24 19:39:21.922 D/CompositionPlayer-0( 4130): loading [eventTime=117.29, mediaPos=2.50, window=0, period=0, false]
+12-24 19:39:21.922 D/CompositionPlayer-0( 4130): rendererReady [eventTime=117.29, mediaPos=2.50, window=0, period=0, rendererIndex=2, image, true]
+12-24 19:39:21.922 D/CompositionPlayer-0( 4130): state [eventTime=117.29, mediaPos=2.50, window=0, period=0, READY]
+12-24 19:39:21.923 D/CompositionPlayer( 4130): state [eventTime=117.29, mediaPos=2.50, window=0, READY]
+12-24 19:39:22.488 E/A       ( 1921): Task 255 failed or timed out. Client 8450445488862482 disconnecting from SearchService!
+12-24 19:39:22.488 E/A       ( 1921): java.util.concurrent.CancellationException: Task was cancelled.
+12-24 19:39:22.488 E/A       ( 1921): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.ba.run(PG:1)
+12-24 19:39:22.488 E/A       ( 1921): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 19:39:22.488 E/A       ( 1921): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 19:39:22.488 E/A       ( 1921): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 19:39:22.488 E/A       ( 1921): 	at android.os.Looper.loop(Looper.java:294)
+12-24 19:39:22.488 E/A       ( 1921): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-24 19:39:22.488 E/A       ( 1921): 	at java.lang.reflect.Method.invoke(Native Method)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-24 19:39:22.488 E/A       ( 1921): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-24 19:39:22.506 E/A       ( 1921): Task 255 failed or timed out. Client 8450445488862490 disconnecting from SearchService!
+12-24 19:39:22.506 E/A       ( 1921): java.util.concurrent.CancellationException: Task was cancelled.
+12-24 19:39:22.506 E/A       ( 1921): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.ba.run(PG:1)
+12-24 19:39:22.506 E/A       ( 1921): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-24 19:39:22.506 E/A       ( 1921): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 19:39:22.506 E/A       ( 1921): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-24 19:39:22.506 E/A       ( 1921): 	at android.os.Looper.loop(Looper.java:294)
+12-24 19:39:22.506 E/A       ( 1921): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-24 19:39:22.506 E/A       ( 1921): 	at java.lang.reflect.Method.invoke(Native Method)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-24 19:39:22.506 E/A       ( 1921): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): PERIODIC background task MDD_CELLULAR_CHARGING_TASK was cancelled.
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): java.util.concurrent.CancellationException: Task was cancelled.
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.android.libraries.i.i.run(PG:2)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at com.google.android.libraries.i.p.run(PG:4)
+12-24 19:39:22.676 E/BgTaskExecutorImpl( 1921): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): PERIODIC background task MDD_WIFI_CHARGING_TASK was cancelled.
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): java.util.concurrent.CancellationException: Task was cancelled.
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.android.libraries.i.i.run(PG:2)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at com.google.android.libraries.i.p.run(PG:4)
+12-24 19:39:22.689 E/BgTaskExecutorImpl( 1921): 	at java.lang.Thread.run(Thread.java:1012)
+12-24 19:39:23.242 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062365
+12-24 19:39:23.272 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062367
+12-24 19:39:23.339 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062366
+12-24 19:39:23.377 I/flutter ( 4130): PC:SHOT 60_cinema_titles
+12-24 19:39:23.391 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062361
+12-24 19:39:23.448 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062362
+12-24 19:39:23.958 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062363
+12-24 19:39:24.103 E/MDD     ( 1921): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798141062364
+12-24 19:39:25.632 I/flutter ( 4130): PC:SHOT 61_editor
+12-24 19:39:26.430 I/ExoPlayerImpl( 4130): Release cbbd941 [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 19:39:26.699 D/CompositionPlayer-0( 4130): audioDisabled [eventTime=122.06, mediaPos=2.50, window=0, period=0]
+12-24 19:39:26.699 D/CompositionPlayer-0( 4130): rendererReady [eventTime=122.06, mediaPos=2.50, window=0, period=0, rendererIndex=0, audio, false]
+12-24 19:39:26.700 D/CompositionPlayer-0( 4130): rendererReady [eventTime=122.07, mediaPos=2.50, window=0, period=0, rendererIndex=2, image, false]
+12-24 19:39:27.887 I/flutter ( 4130): PC:SHOT 62_home
+12-24 19:39:28.640 I/flutter ( 4130): PC:END 0
