@@ -54,7 +54,7 @@ app.whenReady().then(()=>{try{for(const x of JSON.parse(fs.readFileSync(cfile(),
 h('pick',async kind=>{const x=kind==='audio'?['mp3','m4a','aac','wav','ogg','opus','flac','mp4','mov','mkv','webm']:kind==='photo'?['png','jpg','jpeg','webp','bmp','gif']:['mp4','mov','m4v','mkv','webm','avi','3gp','ts','mts','mpg','jpg','jpeg','png','webp','bmp','gif','avif','mp3','m4a','aac','wav','ogg','flac'];
   const r=await dialog.showOpenDialog(win,{properties:['openFile','multiSelections'],filters:[{name:kind==='audio'?'Music':kind==='photo'?'Photos':'Videos, photos, music',extensions:x}]});return r.canceled?[]:bring(r.filePaths);});
 h('bring',bring);
-h('textFile',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Subtitles',extensions:['srt','vtt','txt']}]});return r.canceled?null:fsp.readFile(r.filePaths[0],'utf8');});
+h('textFile',async kind=>{const cube=kind==='cube',r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[cube?{name:'Colour table (LUT)',extensions:['cube']}:{name:'Subtitles',extensions:['srt','vtt','txt']}]});if(r.canceled)return null;const f=r.filePaths[0];if((await fsp.stat(f)).size>8e7)return null;const text=await fsp.readFile(f,'utf8');return cube?{name:path.basename(f).replace(/\.cube$/i,''),text}:text;});
 
 const pf=id=>{if(!/^[a-z0-9]+$/.test(id))throw new Error('id');return path.join(dir('Projects'),id);};
 const readP=async f=>{try{return JSON.parse(await fsp.readFile(f,'utf8'));}catch{return null;}};
@@ -67,12 +67,12 @@ h('save',async(p,pic)=>{const f=pf(p.id);await fsp.writeFile(f+'.tmp',JSON.strin
 const mfile=()=>path.join(root(),'mymusic.json'),mread=async()=>{try{return JSON.parse(await fsp.readFile(mfile(),'utf8'));}catch{return[];}};
 h('music',async l=>{if(Array.isArray(l)){const q=l.filter(x=>x&&typeof x.uri==='string'&&typeof x.name==='string').slice(0,5000).map(x=>({uri:x.uri,name:String(x.name).slice(0,200),srcMs:+x.srcMs||0,cat:String(x.cat||'').slice(0,60)}));await fsp.writeFile(mfile()+'.t',JSON.stringify(q));await fsp.rename(mfile()+'.t',mfile());return q;}return(await mread()).filter(x=>fs.existsSync(real(path.normalize(x.uri))));});
 h('remove',async id=>{const p=await readP(pf(id)+'.json');await fsp.rm(pf(id)+'.json',{force:true});await fsp.rm(pf(id)+'.jpg',{force:true});if(!p)return;const still=new Set((await allP()).flatMap(q=>[...uris(q)].map(path.normalize)));for(const x of await mread())still.add(path.normalize(x.uri));for(const u of uris(p)){const f=path.normalize(u);if(f.startsWith(path.normalize(dir('Media'))+path.sep)&&!still.has(f)){const c=coming.get(f);if(c)c.gone=true;await fsp.rm(f,{force:true});}}});
-h('videos',async()=>{const o=[];for(const f of await fsp.readdir(outDir())){if(!/\.(mp4|mp3|m4a|wav)$/i.test(f))continue;const full=path.join(outDir(),f),s=await fsp.stat(full);allowed.add(path.normalize(full));o.push({path:full,uri:full,name:f,size:s.size,time:s.mtimeMs});}return o.sort((a,b)=>b.time-a.time);});
+h('videos',async()=>{const o=[];for(const f of await fsp.readdir(outDir())){if(!/\.(mp4|mov|mp3|m4a|wav)$/i.test(f))continue;const full=path.join(outDir(),f),s=await fsp.stat(full);allowed.add(path.normalize(full));o.push({path:full,uri:full,name:f,size:s.size,time:s.mtimeMs});}return o.sort((a,b)=>b.time-a.time);});
 h('info',async()=>({...settings(),root:root(),out:outDir(),used:await used(),free:(await fsp.statfs(root())).bavail*(await fsp.statfs(root())).bsize,version:app.getVersion()}));
 h('set',s=>{S={...settings(),...Object.fromEntries(Object.entries(s).filter(([k])=>['limitGB','copy','out'].includes(k)))};keep();});
 h('folder',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory','createDirectory'],defaultPath:outDir()});if(r.canceled)return null;S={...settings(),out:r.filePaths[0]};keep();return r.filePaths[0];});
 h('show',f=>okFile(f)?shell.showItemInFolder(path.normalize(f)):shell.openPath(outDir()));
-h('open',f=>okFile(f)&&/\.(mp4|mp3|m4a|wav)$/i.test(f)?shell.openPath(path.normalize(f)):null);
+h('open',f=>okFile(f)&&/\.(mp4|mov|mp3|m4a|wav)$/i.test(f)?shell.openPath(path.normalize(f)):null);
 h('trash',async f=>{if(okFile(f)&&path.normalize(f).startsWith(path.normalize(outDir())))await shell.trashItem(path.normalize(f));});
 
 // ---- fonts ----
@@ -106,7 +106,7 @@ h('myFonts',async()=>readFonts(await fontsIn(dir('Fonts'),0),false));
 // ---- writing finished files ----
 const open=new Map();let fid=0,block=null;
 h('freeName',(name,ext)=>{const b=clean(name);let f=path.join(outDir(),`${b}.${ext}`);for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${b} ${i}.${ext}`);return f;});
-h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else if(f.startsWith('pre:'))f=await preOf(f.slice(4));else f=path.normalize(f);if(!(f.startsWith(path.normalize(dir('Preview'))+path.sep)||f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mp3|m4a|wav|jpg)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
+h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else if(f.startsWith('pre:'))f=await preOf(f.slice(4));else f=path.normalize(f);if(!(f.startsWith(path.normalize(dir('Preview'))+path.sep)||f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mov|mp3|m4a|wav|jpg|cube)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
 h('saveWrite',async(id,pos,data)=>{const o=open.get(id);const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);let n=0;while(n<b.length)n+=(await o.fd.write(b,n,b.length-n,pos+n)).bytesWritten;});
 h('saveEnd',async(id,ok)=>{const o=open.get(id);if(!o)return;open.delete(id);await o.fd.close();if(ok){await fsp.rename(o.t,o.f);allowed.add(o.f);}else await fsp.rm(o.t,{force:true});if(!open.size&&block!=null){powerSaveBlocker.stop(block);block=null;}});
 // light copies of videos for the preview

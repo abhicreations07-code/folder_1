@@ -3,6 +3,7 @@ import * as MB from '../lib/mediabunny.mjs';
 import{api,input,schedule,limiter}from'./media.js';
 import{ready as fontsOf}from'./fonts.js';
 import{Renderer,lutsReady,loadPhoto,photo}from'./gl.js';
+import{cubesReady}from'./grade.js';
 import{dur,startOf,total,canvasSize,trAt,srcAt,srcOf,vAt,smooth}from'./model.js';
 const pause=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});
 let ready=false;
@@ -36,12 +37,12 @@ export async function saveVideo(p,o,tell,signal){
   const canvas=new OffscreenCanvas(W,H),r=new Renderer(canvas,true,false),feeds=new Map(),imgs=new Map();
   for(const c of[...p.clips,...p.layers])if(c.type==='image'&&!imgs.has(c.uri)){const b=await loadPhoto(c.uri);imgs.set(c.uri,{img:b,w:b.width,h:b.height,v:1});}
   for(const x of p.overs)if(x.kind==='photo'){photo(x.uri);for(let i=0;i<200&&!photo(x.uri);i++)await new Promise(r=>setTimeout(r,25));}
-  await fontsOf(p);await document.fonts.ready;await lutsReady;
+  await fontsOf(p);await document.fonts.ready;await lutsReady;await cubesReady;
   // the moments of its file that each video is asked for
   const plan=new Map(),ask=(c,k,ms)=>{if(c.type==='image')return;let l=plan.get(c.id);if(!l)plan.set(c.id,l={c,f:[],t:[]});if(l.f.at(-1)!==k){l.f.push(k);l.t.push(Math.max(l.t.at(-1)??0,ms));}};
   for(let k=0;k<N;k++){const t=k*1000/fps;moments(p,t,(c,ms)=>ask(c,k,ms));}
   const file=await api.saveStart(o.path);
-  const out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:4<<20})});
+  const out=new MB.Output({format:o.box==='mov'?new MB.MovOutputFormat({fastStart:false}):new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:4<<20})});
   const hw=await MB.canEncodeVideo(codec,{width:W,height:H,bitrate:br,frameRate:fps,hardwareAcceleration:'prefer-hardware',latencyMode:'quality'}).catch(()=>false);
   const vs=new MB.CanvasSource(canvas,{codec,bitrate:br,keyFrameInterval:2,latencyMode:'quality',...(hw?{hardwareAcceleration:'prefer-hardware'}:{contentHint:'detail'})});out.addVideoTrack(vs,{frameRate:fps});
   const any=p.clips.some(c=>c.hasAudio)||p.layers.length||p.audio.length;let as=null;const ac=await MB.getFirstEncodableAudioCodec(['aac','opus'],{numberOfChannels:2,sampleRate:48000,bitrate:192000});
@@ -80,3 +81,6 @@ export async function reverseClip(c,tell,signal){await coders();const v=await in
     if(as){const{whole}=await import('./media.js'),b=await whole(c.uri),a=Math.floor(c.inMs*48),n=Math.min(b.length-a,Math.floor((c.outMs-c.inMs)*48)),o=new AudioBuffer({length:n,numberOfChannels:2,sampleRate:48000});for(let q=0;q<2;q++)o.copyToChannel(b.getChannelData(q).slice(a,a+n).reverse(),q);await as.add(o);as.close();}
     for(let e=N;e>0;e-=B){if(signal.aborted)throw new Error('stopped');const a=Math.max(0,e-B),l=[];for await(const f of sink.canvasesAtTimestamps(Array.from({length:e-a},(_,i)=>first+c.inMs/1000+(a+i)/fps)))l.push(f?.canvas);for(let i=l.length-1;i>=0;i--){if(l[i])x.drawImage(l[i],0,0);await vs.add((N-a-i-1)/fps,1/fps);}tell((N-a)/N*99);await pause();}
     vs.close();await out.finalize();await api.saveEnd(file,true);return file.path;}catch(e){try{await out.cancel();}catch{}await api.saveEnd(file,false);throw e;}}
+
+/** Pictures in a second of the first video, as it was filmed. */
+export async function ownFps(p){const c=[...p.clips,...p.layers].find(c=>c.type==='video');if(!c)return 0;const t=await input(c.uri).getPrimaryVideoTrack(),r=(await t.computePacketStats(120)).averagePacketRate;for(const f of[24000/1001,24,25,30000/1001,30,48,50,60000/1001,60])if(Math.abs(r-f)<.012)return f;return Math.max(10,Math.min(60,Math.round(r*100)/100));}

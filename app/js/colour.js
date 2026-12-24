@@ -5,7 +5,23 @@ const r2=v=>Math.round(v*100)/100;
 const X=(name,adj,lut,luk,lift=[0,0,0],gain=[0,0,0],hal=0,g='')=>({name,g,adj,lut,luk,wheel:{lift,gam:[0,0,0],gain,all:[0,0,0],hal}});
 /** Automatic models in groups. Every one keeps colour in the picture and detail in the dark parts. */
 // 24 to 26 turn yellow: leaves and sunlight stay green and white, not yellow. 18 and up are hue, colour and light of the eight colours
+const I='Indian Cinema',cine=(name,adj,lut,luk,lift,gain,hal,cg={})=>({...X(name,adj,lut,luk,lift,gain,hal,I),cg:{skP:.6,...cg}});
 export const AUTOS=[
+  cine('Indian Cinema Bright',{0:.18,3:.10,1:.26,17:.24,15:.35,7:.16,6:-.24,9:.08,24:.16,25:-.12,28:.12,37:-.35,4:.05,34:.07},'c50',.40,[-.012,-.002,.012],[.026,.012,-.006],.10,{det:.20}),
+  cine('Golden Movie Tone',{0:.10,3:.04,1:.24,17:.18,4:.12,15:.30,7:.12,6:-.24,9:.14,25:-.05},'gold',.55,[.004,.0,-.006],[.085,.034,-.06],.20,{det:.15}),
+  cine('Teal Orange Cinema',{1:.32,17:.16,15:.35,7:.12,6:-.22,9:.18,24:.12,25:-.35,27:.42,28:-.18,30:.05,31:.10,33:-.30,34:.02},'film',.62,[-.065,.012,.070],[.065,.014,-.045],.12,{det:.18,skP:.8}),
+  cine('Romantic Movie Look',{0:.16,1:.02,17:.12,7:.20,6:-.20,8:.04,25:-.25,22:-.04},'portrait',.55,[.018,.002,.018],[.045,.010,.012],.36,{det:-.15}),
+  cine('Village Cinema Look',{0:.12,3:.04,1:.24,17:.28,4:.08,15:.35,7:.14,6:-.24,9:.12,24:.22,25:.0,27:-.05,28:.22,29:-.10},'p400',.45,[-.006,.008,-.006],[.050,.030,-.030],.10,{det:.22}),
+  cine('Epic Movie Look',{3:-.04,1:.42,17:.14,15:.60,7:.12,6:-.30,9:.30,25:-.28,28:-.12,34:.02},'c400',.62,[-.025,.0,.032],[.052,.022,-.026],.14,{det:.42,pv:.44}),
+  cine('Festival Color Look',{0:.14,3:.06,1:.26,17:.46,15:.35,7:.16,6:-.26,19:.18,25:.06,28:.16,34:.07,40:.18},'v50',.30,[.0,-.004,.004],[.034,.014,-.012],.16,{det:.20,skP:.9}),
+  cine('Emotional Drama Look',{3:-.05,1:.14,17:-.02,2:-.10,15:.30,7:.16,6:-.24,9:.24,25:-.35,28:-.30},'c400',.60,[-.008,.004,.026],[.022,.010,-.004],.18,{det:.18}),
+  cine('Cool Blue Cinema',{0:.04,1:.28,17:.12,4:-.14,15:.35,7:.12,6:-.20,9:.18,25:-.45,28:-.22,30:.10,34:.08},'c800',.40,[-.045,.002,.062],[-.018,.006,.030],.12,{det:.18,skP:.9}),
+  cine('Sunset Cinema',{3:-.02,1:.26,17:.24,4:.16,15:.30,7:.12,6:-.32,9:.20,22:.10,25:-.02,37:.14},'amber',.55,[.014,-.008,.026],[.100,.022,-.070],.34,{det:.12}),
+  cine('Premium Rich Cinema',{0:.02,1:.38,17:.30,15:.45,7:.08,6:-.26,9:.18,25:-.12,20:-.08,29:-.10,35:-.12},'v50',.34,[-.014,-.006,.006],[.026,.010,-.010],.08,{det:.30,pv:.46}),
+  cine('Soft Pastel Cinema',{0:.24,1:-.16,17:.08,2:-.10,7:.24,6:-.16,10:.10,25:-.28},'h400',.55,[.022,.016,.026],[.026,.018,.014],.30,{det:-.10}),
+  cine('Super Vibrant Cinema',{0:.12,3:.05,1:.34,17:.60,2:.10,15:.45,7:.14,6:-.28,25:-.02,28:.20,34:.09},'v50',.38,[-.010,-.006,.006],[.022,.010,-.006],.06,{det:.28,skP:1}),
+  cine('Indian Skin Tone Pro',{0:.14,3:.05,1:.16,17:.12,15:.18,7:.20,6:-.24,25:-.20,28:-.08},'portrait',.38,[.0,.0,.006],[.020,.010,-.002],.12,{det:.06,skP:1,sk:[.10,-.04,.16,-.05]}),
+  cine('Theatrical Movie Master',{0:.08,3:.04,1:.34,17:.20,15:.42,7:.14,6:-.28,9:.16,24:.12,25:-.22,28:-.02,34:.04},'c50',.58,[-.022,.002,.026],[.036,.014,-.014],.14,{det:.28,skP:.7,pv:.45}),
   X('Golden film light',{0:.04,1:.14,17:.20,4:.22,7:.08,6:-.18,9:.20,25:-.10},'gold',.60,[.012,.0,-.012],[.10,.035,-.075],.30,'Film colour'),
   X('Warm story',{0:.05,1:.12,17:.14,4:.14,7:.12,6:-.20,9:.14,25:-.25,28:-.25},'p400',.70,[.018,.004,-.008],[.06,.026,-.03],.22,'Film colour'),
   X('Rich print',{1:.28,17:.12,7:.06,6:-.18,9:.18,25:-.22,37:-.40,40:-.35},'v50',.30,[-.01,-.004,-.012],[.02,.008,-.01],.08,'Film colour'),
@@ -36,7 +52,7 @@ export const AUTOS=[
   X('Mojo matte',{1:.04,17:.08,10:.16,7:.10,6:-.18,8:.06,21:.06,22:-.08,24:-.10,25:-.40,27:.30,28:-.45,29:-.06,30:-.05,33:-.22,34:-.10},'',0,[-0.03, 0.014, 0.05],[0.034, 0.008, -0.03],0.1,'Mojo'),
   X('Mojo night',{3:-.16,1:.16,17:.12,15:.14,7:.14,9:.28,21:.06,22:-.08,24:-.10,25:-.40,27:.30,28:-.45,29:-.06,30:-.05,33:-.22,34:-.10},'',0,[-0.055, 0.006, 0.085],[0.034, 0.01, -0.024],0.2,'Mojo'),
   X('Mojo skin',{0:.04,1:.06,17:.06,7:.14,6:-.16,8:.05,21:.03,22:-.10,23:.08,25:-.45,28:-.40},'portrait',0.3,[-0.028, 0.006, 0.034],[0.03, 0.006, -0.018],0.18,'Mojo'),
-  X('Golden light',{0:.04,1:.06,17:.14,15:.08,7:.12,6:-.14,8:.10,25:-.25},'p400',.60,[.01,.005,.01],[.035,.015,-.012],.20,'South cinema'),
+  X('Golden village light',{0:.04,1:.06,17:.14,15:.08,7:.12,6:-.14,8:.10,25:-.25},'p400',.60,[.01,.005,.01],[.035,.015,-.012],.20,'South cinema'),
   X('Mass action',{1:.20,17:.24,15:.20,43:.10,7:.10,6:-.22,9:.18,25:-.30,28:-.12},'film',0.35,[-0.035, 0.0, 0.04],[0.055, 0.018, -0.035],0.12,'South cinema'),
   X('Village story',{0:.05,1:.08,17:.22,15:.10,7:.16,6:-.18,8:.10,24:.18,25:-.30,28:.08},'p160',0.35,[0.0, 0.004, 0.012],[0.028, 0.014, -0.008],0.14,'South cinema'),
   X('Temple gold',{0:.02,1:.12,17:.18,15:.12,7:.12,6:-.20,9:.16,25:-.12,28:-.25},'gold',0.35,[-0.012, 0.0, 0.022],[0.05, 0.026, -0.03],0.24,'South cinema'),
@@ -81,12 +97,23 @@ export const AUTOS=[
   X('Soft grey',{0:.05,1:.0,7:.20,6:-.16,8:.04,10:.08},'acros',1,[0, 0, 0],[0, 0, 0],0.2,'Black and white')];
 export const AGROUPS=[...new Set(AUTOS.map(x=>x.g))];
 /** What Enhance puts on top of a corrected picture. */
-export const ENHANCE={...AUTOS.find(x=>x.name==='Cinema hall'),name:'Enhance',g:''};
-/** What this picture needs: light, contrast, colour cast. pics are small canvases. */
-export function balance(pics){const H=new Float64Array(256);let n=0,sat=0,gr=0,gg=0,gb=0,gn=0;for(const p of pics){const d=p.getContext('2d').getImageData(0,0,p.width,p.height).data;for(let i=0;i<d.length;i+=8){const r=d[i],g=d[i+1],b=d[i+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b),s=hi?(hi-lo)/hi:0;H[Math.round(.2126*r+.7152*g+.0722*b)]++;n++;sat+=s;if(s<.25&&hi>60&&hi<240){gr+=r;gg+=g;gb+=b;gn++;}}}
-  if(!n)return{};const at=q=>{let s=0;for(let i=0;i<256;i++){s+=H[i];if(s>=n*q)return i/255;}return 1;},mid=at(.5),dark=at(.02),low=at(.15),light=at(.98),span=light-dark;sat/=n;
-  const ev=clamp(Math.log2(.46/Math.max(.08,mid))*.55,-.22,.70),m={3:r2(ev/1.1),1:r2(clamp((.80/Math.max(.25,span)-1)*.42,0,.22)),6:light>.95?-.24:-.06,7:r2(clamp((.20-low)*1.5,.04,.30)),42:dark>.16?r2(Math.min(.42,(dark-.12)*2)):0,17:r2(clamp((.42-sat)*.7,0,.28)),14:r2(clamp((.03-dark)*3,0,.09))};
-  if(gn>n*.04){const a=(gr+gg+gb)/gn/3;m[4]=r2(clamp(-(gr-gb)/gn/a*.75,-.30,.30));m[5]=r2(clamp((gg-(gr+gb)/2)/gn/a*1.1,-.18,.18));}return m;}
+export const ENHANCE={...AUTOS.find(x=>x.name==='Indian Cinema Bright'),name:'Enhance',g:''};
+/** Reads a scene: light, contrast, colour cast, lost light and shadow, skin, leaves and sky, indoors or outdoors. pics are small canvases of the raw video. */
+export function read(pics){const H=new Float64Array(256),K=new Float64Array(256);let n=0,sat=0,gr=0,gg=0,gb=0,gn=0,wr=0,wb=0,wg=0,wn=0,hi=0,lo=0,sk=0,sh=0,ss=0,gre=0,gs=0,blu=0,bs=0,top=0,tn=0;
+  for(const p of pics){const d=p.getContext('2d').getImageData(0,0,p.width,p.height).data;for(let i=0;i<d.length;i+=8){const r=d[i],g=d[i+1],b=d[i+2],a=Math.max(r,g,b),e=Math.min(r,g,b),s=a?(a-e)/a:0,y=.2126*r+.7152*g+.0722*b;H[Math.round(y)]++;n++;sat+=s;if(a>=252)hi++;if(a<=7)lo++;if(i<d.length/3){top+=y;tn++;}
+    if(s<.25&&a>60&&a<240){gr+=r;gg+=g;gb+=b;gn++;}if(y>165&&a<250&&s<.35){wr+=r;wg+=g;wb+=b;wn++;}
+    if(a-e>8){let h=a===r?(g-b)/(a-e):a===g?(b-r)/(a-e)+2:(r-g)/(a-e)+4;h*=60;if(h<0)h+=360;if(h>4&&h<40&&s>.18&&s<.68&&a>45){sk++;K[Math.round(y)]++;sh+=h;ss+=s;}else if(h>62&&h<165&&s>.15){gre++;gs+=s;}else if(h>185&&h<255&&s>.15){blu++;bs+=s;}}}}
+  if(!n)return null;const at=(q,h=H,m=n)=>{let s=0;for(let i=0;i<256;i++){s+=h[i];if(s>=m*q)return i/255;}return 1;},w=(r,g,b)=>{const a=(r+g+b)/3||1;return[(r-b)/a,(g-(r+b)/2)/a];},G=gn>n*.04?w(gr/gn,gg/gn,gb/gn):[0,0],B=wn>n*.02?w(wr/wn,wg/wn,wb/wn):G;
+  const o={mid:at(.5),dark:at(.02),low:at(.15),light:at(.98),up:at(.85),sat:sat/n,grey:gn/n,warm:G[0]*.6+B[0]*.4,green:G[1]*.6+B[1]*.4,hi:hi/n,lo:lo/n,skin:sk/n,skinMid:sk?at(.5,K,sk):0,skinHue:sk?sh/sk:0,skinSat:sk?ss/sk:0,leaf:gre/n,leafSat:gre?gs/gre:0,sky:blu/n,skySat:blu?bs/blu:0,bright:tn?top/tn/255:0};o.span=o.light-o.dark;o.night=o.mid<.13&&o.up<.34&&o.light>.45;o.indoor=!o.night&&o.warm>.16&&o.sky<.05&&o.bright<.62;return o;}
+/** What this scene needs, as slider values. The words in .why say what was found. */
+export function balance(pics){const x=read(pics);if(!x)return{};const face=x.skin>.05&&x.skin<.6,why=[],want=x.night?.24:.45,mid=face?x.mid*.55+x.skinMid*.45:x.mid;let ev=clamp(Math.log2(want/Math.max(.06,mid))*.58,-.34,x.night?.42:.78);if(x.hi>.04&&ev>0)ev*=Math.max(.35,1-x.hi*5);
+  if(ev>.14)why.push(x.night?'Night scene, lifted a little':'Too dark, made brighter');else if(ev<-.10)why.push('Too bright, light pulled back');
+  const m={3:r2(ev/1.1)},flat=clamp((.80/Math.max(.22,x.span)-1)*.42,0,.26),hard=x.span>.93&&x.low<.07&&x.up>.72;m[1]=hard?-.14:r2(flat);if(flat>.06)why.push('Flat picture, contrast added');if(hard)why.push('Hard contrast, made softer');
+  m[6]=x.hi>.012||x.light>.95?r2(-clamp(.18+x.hi*4,.18,.55)):-.06;if(x.hi>.012)why.push('Burnt light, brought down');m[7]=r2(clamp((.20-x.low)*1.5+(x.lo>.06?.10:0),.04,.38));if(x.lo>.06)why.push('Lost shadows, opened');
+  m[42]=x.dark>.16?r2(Math.min(.42,(x.dark-.12)*2)):0;if(m[42]>.05)why.push('Haze, cleared');m[17]=r2(clamp((.40-x.sat)*.75,-.10,.32));if(m[17]>.09)why.push('Dull colours, made richer');if(x.sat>.62){m[2]=r2(-clamp((x.sat-.62)*.6,0,.16));why.push('Too strong colours, calmed');}m[14]=r2(clamp((.03-x.dark)*3,0,.09));
+  if(x.grey>.04){let k=x.indoor?.35:.55;const near=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.04);if(x.night)k*=.5;if(face&&x.skinHue>13&&x.skinHue<30)k*=.6;m[4]=r2(clamp(-near(x.warm)*k,-.32,.32));m[5]=r2(clamp(near(x.green)*1.1*(k+.25),-.20,.20));if(Math.abs(m[4])>.06)why.push(m[4]<0?(x.indoor?'Yellow room light, partly corrected':'Too warm, corrected'):'Too blue, corrected');if(Math.abs(m[5])>.05)why.push(m[5]>0?'Green cast, removed':'Pink cast, removed');}
+  if(x.leaf>.10&&x.leafSat>.62)m[28]=-.30;if(x.leaf>.10&&x.leafSat<.36)m[28]=.30;if(x.sky>.12&&x.skySat>.22&&x.skySat<.40&&x.bright>.45)m[34]=.30;if(face)why.push('Skin colours found, protected');
+  Object.defineProperties(m,{why:{value:why.length?why:['The picture is already good']},x:{value:x}});return m;}
 // A film is graded with a light hand: hardly any local contrast and sharpening, soft contrast, colours nudged and not replaced.
 const HAND={0:.45,15:.18,43:0,8:.12,42:.35,1:.42,17:.40,2:.8,9:.60,6:.85,7:.50,13:.40,24:.18};
 const hand=(x,i)=>x.g==='Black and white'?(i==15||i==43?.5:1):HAND[i]??(+i>=18&&+i<42?.42:1);
@@ -94,11 +121,11 @@ const add=(c,x,k)=>{for(const[i,v]of Object.entries(x.adj))c.adj[i]=clamp((c.adj
   const w=c.wheel??={lift:[0,0,0],gam:[0,0,0],gain:[0,0,0],all:[0,0,0],hal:0};w.all??=[0,0,0];for(const n of['lift','gam','gain','all'])w[n]=w[n].map((v,i)=>v+(x.wheel?.[n]?.[i]||0)*k*(x.g==='Black and white'?1:.6));w.hal=clamp((w.hal||0)+(x.wheel?.hal||0)*k,0,1);};
 const lk=x=>(x.luk||0)*(x.g==='Black and white'?1:.72);
 /** Puts a look on a clip after bringing the picture itself in order. x null takes everything away. */
-export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=c.sh=0;c.film=x?x.film??(x.g==='Black and white'?0:.85):0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;if(!x)return;for(const[i,v]of Object.entries(m||{}))c.adj[i]=+(v*({1:.5,7:.45,17:.5,14:.4,42:.6,6:1,4:.4,5:.4}[i]??1)*(+i===3&&v<0?1.1:1)).toFixed(3);add(c,x,1);c.lut=x.lut||'';c.luk=lk(x);}
+export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=c.sh=0;c.film=x?x.film??(x.g==='Black and white'?0:.85):0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;delete c.cg;delete c.cube;delete c.cubeK;if(!x)return;if(x.cg)c.cg=structuredClone(x.cg);for(const[i,v]of Object.entries(m||{}))c.adj[i]=+(v*({1:.5,7:.45,17:.5,14:.4,42:.6,6:1,4:.4,5:.4}[i]??1)*(+i===3&&v<0?1.1:1)).toFixed(3);add(c,x,1);c.lut=x.lut||'';c.luk=lk(x);}
 export const lookOf=n=>n==='Enhance'?ENHANCE:AUTOS.find(x=>x.name===n)||GRADES.find(x=>x.name===n);
 /** How strong the look is, without touching what was set by hand. */
 export function strength(c,k){const x=lookOf(c.grade);if(!x)return;add(c,x,k-(c.gk??1));c.gk=k;if(x.lut&&c.lut===x.lut)c.luk=clamp(lk(x)*k,0,1);}
-export const copyLook=(q,c)=>{q.adj=[...c.adj];q.wheel=structuredClone(c.wheel);for(const k of['filter','fi','grade','gk','lut','luk','nl','nc','sh','film'])q[k]=c[k];q.rgb=c.rgb?[...c.rgb]:null;};
+export const copyLook=(q,c)=>{q.adj=[...c.adj];q.wheel=structuredClone(c.wheel);for(const k of['filter','fi','grade','gk','lut','luk','nl','nc','sh','film'])q[k]=c[k];for(const k of['cg','cube','cubeK'])if(c[k]===undefined)delete q[k];else q[k]=structuredClone(c[k]);q.rgb=c.rgb?[...c.rgb]:null;};
 /** The three colours of the picture from left to right, as colourists read them. */
 const s0=typeof document==='undefined'?null:Object.assign(document.createElement('canvas'),{width:160,height:90});let sx=null;
 export function scope(cv,from){sx??=s0.getContext('2d',{willReadFrequently:true});sx.drawImage(from,0,0,160,90);const d=sx.getImageData(0,0,160,90).data,g=cv.getContext('2d'),W=cv.width,H=cv.height,im=g.createImageData(W,H),o=im.data,w=Math.floor((W-16)/3);for(let i=3;i<o.length;i+=4)o[i]=255;

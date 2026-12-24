@@ -3,6 +3,7 @@ import D from './data.js';
 import {FXHEAD} from './pro.js';
 import {Flow} from './flow.js';
 import {caOf,coOf} from './anims.js';
+import {cubeOf} from './grade.js';
 import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt,srcOf} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
@@ -53,6 +54,20 @@ vec3 low=(a+b+c+d)*.15+(f+g+h+i)*.10;vec3 k=e+(e-low)*uS*(.9+1.5*room)*edge;
 float yk=clamp(Y(k),mn-.10*uS,mx+.10*uS);
 vec3 far=vec3(0.);for(int n=0;n<8;n++){float t=float(n)*.7854;far+=texture2D(uTex,vUv+vec2(cos(t),sin(t))*uPx*7.).rgb;}float micro=(ye-Y(far)*.125)*uS*.22*(1.-abs(ye-.5)*1.4);
 gl_FragColor=vec4(clamp(e+(yk-ye)+micro,0.,1.),q.a);}`;
+// contrast around a chosen point, detail of the middle tones, balance of three tone ranges, and skin
+const PRO=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx,uPv;uniform float uDet,uSkP;uniform vec3 uBs,uBm,uBh;uniform float uSk[4];
+float l(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float hue(vec3 c){float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),d=a-b;if(d<.0001)return 0.;float h=a==c.r?(c.g-c.b)/d:a==c.g?(c.b-c.r)/d+2.:(c.r-c.g)/d+4.;h*=60.;return h>180.?h-360.:h;}
+// how much a colour is skin, from fair to dark
+float skin(vec3 c){float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),s=(a-b)/max(a,.001),h=hue(c);return smoothstep(-6.,8.,h)*(1.-smoothstep(33.,44.,h))*smoothstep(.10,.22,s)*(1.-smoothstep(.66,.84,s))*smoothstep(.10,.22,a);}
+void main(){vec4 q=texture2D(uTex,vUv);vec3 k=q.rgb;
+if(abs(uDet)>.001){float s=0.,w=0.,y=l(k);for(int i=0;i<24;i++){float f=(float(i)+.5)/24.,a=float(i)*2.39996;float v=l(texture2D(uTex,vUv+vec2(cos(a),sin(a))*sqrt(f)*uPx*22.).rgb);float g=exp(-abs(v-y)*5.);s+=v*g;w+=g;}float m=smoothstep(.04,.30,y)*(1.-smoothstep(.62,.95,y));k+=(y-s/w)*uDet*1.3*m;}
+if(abs(uPv.x)>.0001)k=(k-uPv.y)*(1.+uPv.x*(uPv.x>0.?.9:.7))+uPv.y;
+k=clamp(k,0.,1.);float y=l(k);vec3 b=uBs*pow(1.-y,2.)+uBm*4.*y*(1.-y)*.6+uBh*y*y;if(dot(abs(b),vec3(1.))>.0001){k=clamp(k+b*.22,0.,1.);k+=(y-l(k))*.75;}
+float m=skin(clamp(k,0.,1.));
+if(uSkP>.001&&m>.001){y=l(k);vec3 c=k-y;float n=length(c);vec3 d=normalize(vec3(1.,.40,.06)-l(vec3(1.,.40,.06)));float cap=.10+.30*y;float t=min(n,mix(n,cap,step(cap,n)*.7));vec3 z=y+d*t;k=mix(k,z,m*uSkP*.55);k*=1.+m*uSkP*.10*(1.-smoothstep(.18,.55,y));}
+if(abs(uSk[0])+abs(uSk[1])+abs(uSk[2])+abs(uSk[3])>.001){k+=m*(vec3(.11,.02,-.11)*uSk[0]+vec3(.07,-.075,.05)*uSk[1]);k*=1.+m*uSk[2]*.45;float v=l(k);k=mix(k,v+(k-v)*(1.+uSk[3]*(uSk[3]>0.?.9:.85)),m);}
+gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,proOn=c=>{const x=c.cg;return !!x&&(!!x.det||!!x.skP||!!x.sk?.some(v=>v)||!!x.bal?.some(v=>v)||(x.pv??.5)!==.5&&!!c.adj[1]);};
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
 const CALM=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;void main(){vec3 a=vec3(0.);float w=0.;for(int i=0;i<81;i++){vec2 d=vec2(mod(float(i),9.)-4.,floor(float(i)/9.)-4.);float g=exp(-dot(d,d)/9.);a+=texture2D(uTex,vUv+d*uPx).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`;
 const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
@@ -77,7 +92,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(proOn(c))a(PRO);if(c.cube)a(LUT);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -126,7 +141,7 @@ export class Renderer{
     q.use();q.tex('uTex',tx.tex,0);q.tex('uBg',bgT?bgT.tex:tx.tex,1);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);
     q.f('uPx',(layer||c.fit==='fill'?Math.max(kx,ky):Math.min(kx,ky))*(layer?1:c.zoom)*p.s);
     q.f('uAng',c.rot90*PI/2+(layer?0:c.ang*PI/180)+p.r);q.f2('uOff',(layer?0:c.ox)+p.x,-((layer?0:c.oy)+p.y));q.f2('uMir',c.mx?-1:1,c.my?-1:1);
-    q.f('uBgMode',bg);q.f3('uBgCol',c.bgCol);q.f('uAlpha',p.a);q.fv('uA',c.adj.slice(0,53));const F=FILTER[c.filter];q.fv('uF',F||new Array(16).fill(0));q.f('uFi',F?c.fi:0);
+    q.f('uBgMode',bg);q.f3('uBgCol',c.bgCol);q.f('uAlpha',p.a);{const A=c.adj.slice(0,53);if(proOn(c)&&(c.cg.pv??.5)!==.5)A[1]=0;q.fv('uA',A);}const F=FILTER[c.filter];q.fv('uF',F||new Array(16).fill(0));q.f('uFi',F?c.fi:0);
     if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();
     if(!plain&&rawOn(c))this.pass(RAW,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1280)/W,Math.max(1,W/1280)/H);q.f('uN',c.nl||0);q.f('uC',c.nc||0);q.fv('uR',c.rgb||new Array(15).fill(0));});
     if(!plain&&c.sh>0)this.pass(SHARP,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1920)/W,Math.max(1,W/1920)/H);q.f('uS',c.sh);});
@@ -141,7 +156,7 @@ export class Renderer{
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
-    const one=(c,lt,role,dst)=>{const tx=this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);}this.anim(c,dst,W,H,L/1000,lt>dur(c));
+    const one=(c,lt,role,dst)=>{const tx=this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
       const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
       if(x&&D.tr[p.clips[x.b].tr]){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
@@ -151,7 +166,7 @@ export class Renderer{
     for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
-      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id)this.film(c,tg,tg.w,tg.h);this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
+      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id){this.film(c,tg,tg.w,tg.h);this.pro(c,tg,tg.w,tg.h);}this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
       this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();
       const mv=c.m3,mk=clamp(lt/dur(c),0,1),ei=mv?.i?(1-clamp(lt/(mv.it||950),0,1))**3:0,eo=mv?.o?(1-clamp((dur(c)-lt)/(mv.ot||600),0,1))**3:0,at=(q,k)=>(q?q[0]+(q[1]-q[0])*mk:0)+(k&&mv?(mv.i?.[k]||0)*ei+(mv.o?.[k]||0)*eo:0),mz=mv?at(mv.z,'z'):1,X=.5+c.ox+ps.x+at(mv?.dx,'dx'),Y=.5+c.oy+ps.y+at(mv?.dy,'dy'),LW=fw*c.zoom*ps.s*mz,LH=fh*c.zoom*ps.s*mz,LR=c.ang*PI/180+ps.r+at(mv?.a,'a')*PI/180,put=(w,h,dy=0)=>j.f2('uE',c.brd||mv||c.ang?1.4/w:0,c.brd||mv||c.ang?1.4/h:0)||j.m4('uM',place(W,H,X,Y+dy/H,w,h,LR,clamp(at(mv?.y,'y'),-.75,.75),clamp(at(mv?.x,'x'),-.75,.75)));
       // a soft shadow and a paper frame behind the picture
@@ -169,9 +184,11 @@ export class Renderer{
     this.into(null);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();return true;}
 
   /** A film look: a table of 33 x 33 x 33 colours. */
-  film(c,t,W,H){this.lutPass(c,t,W,H);if(c.film>0)this.pass(FILMC,t,W,H,q=>{q.f("uA",c.film);q.f2("uPx",Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);});}
-  lutPass(c,t,W,H){if(!c.lut||!(c.luk>0)||!lutData)return;const i=LUTS.findIndex(l=>l[0]===c.lut);if(i<0)return;if(!this.ask(LUT)){this.late=true;return;}const g=this.g;let x=this.luts.get(c.lut);if(!x){x=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,g.RGB8,33,33,33,0,g.RGB,g.UNSIGNED_BYTE,lutData.subarray(i*107811,(i+1)*107811));g.pixelStorei(g.UNPACK_ALIGNMENT,4);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_R,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_3D,k,v);this.luts.set(c.lut,x);}
-    const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(LUT);q.use();q.tex('uTex',o.tex,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);q.i('uLut',1);q.f('uK',c.luk);this.draw();}
+  pro(c,t,W,H){if(!proOn(c))return;const x=c.cg,b=x.bal||[0,0,0,0,0,0,0,0,0],u=Math.min(W,H)/1080;this.pass(PRO,t,W,H,q=>{q.f2('uPx',u/W,u/H);q.f2('uPv',(x.pv??.5)!==.5?c.adj[1]:0,x.pv??.5);q.f('uDet',x.det||0);q.f('uSkP',x.skP||0);q.f3('uBs',b.slice(0,3));q.f3('uBm',b.slice(3,6));q.f3('uBh',b.slice(6,9));q.fv('uSk',x.sk||[0,0,0,0]);});}
+  film(c,t,W,H){this.lutPass(c,t,W,H);if(c.cube&&(c.cubeK??1)>0){const q=cubeOf(c.cube.id);if(q)this.table('cube:'+c.cube.id,q.data,c.cubeK??1,t,W,H);}if(c.film>0&&!c.pure)this.pass(FILMC,t,W,H,q=>{q.f("uA",c.film);q.f2("uPx",Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);});}
+  lutPass(c,t,W,H){if(!c.lut||!(c.luk>0)||!lutData)return;const i=LUTS.findIndex(l=>l[0]===c.lut);if(i<0)return;this.table(c.lut,lutData.subarray(i*107811,(i+1)*107811),c.luk,t,W,H);}
+  table(key,data,k,t,W,H){if(!this.ask(LUT)){this.late=true;return;}const g=this.g;let x=this.luts.get(key);if(!x){x=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,g.RGB8,33,33,33,0,g.RGB,g.UNSIGNED_BYTE,data);g.pixelStorei(g.UNPACK_ALIGNMENT,4);for(const[n,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_R,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_3D,n,v);this.luts.set(key,x);}
+    const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(LUT);q.use();q.tex('uTex',o.tex,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);q.i('uLut',1);q.f('uK',k);this.draw();}
   wheel(w,t,W,H){if(![...w.lift,...w.gam,...w.gain,...(w.all||[]),w.hal||0].some(x=>x))return;if(!this.ask(WHEEL)){this.late=true;return;}const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(WHEEL);q.use();q.tex('uTex',o.tex,0);q.f3('uLift',w.lift);q.f3('uGam',w.gam);q.f3('uGain',w.gain);q.f3('uAll',w.all||[0,0,0]);q.f('uHal',w.hal||0);q.f2('uPx',Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);this.draw();}
 
   textures(o,W){const g=this.g,{x,y,rot,startMs,endMs,alpha,loop,id,...k}=o,key=JSON.stringify(k)+W+(o.kind==='photo'?!!photo(o.uri):'')+fontsV;let m=this.txt.get(o.id);
