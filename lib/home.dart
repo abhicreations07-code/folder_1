@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'editor.dart';
 import 'engine.dart';
 import 'formats.dart';
+import 'homeart.dart';
 import 'makers.dart';
 import 'library.dart';
 import 'models.dart';
@@ -80,63 +81,59 @@ class _HomePageState extends State<HomePage> {
     if (p != null && mounted) await _open(p);
   }
 
-  Widget _box(String t, String sub, IconData i, List<Color> c, VoidCallback tap, {bool big = false}) => Material(
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c)),
-          child: InkWell(
-            onTap: tap,
-            child: Stack(children: [
-              Positioned(right: -14, top: -12, child: Icon(i, size: big ? 104 : 78, color: const Color(0x2BFFFFFF))),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(i, size: big ? 32 : 27, color: Colors.white),
-                  const Spacer(),
-                  Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: big ? 19 : 15.5, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12)),
-                ]),
-              ),
-            ]),
-          ),
+  /// The video editor: a scene that is being cut, and the gold name on it.
+  Widget _hero(Animation<double> t) {
+    final top = MediaQuery.of(context).padding.top;
+    return SizedBox(
+      height: 372 + top,
+      child: Stack(fit: StackFit.expand, children: [
+        RepaintBoundary(child: CustomPaint(painter: ScenePaint(t))),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment(0, -0.35), end: Alignment.bottomCenter, colors: [Color(0x000A0B0E), Color(0xB30A0B0E), K.bg], stops: [0, 0.62, 1]))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+            GoldTitle('ProCut', 62, t),
+            const SizedBox(height: 4),
+            const Text('Video editor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Color(0xF2FFFFFF), shadows: [Shadow(blurRadius: 8)])),
+            const SizedBox(height: 18),
+            RepaintBoundary(child: SizedBox(height: 34, width: double.infinity, child: CustomPaint(painter: StripPaint(t)))),
+            const SizedBox(height: 18),
+            SizedBox(width: double.infinity, child: Gold(Icons.add_rounded, 'New video', _new)),
+          ]),
         ),
-      );
+      ]),
+    );
+  }
 
-  Widget _boxes() {
-    Widget row(double h, List<Widget> l) => SizedBox(
+  Widget _boxes(Animation<double> t) {
+    Widget row(double h, List<(int, Widget)> l) => SizedBox(
           height: h,
           child: Row(children: [
-            for (var i = 0; i < l.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: l[i])],
+            for (var i = 0; i < l.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(flex: l[i].$1, child: l[i].$2)],
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _Head('Made for you'),
+      row(188, [
+        (6, HomeBox('Photo slideshow', 'Photos in, movie out', 'slides', const [Color(0xFF6A4DFF), Color(0xFF2A1486)], t, () => _maker(const SlidesPage()), big: true)),
+        (5, HomeBox('Reels', 'Lips match the song', 'reels', const [Color(0xFFFF2E74), Color(0xFF7A0F6B)], t, _reels, big: true)),
+      ]),
+      const _Head('Invitations'),
+      row(150, [
+        (1, HomeBox('Wedding', 'Invitation', 'petals', const [Color(0xFF8A0F1E), Color(0xFF4A0610)], t, () => _maker(const InvitePage()), photo: 'assets/bg/wed1.jpg')),
+        (1, HomeBox('Birthday', 'Invitation', 'confetti', const [Color(0xFFB12A8E), Color(0xFF5E1A6E)], t, () => _maker(const InvitePage(kind: 'birthday')), photo: 'assets/bg/bday1.jpg')),
+        (1, HomeBox('Housewarming', 'Invitation', 'petals', const [Color(0xFFE8890C), Color(0xFF9A3412)], t, () => _maker(const InvitePage(kind: 'home')), photo: 'assets/bg/home1.jpg')),
+      ]),
+      const _Head('Sound and photos'),
       row(136, [
-        _box('Video editing', 'Any size, all tools', Icons.movie_edit, const [Color(0xFFFFA51F), Color(0xFFE8590C)], _new, big: true),
-        _box('Photo slideshow', 'Made by itself', Icons.auto_awesome_motion_rounded, const [Color(0xFF7B61FF), Color(0xFF4326C9)], () => _maker(const SlidesPage()), big: true),
+        (1, HomeBox('Audio studio', 'Record, clean, MP3', 'audio', const [Color(0xFF2468FF), Color(0xFF0E2A80)], t, () => _go(const SoundsPage(ring: false)))),
+        (1, HomeBox('Ringtones', 'Cut from any song', 'ring', const [Color(0xFF18A566), Color(0xFF07452D)], t, () => _go(const SoundsPage(ring: true)))),
+        (1, HomeBox('Photo size', 'Fewer MB', 'photo', const [Color(0xFF0E8F9E), Color(0xFF06424E)], t, () => _go(const PhotosPage()))),
       ]),
-      const SizedBox(height: 10),
-      row(112, [
-        _box('Reels', '9:16', Icons.play_circle_outline_rounded, const [Color(0xFFFF3D77), Color(0xFFB5179E)], _reels),
-        _box('Wedding', 'Invitation', Icons.favorite_rounded, const [Color(0xFFC2182B), Color(0xFF6E0A16)], () => _maker(const InvitePage())),
-        _box('Birthday', 'Invitation', Icons.cake_rounded, const [Color(0xFF13A8A8), Color(0xFF0B6E8A)], () => _maker(const InvitePage(kind: 'birthday'))),
-      ]),
-      const SizedBox(height: 10),
-      row(112, [
-        _box('Audio studio', 'Record, clean, MP3', Icons.mic_rounded, const [Color(0xFF2F6BFF), Color(0xFF1B3FA8)], () => _go(const SoundsPage(ring: false))),
-        _box('Ringtones', 'Made by itself', Icons.ring_volume_rounded, const [Color(0xFF1E9E62), Color(0xFF0C6340)], () => _go(const SoundsPage(ring: true))),
-        _box('Photo size', 'Fewer MB, same look', Icons.photo_size_select_large_rounded, const [Color(0xFF8A4DFF), Color(0xFF5B21B6)], () => _go(const PhotosPage())),
-      ]),
-      const SizedBox(height: 26),
-      const Text('Slideshow styles', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 12),
+      const _Head('Slideshow styles'),
       SizedBox(
         height: 158,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (final x in looks) GestureDetector(onTap: () => _maker(SlidesPage(look: x.id)), child: LookCard(x, false)),
-          SizedBox(width: 116, child: _box('Housewarming', 'Invitation', Icons.home_rounded, const [Color(0xFFE8890C), Color(0xFF9A3412)], () => _maker(const InvitePage(kind: 'home')))),
-        ]),
+        child: ListView(scrollDirection: Axis.horizontal, children: [for (final x in looks) GestureDetector(onTap: () => _maker(SlidesPage(look: x.id)), child: LookCard(x, false))]),
       ),
     ]);
   }
@@ -213,22 +210,16 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
+        body: HomeClock((_, t) => SafeArea(
+          top: false,
           child: CustomScrollView(slivers: [
+            SliverToBoxAdapter(child: _hero(t)),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 38, height: 38)),
-                    const SizedBox(width: 11),
-                    const Text('ProCut', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
-                  ]),
-                  const SizedBox(height: 22),
-                  _boxes(),
-                  const SizedBox(height: 28),
-                  const Text('My projects', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 12),
+                  _boxes(t),
+                  const _Head('My projects'),
                 ]),
               ),
             ),
@@ -284,6 +275,16 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
           ]),
-        ),
+        )),
+      );
+}
+
+class _Head extends StatelessWidget {
+  final String text;
+  const _Head(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 26, 0, 12),
+        child: Text(text, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
       );
 }

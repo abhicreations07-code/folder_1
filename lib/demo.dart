@@ -513,7 +513,21 @@ Future<void> runSounds(GlobalKey<NavigatorState> nav) async {
   final song = await Library.tune('party');
   Directory('${Engine.dir}/t').createSync();
 
-  await safe('home', () async => _shot('40_home'));
+  await safe('home', () async {
+    await _shot('40_home');
+    await Future.delayed(const Duration(milliseconds: 1500));
+    await _shot('40_home_b');
+    ScrollableState? sc;
+    void find(Element x) {
+      if (sc == null && x is StatefulElement && x.state is ScrollableState) sc = x.state as ScrollableState;
+      x.visitChildren(find);
+    }
+
+    find(nav.currentContext! as Element);
+    sc!.position.jumpTo(420);
+    await _shot('40_home_c');
+    sc!.position.jumpTo(0);
+  });
   await safe('formats', () async {
     for (final (k, b) in [('mp3', 128), ('mp3', 320), ('m4a', 192), ('wav', 0)]) {
       final f = '${Engine.dir}/t/a_$b.$k';
