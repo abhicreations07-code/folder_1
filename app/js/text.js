@@ -1,20 +1,21 @@
 // Texts: how they are drawn, cut into letters, and moved. Same numbers as the phone app.
+import{toAnu}from'./anu.js';
 const PI=Math.PI, cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 const mc=new OffscreenCanvas(8,8).getContext('2d');
 const rgba=(h,a=1)=>{h=h||'#000000';return`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;};
 const seg=new Intl.Segmenter('te',{granularity:'grapheme'});
-export const family=o=>o.kind==='emoji'?'"Segoe UI Emoji","Noto Color Emoji",sans-serif':`"${o.font}","NotoTelugu","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+export const family=o=>o.kind==='emoji'?'"Segoe UI Emoji","Noto Color Emoji",sans-serif':`"${o.font}",${anu.has(o.font)?'"ProLatin",':''}"NotoTelugu","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
 
 /** Gaps between letters and words, in parts of the letter size. */
 const space=(c,o,fs)=>{c.letterSpacing=((o.letterGap||0)*fs).toFixed(2)+'px';c.wordSpacing=((o.wordGap||0)*fs).toFixed(2)+'px';};
 function layout(o,cw){
-  const fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale,pad=fs*(o.boxA>0?.30:.45),font=`${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
+  const old7=o.kind!=='emoji'&&anu.has(o.font),fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale*(old7?1.28:1),pad=fs*(o.boxA>0?.30:.45),font=`${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
   const maxW=Math.max(fs,cw*.92*Math.max(1,o.scale)-pad*2),lines=[];let at=0;
   const old=legacy.has(o.font),empty=s=>old?!s.replace(/ /g,''):!s.trim(),trimE=s=>old?s.replace(/ +$/,''):s.trimEnd();
   for(const raw of(signs(o,o.text||' ')).split('\n')){let line='',from=at;const words=raw.split(old?/( +)/:/(\s+)/);let p=at;
     for(const w of words){if(!empty(line)&&!empty(w)&&mc.measureText(line+w).width>maxW){lines.push({s:trimE(line),at:from});line='';from=p;}line+=w;p+=w.length;}
     lines.push({s:line,at:from});at+=raw.length+1;}
-  const m=mc.measureText('అగ్రిHg'),asc=m.fontBoundingBoxAscent,desc=m.fontBoundingBoxDescent,lh=Math.max(fs*1.25,(asc+desc)*(lines.length>1?.92:1))*(lines.length>1?(o.lineGap||1):1);
+  const m=mc.measureText('అగ్రిHg'),asc=m.fontBoundingBoxAscent*(old7?.9:1),desc=m.fontBoundingBoxDescent*(old7?.9:1),lh=Math.max(fs*(old7?1:1.25),(asc+desc)*(lines.length>1?.92:1))*(lines.length>1?(o.lineGap||1):1);
   let w=0;for(const l of lines){l.w=mc.measureText(l.s).width;w=Math.max(w,l.w);}
   lines.forEach((l,i)=>{l.x=(w-l.w)*(o.align/2);l.y=i*lh;l.base=l.y+(lh-asc-desc)/2+asc;});
   return{fs,pad,font,lines,w:w,h:lh*lines.length,lh,W:w+pad*2,H:lh*lines.length+pad*1.2};}
@@ -39,7 +40,25 @@ export const wholeWidth=(o,cw)=>boxOf(o,cw)[0];
 export const legacy=new Set(),symbol=new Set();
 // signs of old fonts lie at the places of Windows-1252; symbol fonts have them at F000 and up
 const W1252=new Map([...new TextDecoder('windows-1252').decode(Uint8Array.from({length:224},(_,i)=>i+32))].map((c,i)=>[c,String.fromCharCode(0xF000+i+32)]));
-export const signs=(o,s)=>symbol.has(o.font)?[...s].map(c=>W1252.get(c)||c).join(''):s;
+export const anu=new Set();
+const RIGHT=/^(my_)?(aaradhana|amrutha|bapu ?(bold|brush|script)|brahma ?script|chandra ?script|kusuma|maanasa|madhubala|ramana ?(brush|script)|subhadra)/i,TEL=/[\u0C00-\u0C7F]/;
+// where a font keeps its 224 signs: old fonts differ, so every sign is looked for at its three possible places
+const places=new Map(),probe=new OffscreenCanvas(4,4).getContext('2d');
+function placeOf(f){let m=places.get(f);if(m)return m;m=new Map();const sure=document.fonts.check('100px ProProbe','n');if(!sure)document.fonts.load('100px ProProbe','n');probe.font=`100px "${f}",ProProbe`;const has=c=>Math.abs(probe.measureText(c).width-777)>.5;
+  for(let i=33;i<256;i++){const w=new TextDecoder('windows-1252').decode(Uint8Array.of(i)),l=[String.fromCharCode(0xF000+i),w,String.fromCharCode(i)];m.set(w,sure?l.find(has)||l[symbol.has(f)?0:1]:l[symbol.has(f)?0:1]);}if(sure)places.set(f,m);return m;}
+/** Two signs under one letter would lie on top of each other. As in a book, each is moved to the right until it is free. Spaces of 1 to 80 hundredths are at U+E080. */
+const free=new Map(),pc=new OffscreenCanvas(260,240).getContext('2d',{willReadFrequently:true});
+function beside(f,m,pre,b,low){const key=[f,pre,b,...low].join('|');let u=free.get(key);if(u!=null)return u;const to=t=>[...t].map(c=>m.get(c)||c).join(''),W=260,H=240;pc.font=`80px "${f}"`;pc.fillStyle='#000';pc.textBaseline='alphabetic';
+  const ink=(t,x)=>{pc.clearRect(0,0,W,H);pc.fillText(to(t),x,120);const d=pc.getImageData(0,0,W,H).data,o=new Uint8Array(W*H);for(let i=0;i<o.length;i++)o[i]=d[i*4+3]>90?1:0;return o;},wide=(a,n)=>{const o=new Uint8Array(W*H);for(let y=n;y<H-n;y++)for(let x=n;x<W-n;x++)if(a[y*W+x])for(let k=-n;k<=n;k++){o[y*W+x+k]=1;o[(y+k)*W+x]=1;}return o;};
+  let pen=70;const wp=pc.measureText(to(pre)).width,wb=pc.measureText(to(b)).width,taken=new Uint8Array(W*H),add=a=>{for(let i=0;i<a.length;i++)taken[i]|=a[i];};if(pre)add(wide(ink(pre,pen),3));
+  // the second half of the special ksha belongs to the signs below as well
+  if(b.includes('\u0152')){const i=b.indexOf('\u0152');add(wide(ink('\u0152',pen+wp+pc.measureText(to(b.slice(0,i))).width),3));}
+  pen+=wp+wb;u='';for(const v of low){const a=ink(v,pen),pts=[];for(let i=0;i<a.length;i++)if(a[i])pts.push(i);let s=0;for(;s<=64;s+=2)if(!pts.some(i=>i%W+s<W&&taken[i+s]))break;if(s>64)s=0;const n=Math.round(s/80*100);if(n)u+=String.fromCharCode(0xE080+n);u+=v;const moved=new Uint8Array(W*H);for(const i of pts)if(i%W+s<W)moved[i+s]=1;add(wide(moved,3));pen+=s+pc.measureText(to(v)).width;}
+  if(free.size>3000)free.clear();free.set(key,u);return u;}
+/** The text as this font needs it. Unicode Telugu is changed for Anu fonts; text typed with their own keyboard stays as it is. */
+const done=new Map();
+export function signs(o,s){return shaped(o.font,s).s;}
+function shaped(f,s){if(!anu.has(f)&&!symbol.has(f))return{s,cut:null};const k=f+'\n'+s;let r=done.get(k);if(r)return r;const cut=[],tel=anu.has(f)&&TEL.test(s),m=placeOf(f),t=tel?toAnu(s,RIGHT.test(f),cut,document.fonts.check('100px ProLatin','\uE081')?(p,b,l)=>beside(f,m,p,b,l):null):s;r={s:[...t].map(c=>m.get(c)||c).join(''),cut:tel?new Set(cut):null};if(places.has(f)){if(done.size>800)done.clear();done.set(k,r);}return r;}
 const still=[1,1,0,0,0,1,1,0];
 const box=(c,o,L)=>{c.fillStyle=rgba(o.boxColor,o.boxA);c.beginPath();c.roundRect(0,0,L.W,L.H,L.fs*.22);c.fill();};
 
@@ -60,7 +79,8 @@ export function pieces(o,cw,im){
       if(id0===35){out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const k=cl((ms/d-p)/(q-p),0,1);return[fd(ms,d)*(k>0?1:0),1,0,0,0,Math.max(.001,k<1?(L.pad+k*w)/(w+L.pad*2):1),1,0];}});}
       else{const near=(ms,d)=>{const k=ms/d;return cl(Math.min((k-p)*d/90,(q-k)*d/90+1),0,1);};out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d)*(1-near(ms,d)),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const n=near(ms,d);return[fd(ms,d)*n,1+.12*Math.sin(cl((ms/d-p)*d/240,0,1)*PI*.5),0,0,0,1,1,0];}});}});return out;}
   if(id0===28||id0===31||id0===34||id0===38)L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
-  else if(id0===23||id0===30||id0===32||id0===33||id0===39||legacy.has(o.font))words();
+  else if(id0===23||id0===30||id0===32||id0===33||id0===39||legacy.has(o.font)&&!shaped(o.font,o.text).cut)words();
+  else if(legacy.has(o.font)){const cut=shaped(o.font,o.text).cut;L.lines.forEach(l=>{let a=0;for(let i=1;i<=l.s.length;i++)if(i===l.s.length||cut.has(l.at+i)){if(l.s.slice(a,i).trim())parts.push({l,a,b:i});a=i;}});if(parts.length>60)words();}
   else{L.lines.forEach(l=>{let join=false;for(const g of seg.segment(l.s)){const e=g.index+g.segment.length,last=parts.at(-1);if(join&&last&&last.l===l)last.b=e;else if(g.segment.trim())parts.push({l,a:g.index,b:e});join=/[\u0C4D\u200D\u094D]$/.test(g.segment);}});if(parts.length>60)words();}
   const n=parts.length;space(mc,o,L.fs);mc.font=L.font;
   parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width,w=mc.measureText(s).width,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
