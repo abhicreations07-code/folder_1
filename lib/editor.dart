@@ -215,6 +215,7 @@ class EditorPageState extends State<EditorPage> {
         Tool(Icons.content_cut_rounded, 'Split', ed.split),
         if (!c.image) Tool(Icons.speed_rounded, 'Speed', () => ed.open('speed')),
         if (!c.image) Tool(Icons.volume_up_rounded, 'Volume', () => ed.open('volume')),
+        if (!c.image && c.hasAudio) Tool(Icons.equalizer_rounded, 'Sound FX', () => ed.open('sound')),
         if (ed.layer == null && ed.clipIndex > 0) Tool(Icons.auto_awesome_motion_rounded, 'Transition', () => ed.open('transition')),
         Tool(Icons.animation_rounded, 'Animation', () => ed.open('clipanim')),
         Tool(Icons.auto_fix_high_rounded, 'Effects', () => ed.open('effect')),
@@ -236,8 +237,9 @@ class EditorPageState extends State<EditorPage> {
       ];
     } else if (ed.audio != null) {
       l = [
-        Tool(Icons.content_cut_rounded, 'Split', ed.split),
         Tool(Icons.volume_up_rounded, 'Volume', () => ed.open('volume')),
+        Tool(Icons.equalizer_rounded, 'Sound FX', () => ed.open('sound')),
+        Tool(Icons.content_cut_rounded, 'Split', ed.split),
         Tool(Icons.speed_rounded, 'Speed', () => ed.open('speed')),
         Tool(Icons.copy_rounded, 'Copy', ed.duplicate),
         Tool(Icons.delete_outline_rounded, 'Delete', ed.remove, color: K.red),
@@ -288,7 +290,7 @@ class EditorPageState extends State<EditorPage> {
   }
 
   void _takeSound(Shot c) => ed.edit(() {
-        final a = Audio.fromJson({'uri': c.uri, 'name': 'Sound of clip', 'srcMs': c.srcMs, 'startMs': ed.clipStart, 'inMs': c.inMs, 'outMs': c.outMs, 'speed': c.speed, 'volume': c.volume});
+        final a = Audio.fromJson({'uri': c.uri, 'name': 'Sound of clip', 'srcMs': c.srcMs, 'startMs': ed.clipStart, 'inMs': c.inMs, 'outMs': c.outMs, 'speed': c.speed, 'volume': c.volume, 'snd': c.snd});
         c.mute = true;
         ed.p.audio.add(a);
         ed.sel = Sel.audio;

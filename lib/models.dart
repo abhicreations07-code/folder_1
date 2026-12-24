@@ -12,7 +12,7 @@ int _i(Object? v, [int or = 0]) => (v as num?)?.toInt() ?? or;
 /// One video or photo on the main track, or (with [startMs]) a video lying over it.
 class Shot {
   String id, uri, type, mime, name;
-  int srcMs, w, h, inMs, outMs, startMs;
+  int srcMs, w, h, inMs, outMs, startMs, snd;
   bool hasAudio, mute, mx, my;
   double speed, volume, zoom, ox, oy, ang, fi, fxi, aind, aoutd, alpha;
   String fit, filter, tr;
@@ -31,6 +31,7 @@ class Shot {
         inMs = _i(m['inMs']),
         outMs = _i(m['outMs'], _i(m['srcMs'])),
         startMs = _i(m['startMs']),
+        snd = _i(m['snd']),
         alpha = _d(m['alpha'], 1),
         hasAudio = m['hasAudio'] ?? false,
         mute = m['mute'] ?? false,
@@ -68,7 +69,7 @@ class Shot {
         'id': id, 'uri': uri, 'type': type, 'mime': mime, 'name': name, 'srcMs': srcMs, 'w': w, 'h': h, 'inMs': inMs, 'outMs': outMs,
         'hasAudio': hasAudio, 'mute': mute, 'mx': mx, 'my': my, 'speed': speed, 'volume': volume, 'zoom': zoom, 'ox': ox, 'oy': oy, 'ang': ang,
         'fi': fi, 'fxi': fxi, 'aind': aind, 'aoutd': aoutd, 'fit': fit, 'filter': filter, 'tr': tr, 'rot90': rot90, 'bg': bg, 'fx': fx,
-        'ain': ain, 'aout': aout, 'trMs': trMs, 'fadeIn': fadeIn, 'fadeOut': fadeOut, 'bgCol': bgCol, 'adj': adj, 'startMs': startMs, 'alpha': alpha,
+        'ain': ain, 'aout': aout, 'trMs': trMs, 'fadeIn': fadeIn, 'fadeOut': fadeOut, 'bgCol': bgCol, 'adj': adj, 'startMs': startMs, 'alpha': alpha, 'snd': snd,
       };
 
   /// What the engine needs. [canTr] is false for the first clip.
@@ -86,13 +87,13 @@ class Shot {
   }
 
   /// If this text changes the preview must be rebuilt; anything else is only a look.
-  String get structure => jsonEncode([id, uri, inMs, outMs, speed, volume, mute, fadeIn, fadeOut, tr.isEmpty ? 0 : trMs]);
+  String get structure => jsonEncode([id, uri, inMs, outMs, speed, volume, mute, snd, fadeIn, fadeOut, tr.isEmpty ? 0 : trMs]);
 }
 
 /// A song, a sound taken from a video, or a recorded voice.
 class Audio {
   String id, uri, name, kind;
-  int srcMs, startMs, inMs, outMs, fadeIn, fadeOut;
+  int srcMs, startMs, inMs, outMs, fadeIn, fadeOut, snd;
   double speed, volume;
 
   Audio.fromJson(Map m)
@@ -106,6 +107,7 @@ class Audio {
         outMs = _i(m['outMs'], _i(m['srcMs'])),
         fadeIn = _i(m['fadeIn']),
         fadeOut = _i(m['fadeOut']),
+        snd = _i(m['snd']),
         speed = _d(m['speed'], 1),
         volume = _d(m['volume'], 1);
 
@@ -114,7 +116,7 @@ class Audio {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'uri': uri, 'name': name, 'kind': kind, 'srcMs': srcMs, 'startMs': startMs, 'inMs': inMs, 'outMs': outMs,
-        'fadeIn': fadeIn, 'fadeOut': fadeOut, 'speed': speed, 'volume': volume,
+        'fadeIn': fadeIn, 'fadeOut': fadeOut, 'speed': speed, 'volume': volume, 'snd': snd,
       };
   Map<String, dynamic> engine() => {...toJson(), 'fadeInMs': fadeIn, 'fadeOutMs': fadeOut};
 }
@@ -159,6 +161,9 @@ class Over {
         'strokeColor': strokeColor, 'boxColor': boxColor, 'glow': glow, 'ain': ain, 'aout': aout, 'loop': loop, 'align': align, 'shadow': shadow,
       };
 }
+
+/// Sound effects; the place in the list is the number the engine knows.
+const sounds = ['None', 'Echo', 'Hall', 'Bass', 'Clear voice', 'Radio', 'Deep voice', 'Chipmunk', 'Robot', 'Underwater', '8D'];
 
 const ratios = <String, double>{'9:16': 9 / 16, '16:9': 16 / 9, '1:1': 1, '4:5': 4 / 5, '3:4': 3 / 4, '4:3': 4 / 3, '2.35:1': 2.35};
 

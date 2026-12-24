@@ -12,7 +12,7 @@ import 'transitions.dart';
 import 'ui.dart';
 
 const _titles = {
-  'transition': 'Transition', 'filter': 'Filters', 'adjust': 'Adjust', 'effect': 'Effects', 'speed': 'Speed', 'volume': 'Volume', 'clipanim': 'Animation',
+  'transition': 'Transition', 'filter': 'Filters', 'adjust': 'Adjust', 'effect': 'Effects', 'speed': 'Speed', 'volume': 'Volume', 'sound': 'Sound effects', 'clipanim': 'Animation',
   'place': 'Position', 'ratio': 'Ratio', 'background': 'Background', 'text': 'Text', 'sticker': 'Stickers', 'overanim': 'Animation', 'opacity': 'Opacity', 'voice': 'Record voice',
 };
 
@@ -94,6 +94,8 @@ class Panel extends StatelessWidget {
         return _speed(c, a);
       case 'volume' when c != null || a != null:
         return _volume(c, a);
+      case 'sound' when c != null || a != null:
+        return _sound(c, a);
       case 'clipanim' when c != null:
         return _ClipAnim(ed, c);
       case 'place' when c != null:
@@ -158,21 +160,68 @@ class Panel extends StatelessWidget {
     final v = c?.volume ?? a!.volume;
     final dur = c?.durMs ?? a!.durMs;
     final top = math.min(5000, dur ~/ 2).toDouble();
+    void vol(double x) {
+      x = ((x * 100).round() / 100).clamp(0.0, 3.0);
+      c != null ? c.volume = x : a!.volume = x;
+      if (c != null && x > 0) c.mute = false;
+    }
+
     Widget fade(String n, int x, void Function(int) set) => Bar(n, x.toDouble(), 0, math.max(1, top), '${(x / 1000).toStringAsFixed(1)}s', onStart: ed.begin, onEnd: ed.commit, onChanged: (q) {
           set((q / 100).round() * 100);
           ed.refresh();
         });
     return ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 14), children: [
       if (c != null && !c.hasAudio) const Padding(padding: EdgeInsets.all(8), child: Text('This clip has no sound.', style: TextStyle(color: K.dim))),
-      Bar('Volume', v, 0, 2, '${(v * 100).round()}%', mid: 1, onStart: ed.begin, onEnd: ed.commit, onChanged: (x) {
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton.filled(style: IconButton.styleFrom(backgroundColor: K.card, foregroundColor: K.text, minimumSize: const Size(52, 46)), tooltip: 'Less', onPressed: () => ed.edit(() => vol(v - 0.1)), icon: const Icon(Icons.remove_rounded)),
+        SizedBox(width: 130, child: Text('${(v * 100).round()}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: K.gold, fontFeatures: [FontFeature.tabularFigures()]))),
+        IconButton.filled(style: IconButton.styleFrom(backgroundColor: K.card, foregroundColor: K.text, minimumSize: const Size(52, 46)), tooltip: 'More', onPressed: () => ed.edit(() => vol(v + 0.1)), icon: const Icon(Icons.add_rounded)),
+      ]),
+      const SizedBox(height: 8),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [for (final n in [0, 25, 50, 75, 100, 125, 150, 200, 250, 300]) Pill('$n', (v * 100).round() == n, () => ed.edit(() => vol(n / 100)))]),
+      ),
+      const SizedBox(height: 6),
+      Bar('Volume', v, 0, 3, '${(v * 100).round()}', mid: 1, onStart: ed.begin, onEnd: ed.commit, onChanged: (x) {
         if ((x - 1).abs() < 0.03) x = 1;
-        c != null ? c.volume = x : a!.volume = x;
-        if (c != null && x > 0) c.mute = false;
+        vol(x);
         ed.refresh();
       }),
       fade('Fade in', c?.fadeIn ?? a!.fadeIn, (x) => c != null ? c.fadeIn = x : a!.fadeIn = x),
       fade('Fade out', c?.fadeOut ?? a!.fadeOut, (x) => c != null ? c.fadeOut = x : a!.fadeOut = x),
     ]);
+  }
+
+  Widget _sound(Shot? c, Audio? a) {
+    const icons = [Icons.block_rounded, Icons.repeat_rounded, Icons.stadium_rounded, Icons.speaker_rounded, Icons.record_voice_over_rounded, Icons.radio_rounded, Icons.man_rounded, Icons.pets_rounded, Icons.smart_toy_rounded, Icons.waves_rounded, Icons.threed_rotation_rounded];
+    final v = c?.snd ?? a!.snd;
+    return GridView(
+      padding: const EdgeInsets.all(14),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 100, mainAxisExtent: 78, crossAxisSpacing: 8, mainAxisSpacing: 8),
+      children: [
+        for (var i = 0; i < sounds.length; i++)
+          GestureDetector(
+            onTap: () {
+              ed.edit(() => c != null ? c.snd = i : a!.snd = i);
+              // play a little so the effect is heard at once
+              final s = c != null ? ed.clipStart : a!.startMs, e = c != null ? s + c.durMs : a!.endMs;
+              if (ed.t.value < s || ed.t.value > e - 800) ed.seek(s.toDouble());
+              Future.delayed(const Duration(milliseconds: 350), () {
+                if (!ed.playing.value && ed.panel == 'sound') ed.toggle();
+              });
+            },
+            child: Container(
+              decoration: BoxDecoration(color: v == i ? K.gold : K.card, borderRadius: BorderRadius.circular(14)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icons[i], color: v == i ? K.ink : K.text),
+                const SizedBox(height: 6),
+                Text(sounds[i], maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: v == i ? K.ink : K.text)),
+              ]),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _place(Shot c) => ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 14), children: [

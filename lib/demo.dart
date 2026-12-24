@@ -214,7 +214,19 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await Future.delayed(const Duration(seconds: 3));
     await _shot('12d_layer_moved');
     ed.edit(() => ed.layer!.oy = -0.26);
+    ed.edit(() {
+      ed.p.audio[1].volume = 3;
+      ed.p.audio[1].snd = 2;
+      ed.p.audio[2].volume = 0.5;
+      ed.p.audio[2].snd = 6;
+    });
+    ed.select(Sel.audio, ed.p.audio[1].id);
+    ed.open('volume');
+    await _shot('12e_volume');
+    ed.open('sound');
+    await _shot('12f_sound_fx');
     ed.select(Sel.none);
+    await _shot('12g_rows');
     q = box(ed.p.layers[0].id)!;
     await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
     ok('finger: drag layer', (ed.p.layers[0].startMs - 260 / dpr / 64 * 1000).abs() < 400, ed.p.layers[0].startMs);

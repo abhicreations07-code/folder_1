@@ -197,6 +197,20 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
                     child: Container(width: 2, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2), boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 4)])),
                   ),
                 ),
+              // what each row is; stays at the left while the time moves
+              if (_from == null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Stack(children: [
+                      for (var l = 0; l < overL.length; l++) _name(lead - vy + oy + l * (_lane + _gap), _lane, _overName(overL[l]), overL[l].every((o) => o.kind == 'text') ? Icons.title_rounded : Icons.emoji_emotions_rounded, K.violet),
+                      _name(lead - vy + my, _main, layL.isEmpty ? 'Video' : 'Video 1', Icons.movie_rounded, K.gold),
+                      for (var l = 0; l < layL.length; l++) _name(lead - vy + ly + l * (_film + _gap), _film, layL[l].every((c) => c.image) ? 'Photo ${l + 2}' : 'Video ${l + 2}', layL[l].every((c) => c.image) ? Icons.image_rounded : Icons.movie_rounded, K.gold),
+                      for (var l = 0; l < audL.length; l++)
+                        _name(lead - vy + ay + l * (_lane + _gap), _lane, '${audL[l].every((a) => a.kind == 'voice') ? 'Voice' : 'Audio'} ${l + 1}', audL[l].every((a) => a.kind == 'voice') ? Icons.mic_rounded : Icons.music_note_rounded, const Color(0xFF43D6C5)),
+                      if (audL.isEmpty) _name(lead - vy + ay, _lane, 'Audio', Icons.music_note_rounded, K.dim),
+                    ]),
+                  ),
+                ),
               if (_tip != null)
                 Align(
                   alignment: Alignment.topCenter,
@@ -226,6 +240,28 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           ),
         );
       });
+
+  String _overName(List<Over> l) => l.every((o) => o.kind == 'text') ? 'Text' : (l.every((o) => o.kind == 'photo') ? 'Photo' : (l.any((o) => o.kind == 'text') ? 'Text' : 'Sticker'));
+
+  Widget _name(double top, double h, String text, IconData icon, Color c) => Positioned(
+        left: 0,
+        top: top,
+        height: h,
+        width: 54,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xF2181B22),
+            borderRadius: BorderRadius.horizontal(right: Radius.circular(9)),
+            boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+          ),
+          alignment: Alignment.center,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: h > 40 ? 17 : 13, color: c),
+            const SizedBox(height: 1),
+            Text(text, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 10.5, height: 1.1, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      );
 
   // ---- main track ----
   List<Widget> _clips(double y) {
@@ -570,7 +606,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(a.kind == 'voice' ? Icons.mic_rounded : Icons.music_note_rounded, size: 12),
               const SizedBox(width: 3),
-              Expanded(child: Text(a.name, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500))),
+              Expanded(child: Text('${a.volume == 1 ? '' : '${(a.volume * 100).round()}  '}${a.snd == 0 ? '' : '${sounds[a.snd]}  '}${a.name}', maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500))),
             ]),
           ),
         ]),

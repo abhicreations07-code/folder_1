@@ -24,8 +24,6 @@ import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
-import androidx.media3.common.audio.DefaultGainProvider
-import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.Size
@@ -68,14 +66,11 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
     }
 
-    private fun audioFx(volume: Double, fadeInUs: Long, fadeOutUs: Long, durUs: Long): List<AudioProcessor> {
+    private fun audioFx(c: JSONObject, durUs: Long): List<AudioProcessor> {
         val mix = ChannelMixingAudioProcessor()
         for (n in 1..6) mix.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantPower(n, 2))
-        val v = volume.toFloat()
-        val g = DefaultGainProvider.Builder(v)
-        if (fadeInUs > 1000) g.addFadeAt(0, min(fadeInUs, durUs)) { i, d -> v * i / max(1L, d) }
-        if (fadeOutUs > 1000) g.addFadeAt(max(0, durUs - fadeOutUs), min(fadeOutUs, durUs)) { i, d -> v * (1f - i.toFloat() / max(1L, d)) }
-        return listOf(mix, GainProcessor(g.build()))
+        val fx = c.optInt("snd", 0)
+        return listOfNotNull(mix, Sound.pitch(fx), Sound(c.optDouble("volume", 1.0).toFloat(), c.optLong("fadeInMs") * 1000, c.optLong("fadeOutMs") * 1000, durUs, fx))
     }
 
     /** One video or photo with its cut, speed, sound and look. */
@@ -92,7 +87,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         if (image || export) e.setFrameRate(fps)
         if (!image && (c.optBoolean("mute") || !c.optBoolean("hasAudio", true))) e.setRemoveAudio(true)
         if (!image && speed != 1.0) e.setSpeed(ConstSpeed(speed.toFloat()))
-        val au = if (image) emptyList() else audioFx(c.optDouble("volume", 1.0), c.optLong("fadeInMs") * 1000, c.optLong("fadeOutMs") * 1000, durUs)
+        val au = if (image) emptyList() else audioFx(c, durUs)
         e.setEffects(Effects(au, listOf<Effect>(ClipFx(holder, w, h, tail))))
         return e.build()
     }
@@ -230,7 +225,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(inMs).setEndPositionMs(outMs).build()).build()
             val e = EditedMediaItem.Builder(mi).setRemoveVideo(true).setDurationUs(max(outMs, a.getLong("srcMs")) * 1000)
             if (speed != 1.0) e.setSpeed(ConstSpeed(speed.toFloat()))
-            e.setEffects(Effects(audioFx(a.optDouble("volume", 1.0), a.optLong("fadeInMs") * 1000, a.optLong("fadeOutMs") * 1000, dur), emptyList()))
+            e.setEffects(Effects(audioFx(a, dur), emptyList()))
             t.b.addItem(e.build())
             t.end = start + dur
         }
