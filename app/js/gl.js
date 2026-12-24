@@ -45,6 +45,7 @@ float yk=clamp(Y(k),mn-.10*uS,mx+.10*uS);
 vec3 far=vec3(0.);for(int n=0;n<8;n++){float t=float(n)*.7854;far+=texture2D(uTex,vUv+vec2(cos(t),sin(t))*uPx*7.).rgb;}float micro=(ye-Y(far)*.125)*uS*.22*(1.-abs(ye-.5)*1.4);
 gl_FragColor=vec4(clamp(e+(yk-ye)+micro,0.,1.),q.a);}`;
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
+const CALM=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;void main(){vec3 a=vec3(0.);float w=0.;for(int i=0;i<81;i++){vec2 d=vec2(mod(float(i),9.)-4.,floor(float(i)/9.)-4.);float g=exp(-dot(d,d)/9.);a+=texture2D(uTex,vUv+d*uPx).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`;
 const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
 const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx>100?0:fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
 export function pose(c,t,still){
@@ -100,7 +101,7 @@ export class Renderer{
     const id0=c.id;if(this.raw===c.id)c={...c,adj:new Array(53).fill(0),filter:''};const g=this.g,w=tx.w,h=tx.h,turned=c.rot90%2!==0,rw=turned?h:w,rh=turned?w:h,kx=W/rw,ky=H/rh;
     const p=layer?{a:1,s:1,x:0,y:0,r:0}:pose(c,still?dur(c)/1000:t,still),bg=layer?0:c.bg;
     g.disable(g.BLEND);let bgT=null;
-    if(bg===1){const s=48;bgT=this.target('bg',Math.max(8,W>H?Math.round(s*W/H):s),Math.max(8,H>W?Math.round(s*H/W):s));this.into(bgT);const q=this.prog(S.bg);q.use();q.tex('uTex',tx.tex,0);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);q.f('uAng',c.rot90*PI/2);q.f2('uMir',c.mx?-1:1,c.my?-1:1);q.f('uRot',turned?1:0);this.draw();}
+    if(bg===1){const s=c.sld?84:48;bgT=this.target('bg',Math.max(8,W>H?Math.round(s*W/H):s),Math.max(8,H>W?Math.round(s*H/W):s));this.into(bgT);const q=this.prog(S.bg);q.use();q.tex('uTex',tx.tex,0);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);q.f('uAng',c.rot90*PI/2);q.f2('uMir',c.mx?-1:1,c.my?-1:1);q.f('uRot',turned?1:0);this.draw();if(c.sld){const b=this.target('bg2',bgT.w,bgT.h);this.into(b);const z=this.prog(CALM);z.use();z.tex('uTex',bgT.tex,0);z.f2('uPx',1/bgT.w,1/bgT.h);this.draw();bgT=b;}}
     this.into(dst);
     const plain=this.raw===id0;const q=this.ask(clipSrc(c.fx,hslOn(c),c.key,layer))||(this.late=true,this.prog(clipSrc(0,false,false,layer)));
     q.use();q.tex('uTex',tx.tex,0);q.tex('uBg',bgT?bgT.tex:tx.tex,1);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);
@@ -135,7 +136,7 @@ export class Renderer{
       this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();
       const mv=c.m3,mk=clamp(lt/dur(c),0,1),ei=mv?.i?(1-clamp(lt/(mv.it||950),0,1))**3:0,eo=mv?.o?(1-clamp((dur(c)-lt)/(mv.ot||600),0,1))**3:0,at=(q,k)=>(q?q[0]+(q[1]-q[0])*mk:0)+(k&&mv?(mv.i?.[k]||0)*ei+(mv.o?.[k]||0)*eo:0),mz=mv?at(mv.z,'z'):1,X=.5+c.ox+ps.x+at(mv?.dx,'dx'),Y=.5+c.oy+ps.y+at(mv?.dy,'dy'),LW=fw*c.zoom*ps.s*mz,LH=fh*c.zoom*ps.s*mz,LR=c.ang*PI/180+ps.r+at(mv?.a,'a')*PI/180,put=(w,h,dy=0)=>j.f2('uE',c.brd||mv||c.ang?1.4/w:0,c.brd||mv||c.ang?1.4/h:0)||j.m4('uM',place(W,H,X,Y+dy/H,w,h,LR,clamp(at(mv?.y,'y'),-.75,.75),clamp(at(mv?.x,'x'),-.75,.75)));
       // a soft shadow and a paper frame behind the picture
-      if(c.shd||c.brd){const aa=clamp(ps.a*c.alpha*seen(c,lt),0,1),b=(c.brd?.[0]||0)*Math.min(W,H)*ps.s,lo=(c.brd?.[2]||0)*Math.min(W,H)*ps.s;if(c.shd){j.tex('uTex',this.soft(),0);j.f('uAlpha',.55*aa);const e=1.28;put((LW+2*b)*e,(LH+2*b+lo)*e,lo/2+H*.012);this.draw();}if(c.brd){j.tex('uTex',this.flat(c.brd[1]),0);j.f('uAlpha',aa);put(LW+2*b,LH+2*b+lo,lo/2);this.draw();}}
+      if(c.shd||c.brd){const aa=clamp(ps.a*c.alpha*seen(c,lt),0,1),b=(c.brd?.[0]||0)*Math.min(W,H)*ps.s,lo=(c.brd?.[2]||0)*Math.min(W,H)*ps.s;if(c.shd){j.tex('uTex',this.soft(),0);j.f('uAlpha',.72*aa);const e=1.26;put((LW+2*b)*e,(LH+2*b+lo)*e,lo/2+H*.026);this.draw();}if(c.brd){j.tex('uTex',this.flat(c.brd[1]),0);j.f('uAlpha',aa);put(LW+2*b,LH+2*b+lo,lo/2);this.draw();}}
       put(LW,LH);j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
     // texts, stickers, photos
     const live=new Set();
