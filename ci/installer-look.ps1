@@ -18,5 +18,12 @@ $p=Start-Process $setup -PassThru;for($i=0;$i -lt 60 -and $p.MainWindowHandle -e
 Start-Sleep 2;$h=$p.MainWindowHandle;Click $h 652 396;Start-Sleep 5;Shot 'j1_over_open';Start-Sleep 6;Shot 'j2_over_open';Start-Sleep 14;Shot 'j3_over_open';Click $h 652 396;Start-Sleep 8;Shot 'j4_app'
 "second time closed: $($p.HasExited)   app open: $([bool](Get-Process ProCut -ErrorAction SilentlyContinue))" | Tee-Object -Append "$out\look.txt"
 Get-Process ProCut -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Process "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe";Start-Sleep 4;Shot 'i6_uninstall'
+Start-Process -Wait "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe" -ArgumentList '/S';Start-Sleep 6
+# an older ProCut in Program Files, for all users, that is open: the new one goes over it
+Start-Process -Wait $setup -ArgumentList '/S','/allusers';$f="$env:ProgramFiles\ProCut\ProCut.exe";"in Program Files: $(Test-Path $f)" | Tee-Object -Append "$out\look.txt"
+$old=(Get-Item $f).LastWriteTime;Set-Content "$env:ProgramFiles\ProCut\resources\old.txt" 'old';Start-Process $f;Start-Sleep 8
+$p=Start-Process $setup -PassThru;for($i=0;$i -lt 60 -and $p.MainWindowHandle -eq 0;$i++){Start-Sleep -m 500;$p.Refresh()}
+Start-Sleep 2;Shot 'k1_all_users';$h=$p.MainWindowHandle;Click $h 652 396;Start-Sleep 26;Shot 'k2_all_users';Click $h 652 396;Start-Sleep 8;Shot 'k3_app'
+"over Program Files: closed $($p.HasExited)   old file gone: $(!(Test-Path "$env:ProgramFiles\ProCut\resources\old.txt"))   there: $(Test-Path $f)   also in user folder: $(Test-Path "$env:LOCALAPPDATA\Programs\ProCut\ProCut.exe")   open: $((Get-Process ProCut -ErrorAction SilentlyContinue | Select-Object -First 1).Path)" | Tee-Object -Append "$out\look.txt"
+Get-Process ProCut -ErrorAction SilentlyContinue | Stop-Process -Force;Start-Process "$env:ProgramFiles\ProCut\Uninstall ProCut.exe";Start-Sleep 4;Shot 'i6_uninstall'
 Get-Process | Where-Object {$_.ProcessName -match '^Un'} | Stop-Process -Force

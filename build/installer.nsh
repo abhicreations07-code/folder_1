@@ -85,7 +85,12 @@ Var pcInner
 !macroend
 
 !macro customInstallMode
-  StrCpy $isForceCurrentInstall "1"
+  ; a ProCut that is there for all users stays where it is; Windows then asks for permission
+  ${If} $hasPerMachineInstallation == "1"
+    StrCpy $isForceMachineInstall "1"
+  ${Else}
+    StrCpy $isForceCurrentInstall "1"
+  ${EndIf}
 !macroend
 
 !macro customPageAfterChangeDir
@@ -193,11 +198,17 @@ Function pcGui
 FunctionEnd
 
 Function pcWelcome
+  ; after the permission the person has already pressed Install
+  ${If} ${UAC_IsInnerInstance}
+    Abort
+  ${EndIf}
   !insertmacro pcTop "Install ProCut" "$pcDir"
-  !insertmacro PC Link 40 420 200 24 "Change folder"
-  SendMessage $0 ${WM_SETFONT} $pcH2 1
-  SetCtlColors $0 FFC247 0E0F11
-  ${NSD_OnClick} $0 pcFolder
+  ${If} $hasPerMachineInstallation != "1"
+    !insertmacro PC Link 40 420 200 24 "Change folder"
+    SendMessage $0 ${WM_SETFONT} $pcH2 1
+    SetCtlColors $0 FFC247 0E0F11
+    ${NSD_OnClick} $0 pcFolder
+  ${EndIf}
   !insertmacro PC Bitmap 564 372 176 48 ""
   ${NSD_SetImage} $0 "$PLUGINSDIR\install.bmp" $pcImg2
   ${NSD_OnClick} $0 pcNext
@@ -231,6 +242,9 @@ FunctionEnd
 ; the chosen folder counts, whatever was set in between
 Function pcSetDir
   StrCpy $INSTDIR $pcDir
+  ${If} ${UAC_IsInnerInstance}
+    !insertmacro customCheckAppRunning
+  ${EndIf}
   Abort
 FunctionEnd
 
