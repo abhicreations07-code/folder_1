@@ -8,7 +8,8 @@ const flowers=(L,s,c)=>L.map(([x,y,z,sz,sd,leaf,bl])=>({kind:'flower',p:[x+sin(s
 // ---- the vintage family album: torn prints on a table of memories, handwriting, soft photos near and far, light that floods in
 export const WRITE='The days we spent together stay with us for a long time. Small smiles, long walks and warm evenings at home. We keep these pictures close, and every one of them tells our story again.';
 const RECT={1:[[[0,.015,.74,.78]],[[0,.03,.88,.66]]],
- 2:[[[-.215,-.005,.40,.80],[.215,.01,.40,.80]],[[-.02,.215,.86,.39],[.03,-.195,.86,.39]]],
+ 33:[[[-.225,.21,.43,.52],[.235,.195,.43,.52],[.01,-.215,.44,.54]],0],
+ 2:[[[-.225,-.005,.445,.80],[.232,.01,.445,.80]],[[-.02,.215,.86,.39],[.03,-.195,.86,.39]]],
  22:[[[-.205,-.12,.47,.62],[.215,.115,.47,.62]],[[-.06,.21,.80,.42],[.07,-.19,.80,.42]]],
  3:[[[-.318,-.02,.30,.70],[0,.045,.31,.80],[.318,-.03,.30,.70]],[[-.05,.31,.76,.29],[.05,.01,.78,.29],[-.04,-.29,.76,.29]]],
  32:[[[-.17,.0,.50,.82],[.285,.215,.33,.44],[.27,-.225,.35,.44]],[[0,.15,.90,.54],[-.225,-.28,.45,.27],[.235,-.29,.45,.27]]],
@@ -20,7 +21,7 @@ const album=(id,n,d,slots,L,v,tilt,en,dr,rev)=>({id,n,g:'Vintage',d,slots,album:
  // a quick arrival that slows down for a long time, then a calm drift, and a last small push
  mo:(k,s)=>{const q=(1-cl(s/2.6))**4,t=k-.5,z=E(k,.94,1),x=en[0]*q+dr[0]*t+sin(s*.47)*.014,y=en[1]*q+dr[1]*t+sin(s*.61+1)*.011;return{p:[x,y,3.42+en[2]*q+dr[2]*t-.30*z],a:[x*.62,y*.62,0],fov:34,roll:(en[3]*q+sin(s*.33)*.35)*D};},
  items:(k,s,_,ph,A=16/9,sc={})=>{const vh=2.09*(A<1?Math.min(1.75,1/A**.72):A<1.5?1.18:1),vw=vh*A,tall=A<.95?1:0,q=(1-cl(s/2.9))**4,o=[],N=ph.length;
-  RECT[L][tall].forEach(([x,y,w,h],i)=>{const m=ph[i%N],pa=cl(m?.w&&m?.h?m.w/m.h:1.4,.62,1.80);let H=h*vh,W=H*pa;if(W>w*vw){W=w*vw;H=W/pa;}const j=i+v;o.push({hero:i===0,ph:i,p:[x*vw+sin(s*.40+j)*.010-q*en[0]*.10*(i+1),y*vh+sin(s*.52+j*2)*.009-q*.16*(i+.5),[0,-.07,.05,-.03][i]+.05*q],r:[sin(s*.43+j)*.022+q*.10,sin(s*.36+j*1.7)*.045+q*en[0]*.22,(tilt[i%tilt.length]+sin(s*.31+j)*.35)*D],h:H,ar:pa,b:.021*Math.sqrt(vh/2.09),fr:9,seed:j*7.3+2,rev:rev?E(s,.35+i*.25,2.0+i*.25):1,sh:{a:.62,s:.20,x:.05+.02*sin(s*.4),y:.07+.012*cos(s*.4),z:.05}});});
+  const L2=L===3&&!tall&&ph.slice(0,3).filter(m=>m?.w>m?.h*1.1).length>=2?33:L;RECT[L2][tall].forEach(([x,y,w,h],i)=>{const m=ph[i%N],pa=cl(m?.w&&m?.h?m.w/m.h:1.4,.62,1.80);let H=h*vh,W=H*pa;if(W>w*vw){W=w*vw;H=W/pa;}const j=i+v;o.push({hero:i===0,ph:i,p:[x*vw+sin(s*.40+j)*.010-q*en[0]*.10*(i+1),y*vh+sin(s*.52+j*2)*.009-q*.16*(i+.5),[0,-.07,.05,-.03][i]+.05*q],r:[sin(s*.43+j)*.022+q*.10,sin(s*.36+j*1.7)*.045+q*en[0]*.22,(tilt[i%tilt.length]+sin(s*.31+j)*.35)*D],h:H,ar:pa,b:.021*Math.sqrt(vh/2.09),fr:9,seed:j*7.3+2,rev:rev?E(s,.35+i*.25,2.0+i*.25):1,sh:{a:.62,s:.20,x:.05+.02*sin(s*.4),y:.07+.012*cos(s*.4),z:.05}});});
   AROUND[v%3].forEach(([x,y,z,h,r],i)=>{const m=ph[(slots+i)%N],pa=cl(m?.w&&m?.h?m.w/m.h:1.4,.70,1.5),f=(3.42-z)/3.42;o.push({ph:slots+i,p:[x*vw*f*(1+(tall?.06:0))+sin(s*.3+i*2)*.02-q*en[0]*(z>0?.5:-.1),y*vh*f+sin(s*.37+i)*.016-q*en[1]*(z>0?.4:0),z],r:[0,sin(s*.3+i)*.06,r+sin(s*.25+i)*.01],h:h*(z>0?1.06:1.12)*(tall?.82:1),ar:pa,b:.022,fr:9,seed:i*5+v,bl:z>0?9:5,dim:z>0?.62:.55,a:z>0?.97:.92});});
   const tx=sc.write??WRITE;if(tx.trim())PAGES[v%3].forEach(([x,y,z,w,r],i)=>{const f=(3.42-z)/3.42;o.push({kind:'script',text:tx,p:[x*vw*f,y*vh*f+sin(s*.2+i)*.01,z],r:[0,0,r],w:w*1.08,h:w*.675,a:(sc.ink??.60)*[1,.85,1][i],c:'#E6DAC6'});});return o;}});
 const ALBUM=[
