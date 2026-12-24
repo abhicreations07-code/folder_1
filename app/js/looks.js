@@ -5,7 +5,7 @@ export const ANIM=['None','Fade','Zoom out','Zoom in','From left','From right','
 export const MOVE=['None','Closer','Away','To left','To right','Up','Turn'];
 export const SND=['None','Echo','Hall','Bass','Clear voice','Radio','Deep voice','Chipmunk','Robot','Underwater','8D'];
 const TA=(g,...l)=>l.map(([i,n])=>[i,n,g]);
-export const TIN=[[0,'None'],...TA('Cinematic',[37,'Focus pull'],[34,'Slow reveal'],[63,'Slow settle'],[31,'Cinema zoom blur'],[55,'Out of smoke'],[59,'Tracking out'],[25,'Tracking in'],[48,'Come closer'],[45,'From the middle'],[57,'Scattered focus'],[40,'Gentle letters'],[49,'Dolly in'],[60,'Heavy stamp'],[53,'Old neon'],[47,'Curtain']),
+export const TIN=[[0,'None'],...TA('Cinematic',[66,'Memory letters'],[67,'Blur reveal'],[37,'Focus pull'],[34,'Slow reveal'],[63,'Slow settle'],[31,'Cinema zoom blur'],[55,'Out of smoke'],[59,'Tracking out'],[25,'Tracking in'],[48,'Come closer'],[45,'From the middle'],[57,'Scattered focus'],[40,'Gentle letters'],[49,'Dolly in'],[60,'Heavy stamp'],[53,'Old neon'],[47,'Curtain']),
  ...TA('Soft',[33,'Soft rise'],[39,'Word bloom'],[38,'Line lift'],[62,'Float up'],[41,'Glide left'],[42,'Glide right'],[44,'Rise from far'],[43,'Fall softly'],[56,'Here and there'],[24,'Blur in'],[23,'Word by word'],[54,'Wave'],[1,'Fade']),
  ...TA('Lively',[35,'Karaoke'],[36,'Word pop'],[32,'Words from blur'],[58,'From both sides'],[46,'From outside'],[52,'Elastic'],[51,'Swing'],[50,'Tilt in'],[26,'Pop wave'],[30,'Punch'],[27,'Spin letters'],[64,'Spiral'],[65,'Come together'],[22,'Drop']),
  ...TA('Classic',[20,'Typewriter'],[21,'Rise'],[61,'Unfold'],[28,'Wipe'],[2,'Pop'],[3,'Slide up'],[4,'Slide left'],[5,'Zoom in'],[6,'Fall in'],[7,'Spin'])];

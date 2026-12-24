@@ -2,6 +2,23 @@
 const GOLD={color:'#FFF0C2',color3:'#E9B44C',color2:'#A9701F'},SILVER={color:'#FFFFFF',color3:'#C9CED6',color2:'#8C939E'},ROSE={color:'#FFE3E1',color3:'#EBA39B',color2:'#B8635E'},FIRE={color:'#FFE27A',color3:'#FF8A2B',color2:'#D92C1E'},ICE={color:'#FFFFFF',color3:'#BFE3F2',color2:'#5B9DBF'},LEAF={color:'#F3FBD0',color3:'#A9CF6A',color2:'#4F8A3C'};
 const t=(text,font,scale,ain,x={})=>({text,font,scale,ain,aout:1,...x}),cap=(text,y,x={})=>t(text,'Montserrat',.34,33,{y,letterGap:.32,color:'#D9DCE2',...x});
 export const TITLES=[
+...(()=>{const W={color:'#FFFFFF'},IV={color:'#F6EBD4'},CG={color:'#FFF6DC',color2:'#CFA35A',color3:'#F3DBA2'},S={shadow:true,shadowSize:.8},g='Cinematic Fonts',T=(n,...l)=>[n,g,l],m=(a,f,k,an,x={})=>t(a,f,k,an,{...S,...x});return[
+T('Happy Family Tour',m('Happy Family Tour','Caveat',.92,66,{...W,weight:500})),
+T('Wonderful Memories',m('Wonderful','Italianno',1.45,66,{...IV,y:.44}),m('memories of our family','CormorantGaramond',.46,34,{...IV,y:.60,weight:500,letterGap:.08})),
+T('Family Album',m('Family Album','Allura',1.25,66,{...W,y:.45}),m('Our days together','Playfair',.38,34,{...IV,y:.61,slant:.18})),
+T('Hollywood Epic',m('THE LEGEND','Cinzel',.98,59,{...CG,y:.46,weight:700,letterGap:.12}),m('A FILM BY OUR FAMILY','Montserrat',.28,34,{...W,y:.60,weight:500,letterGap:.34})),
+T('Luxury Night',m('Elegance','BodoniModa',1.25,67,{...CG,y:.45,weight:500}),m('THE GOLDEN EVENING','Cinzel',.32,34,{...IV,y:.61,letterGap:.22})),
+T('Movie Trailer',m('THIS SUMMER','Bebas',1.55,59,{...W,y:.45,letterGap:.10}),m('ONE STORY  ONE FAMILY','Oswald',.36,34,{...IV,y:.62,weight:300,letterGap:.28})),
+T('Romantic Wedding',m('Forever Yours','GreatVibes',1.25,67,{color:'#FFF4E6',glow:'#FF9A5A',y:.45}),m('two hearts, one story','CormorantGaramond',.42,34,{...IV,y:.62,weight:500,letterGap:.06})),
+T('Soft Romance',m('With all my heart','Parisienne',1.0,66,{color:'#FFF0E4',glow:'#C9566A'})),
+T('Black Impact',m('FEARLESS','Anton',1.6,60,{...W,letterGap:.04})),
+T('Classic Cinema',m('Once upon a time','Playfair',.95,34,{...IV,weight:600})),
+T('Modern Bold',m('NEW BEGINNING','Montserrat',.95,37,{...W,weight:900,letterGap:.02})),
+T('Quiet Caption',m('A morning by the sea','Lato',.55,66,{...W,weight:300,letterGap:.10})),
+T('Film Caption',m('Chapter one','DMSans',.62,34,{...W,y:.47,weight:600}),m('Where it all began','Inter',.34,34,{...IV,y:.58,weight:400})),
+T('మధుర జ్ఞాపకాలు',m('మధుర జ్ఞాపకాలు','LakkiReddy',1.0,66,W)),
+T('మన కుటుంబం',m('మన కుటుంబం','Ramaraja',1.35,66,{...CG,y:.45}),m('ప్రేమతో నిండిన రోజులు','NotoSerifTelugu',.46,34,{...IV,y:.62})),
+T('మరపురాని క్షణాలు',m('మరపురాని క్షణాలు','Gurajada',1.3,67,{...IV,glow:'#8A5A14'}))];})(),
 ['Movie title','Cinema',[t('మన కథ','Ramabhadra',1.75,38,{deco:8,decoColor:'#FFD58A',...GOLD,y:.48,aout:31})]],
 ['Presents','Cinema',[cap('A FILM BY',.35),t('మీ పేరు','Ponnala',1.1,34,{deco:11,decoColor:'#CFE0F2',y:.53,...SILVER})]],
 ['Big and wide','Cinema',[t('CHAPTER ONE','Cinzel',.95,40,{deco:8,decoColor:'#FFE3B8',letterGap:.22,y:.47}),t('మొదటి అధ్యాయం','NotoSerifTelugu',.5,33,{y:.60,color:'#D8C79A'})]],

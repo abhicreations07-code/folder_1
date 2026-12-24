@@ -6,10 +6,17 @@ const rgba=(h,a=1)=>{h=h||'#000000';return`rgba(${parseInt(h.slice(1,3),16)},${p
 const seg=new Intl.Segmenter('te',{granularity:'grapheme'});
 export const family=o=>o.kind==='emoji'?'"Segoe UI Emoji","Noto Color Emoji",sans-serif':`"${o.font}",${anu.has(o.font)?'"ProLatin",':''}"NotoTelugu","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
 
+/** Fonts with real weights: [lightest, heaviest, the one used when nothing is chosen]. */
+export const WG={Cinzel:[400,900,400],CormorantGaramond:[300,700,600],BodoniModa:[400,900,700],Playfair:[400,900,400],Oswald:[200,700,400],Montserrat:[100,900,400],Inter:[100,900,600],DMSans:[100,1000,500],Lato:[300,900,400],Caveat:[400,700,700],Dancing:[400,700,400]};
+const own0={PlayfairBlack:900,Anton:700,Bebas:600,ArchivoBlack:900,AbrilFatface:700,Ramabhadra:800,JosefinSans:500};
+export const weightOf=o=>o.wt??Math.round((o.weight||WG[o.font]?.[2]||own0[o.font]||400)+(o.bold||0)/.0014);
+/** Any boldness for any font: first the real weights of the font, then its letters get a thicker or thinner body. */
+export function setWeight(o,w){o.wt=Math.round(w);const g=WG[o.font];if(g){o.weight=Math.round(cl(w,g[0],g[1]));o.bold=+cl((w-o.weight)*.0014,-1,1.8).toFixed(3);}else{delete o.weight;o.bold=+cl((w-(own0[o.font]||400))*.0014,-1,1.8).toFixed(3);}}
+
 /** Gaps between letters and words, in parts of the letter size. */
 const space=(c,o,fs)=>{c.letterSpacing=(((o.letterGap||0)+(o.bold>0&&!anu.has(o.font)?o.bold*.035:0))*fs).toFixed(2)+'px';c.wordSpacing=((o.wordGap||0)*fs).toFixed(2)+'px';};
 function layout(o,cw){
-  const old7=o.kind!=='emoji'&&anu.has(o.font),fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale*(old7?1.28:1),pad=fs*(o.boxA>0?.30:.45),font=`${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
+  const old7=o.kind!=='emoji'&&anu.has(o.font),fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale*(old7?1.28:1),pad=fs*(o.boxA>0?.30:.45),font=`${o.weight||WG[o.font]?.[2]||400} ${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
   const wd=o.kind==='emoji'?1:o.wide||1,maxW=Math.max(fs,cw*.92*(o.boxW||1)*Math.max(1,o.scale)-pad*2)/wd,lines=[];let at=0;
   const old=legacy.has(o.font),empty=s=>old?!s.replace(/ /g,''):!s.trim(),trimE=s=>old?s.replace(/ +$/,''):s.trimEnd();
   for(const raw of(signs(o,o.text||' ')).split('\n')){let line='',from=at;const words=raw.split(old?/( +)/:/(\s+)/);let p=at;
@@ -84,14 +91,14 @@ export function pieces(o,cw,im){
   if(id0===35||id0===36){words();const tm=T0(),hi={...o,color:o.hot||'#FFC93C',color2:'',color3:''};space(mc,o,L.fs);mc.font=L.font;parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,g={w:w+L.pad*2,h:L.lh+L.pad*1.2,bx:L.pad+l.x+x0+w/2-L.W/2,by:L.pad*.6+l.y+L.lh/2-L.H/2,blur:L.fs*.5},pt=z=>c=>paint(c,z,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6,L.lh),fd=(ms,d)=>cl(Math.min(ms/220,(d-ms)/220),0,1),[p,q]=tm[i];
       if(id0===35){out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const k=cl((ms/d-p)/(q-p),0,1);return[fd(ms,d)*(k>0?1:0),1,0,0,0,Math.max(.001,k<1?(L.pad+k*w)/(w+L.pad*2):1),1,0];}});}
       else{const near=(ms,d)=>{const k=ms/d;return cl(Math.min((k-p)*d/90,(q-k)*d/90+1),0,1);};out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d)*(1-near(ms,d)),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const n=near(ms,d);return[fd(ms,d)*n,1+.12*Math.sin(cl((ms/d-p)*d/240,0,1)*PI*.5),0,0,0,1,1,0];}});}});return out;}
-  if([28,31,34,38,47,48,49,60,63].includes(id0))L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
+  if([28,31,34,38,47,48,49,60,63,67].includes(id0))L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
   else if(id0===23||id0===30||id0===32||id0===33||id0===39||[41,42,44,52,58,61,62].includes(id0)||legacy.has(o.font)&&!shaped(o.font,o.text).cut)words();
   else if(legacy.has(o.font)){const cut=shaped(o.font,o.text).cut;L.lines.forEach(l=>{let a=0;for(let i=1;i<=l.s.length;i++)if(i===l.s.length||cut.has(l.at+i)){if(l.s.slice(a,i).trim())parts.push({l,a,b:i});a=i;}});if(parts.length>60)words();}
   else{L.lines.forEach(l=>{let join=false;for(const g of seg.segment(l.s)){const e=g.index+g.segment.length,last=parts.at(-1);if(join&&last&&last.l===l)last.b=e;else if(g.segment.trim())parts.push({l,a:g.index,b:e});join=/[\u0C4D\u200D\u094D]$/.test(g.segment);}});if(parts.length>60)words();}
   const n=parts.length;space(mc,o,L.fs);mc.font=L.font;
   parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
     out.push({w:pw,h:ph,bx,by,blur:L.fs*.5,draw:c=>paint(c,o,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6-l.y*0,L.lh),own:(ms,d)=>{
-      const all=Math.min(o.sub?900:1500,d*.42),len=id0===20?1:([25,45,46,53,55,56,57,59,64,65].includes(id0)||n===1?all:id0===37||id0===40?all*.62:all*.5),step=n===1?0:(all-len)/(n-1);
+      const all=Math.min(o.sub?900:id0>=66?2300:1500,d*.42),len=id0===20?1:([25,45,46,53,55,56,57,59,64,65].includes(id0)||n===1?all:id0===37||id0===40||id0===66?all*.55:all*.5),step=n===1?0:(all-len)/(n-1);
       if(o.ain>=20&&ms<all+1)return letter(o.ain,cl((ms-step*i)/len,0,1),bx,ph,cw);
       if(o.aout>=20&&ms>d-all)return letter(o.aout,cl((d-ms-step*(n-1-i))/len,0,1),bx,ph,cw);return still;}});});
   return out;}
@@ -118,6 +125,7 @@ function letter(id,k,bx,hh,cw){const e=1-(1-k)**3,q=1-e,soon=Math.min(1,k*4);swi
   case 60:{const h=cl(k/.42,0,1),v=1-(1-h)**3,j=k>.42?Math.exp(-(k-.42)*13)*Math.sin((k-.42)*70)*.010:0;return[Math.min(1,h*3),1+(1-v)*1.5,j,j*.6,0,1,1,(1-v)*.4];}
   case 61:return[soon,1,0,-q*hh*.45/cw,0,1,Math.max(.001,e),0];case 62:{const b=1+1.9*(k-1)**3+.9*(k-1)**2;return[e,1,0,(1-b)*.07,0,1,1,q*.25];}
   case 63:return[s,1+n*.28,0,0,0,1,1,n*.7];case 64:return[e,Math.max(.01,z),-bx/cw*(1-z)*.6,Math.sin(k*PI)*g*-.05,(1-z)*g*1.3,1,1,0];
+  case 66:return[s,1,0,n*.006,0,1,1,n*.42];case 67:return[s,1+n*.035,0,0,0,1,1,n*1.9];
   case 65:return[er,1,(rd-.5)*(1-er)*.12,(rd*7%1-.5)*(1-er)*.10,(rd-.5)*(1-er)*.9,1,1,(1-er)*.5];}
   return still;}
 
