@@ -1,0 +1,22 @@
+PC:SHOT 40_home
+PC: 1
+PC:SHOT 40_home_b
+PC:SHOT 40_home_c
+PC:PASS save mp3 128 160496 bytes, 10031 ms, took 4186 ms
+PC:PASS save mp3 320 401240 bytes, 10031 ms, took 416 ms
+PC:PASS save m4a 192 243194 bytes, 9985 ms, took 437 ms
+PC:PASS save wav 0 1764044 bytes, 10000 ms, took 170 ms
+PC:PASS sound "Original" 7988 ms, took 320 ms
+PC:PASS sound "Studio voice" 7988 ms, took 903 ms
+PC:PASS sound "Podcast" 7988 ms, took 794 ms
+PC:PASS sound "Singer" 7988 ms, took 799 ms
+PC:PASS sound "Noise off" 7988 ms, took 473 ms
+PC:PASS sound "Loud" 7988 ms, took 304 ms
+PC:PASS sound "Bass" 7988 ms, took 418 ms
+PC:PASS sound "Hall" 7988 ms, took 418 ms
+PC:PASS sound "Echo" 7988 ms, took 601 ms
+PC:PASS sound "Announcer" 7988 ms, took 1487 ms
+PC:PASS sound "Radio" 7988 ms, took 505 ms
+PC:PASS sound "Deep" 7988 ms, took 371 ms
+PC:PASS sound "Chipmunk" 7988 ms, took 487 ms
+PC:PASS sound "8D" 7988 ms, took 394 ms
