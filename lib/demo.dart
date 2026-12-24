@@ -16,6 +16,7 @@ import 'overs.dart';
 import 'photos.dart';
 import 'sound.dart';
 import 'transitions.dart';
+import 'ui.dart';
 import 'panels.dart';
 import 'state.dart';
 
