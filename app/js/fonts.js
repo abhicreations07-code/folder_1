@@ -21,4 +21,4 @@ export async function addFonts(api,files){const l=await(files?api.dropFont(files
 export function loadSystem(api){return sysP??=(async()=>{const l=await api.sysFonts?.()||[],by=new Set();for(const x of l){if(!x.installed||by.has(x.family))continue;by.add(x.family);system.push({f:x.family,n:x.family,g:'This computer',te:x.te,anu:x.anu});if(!x.te)legacy.add(x.family);if(x.sym)symbol.add(x.family);if(x.anu)anu.add(x.family);}await own(api,l.filter(x=>!x.installed),'This computer');system.sort((a,b)=>(b.anu?1:0)-(a.anu?1:0)||(b.te?1:0)-(a.te?1:0)||a.n.localeCompare(b.n));return system;})();}
 export const info=f=>FONTS.find(x=>x.f===f)||mine.find(x=>x.f===f)||system.find(x=>x.f===f);
 /** Waits until the fonts of a project are there. */
-export const ready=p=>Promise.all([...new Set(p.overs.map(o=>o.font))].map(f=>document.fonts.load(`40px "${f}"`,'అAa').catch(()=>{})));
+export const ready=p=>Promise.all([...new Set([...p.overs.map(o=>o.font),...([...p.clips,...p.layers].some(c=>c.sc)?['Dancing','LakkiReddy']:[])])].map(f=>document.fonts.load(`40px "${f}"`,'అAa').catch(()=>{})));

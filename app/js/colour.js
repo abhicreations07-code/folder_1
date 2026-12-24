@@ -106,6 +106,7 @@ export const AUTOS=[
   X('Black and white',{1:.14,15:.20,7:.10,8:.14,9:.24,16:.08},'xx',1,[0,0,0],[0,0,0],0,'Black and white'),
   X('Silver screen',{1:.20,15:.24,43:.08,7:.08,8:.12,9:.26},'trix',1,[0, 0, 0],[0, 0, 0],0,'Black and white'),
   X('Soft grey',{0:.05,1:.0,7:.20,6:-.16,8:.04,10:.08},'acros',1,[0, 0, 0],[0, 0, 0],0.2,'Black and white')];
+AUTOS.push({...X('Vintage Memories',{1:.10,17:-.14,2:-.12,10:.24,6:-.12,25:-.10},'portrait',.30,[.026,.018,.010],[.030,.012,-.026],.08,'Film colour')});
 export const AGROUPS=[...new Set(AUTOS.map(x=>x.g))];
 /** What Enhance puts on top of a corrected picture. */
 export const ENHANCE={...AUTOS.find(x=>x.name==='Indian Cinema Bright'),name:'Enhance',g:''};
