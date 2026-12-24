@@ -274,7 +274,7 @@ const FILMS=[
  {id:'water',n:'Watercolor',pic:'w_card',s:['w_card'],at:2200},
  {id:'tree',n:'Photo Tree',pic:'t_tree',s:['t_table'],end:'t_tree',at:2600},
  {id:'depth',n:'Depth Cards',pic:'d_card',s:['d_card'],tr:['x_blurx'],trMs:420,at:900},
- {id:'goldedge',n:'Gold Edge Gallery',pic:'g_card',s:['g_card'],at:1100},
+ {id:'goldedge',n:'White Gallery',pic:'g_card',s:['g_card'],at:1100},
  {id:'collage',n:'Photo Collage',pic:'v_wall',s:['v_wall','v_big','v_three','v_step'],at:1500},
  {id:'royal',n:'Royal Wedding',pic:'palace',s:['palace','velvet','luxframe','silk'],tr:['x_gsweep','x_focus','x_film'],at:4200},
  {id:'heart',n:'Heart of Light',pic:'heart',s:['heart'],tr:['x_leak','x_focus'],at:3200},
