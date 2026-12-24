@@ -1,0 +1,4 @@
+installer closed: True   app open: True
+second time closed: True   app open: True
+in Program Files: True
+over Program Files: closed True   old file gone: True   there: True   also in user folder: False   open: C:\Program Files\ProCut\ProCut.exe
