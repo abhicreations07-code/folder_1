@@ -57,7 +57,8 @@ class Ed extends ChangeNotifier {
   final _undo = <String>[], _redo = <String>[];
   bool _dead = false;
 
-  static const previewShort = 720;
+  /// The preview is a little smaller when several videos play at once; the saved video is not.
+  int get previewShort => p.layers.isEmpty ? 720 : 540;
 
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
@@ -172,8 +173,8 @@ class Ed extends ChangeNotifier {
       await Engine.close();
       return;
     }
-    if (_ratio != p.ratio) {
-      _ratio = p.ratio;
+    if (_ratio != '${p.ratio} $previewShort') {
+      _ratio = '${p.ratio} $previewShort';
       final (w, h) = p.canvas(previewShort);
       textureId = await Engine.texture(w, h);
       notifyListeners();

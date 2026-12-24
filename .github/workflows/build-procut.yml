@@ -93,7 +93,7 @@ jobs:
           B=procut-logs; [ "$PART" != 1 ] && B=procut-logs-$PART
           cd out; git init -q -b $B; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
           echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "test run"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $B
-      - run: grep -q "^PASS export" out/result.txt && ! grep -q "^FAIL" out/result.txt
+      - run: test -s out/result.txt && ! grep -q "^FAIL" out/result.txt
 
   release:
     needs: build

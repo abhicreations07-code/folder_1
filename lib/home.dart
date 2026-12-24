@@ -122,7 +122,7 @@ class _HomePageState extends State<HomePage> {
       row(150, [
         (1, HomeBox('Wedding', 'Invitation', 'petals', const [Color(0xFF8A0F1E), Color(0xFF4A0610)], t, () => _maker(const InvitePage()), photo: 'assets/bg/wed1.jpg')),
         (1, HomeBox('Birthday', 'Invitation', 'confetti', const [Color(0xFFB12A8E), Color(0xFF5E1A6E)], t, () => _maker(const InvitePage(kind: 'birthday')), photo: 'assets/bg/bday1.jpg')),
-        (1, HomeBox('Housewarming', 'Invitation', 'petals', const [Color(0xFFE8890C), Color(0xFF9A3412)], t, () => _maker(const InvitePage(kind: 'home')), photo: 'assets/bg/home1.jpg')),
+        (1, HomeBox('New home', 'Invitation', 'petals', const [Color(0xFFE8890C), Color(0xFF9A3412)], t, () => _maker(const InvitePage(kind: 'home')), photo: 'assets/bg/home1.jpg')),
       ]),
       const _Head('Sound and photos'),
       row(136, [

@@ -321,12 +321,16 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         pl.setComposition(build(p, false, 30), max(0, atMs))
         pl.prepare()
         pl.playWhenReady = wasPlaying
+        waited = 0
+        main.removeCallbacks(guard)
+        main.postDelayed(guard, 1000)
     }
 
     /** The old player is told to go without being heard: a slow goodbye is not an error of the new one. */
     private fun drop() {
         val p = player ?: return
         player = null
+        main.removeCallbacks(guard)
         listener?.let { p.removeListener(it) }
         listener = null
         runCatching { p.release() }.onFailure { Log.w(TAG, "release", it) }
@@ -342,6 +346,26 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         val p = player ?: return
         if (p.isPlaying) return
         if (layered) p.seekTo(p.currentPosition) else runCatching { p.experimentalRedrawLastFrame() }.onFailure { p.seekTo(p.currentPosition) }
+    }
+
+    /** A decoder can lose a picture on a weak phone; the player then waits for ever. It is started again at the same place. */
+    private var waited = 0
+    private var rescues = 0
+    private val guard = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            if (p.playbackState != Player.STATE_BUFFERING) { waited = 0; if (p.isPlaying) rescues = 0 }
+            else if (++waited > 8 + rescues * 8 && rescues < 3) {
+                val j = lastJson
+                val on = p.playWhenReady
+                val at = p.currentPosition
+                Log.w(TAG, "preview was stuck at $at, starting again")
+                rescues++
+                waited = 0
+                if (j != null) { drop(); load(j, at); if (on) player?.play(); return }
+            }
+            main.postDelayed(this, 1000)
+        }
     }
 
     private val tick = object : Runnable {

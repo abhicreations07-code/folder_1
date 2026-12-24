@@ -72,7 +72,10 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
       x.visitChildren(find);
     }
 
-    find(nav.currentContext! as Element);
+    for (var i = 0; i < 60 && e == null; i++) {
+      find(nav.currentContext! as Element);
+      await Future.delayed(const Duration(milliseconds: 300));
+    }
     final ed = e!;
     await ed.addMedia([for (final x in m.take(4)) x!]);
     final w0 = Stopwatch()..start();
@@ -276,8 +279,11 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await Future.delayed(const Duration(seconds: 2));
     final t1 = ed.t.value;
     ed.toggle();
-    await Future.delayed(const Duration(seconds: 20));
-    ok('layers play', ed.t.value > t1 + 100 && ed.error.value == null, '${(ed.t.value - t1).round()} ms in 20 s');
+    final w9 = Stopwatch()..start();
+    while (ed.t.value <= t1 + 300 && w9.elapsed.inSeconds < 75) {
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+    ok('layers play', ed.t.value > t1 + 100 && ed.error.value == null, '${(ed.t.value - t1).round()} ms after ${w9.elapsed.inSeconds} s');
     await Engine.pause();
     ed.select(Sel.none);
     // split, undo, redo, reorder, delete
