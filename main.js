@@ -109,6 +109,7 @@ const preOf=async u=>{const f=path.normalize(u),s=await fsp.stat(real(f));if(!ok
 h('preview',async u=>{const f=await preOf(u),s=await fsp.stat(f).catch(()=>null);if(s)fsp.utimes(f,new Date(),new Date()).catch(()=>{});return{path:f,ready:!!s};});
 app.whenReady().then(async()=>{for(const n of await fsp.readdir(dir('Preview')).catch(()=>[])){const f=path.join(dir('Preview'),n),s=await fsp.stat(f).catch(()=>null);if(s&&(n.endsWith('.part')||Date.now()-s.mtimeMs>30*864e5))await fsp.rm(f,{force:true});}});
 h('snapshot',async(name,data)=>{let f=path.join(outDir(),clean(name)+'.png');for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${clean(name)} ${i}.png`);await fsp.writeFile(f,Buffer.from(data));allowed.add(f);return f;});
+h('bar',c=>{if(/^#[0-9a-f]{6}$/i.test(c))try{win.setTitleBarOverlay({color:c,symbolColor:'#C9CCD3',height:46});}catch{}});
 h('win',w=>{if(w==='min')win.minimize();if(w==='max')win.isMaximized()?win.unmaximize():win.maximize();if(w==='close')win.close();if(w==='full')win.setFullScreen(!win.isFullScreen());});
 h('testDone',(code,text)=>{if(!TEST)return;fs.writeFileSync(path.join(TEST,'result.txt'),text);app.exit(code);});
 h('testShot',async n=>{if(!TEST)return;const i=await win.webContents.capturePage();fs.writeFileSync(path.join(TEST,n+'.png'),i.toPNG());});
