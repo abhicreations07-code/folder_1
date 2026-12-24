@@ -273,6 +273,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
     var renew: () -> Unit = {}
     private var used = false            // a player has already drawn on this screen
     private var layered = false
+    private var wantPlay = false        // kept even while there is no player for a moment
     private var listener: Player.Listener? = null
     private var retries = 0
     private var lastJson: String? = null
@@ -284,18 +285,17 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         if (p.getJSONArray("clips").length() == 0) { release(); return }
         // The player for several videos at once is another kind; it is only used when there are layers.
         val many = (p.optJSONArray("layers")?.length() ?: 0) > 0
-        val before = player?.playWhenReady == true
-        if (player != null && many != layered) drop()
+        // With layers a new player is quicker and safer than changing the old one.
+        if (player != null && (many || layered)) drop()
         layered = many
         val old = player
-        val wasPlaying = before
         if (old == null) { if (used && surface != null) renew(); used = true }
         val pl = old ?: CompositionPlayer.Builder(ctx).apply {
             if (many) setVideoGraphFactory(MultipleInputVideoGraph.Factory()) else experimentalSetEnableReplayableCache(true)
         }.build().also { n ->
             player = n
             val l = object : Player.Listener {
-                override fun onPlaybackStateChanged(s: Int) { send(mapOf("ev" to "state", "s" to s)); if (s == Player.STATE_ENDED) n.pause() }
+                override fun onPlaybackStateChanged(s: Int) { send(mapOf("ev" to "state", "s" to s)); if (s == Player.STATE_ENDED) { wantPlay = false; n.pause() } }
                 override fun onIsPlayingChanged(b: Boolean) { send(mapOf("ev" to "playing", "on" to b, "ms" to n.currentPosition)); if (b) main.post(tick) }
                 override fun onRenderedFirstFrame() { retries = 0; send(mapOf("ev" to "frame")) }
                 override fun onPlayerError(e: PlaybackException) {
@@ -320,7 +320,8 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         ProgPool.next()
         pl.setComposition(build(p, false, 30), max(0, atMs))
         pl.prepare()
-        pl.playWhenReady = wasPlaying
+        if (player !== pl) return           // it failed while it was being filled; a new one is on its way
+        pl.playWhenReady = wantPlay
         waited = 0
         main.removeCallbacks(guard)
         main.postDelayed(guard, 1000)
@@ -357,12 +358,11 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
             if (p.playbackState != Player.STATE_BUFFERING) { waited = 0; if (p.isPlaying) rescues = 0 }
             else if (++waited > 8 + rescues * 8 && rescues < 3) {
                 val j = lastJson
-                val on = p.playWhenReady
                 val at = p.currentPosition
                 Log.w(TAG, "preview was stuck at $at, starting again")
                 rescues++
                 waited = 0
-                if (j != null) { drop(); load(j, at); if (on) player?.play(); return }
+                if (j != null) { drop(); load(j, at); return }
             }
             main.postDelayed(this, 1000)
         }
@@ -377,11 +377,11 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         }
     }
 
-    fun play() { player?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } }
-    fun pause() { player?.pause() }
+    fun play() { wantPlay = true; player?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } }
+    fun pause() { wantPlay = false; player?.pause() }
     fun seek(ms: Long) { lastAt = ms; player?.seekTo(max(0, ms)) }
     fun scrub(on: Boolean) { runCatching { player?.setScrubbingModeEnabled(on) } }
-    fun release() { lastJson = null; drop() }
+    fun release() { lastJson = null; wantPlay = false; drop() }
 
     // ---- export ----
     fun caps(): Map<String, Any> {
