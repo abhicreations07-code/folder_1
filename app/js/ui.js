@@ -270,6 +270,7 @@ const FILMS=[
  {id:'comic',n:'Comic Book',pic:'c_right',at:4900},
  {id:'album',n:'Vintage Album',pic:'v_one',at:1500},
  {id:'stack',n:'Photo Stack',pic:'p_card',s:['p_card'],open:'p_stack',at:4200},
+ {id:'inkwed',n:'Ink Wedding',pic:'k_ink',s:['k_ink'],tr:['x_focus'],trMs:600,at:1500},
  {id:'ink',n:'Ink Photo',pic:'i_card',s:['i_card'],at:2200},
  {id:'water',n:'Watercolor',pic:'w_card',s:['w_card'],at:2200},
  {id:'tree',n:'Photo Tree',pic:'t_tree',s:['t_table'],end:'t_tree',at:2600},
@@ -692,5 +693,5 @@ function keys(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&S&&!docum
 document.addEventListener('pointerdown',e=>{if(e.button)return;const b=e.target.closest?.('.tile,.film,.frow,.chip');if(!b||b.closest('.adds')||!b.parentElement?.querySelector(':scope>.on'))return;for(const x of b.parentElement.querySelectorAll(':scope>.on'))x.classList.remove('on');b.classList.add('on');},true);
 document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',async e=>{e.preventDefault();if(!S&&e.dataTransfer.files.length){const f=await api.dropped(e.dataTransfer.files);await start('',true);place(await add(f));}});
 addEventListener('error',e=>console.error('page',e.message));addEventListener('unhandledrejection',e=>console.error('promise',e.reason?.message||e.reason));
-window.proapi={au,enhance,runAuto:(v,q)=>runAuto(v,q),useLook,AUTOS,preparing,editor,home,add,place,act,doExport,project,get S(){return S;},get P(){return P;},get T(){return T;},tab(l,i){if(l){left=l;paintL();}if(i){itab=i;paintR();handles();}},autoColour,slide(n){return makeSlides(SLIDES.find(s=>s.n===n),S.p.media.filter(m=>m.type!=='audio'));},ctab(x){ctab=x;paintR();},grp};
+window.proapi={au,enhance,runAuto:(v,q)=>runAuto(v,q),useLook,AUTOS,preparing,editor,home,add,place,act,doExport,project,get S(){return S;},get P(){return P;},get T(){return T;},tab(l,i){if(l){left=l;paintL();}if(i){itab=i;paintR();handles();}},autoColour,slide(n,m){if(m)sl.music='auto';return makeSlides(SLIDES.find(s=>s.n===n),S.p.media.filter(m=>m.type!=='audio'));},ctab(x){ctab=x;paintR();},grp};
 const q=new URLSearchParams(location.search);await home();api.up?.();if(q.has('test'))import('./selftest.js').then(m=>m.default(q.get('test')));
