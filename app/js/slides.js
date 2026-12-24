@@ -1,57 +1,33 @@
-// Slideshow: photos on a soft background, in frames that move slowly in space, one or many at a time.
+// Slideshow in the manner of After Effects: every photo fills the screen, the camera moves slowly, and light and particles take their colours from the photo itself.
 import{shot,dur,aspect}from'./model.js';
-const W='#FFFFFF',G='#D9B36A',P1='#F3EFE4',SOFT=['p_soft','p_film','p_defocus'],WED=['w_petals','w_bokeh','w_glow','w_sparkle','w_veil','w_dust'],FAST=['p_snap','p_flash','p_shake','p_spinzoom','p_streak'],MOVE=['p_left','p_up','p_zoomin','p_right'];
-/** n name, g group, d words, lay the order of the pictures on the screen, f frame [width, colour, more at the bottom], tilt how much they turn in space, en how they come, tr transitions, ms their time, fx effect, look, music, sec seconds. */
+const FILM=['p_particles','p_film','p_defocus','p_particles','p_leak','p_soft'],WED=['w_glow','p_particles','w_bokeh','p_film','w_sparkle'];
+/** n name, g group, d words, tr transitions, ms their time, fx particles or light, k how strong, look, music, sec seconds, mv camera movements (1 closer, 2 away, 3 left, 4 right, 5 up). */
 export const SLIDES=[
-{n:'Automatic',g:'Cinematic',d:'The same photo blurred behind, the clear one in front, a slow camera',lay:['one','two','one','three','one','four','side'],f:[.009,W,0],tilt:.30,en:'soft',tr:['p_soft','p_film','p_defocus','p_soft','p_leak'],ms:1400,fx:123,look:'Cinema hall',music:'ic_gnapakalu',sec:4.8},
-{n:'Cinema film',g:'Cinematic',d:'Whole screen, slow camera',lay:['full'],f:null,tr:['p_film','p_defocus','p_leak','p_zoomin'],ms:1300,fx:123,look:'Cinema hall',music:'ic_gnapakalu',sec:4.8},
-{n:'Premium frames',g:'Cinematic',d:'White frames, slow turn in space',lay:['one','two','one','three'],f:[.014,W,0],tilt:0.42,en:'space',tr:SOFT,ms:1100,fx:123,look:'Natural',music:'ic_aanandam',sec:5},
-{n:'Trailer',g:'Cinematic',d:'Dark, strong, dips to black',lay:['full','one','full','inset'],f:[.004,W,0],tilt:0.42,en:'zoom',tr:['p_black','p_flash','p_streak','p_zoomin'],ms:800,fx:127,look:'Blockbuster',music:'ic_vijayam',sec:3.6},
-{n:'Big and small',g:'Cinematic',d:'One large, one in front of it',lay:['inset','full','side'],f:[.008,W,0],tilt:0.34,en:'side',tr:SOFT,ms:1200,fx:0,look:'Cinema hall',music:'ic_kottha_udayam',sec:5},
-{n:'Royal wedding',g:'Wedding',d:'Gold frames, petals and light',lay:['one','full','two','carousel','three'],f:[.010,G,0],tilt:0.38,en:'space',tr:WED,ms:1300,fx:118,look:'Royal wedding',music:'ic_muhurtham',sec:5},
-{n:'Bride and groom',g:'Wedding',d:'Two by two, rose light',lay:['two','one','mirror','two'],f:[.012,'#F6E7DF',0],tilt:0.34,en:'side',tr:['w_petals','w_ring','w_veil','w_iris'],ms:1300,fx:117,look:'Royal wedding',music:'ic_aasirvadam',sec:5.2},
-{n:'Haldi colours',g:'Wedding',d:'Bright and golden',lay:['three','one','four','full'],f:[.012,'#F2C94C',0],tilt:0.34,en:'soft',tr:['w_petals','w_dust','w_sparkle'],ms:900,fx:29,look:'Haldi gold',music:'ic_pelli_sandadi',sec:4.2},
-{n:'Candle light',g:'Wedding',d:'Warm, quiet, golden bokeh',lay:['full','mirror','one'],f:[.008,G,0],tilt:0.29,en:'soft',tr:['w_bokeh','w_glow','p_defocus'],ms:1500,fx:116,look:'Royal wedding',music:'ic_saptapadi',sec:5.6},
-{n:'3D album',g:'3D',d:'Pages that turn towards you',lay:['two','one','three','two'],f:[.012,'#F4F1EA',0],tilt:0.42,en:'soft',tr:['p_defocus','p_soft'],ms:1200,fx:0,look:'Natural',music:'ic_bandham',sec:5.2},
-{n:'Carousel',g:'3D',d:'Photos standing in a circle',lay:['carousel'],f:[.008,W,0],tilt:0.42,en:'space',tr:['p_soft','p_left'],ms:1000,fx:0,look:'Natural',music:'ic_ullasam',sec:4.8},
-{n:'Mirror floor',g:'3D',d:'A reflection under every photo',lay:['mirror','mirror2'],f:[.006,W,0],tilt:0.42,en:'space',tr:SOFT,ms:1100,fx:0,look:'Cinema hall',music:'ic_neeli_meghalu',sec:5},
-{n:'Deep space',g:'3D',d:'A slow camera past the photos',lay:['side','one','carousel','two'],f:[.008,W,0],tilt:.55,en:'space',tr:['p_soft','p_defocus'],ms:1400,fx:123,look:'Cinema hall',music:'ic_shikharam',sec:5},
-{n:'Gallery wall',g:'3D',d:'Six on a wall, seen from the side',lay:['six','one','six'],f:[.008,W,0],tilt:0.42,en:'space',tr:['p_soft','p_zoomin'],ms:1100,fx:0,look:'Natural',music:'ic_kotha_roju',sec:5.4},
-{n:'Memories',g:'Album',d:'Paper photos on a table',lay:['pol1','pol3','pol2'],f:[.016,P1,.055],tilt:0.20,en:'drop',tr:['p_leak','p_film'],ms:1200,fx:104,look:'Old memories',music:'ic_amma',sec:5.2},
-{n:'Photo pile',g:'Album',d:'One falls on the other',lay:['pile'],f:[.014,W,.045],tilt:0.20,en:'drop',tr:['p_soft','p_left'],ms:900,fx:0,look:'Natural',music:'ic_snehitulu',sec:6.4},
-{n:'Collage',g:'Album',d:'Three, four and six at a time',lay:['three','four','two','six'],f:[.007,W,0],tilt:0.21,en:'side',tr:MOVE,ms:800,fx:0,look:'Natural',music:'ic_santosham',sec:4.6},
-{n:'Film strip',g:'Album',d:'Photos run by like a film',lay:['strip'],f:[.010,'#F2F2F4',0],tilt:0.25,en:'none',tr:['p_left','p_soft'],ms:900,fx:104,look:'Old memories',music:'ic_gaalipatam',sec:7},
-{n:'Old times',g:'Album',d:'Warm colours, film grain',lay:['full','pol1','full','pol2'],f:[.016,P1,.05],tilt:0.20,en:'soft',tr:['p_leak','p_burn','p_film'],ms:1300,fx:104,look:'Old memories',music:'ic_nanna',sec:5.2},
-{n:'Festival',g:'Lively',d:'With golden dust',lay:['one','three','full','two'],f:[.012,'#E9C46A',0],tilt:0.42,en:'soft',tr:['p_zoomin','w_sparkle','p_soft','w_dust'],ms:1000,fx:29,look:'Natural',music:'ic_sankranti',sec:3.8},
-{n:'Birthday',g:'Lively',d:'Confetti and jumping photos',lay:['three','one','pol3','four'],f:[.014,W,0],tilt:0.34,en:'soft',tr:['w_sparkle','p_zoomin','p_soft'],ms:900,fx:26,look:'Bright creator',music:'ic_allari',sec:3.8},
-{n:'Fast beat',g:'Lively',d:'Quick cuts for reels',lay:['full','full','one','full'],f:[.010,W,0],tilt:0.42,en:'zoom',tr:FAST,ms:420,fx:0,look:'Blockbuster',music:'ic_entry',sec:2.2},
-{n:'Travel',g:'Lively',d:'Fresh colours, smooth moves',lay:['full','inset','two','full','side'],f:[.010,W,0],tilt:0.38,en:'side',tr:MOVE,ms:700,fx:0,look:'Travel blue',music:'ic_parugu',sec:3.8},
-{n:'Devotion',g:'Lively',d:'Rays of light, slow and calm',lay:['full','one','mirror'],f:[.009,G,0],tilt:0.29,en:'soft',tr:['w_glow','p_soft','w_bokeh'],ms:1500,fx:108,look:'Haldi gold',music:'ic_suprabhatam',sec:5.6}];
-const NUM={full:1,one:1,mirror:1,inset:2,side:2,two:2,mirror2:2,three:3,carousel:3,four:4,six:6,strip:5,pile:4,pol1:1,pol2:2,pol3:3};
-/** Places: [x, y, share of the width, share of the height, angle, turn in space] for wide pictures and for tall ones. */
-const six=(w,z,dx,dy,c)=>Array.from({length:6},(_,i)=>[((i%c)-(c-1)/2)*dx,(Math.floor(i/c)-(6/c-1)/2)*dy,w,z,0]);
-const WIDE={one:[[0,0,.74,.80,0]],mirror:[[0,-.10,.62,.62,0]],mirror2:[[-.235,-.09,.42,.56,0,.16],[.235,-.09,.42,.56,0,-.16]],two:[[-.235,0,.43,.70,-2],[.235,0,.43,.70,2]],side:[[-.13,0,.60,.80,0,.10],[.30,.06,.30,.52,2,-.16]],inset:[[.27,.17,.36,.46,2]],carousel:[[-.31,.0,.34,.56,0,.34],[.31,0,.34,.56,0,-.34],[0,0,.46,.70,0]],three:[[-.215,0,.47,.76,-1.5],[.265,-.21,.36,.37,2],[.265,.21,.36,.37,-1]],four:[[-.235,-.225,.40,.40,-1],[.235,-.225,.40,.40,1],[-.235,.225,.40,.40,1],[.235,.225,.40,.40,-1]],six:six(.285,.40,.305,.44,3),pol1:[[0,0,.60,.70,-3]],pol2:[[-.21,-.03,.42,.62,-6],[.21,.04,.42,.62,5]],pol3:[[-.27,-.06,.36,.52,-8],[0,.10,.36,.52,3],[.28,-.07,.36,.52,7]],pile:[[-.05,.02,.56,.66,-7],[.06,-.02,.56,.66,6],[-.02,.03,.56,.66,-2.5],[.03,0,.58,.68,3]],strip:Array.from({length:5},(_,i)=>[i*.47,0,.44,.62,0])};
-const TALL={one:[[0,0,.84,.66,0]],mirror:[[0,-.10,.82,.52,0]],mirror2:[[0,-.25,.76,.33,0,.12],[0,.14,.76,.33,0,-.12]],two:[[0,-.215,.82,.38,-1.5],[0,.215,.82,.38,1.5]],side:[[0,-.13,.86,.50,0,.08],[.14,.27,.60,.27,3,-.12]],inset:[[.10,.27,.62,.30,3]],carousel:[[0,-.29,.60,.26,0,.2],[0,.29,.60,.26,0,-.2],[0,0,.84,.36,0]],three:[[0,-.27,.80,.29,-1],[0,.03,.80,.27,1],[0,.31,.80,.25,-1]],four:[[-.235,-.2,.44,.34,-1],[.235,-.2,.44,.34,1],[-.235,.2,.44,.34,1],[.235,.2,.44,.34,-1]],six:six(.44,.27,.47,.29,2),pol1:[[0,0,.80,.60,-3]],pol2:[[-.05,-.2,.72,.34,-5],[.05,.2,.72,.34,4]],pol3:[[-.08,-.27,.66,.26,-6],[.08,.02,.66,.26,4],[-.06,.30,.66,.26,-3]],pile:[[-.05,.02,.74,.52,-7],[.06,-.02,.74,.52,6],[-.02,.03,.74,.52,-2.5],[.03,0,.76,.54,3]],strip:Array.from({length:5},(_,i)=>[i*.82,0,.76,.50,0])};
-/** How a photo comes and goes; s is -1 or 1. */
-const EN={soft:()=>({i:{z:-.075,dy:.030},o:{z:.050},it:1700,ot:1100}),space:s=>({i:{z:-.09,y:.10*s,dx:.030*s},o:{z:.05,y:-.05*s},it:1700,ot:1100}),side:s=>({i:{dx:.075*s,z:-.03},o:{dx:-.055*s,z:.02},it:1700,ot:1100}),zoom:()=>({i:{z:.13},o:{z:.07},it:1300,ot:900}),drop:s=>({i:{z:.10,a:2.5*s},o:{z:.02},it:1300,ot:900}),none:()=>({})};
-/** pics: photos and videos. o.k length, o.marks beats of the song in ms, o.fill length of the song when the film shall last as long. -> {clips, layers, caps} */
-export function slides(p,pics,st,o={}){const a=aspect(p),PL=a<.9?TALL:WIDE,plan=[],base=pics;let sum=0,wt=([k,l])=>k==='strip'?.35+.24*l.length:k==='pile'?.5+.17*l.length:l.length>2?1.2:1;
-  // a song that is long for these photos shows them again
-  for(let round=0;round<30;round++){plan.length=0;for(let i=0,n=0;i<pics.length;n++){let k=st.lay[n%st.lay.length];const left=pics.length-i;if(NUM[k]>left)k=k==='pile'||k.startsWith('pol')?'pol'+Math.min(3,left):left>=4&&k==='six'?'four':['','one','two','three','three'][Math.min(4,left)];
-    if((n===0||i+NUM[k]>=pics.length)&&NUM[k]===1&&!k.startsWith('pol')&&st.lay.includes('full'))k='full';plan.push([k,pics.slice(i,i+NUM[k])]);i+=NUM[k];}sum=plan.reduce((q,x)=>q+wt(x),0);if(!o.fill||o.fill/sum<7500)break;pics=[...pics,...base];}
-  let sec=st.sec*(o.k||1)*1000;if(o.fill)sec=Math.max(1400,Math.min(14000,o.fill/sum));
-  const clips=[],layers=[],caps=[];let t=0,idx=0;const beat=x=>{let b=x,d=sec*.16;for(const m of o.marks||[])if(Math.abs(m-x)<d){d=Math.abs(m-x);b=m;}return b;};
-  plan.forEach(([k,l],n)=>{let T=sec*wt([k,l]);const last=n===plan.length-1;if(o.fill&&last)T=Math.max(T*.6,o.fill-t);else if(o.marks?.length)T=Math.max(sec*.6,beat(t+T)-t);T=Math.round(T);
-    const src=(m,len=T)=>{if(m.type==='image')return{inMs:0,outMs:Math.round(len)};const s=Math.max(0,Math.min(m.srcMs*.2,m.srcMs-len)),z=Math.min(m.srcMs,s+len);return{inMs:Math.round(s),outMs:Math.round(z),speed:z-s<len-30?Math.max(.25,(z-s)/len):1};},full=k==='full'||k==='inset',m=l[0];
-    if(full){const q=m.w/m.h/a,c=shot({...m,...src(m),mute:true,move:[1,3,2,5,4][n%5],bg:1});c.fit=q>.62&&q<1.7?'fill':'fit';clips.push(c);}
-    else{const c=shot({...m,...src(m),mute:true,fit:'fit',bg:1,zoom:.04,ox:3,sld:1});clips.push(c);}
-    const pl=k==='full'?[]:k==='inset'?[l[1]]:l,end=t+T+(last?0:st.ms*.16),v=n%2?1:-1,q=st.tilt||0,en=st.en||'soft',run=PL.strip[1][0]*(l.length-1);
-    pl.forEach((m,j)=>{if(!m)return;const[x,y,w,z,ang,turn=0]=PL[k][j],fit=Math.min(a/(m.w/m.h),1),fw=fit*(m.w/m.h)/a,zoom=Math.min(w/fw,z/fit),d=k==='pile'?j*T*.17:k==='strip'?0:k==='six'?j*90:k==='inset'?450:j*(l.length>2?170:230),s=j%2?-1:1,at=Math.round(t+d-(n?st.ms*.12:0)),len=Math.max(600,end-at),flat=k.startsWith('pol')||k==='pile',e=EN[k==='strip'?'none':k==='pile'?'drop':en](k==='carousel'?(x>0?1:-1):s*v);
-      const m3=k==='strip'?{z:[1,1],dx:[.30,-run-.02],y:[.05*q,-.05*q]}:k==='six'?{z:[.94,1.05],dx:[.02*v,-.02*v],y:[.10*q*v,.03*q*v]}:{z:k==='pile'?[1,1.01]:[.985,1.045],a:[0,0],y:k==='carousel'?[turn+.03*v,turn-.03*v]:[.085*q*s*v+turn,-.05*q*s*v+turn],x:[.03*q,-.02*q],dx:[.012*s*v,-.012*s*v],dy:[.006,-.006]};
-      const one=(y0,more)=>{const c=shot({...m,...src(m,len),mute:true,startMs:at,zoom:+zoom.toFixed(4),ox:x,oy:y0,ang:flat?ang*.7:0,lane:j,ain:1,aind:Math.min(.9,st.ms*.75/1000),aout:1,aoutd:Math.min(.8,st.ms*.65/1000),brd:st.f,shd:1,sldp:1,m3:{...m3,...e},...more});layers.push(c);return c;};
-      if(k.startsWith('mirror')){const hgt=zoom*fit,b=(st.f?.[0]||0)*2*Math.min(1,a);one(y+hgt+b+.012,{my:true,alpha:.20,shd:0,lane:j+3,brd:null,ang:0,m3:{...m3,...e,x:[0,0],a:[0,0],refl:1}});one(y,{ang:0,m3:{...m3,...e,x:[0,0],a:[0,0]}});}else one(y);
-      const cap=o.caps?.[pics.indexOf(m)];if(cap&&l.length<=3)caps.push({text:cap,x:.5+(l.length>1?x:0),y:Math.min(.94,k==='inset'?.90:.5+y+zoom*fit/2+.055),startMs:at+400,endMs:Math.round(at+len-200),small:l.length>1});});
-    if(k==='full'){const cap=o.caps?.[pics.indexOf(m)];if(cap)caps.push({text:cap,x:.5,y:.88,startMs:Math.round(t+(n?500:900)),endMs:Math.round(t+T-300)});}
-    const c=clips.at(-1);if(n){c.tr=st.tr[(n-1)%st.tr.length];c.trMs=Math.round(Math.min(st.ms,dur(c)*.4,dur(clips.at(-2))*.4));}if(st.fx){c.fx=st.fx;c.fxi=full?.55:.8;c.fxt=t/1000;}t+=dur(c);});
-  if(clips[0]){clips[0].vin=Math.min(900,st.ms);clips.at(-1).vout=1300;}
-  return{clips,layers,caps};}
+{n:'Automatic',g:'Cinematic',d:'Particles and light in the colours of each photo',tr:FILM,ms:1700,fx:142,k:.85,look:'Cinema hall',music:'ic_gnapakalu',sec:5,mv:[1,2,3,1,4,5]},
+{n:'Particle film',g:'Cinematic',d:'Each photo turns to particles and becomes the next one',tr:['p_particles'],ms:2200,fx:142,k:1,look:'Cinema hall',music:'ic_shikharam',sec:5.4,mv:[1,2]},
+{n:'Cinema film',g:'Cinematic',d:'Slow camera, soft dissolves',tr:['p_film','p_defocus','p_film','p_leak'],ms:1500,fx:142,k:.45,look:'Cinema hall',music:'ic_neeli_meghalu',sec:5.2,mv:[1,3,2,4]},
+{n:'Light and lens',g:'Cinematic',d:'Lens flares and moving light',tr:['p_leak','p_streak','p_lens','p_particles'],ms:1400,fx:130,k:.7,look:'Cinema hall',music:'ic_kottha_udayam',sec:4.8,mv:[1,4,2,3]},
+{n:'Trailer',g:'Cinematic',d:'Strong and dark, embers in the air',tr:['p_black','p_flash','p_particles','p_zoomin'],ms:1000,fx:127,k:.8,look:'Blockbuster',music:'ic_vijayam',sec:3.8,mv:[1,1,2]},
+{n:'Royal wedding',g:'Wedding',d:'Golden dust and warm light',tr:WED,ms:1700,fx:118,k:.75,look:'Royal wedding',music:'ic_muhurtham',sec:5.2,mv:[1,2,3,4]},
+{n:'Rose petals',g:'Wedding',d:'Petals fall over every photo',tr:['w_petals','p_film','w_glow','p_particles'],ms:1600,fx:117,k:.7,look:'Royal wedding',music:'ic_aasirvadam',sec:5.2,mv:[1,2]},
+{n:'Golden bokeh',g:'Wedding',d:'Soft round lights',tr:['w_bokeh','p_defocus','w_glow'],ms:1700,fx:116,k:.6,look:'Royal wedding',music:'ic_saptapadi',sec:5.6,mv:[1,2,5]},
+{n:'Haldi colours',g:'Wedding',d:'Bright, yellow and lively',tr:['w_petals','w_dust','w_sparkle','p_particles'],ms:1200,fx:29,k:.6,look:'Haldi gold',music:'ic_pelli_sandadi',sec:4.2,mv:[1,3,2,4]},
+{n:'Memories',g:'Moods',d:'Old film and light leaks',tr:['p_leak','p_film','p_burn'],ms:1500,fx:104,k:.6,look:'Old memories',music:'ic_amma',sec:5.2,mv:[1,2]},
+{n:'Travel',g:'Moods',d:'Fresh colours, smooth moves',tr:['p_zoomin','p_left','p_particles','p_up'],ms:1000,fx:142,k:.5,look:'Travel blue',music:'ic_parugu',sec:4,mv:[1,3,4,2]},
+{n:'Festival',g:'Moods',d:'Gold dust and sparkle',tr:['w_sparkle','p_zoomin','w_dust','p_particles'],ms:1100,fx:29,k:.65,look:'Natural',music:'ic_sankranti',sec:4,mv:[1,2,3,4]},
+{n:'Birthday',g:'Moods',d:'Confetti',tr:['w_sparkle','p_zoomin','p_particles'],ms:1000,fx:26,k:.7,look:'Bright creator',music:'ic_allari',sec:4,mv:[1,2]},
+{n:'Devotion',g:'Moods',d:'Rays of light, slow and calm',tr:['w_glow','p_soft','w_bokeh','p_film'],ms:1700,fx:108,k:.6,look:'Haldi gold',music:'ic_suprabhatam',sec:5.6,mv:[1,2]},
+{n:'Fast beat',g:'Moods',d:'Quick cuts on the beat, for reels',tr:['p_snap','p_flash','p_shake','p_spinzoom'],ms:420,fx:142,k:.4,look:'Blockbuster',music:'ic_entry',sec:2.2,mv:[1,2]}];
+/** pics: photos and videos. o.k length, o.marks beats of the song in ms, o.fill length of the song when the film shall last as long, o.caps words for each photo. -> {clips, layers, caps} */
+export function slides(p,pics,st,o={}){const a=aspect(p),base=pics,clips=[],caps=[];let sec=st.sec*(o.k||1)*1000,t=0;
+  if(o.fill){for(let i=0;i<40&&o.fill/pics.length>7500;i++)pics=[...pics,...base];sec=Math.max(1400,o.fill/pics.length);} // a song that is long for these photos shows them again
+  const beat=x=>{let b=x,d=sec*.16;for(const m of o.marks||[])if(Math.abs(m-x)<d){d=Math.abs(m-x);b=m;}return b;};
+  pics.forEach((m,n)=>{const last=n===pics.length-1;let T=sec;if(o.fill&&last)T=Math.max(T*.6,o.fill-t);else if(o.marks?.length)T=Math.max(sec*.6,beat(t+T)-t);T=Math.round(T);let src={inMs:0,outMs:T};
+    if(m.type!=='image'){const s=Math.max(0,Math.min(m.srcMs*.2,m.srcMs-T)),z=Math.min(m.srcMs,s+T);src={inMs:Math.round(s),outMs:Math.round(z),speed:z-s<T-30?Math.max(.25,(z-s)/T):1};}
+    const q=m.w/m.h/a,c=shot({...m,...src,mute:true,bg:1,sld:1,move:st.mv[n%st.mv.length],fx:st.fx,fxi:st.k,fxt:t/1000});c.fit=q>.55&&q<1.85?'fill':'fit';
+    // faces are in the upper part: a tall photo on a wide screen shows more of its top
+    if(c.fit==='fill'&&q<.9)c.oy=+Math.min(.10,(1/q-1)*.12).toFixed(3);
+    if(n){c.tr=st.tr[(n-1)%st.tr.length];c.trMs=Math.round(Math.min(st.ms,T*.42,dur(clips.at(-1))*.42));}clips.push(c);
+    const cap=o.caps?.[base.indexOf(m)];if(cap)caps.push({text:cap,x:.5,y:.88,startMs:Math.round(t+(n?700:1000)),endMs:Math.round(t+T-400)});t+=dur(c);});
+  if(clips[0]){clips[0].vin=Math.min(1100,st.ms);clips.at(-1).vout=1500;}
+  return{clips,layers:[],caps};}
