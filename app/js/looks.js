@@ -9,7 +9,7 @@ export const TLOOP=[[0,'None'],[8,'Slow zoom'],[7,'Gold shine'],[1,'Pulse'],[2,'
 export const DECO=['None','Soft light','Light streak','Gold dust','Sparkles','Smoke','Rays'];
 const W=(lift=[0,0,0],gam=[0,0,0],gain=[0,0,0],hal=0)=>({lift,gam,gain,hal});
 const L=(name,adj,wheel,filter='',fi=.6)=>({name,adj,wheel,filter,fi});
-const G=(name,group,lut,luk,adj,wheel)=>({name,group,lut,luk,adj,wheel});
+const G=(name,group,lut,luk,adj,wheel)=>({name,group,lut,luk,adj:{25:/gold|warm|Golden|Seventies|memories/i.test(name)?-.15:-.32,...adj},wheel});
 export const GRADES=[
   G('Blockbuster','Movie','film',.75,{17:.2,15:.14,7:.14,9:.22},W([-.05,.02,.10],[0,0,0],[.09,.02,-.07],.15)),
   G('Modern movie','Movie','c400',.7,{17:.18,15:.12,7:.10,9:.16},W([-.02,.01,.05],[0,0,0],[.05,.02,-.03],.18)),

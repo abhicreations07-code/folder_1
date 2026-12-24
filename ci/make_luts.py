@@ -9,5 +9,12 @@ L=[('amber','Golden sunset','Cinema',Y('01-amber')),('film','Movie teal','Cinema
 o=bytearray()
 for i,n,k,f in L:
     v=[[float(x) for x in l.split()] for l in open(f) if re.match(r'^-?[\d.]',l)];assert len(v)==35937,(n,len(v));assert 'LUT_3D_SIZE 33' in open(f).read()
+    # greys stay (almost) grey: the look colours the picture, it does not lay yellow over it
+    if k!='Black and white':
+        lu=lambda c:.2126*c[0]+.7152*c[1]+.0722*c[2];gr=[v[q*(1+33+33*33)] for q in range(33)];keep={'amber':.45,'gold':.35,'plus':.35}.get(i,.14)
+        w=[]
+        for q,r in enumerate(v):
+            y=lu((q%33/32,q//33%33/32,q//1089/32))*32;a=int(y);f=y-a;b=min(32,a+1);g=[gr[a][c]*(1-f)+gr[b][c]*f for c in range(3)];l=lu(g);w.append([r[c]-(1-keep)*(g[c]-l) for c in range(3)])
+        v=w
     for r in v:o+=bytes(min(255,max(0,round(x*255))) for x in r)
 open('app/a/luts.bin','wb').write(o);open('app/js/luts.js','w').write('// Made by ci/make_luts.py. Looks: slay (slaycamera.com) and GlassMeter by Glass Works (glass-works.ai), both CC BY 4.0, renamed and packed.\nexport default '+json.dumps([[i,n,k] for i,n,k,f in L])+';\n')

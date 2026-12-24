@@ -89,11 +89,12 @@ function put(x,dest,s,q,fromMs,at,nodes){const late=Math.max(0,fromMs-s.startMs)
   const T=k=>begin+(k-late),lv=k=>{let y=v;if(fi&&k<fi)y*=bend(k/fi,s.it.fic);if(fo&&k>len-fo)y*=bend((len-k)/fo,s.it.foc);return y;},to=k=>{if(k>late+.003&&k<len-.003)g.gain.linearRampToValueAtTime(lv(k),T(k));};
   // two milliseconds at each end, so that a cut does not click
   g.gain.setValueAtTime(0,Math.max(0,begin));g.gain.linearRampToValueAtTime(lv(late+.002),begin+.002);if(fi)for(let i=1;i<=12;i++)to(fi*i/12);const l=Math.max(late+.003,len-Math.max(fo,.003));if(l<len)g.gain.setValueAtTime(lv(l),T(l));if(fo)for(let i=1;i<12;i++)to(len-fo+fo*i/12);g.gain.linearRampToValueAtTime(0,T(Math.max(len,late+.006)));
-  n.connect(effect(x,s.it.snd|0,g,begin));g.connect(dest);n.start(begin,q.off+late,Math.max(.01,len-late));nodes.push(n,g);}
+  let end=g;if(s.it.duck?.length){const k=x.createGain(),low=.24;k.gain.setValueAtTime(1,Math.max(0,begin-.01));let was=late;for(const[a,z]of s.it.duck){const A=a/1000-.22,Z=z/1000+.45;if(Z<=late)continue;if(A>was){k.gain.setValueAtTime(1,T(Math.max(late,A)));k.gain.linearRampToValueAtTime(low,T(Math.max(late+.02,A+.22)));}else k.gain.setValueAtTime(low,Math.max(begin,T(Math.max(late,was))));if(Z<len){k.gain.setValueAtTime(low,T(Math.max(late+.03,Z-.4)));k.gain.linearRampToValueAtTime(1,T(Math.max(late+.05,Z)));}was=Z;}g.connect(k);nodes.push(k);end=k;}
+  n.connect(effect(x,s.it.snd|0,g,begin));end.connect(dest);n.start(begin,q.off+late,Math.max(.01,len-late));nodes.push(n,g);}
 const quiet=nodes=>nodes.forEach(n=>{try{n.stop?.();}catch{}n.disconnect();});
 /** For the saved file: every sound from [fromMs], heard at context time [at]. */
 export async function schedule(x,dest,p,fromMs,at,endMs=1e12){const nodes=[];await Promise.all(sounds(p).map(async s=>{if(s.startMs+s.ms<=fromMs||s.startMs>=endMs)return;try{const q=await piece(s.it);if(q)put(x,dest,s,q,fromMs,at,nodes);}catch(e){console.warn('sound',s.it.name,e);}}));return{at,stop:()=>quiet(nodes)};}
 /** For listening: starts at once; a sound that is still being prepared joins at the right place when it is ready. */
 export function listen(x,dest,p,fromMs,at){const nodes=[];let off=false;for(const s of sounds(p)){if(s.startMs+s.ms<=fromMs)continue;piece(s.it).then(q=>{if(off||!q)return;const n=Math.max(at,x.currentTime+.015),f=fromMs+(n-at)*1000;if(s.startMs+s.ms>f+20)put(x,dest,s,q,f,n,nodes);}).catch(e=>console.warn('sound',s.it.name,e));}return{at,stop(){off=true;quiet(nodes);}};}
 /** Changes only when what is heard changes. */
-export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr]));
+export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr,i.duck]));

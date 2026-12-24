@@ -22,6 +22,12 @@ export function sizeFrom(p,m){const a=m.w/m.h,r=Object.entries(RATIOS).find(([k,
 export const bend=(x,c)=>x<=0?0:x>=1?1:Math.sin(Math.pow(x,Math.pow(3.2,-(c||0)))*Math.PI/2);
 /** How much of the picture is seen at lt ms of a clip. */
 export const seen=(c,lt)=>{let k=1;const d=dur(c);if(c.vin>0&&lt<c.vin)k*=bend(lt/c.vin,c.fic);if(c.vout>0&&lt>d-c.vout)k*=bend((d-lt)/c.vout,c.foc);return k;};
+/** Length of the transition before clip i. */
+export const trLen=(p,i)=>{const c=p.clips[i];if(!i||!c?.tr)return 0;const m=Math.min(c.trMs||0,dur(c)*.9,dur(p.clips[i-1])*.9);return m>20?m:0;};
+/** The transition that is seen at t: from clip a to clip b, k from 0 to 1. */
+export function trAt(p,t){if(p.clips.length<2)return null;const i=clipAt(p,t),st=startOf(p,i),h=trLen(p,i)/2;if(h&&t<st+h&&t>=st-h)return{a:i-1,b:i,cut:st,k:(t-st+h)/(2*h)};if(i+1<p.clips.length){const e=st+dur(p.clips[i]),g=trLen(p,i+1)/2;if(g&&t>=e-g)return{a:i,b:i+1,cut:e,k:(t-e+g)/(2*g)};}return null;}
+/** The moment of its file that a clip shows t ms after its start; before the start and after the end it goes on as far as the file reaches. */
+export const srcAt=(c,lt)=>{const v=c.inMs+lt*(c.type==='image'?1:c.speed);return c.type==='image'?v:Math.max(0,Math.min(v,Math.max(c.outMs-40,c.srcMs-60)));};
 export const project=(name,ratio='16:9')=>({id:newId(),name,ratio,updated:Date.now(),clips:[],layers:[],audio:[],overs:[],media:[]});
 export const mmss=(ms,f)=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600);return(h?h+':':'')+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+(f?'.'+String(Math.floor(ms%1000/10)).padStart(2,'0'):'');};
 export const FILTER=Object.fromEntries(D.filters.map(f=>[f.id,f.v]));

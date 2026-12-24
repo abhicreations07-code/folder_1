@@ -10,8 +10,9 @@ const space=(c,o,fs)=>{c.letterSpacing=((o.letterGap||0)*fs).toFixed(2)+'px';c.w
 function layout(o,cw){
   const fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale,pad=fs*(o.boxA>0?.30:.45),font=`${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
   const maxW=Math.max(fs,cw*.92*Math.max(1,o.scale)-pad*2),lines=[];let at=0;
-  for(const raw of(o.text||' ').split('\n')){let line='',from=at;const words=raw.split(/(\s+)/);let p=at;
-    for(const w of words){if(line.trim()&&w.trim()&&mc.measureText(line+w).width>maxW){lines.push({s:line.trimEnd(),at:from});line='';from=p;}line+=w;p+=w.length;}
+  const old=legacy.has(o.font),empty=s=>old?!s.replace(/ /g,''):!s.trim(),trimE=s=>old?s.replace(/ +$/,''):s.trimEnd();
+  for(const raw of(signs(o,o.text||' ')).split('\n')){let line='',from=at;const words=raw.split(old?/( +)/:/(\s+)/);let p=at;
+    for(const w of words){if(!empty(line)&&!empty(w)&&mc.measureText(line+w).width>maxW){lines.push({s:trimE(line),at:from});line='';from=p;}line+=w;p+=w.length;}
     lines.push({s:line,at:from});at+=raw.length+1;}
   const m=mc.measureText('అగ్రిHg'),asc=m.fontBoundingBoxAscent,desc=m.fontBoundingBoxDescent,lh=Math.max(fs*1.25,(asc+desc)*(lines.length>1?.92:1))*(lines.length>1?(o.lineGap||1):1);
   let w=0;for(const l of lines){l.w=mc.measureText(l.s).width;w=Math.max(w,l.w);}
@@ -35,7 +36,10 @@ const photoSize=(o,cw)=>[cw*.5*o.scale,cw*.5*o.scale/o.aspect];
 export function boxOf(o,cw){if(o.kind==='photo')return photoSize(o,cw);const L=layout(o,cw);return[L.W,L.H];}
 export const wholeWidth=(o,cw)=>boxOf(o,cw)[0];
 /** Fonts without Unicode Telugu (Anu fonts): their signs belong together, so words are never cut into letters. */
-export const legacy=new Set();
+export const legacy=new Set(),symbol=new Set();
+// signs of old fonts lie at the places of Windows-1252; symbol fonts have them at F000 and up
+const W1252=new Map([...new TextDecoder('windows-1252').decode(Uint8Array.from({length:224},(_,i)=>i+32))].map((c,i)=>[c,String.fromCharCode(0xF000+i+32)]));
+export const signs=(o,s)=>symbol.has(o.font)?[...s].map(c=>W1252.get(c)||c).join(''):s;
 const still=[1,1,0,0,0,1,1,0];
 const box=(c,o,L)=>{c.fillStyle=rgba(o.boxColor,o.boxA);c.beginPath();c.roundRect(0,0,L.W,L.H,L.fs*.22);c.fill();};
 
@@ -49,7 +53,7 @@ export function pieces(o,cw,im){
   if(o.boxA>0)out.push({w:L.W,h:L.H,bx:0,by:0,own:(ms,d)=>[cl(Math.min(ms/300,(d-ms)/300),0,1),1,0,0,0,1,1,0],draw:c=>box(c,o,L)});
   // words or letters; a Telugu letter keeps all its marks
   const id0=o.ain>=20?o.ain:o.aout;let parts=[];
-  const words=()=>{parts=[];L.lines.forEach(l=>{for(const m of l.s.matchAll(/\S+/g))parts.push({l,a:m.index,b:m.index+m[0].length});});};
+  const words=()=>{parts=[];L.lines.forEach(l=>{for(const m of l.s.matchAll(legacy.has(o.font)?/[^ ]+/g:/\S+/g))parts.push({l,a:m.index,b:m.index+m[0].length});});};
   const T0=d=>{const w=parts.map(q=>Math.max(2,q.b-q.a)),sum=w.reduce((a,b)=>a+b,0);let t=0;return w.map(x=>{const a=t/sum;t+=x;return[a*.94,t/sum*.94];});};
   // the words light up one after another, as they are sung
   if(id0===35||id0===36){words();const tm=T0(),hi={...o,color:o.hot||'#FFC93C',color2:'',color3:''};space(mc,o,L.fs);mc.font=L.font;parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width,w=mc.measureText(s).width,g={w:w+L.pad*2,h:L.lh+L.pad*1.2,bx:L.pad+l.x+x0+w/2-L.W/2,by:L.pad*.6+l.y+L.lh/2-L.H/2,blur:L.fs*.5},pt=z=>c=>paint(c,z,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6,L.lh),fd=(ms,d)=>cl(Math.min(ms/220,(d-ms)/220),0,1),[p,q]=tm[i];

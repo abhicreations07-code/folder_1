@@ -3,7 +3,7 @@ import * as MB from '../lib/mediabunny.mjs';
 import{api,input,schedule,limiter}from'./media.js';
 import{ready as fontsOf}from'./fonts.js';
 import{Renderer,lutsReady,loadPhoto,photo}from'./gl.js';
-import{dur,startOf,total,canvasSize}from'./model.js';
+import{dur,startOf,total,canvasSize,trAt,srcAt}from'./model.js';
 const pause=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});
 let ready=false;
 async function coders(){if(ready)return;ready=true;try{if(!(await MB.canEncodeAudio('mp3')))(await import('../lib/mediabunny-mp3-encoder.min.mjs')).registerMp3Encoder();}catch(e){console.warn('mp3',e);}
@@ -49,7 +49,7 @@ export async function saveVideo(p,o,tell,signal){
 
 /** Which clips are seen at t, and at which moment of their file. Same rule as Renderer.render. */
 function moments(p,t,f){let st=p.lead||0,i=0;if(t<st&&p.clips.length)i=p.clips.length;else for(;i<p.clips.length;i++){const d=dur(p.clips[i]);if(t<st+d)break;st+=d;}
-  if(i<p.clips.length){const c=p.clips[i],lt=t-st;f(c,c.inMs+lt*c.speed);if(i>0&&c.tr){const q=p.clips[i-1],m=Math.min(c.trMs,dur(c)*.8);if(m>20&&lt<m)f(q,Math.min(q.outMs+lt*q.speed,Math.max(q.outMs-40,q.srcMs-60)));}}
+  if(i<p.clips.length){const x=trAt(p,t);if(x){const A=p.clips[x.a],B=p.clips[x.b];f(A,srcAt(A,dur(A)+t-x.cut));f(B,srcAt(B,t-x.cut));}else f(p.clips[i],srcAt(p.clips[i],t-st));}
   for(const c of p.layers){const lt=t-c.startMs;if(lt>=0&&lt<dur(c))f(c,c.inMs+lt*c.speed);}}
 
 /** The finished sound in pieces of 20 seconds. */

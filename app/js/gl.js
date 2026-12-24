@@ -1,7 +1,7 @@
 // Draws one moment of the project. The same shaders as the phone app; the same code for the screen and for the saved video.
 import D from './data.js';
 import {FXHEAD} from './pro.js';
-import {dur,startOf,clipAt,FILTER,clamp,seen} from './model.js';
+import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
 const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));float a=c.a*uAlpha;gl_FragColor=vec4(c.rgb*a,a);}`;
@@ -93,15 +93,13 @@ export class Renderer{
     if(opt.hold&&p.clips.length){const i=clipAt(p,t),c=p.clips[i],lt=t-startOf(p,i);if(lt>=0&&lt<dur(c)+1&&!get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'))return false;}
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
-    if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,D1=dur(c);
-      if(lt>=0&&lt<D1+1){const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now')),trMs=i>0&&c.tr&&D.tr[c.tr]?Math.min(c.trMs,D1*.8):0;
-        if(tx){if(trMs>20&&lt<trMs){
-            const b=this.target('to',W,H),a=this.target('from',W,H),q=p.clips[i-1];this.clip(c,tx,W,H,lt/1000,b);
-            const want=q.outMs+lt*(q.type==='image'?1:q.speed),pt=this.upload(q.id,get(q,Math.min(want,q.type==='image'?want:Math.max(q.outMs-40,q.srcMs-60)),'tail'));
-            if(pt)this.clip(q,pt,W,H,dur(q)/1000,a,{still:true});else{this.into(a);g.clear(g.COLOR_BUFFER_BIT);}
-            this.into(base);const x=this.ask(S.tr_head+D.tr[c.tr]+S.tr_tail)||(this.late=true,this.prog(CROSS));x.use();x.tex('uFrom',a.tex,0);x.tex('uTo',b.tex,1);const k=clamp(lt/trMs,0,1);x.f('progress',k*.45+k*k*(3-2*k)*.55);x.f('ratio',W/H);this.draw();
-          }else this.clip(c,tx,W,H,lt/1000,base);
-          if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,base,W,H);if(this.raw!==c.id)this.film(c,base,W,H);const k=seen(c,lt);if(k<.999){this.into(base);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}}}}
+    // one clip with all its colours and fades, drawn into dst
+    const one=(c,lt,role,dst)=>{const tx=this.upload(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);}
+      const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
+    if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
+      if(x&&D.tr[p.clips[x.b].tr]){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
+        this.into(base);const f=this.ask(S.tr_head+D.tr[B.tr]+S.tr_tail)||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);f.f('progress',/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);f.f('ratio',W/H);this.draw();
+      }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
     for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
