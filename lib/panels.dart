@@ -23,7 +23,10 @@ class Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = ed.sel == Sel.clip && const {'transition', 'filter', 'adjust', 'effect', 'background'}.contains(ed.panel) && ed.p.clips.length > 1;
+    // Looks go to every video, on every row. Transitions and backgrounds exist only on the main row.
+    final all = ed.clip != null &&
+        (const {'filter', 'adjust', 'effect', 'volume'}.contains(ed.panel) && ed.p.clips.length + ed.p.layers.length > 1 ||
+            const {'transition', 'background'}.contains(ed.panel) && ed.layer == null && ed.p.clips.length > 1);
     return Container(
       decoration: const BoxDecoration(color: K.panel, borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
       child: Column(children: [
@@ -34,10 +37,12 @@ class Panel extends StatelessWidget {
             Text(_titles[ed.panel] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const Spacer(),
             if (all)
-              TextButton.icon(
+              FilledButton.icon(
+                key: const ValueKey('all'),
+                style: FilledButton.styleFrom(backgroundColor: K.card, foregroundColor: K.gold, minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () {
                   _applyAll();
-                  toast(context, 'Applied to all clips');
+                  toast(context, 'Applied to all videos');
                 },
                 icon: const Icon(Icons.done_all_rounded, size: 18),
                 label: const Text('Apply to all'),
@@ -55,9 +60,12 @@ class Panel extends StatelessWidget {
   void _applyAll() {
     final c = ed.clip!;
     ed.edit(() {
-      for (var i = 0; i < ed.p.clips.length; i++) {
-        final x = ed.p.clips[i];
+      final main = ed.p.clips.length;
+      final every = [...ed.p.clips, ...ed.p.layers];
+      for (var i = 0; i < every.length; i++) {
+        final x = every[i];
         if (x.id == c.id) continue;
+        if (i >= main && (ed.panel == 'transition' || ed.panel == 'background')) continue;
         switch (ed.panel) {
           case 'transition':
             if (i == 0) continue;
@@ -68,6 +76,9 @@ class Panel extends StatelessWidget {
             x.fi = c.fi;
           case 'adjust':
             x.adj = [...c.adj];
+          case 'volume':
+            x.volume = c.volume;
+            x.mute = c.mute;
           case 'effect':
             x.fx = c.fx;
             x.fxi = c.fxi;

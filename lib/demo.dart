@@ -214,6 +214,15 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await Future.delayed(const Duration(seconds: 3));
     await _shot('12d_layer_moved');
     ed.edit(() => ed.layer!.oy = -0.26);
+    ed.edit(() => ed.layer!.adj[4] = 0.4);
+    ed.open('adjust');
+    await Future.delayed(const Duration(seconds: 2));
+    final b0 = box('all')!.center;
+    await finger('swipe', b0, b0, 60);
+    ok('finger: apply to all', [...ed.p.clips, ...ed.p.layers].every((x) => x.adj[4] == 0.4), '${ed.p.clips.length + ed.p.layers.length} videos');
+    await _shot('12i_applied_all');
+    ed.undo();
+    ed.open('');
     ed.edit(() {
       ed.p.audio[1].volume = 3;
       ed.p.audio[1].snd = 2;
