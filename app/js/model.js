@@ -6,7 +6,7 @@ export const RATIOS={'9:16':9/16,'16:9':16/9,'1:1':1,'4:5':4/5,'3:4':3/4,'4:3':4
 const zeros=n=>new Array(n).fill(0);
 export function shot(m){
   const s={id:newId(),type:'video',name:'',srcMs:0,w:1,h:1,inMs:0,startMs:0,snd:0,nr:0,key:false,keyCol:[0,.8,.2],keySet:[.6,.35,.9],alpha:1,hasAudio:false,mute:false,mx:false,my:false,speed:1,volume:1,
-    zoom:1,ox:0,oy:0,ang:0,fi:.85,fxi:.7,aind:.5,aoutd:.5,fit:'fit',filter:'',lut:'',luk:0,tr:'',rot90:0,bg:1,fx:0,ain:0,aout:0,move:0,trMs:0,fadeIn:0,fadeOut:0,vin:0,vout:0,fic:0,foc:0,bgCol:[0,0,0],...structuredClone(m)};
+    zoom:1,ox:0,oy:0,ang:0,fi:.85,fxi:.7,aind:.5,aoutd:.5,fit:'fit',filter:'',lut:'',luk:0,tr:'',rot90:0,bg:1,fx:0,ain:0,aout:0,move:0,combo:0,comboI:1,trMs:0,fadeIn:0,fadeOut:0,vin:0,vout:0,fic:0,foc:0,bgCol:[0,0,0],...structuredClone(m)};
   if(s.outMs==null)s.outMs=s.type==='image'?4000:s.srcMs;
   s.adj=Array.from({length:53},(_,i)=>(m.adj&&m.adj[i])||0); return s;}
 export const sound=m=>({id:newId(),name:'Audio',kind:'music',srcMs:0,startMs:0,inMs:0,outMs:m.srcMs,fadeIn:0,fadeOut:0,fic:0,foc:0,snd:0,nr:0,speed:1,volume:1,...structuredClone(m)});
@@ -15,6 +15,8 @@ export const over=m=>({id:newId(),kind:'text',text:'',font:'Ramabhadra',uri:'',x
 export const ramped=c=>!!(c.ramp&&c.ramp.length>1&&c.type!=='image');
 /** Speed at a moment of the file. */
 export function vAt(c,ms){if(!ramped(c))return c.speed||1;const r=c.ramp;if(ms<=r[0][0])return r[0][1];const z=r.at(-1);if(ms>=z[0])return z[1];let i=1;while(r[i][0]<ms)i++;const[a,u]=r[i-1],[b,v]=r[i],k=b-a<1?1:(ms-a)/(b-a),e=k*k*(3-2*k);return Math.exp(Math.log(u)*(1-e)+Math.log(v)*e);}
+/** Is this a video in slow motion whose missing pictures are made? */
+export const smooth=c=>c.type==='video'&&c.flow!==false&&(ramped(c)?c.ramp.some(p=>p[1]<.9):(c.speed||1)<.9);
 const tabs=new WeakMap();
 function tab(c){const key=c.inMs+'|'+c.outMs+'|'+c.ramp.join();let t=tabs.get(c.ramp);if(t&&t.key===key)return t;const L=Math.max(1,c.outMs-c.inMs),N=Math.min(6000,Math.max(80,Math.ceil(L/12))),d=L/N,T=new Float64Array(N+1);for(let i=0;i<N;i++)T[i+1]=T[i]+d/vAt(c,c.inMs+(i+.5)*d);t={key,T,N,d};tabs.set(c.ramp,t);return t;}
 /** The moment of the file that is seen lt ms after the start of an item; and back. */

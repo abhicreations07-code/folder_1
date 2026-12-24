@@ -1,6 +1,8 @@
 // Draws one moment of the project. The same shaders as the phone app; the same code for the screen and for the saved video.
 import D from './data.js';
 import {FXHEAD} from './pro.js';
+import {Flow} from './flow.js';
+import {caOf,coOf} from './anims.js';
 import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt,srcOf} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
@@ -75,7 +77,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -101,6 +103,16 @@ export class Renderer{
         // a much larger picture is made small in good steps, otherwise fine lines flicker
         const mip=g.generateMipmap&&!this.live&&Math.min(src.w/this.c.width,src.h/this.c.height)>1.35;if(mip)g.generateMipmap(g.TEXTURE_2D);if(!!t.mip!==!!mip){g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);t.mip=mip;}}catch(e){console.warn('texture',e);}}
     return t.ok?t:null;}
+  /** The picture of a video. In slow motion src.m is the moment of this picture in the file and src.at the moment that is wanted, in seconds: what lies between two pictures is made here. */
+  frame(id,src){if(!src||src.m==null)return this.upload(id,src);const s=(this.slow??=new Map()).get(id)||{slot:0,m:[null,null],v:[null,null]};this.slow.set(id,s);
+    const put=(x,k)=>{const t=this.upload(id+'~'+k,x);if(t){s.m[k]=x.m;s.v[k]=x.v;}return t;};
+    if(src.a&&s.v[0]!==src.a.v&&s.v[1]!==src.a.v){s.slot^=1;put(src.a,s.slot);}
+    if(s.v[s.slot]!==src.v){if(s.v[s.slot^1]===src.v)s.slot^=1;else{s.slot^=1;if(!put(src,s.slot))return null;}}
+    const b=this.upload(id+'~'+s.slot,null),a=this.upload(id+'~'+(s.slot^1),null),m1=s.m[s.slot],m0=s.m[s.slot^1];if(!b)return null;const d=m1-m0;if(!a||m0==null||!(d>.001&&d<.21)||a.w!==b.w||a.h!==b.h)return b;
+    const k=clamp((src.a?src.at-m0:src.at-d-m0)/d,0,1);if(k<.02)return a;if(k>.98)return b;this.flow??=new Flow(this);return this.flow.mid(id,s.v[0]+'|'+s.v[1]+'|'+s.slot,a,b,k)||(k<.5?a:b);}
+  /** How a video comes, goes and moves all the time. */
+  anim(c,dst,W,H,t,still,layer){const d=dur(c)/1000,go=(x,k,D,i=1)=>x&&this.pass(x.src,dst,W,H,q=>{q.f2('uR',W,H);q.f('uK',k);q.f('uD',D);q.f('uT',Math.max(0,t));q.f('uI',i);q.f('uL',layer?1:0);});
+    if(c.combo)go(coOf(c.combo),clamp(t/d,0,1),1,c.comboI??1);if(c.ain>100&&t<c.aind)go(caOf(c.ain),t/c.aind,1);if(!still&&c.aout>100&&t>d-c.aoutd)go(caOf(c.aout),(d-t)/c.aoutd,-1);}
   tidy(){const n=performance.now(),g=this.g;for(const[k,t]of this.tex)if(n-t.used>9000){g.deleteTexture(t.tex);this.tex.delete(k);}}
   forget(){for(const t of this.tex.values())this.g.deleteTexture(t.tex);this.tex.clear();}
 
@@ -129,17 +141,17 @@ export class Renderer{
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
-    const one=(c,lt,role,dst)=>{const tx=this.upload(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);}
+    const one=(c,lt,role,dst)=>{const tx=this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);}this.anim(c,dst,W,H,L/1000,lt>dur(c));
       const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
       if(x&&D.tr[p.clips[x.b].tr]){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
         this.into(base);const f=this.ask(S.tr_head+D.tr[B.tr]+S.tr_tail)||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);f.f('progress',/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);f.f('ratio',W/H);this.draw();
       }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
-    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.upload(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
+    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
-      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id)this.film(c,tg,tg.w,tg.h);
+      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id)this.film(c,tg,tg.w,tg.h);this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
       this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();
       const mv=c.m3,mk=clamp(lt/dur(c),0,1),ei=mv?.i?(1-clamp(lt/(mv.it||950),0,1))**3:0,eo=mv?.o?(1-clamp((dur(c)-lt)/(mv.ot||600),0,1))**3:0,at=(q,k)=>(q?q[0]+(q[1]-q[0])*mk:0)+(k&&mv?(mv.i?.[k]||0)*ei+(mv.o?.[k]||0)*eo:0),mz=mv?at(mv.z,'z'):1,X=.5+c.ox+ps.x+at(mv?.dx,'dx'),Y=.5+c.oy+ps.y+at(mv?.dy,'dy'),LW=fw*c.zoom*ps.s*mz,LH=fh*c.zoom*ps.s*mz,LR=c.ang*PI/180+ps.r+at(mv?.a,'a')*PI/180,put=(w,h,dy=0)=>j.f2('uE',c.brd||mv||c.ang?1.4/w:0,c.brd||mv||c.ang?1.4/h:0)||j.m4('uM',place(W,H,X,Y+dy/H,w,h,LR,clamp(at(mv?.y,'y'),-.75,.75),clamp(at(mv?.x,'x'),-.75,.75)));
       // a soft shadow and a paper frame behind the picture

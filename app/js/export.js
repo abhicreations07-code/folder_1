@@ -3,7 +3,7 @@ import * as MB from '../lib/mediabunny.mjs';
 import{api,input,schedule,limiter}from'./media.js';
 import{ready as fontsOf}from'./fonts.js';
 import{Renderer,lutsReady,loadPhoto,photo}from'./gl.js';
-import{dur,startOf,total,canvasSize,trAt,srcAt,srcOf}from'./model.js';
+import{dur,startOf,total,canvasSize,trAt,srcAt,srcOf,vAt,smooth}from'./model.js';
 const pause=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});
 let ready=false;
 async function coders(){if(ready)return;ready=true;try{if(!(await MB.canEncodeAudio('mp3')))(await import('../lib/mediabunny-mp3-encoder.min.mjs')).registerMp3Encoder();}catch(e){console.warn('mp3',e);}
@@ -21,6 +21,13 @@ class Feed{constructor(c,times){this.c=c;this.it=(async function*(){const t=awai
   ask(){this.p=this.it.next();this.p.catch(()=>{});}
   async next(){const r=await this.p;if(!r.done)this.ask();if(!r.done&&r.value){const o=this.now;if(r.value.canvas)this.now={img:r.value.canvas,w:r.value.canvas.width,h:r.value.canvas.height,v:++this.n};else{const f=r.value.toVideoFrame();r.value.close();this.now={img:f,w:f.displayWidth,h:f.displayHeight,v:++this.n,vf:f};}o?.vf?.close();}return this.now;}
   end(){this.now?.vf?.close();this.now=null;this.p?.then(r=>r.value?.close?.()).catch(()=>{});this.it.return?.().catch(()=>{});}}
+
+/** Slow motion: every picture of the file one after the other, always the two around the wanted moment. */
+class SlowFeed{constructor(c,times){this.c=c;this.times=times;this.i=0;this.n=0;this.open=(async()=>{const t=await input(c.uri).getPrimaryVideoTrack(),first=await t.getFirstTimestamp();this.off=first>0&&first<.2?first:0;this.first=first;const from=Math.max(first,times[0]/1000+this.off-.12),to=times.at(-1)/1000+this.off+.25;this.turn=!!(await t.getRotation?.()??t.rotation);this.it=(this.turn?new MB.CanvasSink(t,{poolSize:6}).canvases(from,to):new MB.VideoSampleSink(t).samples(from,to));})();}
+  async read(){const r=await this.it.next();if(r.done||!r.value)return null;const x=r.value,v='x'+ ++this.n;if(x.canvas)return{img:x.canvas,w:x.canvas.width,h:x.canvas.height,v,m:x.timestamp};const m=x.timestamp,f=x.toVideoFrame();x.close();return{img:f,w:f.displayWidth,h:f.displayHeight,v,m,vf:f};}
+  async next(){await this.open;const ms=this.times[this.i++],at=Math.max(this.first,ms/1000+this.off);if(!this.b&&!this.over)this.b=await this.read();while(!this.over&&this.b&&this.b.m<=at){const x=await this.read();if(!x){this.over=true;break;}this.a?.vf?.close();this.a=this.b;this.b=x;}
+    const a=this.a,b=this.b;if(!a||this.over&&b.m<=at)return this.now=b&&{...b,m:undefined};if(vAt(this.c,ms)>=.9)return this.now={...a,m:undefined};return this.now={...b,a,at};}
+  end(){this.a?.vf?.close();this.b?.vf?.close();this.a=this.b=this.now=null;this.over=true;this.it?.return?.().catch(()=>{});}}
 
 export async function saveVideo(p,o,tell,signal){
   await coders();p=structuredClone(p);const T=total(p);if(T<50)throw new Error('The project is empty.');
@@ -43,7 +50,7 @@ export async function saveVideo(p,o,tell,signal){
     if(as){tell(0,'sound');let at=0;for await(const b of mix(p,T)){if(signal.aborted)throw new Error('stopped');await as.add(b);at+=b.duration*1000;tell(Math.min(3,at/T*3),'sound');}as.close();}
     const pos=new Map(),begin=performance.now();
     for(let k=0;k<N;k++){if(signal.aborted)throw new Error('stopped');const t=k*1000/fps,have=new Map();
-      const jobs=[];moments(p,t,c=>{if(c.type==='image'){have.set(c.id,imgs.get(c.uri));return;}const l=plan.get(c.id);let i=pos.get(c.id)||0;if(l.f[i]===k){let f=feeds.get(c.id);if(!f)feeds.set(c.id,f=new Feed(c,l.t));pos.set(c.id,i+1);jobs.push(f.next().then(x=>have.set(c.id,x)));}});
+      const jobs=[];moments(p,t,c=>{if(c.type==='image'){have.set(c.id,imgs.get(c.uri));return;}const l=plan.get(c.id);let i=pos.get(c.id)||0;if(l.f[i]===k){let f=feeds.get(c.id);if(!f)feeds.set(c.id,f=smooth(c)?new SlowFeed(c,l.t):new Feed(c,l.t));pos.set(c.id,i+1);jobs.push(f.next().then(x=>have.set(c.id,x)));}});
       await Promise.all(jobs);r.render(p,t,c=>have.get(c.id)||feeds.get(c.id)?.now||null,{playing:true});
       if(k%90===5||k===N-1){const err=r.g.getError();if(err)throw new Error('The graphics card ran out of memory. Choose a smaller size.');}
       await vs.add(k/fps,1/fps);for(const[id,f]of feeds)if((pos.get(id)||0)>=plan.get(id).f.length){f.end();feeds.delete(id);}

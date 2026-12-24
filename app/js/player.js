@@ -1,7 +1,7 @@
 // Playing on the screen: video elements follow the sound clock; every picture is drawn by gl.js.
 import{AC,listen,heard,limiter,url,lightOf,lightEvents}from'./media.js';
 import{Renderer,loadPhoto,onPhoto}from'./gl.js';
-import{dur,startOf,clipAt,total,canvasSize,clamp,trAt,vAt}from'./model.js';
+import{dur,startOf,clipAt,total,canvasSize,clamp,trAt,vAt,smooth}from'./model.js';
 const images=new Map();
 export function image(uri,cb){let i=images.get(uri);if(!i){i={img:null};images.set(uri,i);loadPhoto(uri).then(b=>{i.img=b;i.w=b.width;i.h=b.height;i.v=1;cb&&cb();}).catch(e=>{i.bad=true;console.warn('photo',uri,e);});if(images.size>30){const k=images.keys().next().value;if(k!==uri)images.delete(k);}}return i;}
 export class Player extends EventTarget{
@@ -14,7 +14,7 @@ export class Player extends EventTarget{
     // after a cut the second part goes on in the same player, without a stop
     if(!e&&ms!=null)for(const[id,o]of this.v)if(o.src===src&&!this.vis.has(id)&&o.v.readyState>=2&&Math.abs(o.v.currentTime*1000-ms)<300){this.v.delete(id);this.v.set(c.id,o);e=o;break;}
     if(!e){const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;v.src=url(src);e={v,uri:c.uri,src,n:0,used:0};const up=()=>{e.n++;e.seeking=false;e.has=v.currentTime;this.dirty=true;};v.addEventListener('seeked',up);v.addEventListener('loadeddata',up);v.addEventListener('error',()=>{if(!e.dead){e.bad=true;console.warn('video',src,v.error?.message);}});
-      const f=()=>{e.n++;if(!e.dead)v.requestVideoFrameCallback(f);};v.requestVideoFrameCallback?.(f);this.v.set(c.id,e);}e.used=performance.now();return e;}
+      const f=(_,q)=>{e.n++;e.m=q?.mediaTime;if(!e.dead)v.requestVideoFrameCallback(f);};v.requestVideoFrameCallback?.(f);this.v.set(c.id,e);}e.used=performance.now();return e;}
   drop(id){const e=this.v.get(id);if(e){e.dead=true;this.v.delete(id);e.v.pause();e.v.removeAttribute('src');e.v.load();}}
   go(e,t){e.seeking=true;e.t0=performance.now();e.v.currentTime=t;}
   /** When the playhead rests, the picture is taken from the original file, in full size. */
@@ -27,6 +27,7 @@ export class Player extends EventTarget{
       else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else v.playbackRate=clamp(vAt(c,ms)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
     else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking)this.go(e,t);else this.dirty=true;}
       if(e.src!==c.uri&&!e.seeking&&performance.now()-this.seekT>260){const f=this.rest(c,ms);if(f)return f;}}
+    if(this.on&&v.readyState>=2&&e.m!=null&&!e.seeking&&!v.paused&&vAt(c,ms)<.9&&smooth(c))return{img:v,w:v.videoWidth,h:v.videoHeight,v:'s'+e.m,m:e.m,at:v.currentTime};
     return v.readyState>=2?{img:v,w:v.videoWidth,h:v.videoHeight,v:this.on?e.n+'p':e.n+'_'+v.currentTime}:null;};
   /** Which clips are seen now. */
   see(p,t){const s=new Set(),i=p.clips.length?clipAt(p,t):-1;if(i>=0){const c=p.clips[i];s.add(c.id);const x=trAt(p,t);if(x){s.add(p.clips[x.a].id);s.add(p.clips[x.b].id);}}for(const c of p.layers)if(t>=c.startMs&&t<c.startMs+dur(c))s.add(c.id);return s;}
