@@ -6,7 +6,7 @@ const X=(name,adj,lut,luk,lift=[0,0,0],gain=[0,0,0],hal=0,g='')=>({name,g,adj,lu
 /** Automatic models in groups. Every one keeps colour in the picture and detail in the dark parts. */
 // 24 to 26 turn yellow: leaves and sunlight stay green and white, not yellow. 18 and up are hue, colour and light of the eight colours
 export const AUTOS=[
-  X('Golden light',{0:.04,1:.14,17:.20,4:.22,7:.08,6:-.18,9:.20,25:-.10},'gold',.60,[.012,.0,-.012],[.10,.035,-.075],.30,'Film colour'),
+  X('Golden film light',{0:.04,1:.14,17:.20,4:.22,7:.08,6:-.18,9:.20,25:-.10},'gold',.60,[.012,.0,-.012],[.10,.035,-.075],.30,'Film colour'),
   X('Warm story',{0:.05,1:.12,17:.14,4:.14,7:.12,6:-.20,9:.14,25:-.25,28:-.25},'p400',.70,[.018,.004,-.008],[.06,.026,-.03],.22,'Film colour'),
   X('Rich print',{1:.28,17:.12,7:.06,6:-.18,9:.18,25:-.22,37:-.40,40:-.35},'v50',.30,[-.01,-.004,-.012],[.02,.008,-.01],.08,'Film colour'),
   X('Teal evening',{3:-.08,1:.24,17:.16,7:.06,9:.24,24:.20,25:-.45,27:.40,28:-.35},'film',.70,[-.075,.012,.075],[.06,.012,-.045],.16,'Film colour'),
