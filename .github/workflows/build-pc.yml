@@ -29,10 +29,11 @@ jobs:
           $p = Start-Process $exe -PassThru -ArgumentList '--ignore-gpu-blocklist','--enable-unsafe-swiftshader'
           if (!$p.WaitForExit(1500000)) { $p.Kill(); 'TIME OVER' }
           if (Test-Path C:\t\result.txt) { Get-Content C:\t\result.txt }
+          Get-Content C:\t\console.log | Select-Object -Last 60
       - name: Keep pictures and results
         if: always()
         run: |
-          mkdir -p out && cp /c/t/*.png /c/t/*.txt /c/t/*.log out/ 2>/dev/null; cp "/c/t/ProCut/"*.mp4 "/c/t/ProCut/"*.mp3 out/ 2>/dev/null; ls -la out
+          mkdir -p out; for f in /c/t/*.png /c/t/*.txt /c/t/*.log /c/t/ProCut/*.mp4 /c/t/ProCut/*.mp3; do [ -f "$f" ] && cp "$f" out/; done; ls -la out
           cd out; git init -q -b procut-pc-logs; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com; echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "test run"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" procut-pc-logs
       - uses: softprops/action-gh-release@v2
         with:

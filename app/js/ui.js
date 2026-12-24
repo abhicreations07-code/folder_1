@@ -1,7 +1,7 @@
 import{h,$,icon,toast,dialog,menu}from'./dom.js';
 import D from'./data.js';
 import{Store,project,shot,sound,over,newId,dur,startOf,clipAt,total,aspect,sizeFrom,canvasSize,mmss,clamp,RATIOS}from'./model.js';
-import{api,url,probe,thumb,canvasUrl,strip,stripEvents,whole,AC,input}from'./media.js';
+import{api,url,probe,thumb,blobOf,canvasUrl,strip,stripEvents,whole,AC,input}from'./media.js';
 import{Player}from'./player.js';
 import{Timeline}from'./timeline.js';
 import{ADJ,HUES,ANIM,MOVE,SND,TIN,TLOOP,DECO,GRADES,SUBS,COLOURS,GRADS}from'./looks.js';
@@ -192,7 +192,7 @@ export async function act(a){const p=S.p,it=S.item,k=S.sel?.kind,t=Math.round(P.
   case'copy':if(it){clip={k,x:structuredClone(it)};toast('Copied.');}return;
   case'cut':if(it){clip={k,x:structuredClone(it)};act('delete');}return;
   case'paste':{if(!clip)return;const b=structuredClone(clip.x),k=clip.k;b.id=newId();S.edit(p=>{if(k==='clips'){b.tr='';p.clips.splice(p.clips.length?clipAt(p,t)+1:0,0,b);}else{const d=dur(b);b.startMs=t;if(k==='overs')b.endMs=t+d;p[k].push(b);}});S.select(k,b.id);return;}
-  case'freeze':{const c=k==='clips'?it:p.clips[clipAt(p,t)];if(!c||c.type!=='video')return;const i=p.clips.indexOf(c),d=t-startOf(p,i);if(d<0||d>dur(c))return toast('Put the playhead on the video.');const im=await thumb(c.uri,'video',c.inMs+d*c.speed,Math.min(2160,c.h)),b=await im.convertToBlob({type:'image/jpeg',quality:.95});const file=await api.saveStart('lib:freeze.jpg').catch(()=>null);if(!file)return toast('The picture could not be kept.');await api.saveWrite(file,0,new Uint8Array(await b.arrayBuffer()));await api.saveEnd(file,true);
+  case'freeze':{const c=k==='clips'?it:p.clips[clipAt(p,t)];if(!c||c.type!=='video')return;const i=p.clips.indexOf(c),d=t-startOf(p,i);if(d<0||d>dur(c))return toast('Put the playhead on the video.');const im=await thumb(c.uri,'video',c.inMs+d*c.speed,Math.min(2160,c.h)),b=await blobOf(im,'image/jpeg',.95);const file=await api.saveStart('lib:freeze.jpg').catch(()=>null);if(!file)return toast('The picture could not be kept.');await api.saveWrite(file,0,new Uint8Array(await b.arrayBuffer()));await api.saveEnd(file,true);
     S.edit(p=>{const f=shot({...c,id:newId(),type:'image',uri:file.path,name:'Freeze',inMs:0,outMs:2000,srcMs:4000,speed:1,tr:'',trMs:0,hasAudio:false,ain:0,aout:0,w:im.width,h:im.height});let at=i+1;if(d>60&&d<dur(c)-60){const b=structuredClone(c);b.id=newId();b.inMs=Math.round(c.inMs+d*c.speed);c.outMs=b.inMs;b.tr='';b.ain=0;c.aout=0;p.clips.splice(at,0,b);}else if(d<=60)at=i;p.clips.splice(at,0,f);S.sel={kind:'clips',id:f.id};});return;}
   case'unlink':{if(!it||it.type!=='video'||!it.hasAudio)return;const s=k==='clips'?startOf(p,p.clips.indexOf(it)):it.startMs,a2=sound({uri:it.uri,name:it.name,srcMs:it.srcMs,inMs:it.inMs,outMs:it.outMs,speed:it.speed,volume:it.volume,startMs:s,kind:'music',snd:it.snd,nr:it.nr});S.edit(p=>{it.mute=true;p.audio.push(a2);});S.select('audio',a2.id);return;}
   case'replace':{if(!it)return;const l=await add(await api.pick(k==='audio'?'audio':'media'));const m=l[0];if(!m)return;S.edit(()=>{const len=dur(it);Object.assign(it,{uri:m.uri,name:m.name,srcMs:m.srcMs,inMs:0});if(k!=='audio'){Object.assign(it,{type:m.type,w:m.w,h:m.h,hasAudio:m.hasAudio});if(m.type==='image')it.speed=1;}it.outMs=it.type==='image'?len:Math.min(m.srcMs,Math.round(len*it.speed));});return;}

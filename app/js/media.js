@@ -30,7 +30,8 @@ export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pic
 const queue=[];let busy=0;function run(){while(busy<2&&queue.length){busy++;queue.shift()().catch(e=>console.warn('strip',e)).finally(()=>{busy--;run();});}}
 export async function thumb(uri,type,ms=0,h=270){if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.round(b.width/b.height*h),h);c.getContext('2d').drawImage(b,0,0,c.width,h);return c;}
   const t=await input(uri).getPrimaryVideoTrack();const f=await new MB.CanvasSink(t,{height:h,fit:'contain'}).getCanvas(await t.getFirstTimestamp()+ms/1000);return f?.canvas;}
-export const canvasUrl=async(c,q=.8)=>{const b=await c.convertToBlob({type:'image/jpeg',quality:q});return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});};
+export const blobOf=(c,type='image/jpeg',quality=.9)=>c.convertToBlob?c.convertToBlob({type,quality}):new Promise(r=>c.toBlob(r,type,quality));
+export const canvasUrl=async(c,q=.8)=>{const b=await blobOf(c,'image/jpeg',q);return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});};
 
 // ---- sound ----
 export const AC=new AudioContext({sampleRate:48000,latencyHint:'interactive'});
