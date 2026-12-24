@@ -99,7 +99,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
       if (l.id != id) marks.addAll([l.startMs.toDouble(), l.endMs.toDouble()]);
     }
     double? best;
-    var d = ms(9), at = 0.0;
+    var d = ms(16), at = 0.0;
     for (final m in marks) {
       for (final e in len == 0 ? [0.0] : [0.0, len]) {
         if ((start + e - m).abs() < d) {
@@ -181,6 +181,8 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
                                     for (final a in _lastOn(audL[l], (x) => x.id)) ..._bar(a.id, Sel.audio, a.startMs, a.endMs, ay + l * (_lane + _gap), _audioBody(a), audio: a),
                                 ],
                                 ..._clips(my),
+                                // the place where two edges stick together
+                                if (_snapAt != null) Positioned(key: const ValueKey('snap'), left: this.at(_snapAt!) - 1, top: 0, bottom: 0, width: 2, child: const ColoredBox(color: K.gold)),
                               ]),
                             ),
                           ]),
@@ -444,7 +446,27 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
   double _held = 0; // how far the held bar has already moved
   double? _acc; // un-snapped position while dragging
 
+  Shot? _moved1; // the layer that was just moved
+
+  /// Like a magnet: a small gap or overlap beside another video is closed when the finger is lifted.
+  void _stick(Shot c) {
+    for (final o in ed.p.layers) {
+      if (o.id == c.id) continue;
+      if ((c.startMs - o.endMs).abs() < 450) {
+        c.startMs = o.endMs;
+        break;
+      }
+      if ((c.endMs - o.startMs).abs() < 450 && o.startMs - c.durMs >= 0) {
+        c.startMs = o.startMs - c.durMs;
+        break;
+      }
+    }
+    HapticFeedback.lightImpact();
+  }
+
   void _endDrag() {
+    if (_moved1 != null) _stick(_moved1!);
+    _moved1 = null;
     setState(() => _tip = null);
     _snapAt = null;
     _acc = null;
@@ -493,6 +515,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           over.startMs = v;
           over.endMs = v + len.round();
         } else if (layer != null) {
+          _moved1 = layer;
           layer.startMs = math.min(v, math.max(0, ed.p.durMs - 200));
         } else {
           audio!.startMs = math.min(v, math.max(0, ed.p.durMs - 200));

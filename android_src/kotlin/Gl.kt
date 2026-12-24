@@ -157,7 +157,8 @@ class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
     val my = if (j.optBoolean("my")) -1f else 1f
     val bg = if (layer) 0 else j.optInt("bg", 0)
     val bgCol = j.optJSONArray("bgCol")?.floats() ?: floatArrayOf(0f, 0f, 0f)
-    val adj = j.optJSONArray("adj")?.floats()?.copyOf(12) ?: FloatArray(12)
+    val adj = j.optJSONArray("adj")?.floats()?.copyOf(42) ?: FloatArray(42)
+    val hsl = (18 until 42).any { adj[it] != 0f }   // single colours are changed
     val flt = j.optJSONArray("flt")?.floats()?.copyOf(16) ?: FloatArray(16)
     val fi = j.optDouble("fi", 0.0).toFloat()
     val fx = j.optInt("fx", 0)
@@ -284,7 +285,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             }
         }
         dst()
-        clips.getOrPut(l.fx) { Prog(Shaders.get(ctx, "vert.glsl"), "#define FX ${l.fx}\n" + Shaders.get(ctx, "clip.glsl")) }.apply {
+        clips.getOrPut(l.fx * 2 + (if (l.hsl) 1 else 0)) { Prog(Shaders.get(ctx, "vert.glsl"), "#define FX ${l.fx}\n#define HSL ${if (l.hsl) 1 else 0}\n" + Shaders.get(ctx, "clip.glsl")) }.apply {
             use()
             tex("uTex", tex, 0)
             tex("uBg", bgA?.tex ?: tex, 1)

@@ -98,7 +98,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     ed.clip!.adj[2] = 0.6;
     ed.live();
     await _shot('05_adjust');
-    ed.edit(() => ed.clip!.adj[2] = 0);
+    ed.edit(() => ed.clip!.adj[33] = 0.9);
     ed.select(Sel.clip, ed.p.clips[1].id);
     ed.open('transition');
     ed.seek(ed.p.startOf(1) + 430);
@@ -230,6 +230,19 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     q = box(ed.p.layers[0].id)!;
     await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
     ok('finger: drag layer', (ed.p.layers[0].startMs - 260 / dpr / 64 * 1000).abs() < 400, ed.p.layers[0].startMs);
+    // magnet: the second video is cut short and the first is dropped a little after it
+    ed.edit(() {
+      final a = ed.p.layers[1];
+      a.outMs = a.inMs + 2000;
+      ed.p.layers[0].startMs = 700;
+    });
+    q = box(ed.p.layers[0].id)!;
+    final want = (2300 - 700) * 64 / 1000 * dpr; // would end 0.3 s after the other one
+    await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + want, q.center.dy), 1500);
+    ok('finger: magnet joins two videos', ed.p.layers[0].startMs == ed.p.layers[1].endMs, '${ed.p.layers[1].endMs} and ${ed.p.layers[0].startMs}');
+    await _shot('12h_magnet');
+    ed.undo();
+    ed.undo();
     ed.seek(500);
     await Future.delayed(const Duration(seconds: 2));
     final t1 = ed.t.value;

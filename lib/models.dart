@@ -59,7 +59,7 @@ class Shot {
         fadeIn = _i(m['fadeIn']),
         fadeOut = _i(m['fadeOut']),
         bgCol = [for (final x in (m['bgCol'] ?? [0, 0, 0])) _d(x)],
-        adj = [for (final x in (m['adj'] ?? List.filled(12, 0))) _d(x)];
+        adj = [for (var i = 0; i < 42; i++) i < ((m['adj'] as List?)?.length ?? 0) ? _d(m['adj'][i]) : 0.0];
 
   int get endMs => startMs + durMs;
   bool get image => type == 'image';

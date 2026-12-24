@@ -14,7 +14,9 @@ uniform vec2 uMir;      // 1 or -1
 uniform float uBgMode;  // 0 colour, 1 blur
 uniform vec3 uBgCol;
 uniform float uAlpha;
-uniform float uA[12];   // bright contrast sat exposure temp tint highlights shadows sharpen vignette fade hue
+// 0 bright, contrast, sat, exposure, 4 temp, tint, highlights, shadows, 8 sharpen, vignette, fade, hue,
+// 12 brilliance, whites, blacks, clarity, 16 grain, vibrance, then 8 colours x (hue, sat, light) from 18
+uniform float uA[42];
 uniform float uF[16];   // filter
 uniform float uFi;
 uniform float uFxI;
@@ -161,14 +163,40 @@ vec3 overFx(vec2 uv, vec3 k){
 }
 vec3 satc(vec3 c, float s){ return mix(vec3(luma(c)), c, s); }
 vec3 hueRot(vec3 c, float a){ vec3 k = vec3(0.57735); return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cos(a)); }
+#if HSL
+vec3 oneHsl(vec3 k, float h, float s, float centre, float wide, float dh, float ds, float dl){
+  float d = abs(h-centre); d = min(d, 360.0-d); float w = (1.0-smoothstep(wide*0.45, wide, d))*smoothstep(0.03, 0.22, s);
+  if (w < 0.001) return vec3(0.0);
+  vec3 q = hueRot(k, -dh*0.6); float l = luma(k); q += l-luma(q);
+  q = satc(q, 1.0+(ds > 0.0 ? ds*1.2 : ds)); q *= 1.0+dl*0.75;
+  return (q-k)*w;
+}
+vec3 hsl(vec3 k){
+  float mx = max(k.r,max(k.g,k.b)), mn = min(k.r,min(k.g,k.b)), c = mx-mn; if (c < 0.004) return k;
+  float h = mx == k.r ? mod((k.g-k.b)/c, 6.0) : (mx == k.g ? (k.b-k.r)/c+2.0 : (k.r-k.g)/c+4.0); h *= 60.0; float s = c/mx;
+  vec3 o = k;
+  o += oneHsl(k,h,s,0.0,30.0,uA[18],uA[19],uA[20]); o += oneHsl(k,h,s,30.0,30.0,uA[21],uA[22],uA[23]);
+  o += oneHsl(k,h,s,58.0,32.0,uA[24],uA[25],uA[26]); o += oneHsl(k,h,s,115.0,55.0,uA[27],uA[28],uA[29]);
+  o += oneHsl(k,h,s,180.0,35.0,uA[30],uA[31],uA[32]); o += oneHsl(k,h,s,222.0,38.0,uA[33],uA[34],uA[35]);
+  o += oneHsl(k,h,s,272.0,32.0,uA[36],uA[37],uA[38]); o += oneHsl(k,h,s,318.0,36.0,uA[39],uA[40],uA[41]);
+  return clamp(o,0.0,1.0);
+}
+#endif
 vec3 adjust(vec3 k){
-  k *= exp2(uA[3]*1.5);
+#if HSL
+  k = hsl(k);
+#endif
+  k *= exp2(uA[3]*1.1);
   k += uA[0]*0.35;
   k += vec3(0.13,0.02,-0.13)*uA[4] + vec3(0.06,-0.08,0.06)*uA[5];
   float l = clamp(luma(k),0.0,1.0);
   k += uA[6]*0.35*smoothstep(0.45,1.0,l)*(uA[6]>0.0?1.0-l*0.55:1.0) + uA[7]*0.35*(1.0-smoothstep(0.0,0.55,l))*(uA[7]<0.0?1.0:0.35+l);
+  l = clamp(luma(k),0.0,1.0);
+  k += uA[12]*0.42*(1.0-l)*smoothstep(0.0,0.35,l)*(1.0-smoothstep(0.55,1.0,l));
+  k += uA[13]*0.22*l*l*l + uA[14]*0.20*(1.0-l)*(1.0-l)*(1.0-l);
   k = (k-0.5)*(1.0+(uA[1]>0.0?uA[1]*0.9:uA[1]*0.7))+0.5;
   k = satc(k, 1.0+(uA[2]>0.0?uA[2]*1.2:uA[2]));
+  if (abs(uA[17])>0.001) { float v = max(k.r,max(k.g,k.b))-min(k.r,min(k.g,k.b)); k = satc(k, 1.0+uA[17]*(uA[17]>0.0?1.3:0.9)*(1.0-smoothstep(0.1,0.7,v))); }
   if (abs(uA[11])>0.001) k = hueRot(k, uA[11]*PI);
   k = mix(k, k*0.72+0.17, uA[10]);
   return clamp(k,0.0,1.0);
@@ -192,10 +220,14 @@ void main(){
 #if FX == 0
   if (uA[8] > 0.001) { vec2 d = 1.0/uOut*max(1.0, max(uOut.x,uOut.y)/1600.0);
     vec3 b = (src(vUv+vec2(d.x,0.))+src(vUv-vec2(d.x,0.))+src(vUv+vec2(0.,d.y))+src(vUv-vec2(0.,d.y)))*0.25; k = clamp(k+(k-b)*uA[8]*2.2,0.0,1.0); }
+  if (abs(uA[15]) > 0.001) { vec3 b = vec3(0.0); float r = min(uOut.x,uOut.y)*0.022;
+    for (int i=0;i<12;i++){ float a = float(i)*2.39996; b += src(vUv+vec2(cos(a),sin(a))*r*sqrt((float(i)+0.5)/12.0)/uOut); }
+    float m = luma(k); m = 1.0-abs(m*2.0-1.0)*0.6; k = clamp(k+(luma(k)-luma(b/12.0))*uA[15]*1.1*m,0.0,1.0); }
 #endif
   k = adjust(k);
   if (uFi > 0.001) k = filt(k, vUv);
   k = overFx(vUv, k);
   k *= 1.0-uA[9]*0.9*smoothstep(0.30,0.82,length(vUv-0.5));
+  if (uA[16] > 0.001) k += (hash(floor(vUv*uOut/max(min(uOut.x,uOut.y)/900.0,1.0))+floor(uT*24.0)*17.0)-0.5)*0.30*uA[16];
   gl_FragColor = vec4(clamp(k,0.0,1.0)*uAlpha, 1.0);
 }

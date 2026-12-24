@@ -488,36 +488,110 @@ class _Adjust extends StatefulWidget {
 
 class _AdjustState extends State<_Adjust> {
   static const l = <(String, IconData, int, bool)>[
-    ('Brightness', Icons.light_mode_rounded, 0, true), ('Contrast', Icons.contrast_rounded, 1, true), ('Saturation', Icons.palette_rounded, 2, true), ('Exposure', Icons.exposure_rounded, 3, true),
-    ('Warmth', Icons.thermostat_rounded, 4, true), ('Tint', Icons.water_drop_rounded, 5, true), ('Highlights', Icons.wb_sunny_outlined, 6, true), ('Shadows', Icons.nights_stay_rounded, 7, true),
-    ('Sharpen', Icons.change_history_rounded, 8, false), ('Vignette', Icons.vignette_rounded, 9, false), ('Fade', Icons.blur_linear_rounded, 10, false), ('Hue', Icons.color_lens_rounded, 11, true),
+    ('Brightness', Icons.light_mode_rounded, 0, true), ('Contrast', Icons.contrast_rounded, 1, true), ('Saturation', Icons.palette_rounded, 2, true), ('Vibrance', Icons.colorize_rounded, 17, true),
+    ('Exposure', Icons.exposure_rounded, 3, true), ('Brilliance', Icons.flare_rounded, 12, true), ('Highlights', Icons.wb_sunny_outlined, 6, true), ('Shadows', Icons.nights_stay_rounded, 7, true),
+    ('Whites', Icons.circle_outlined, 13, true), ('Blacks', Icons.circle, 14, true), ('Warmth', Icons.thermostat_rounded, 4, true), ('Tint', Icons.water_drop_rounded, 5, true), ('Hue', Icons.color_lens_rounded, 11, true),
+    ('Sharpen', Icons.change_history_rounded, 8, false), ('Clarity', Icons.hdr_strong_rounded, 15, true), ('Grain', Icons.grain_rounded, 16, false), ('Fade', Icons.blur_linear_rounded, 10, false), ('Vignette', Icons.vignette_rounded, 9, false),
   ];
-  int i = 0;
+  static const colours = [0xFFFF4B4B, 0xFFFF9A3D, 0xFFFFE04A, 0xFF4CD964, 0xFF35D6E0, 0xFF4C7DFF, 0xFF9B5CFF, 0xFFFF4FC3];
+  int i = 0, h = 0;
+  bool hsl = false;
+
+  Widget _bar(String name, int k, bool both) {
+    final c = widget.c, ed = widget.ed;
+    return Bar(name, c.adj[k], both ? -1 : 0, 1, '${c.adj[k] > 0 && both ? '+' : ''}${(c.adj[k] * 100).round()}', mid: 0, onStart: ed.begin, onEnd: ed.commit, onChanged: (v) {
+      c.adj[k] = v.abs() < 0.02 ? 0 : v;
+      ed.live();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.c, ed = widget.ed;
-    final (name, _, k, both) = l[i];
     return Column(children: [
-      const SizedBox(height: 14),
+      const SizedBox(height: 8),
       SizedBox(
-        height: 76,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [
-          for (var n = 0; n < l.length; n++)
-            SizedBox(width: 76, child: Stack(alignment: Alignment.center, children: [
-              Tool(l[n].$2, l[n].$1, () => setState(() => i = n), on: n == i),
-              if (c.adj[l[n].$3] != 0) Positioned(top: 2, right: 20, child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: K.gold, shape: BoxShape.circle))),
-            ])),
+        height: 38,
+        child: Row(children: [
+          const SizedBox(width: 14),
+          Pill('Adjust', !hsl, () => setState(() => hsl = false)),
+          Pill('HSL colours', hsl, () => setState(() => hsl = true)),
+          const Spacer(),
+          IconButton(
+            tooltip: 'Enhance',
+            onPressed: () => ed.edit(() {
+              for (final (k, v) in const [(1, 0.12), (17, 0.25), (12, 0.20), (7, 0.12), (15, 0.18), (8, 0.15)]) {
+                c.adj[k] = v;
+              }
+            }),
+            icon: const Icon(Icons.auto_awesome_rounded, color: K.gold),
+          ),
+          IconButton(tooltip: 'Reset', onPressed: () => ed.edit(() => c.adj = List.filled(42, 0.0, growable: true)), icon: const Icon(Icons.restart_alt_rounded)),
+          const SizedBox(width: 6),
         ]),
       ),
-      const SizedBox(height: 8),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: Bar(name, c.adj[k], both ? -1 : 0, 1, '${(c.adj[k] * 100).round()}', mid: 0, onStart: ed.begin, onEnd: ed.commit, onChanged: (v) {
-          c.adj[k] = v.abs() < 0.02 ? 0 : v;
-          ed.live();
-        }),
-      ),
-      TextButton.icon(onPressed: () => ed.edit(() => c.adj = List.filled(12, 0.0, growable: true)), icon: const Icon(Icons.restart_alt_rounded, size: 18), label: const Text('Reset')),
+      if (!hsl) ...[
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 88,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [
+            for (var n = 0; n < l.length; n++)
+              Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => i = n),
+                  child: SizedBox(
+                    width: 74,
+                    child: Column(children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: K.card, border: Border.all(color: n == i ? K.gold : K.line, width: n == i ? 2 : 1)),
+                        // a changed one shows its number in place of the picture
+                        child: c.adj[l[n].$3] == 0
+                            ? Icon(l[n].$2, size: 22, color: n == i ? K.gold : K.text)
+                            : Text('${(c.adj[l[n].$3] * 100).round()}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: K.gold)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(l[n].$1, maxLines: 1, style: TextStyle(fontSize: 11.5, color: n == i ? K.gold : const Color(0xFFCBD0DB))),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: _bar(l[i].$1, l[i].$3, l[i].$4)),
+      ] else ...[
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 48,
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            for (var n = 0; n < 8; n++)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => h = n),
+                child: SizedBox(
+                  width: 42,
+                  height: 48,
+                  child: Center(
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(color: Color(colours[n]), shape: BoxShape.circle, border: Border.all(color: n == h ? Colors.white : Colors.transparent, width: 3)),
+                      child: c.adj.sublist(18 + n * 3, 21 + n * 3).any((v) => v != 0) ? const Icon(Icons.check_rounded, size: 17, color: Colors.black) : null,
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.symmetric(horizontal: 18), children: [_bar('Hue', 18 + h * 3, true), _bar('Saturation', 19 + h * 3, true), _bar('Light', 20 + h * 3, true)]),
+        ),
+      ],
     ]);
   }
 }
