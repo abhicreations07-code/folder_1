@@ -37,6 +37,7 @@ export async function saveVideo(p,o,tell,signal){
   const canvas=new OffscreenCanvas(W,H),r=new Renderer(canvas,true,false),feeds=new Map(),imgs=new Map();
   for(const c of[...p.clips,...p.layers])if(c.type==='image'&&!imgs.has(c.uri)){const b=await loadPhoto(c.uri);imgs.set(c.uri,{img:b,w:b.width,h:b.height,v:1});}
   for(const x of p.overs)if(x.kind==='photo'){photo(x.uri);for(let i=0;i<200&&!photo(x.uri);i++)await new Promise(r=>setTimeout(r,25));}
+  for(const c of[...p.clips,...p.layers])if(c.sc)for(const u of[...c.sc.photos.map(q=>q.uri),c.sc.bg?.uri].filter(Boolean)){photo(u);for(let i=0;i<400&&!photo(u);i++)await new Promise(r=>setTimeout(r,25));}
   await fontsOf(p);await document.fonts.ready;await lutsReady;await cubesReady;
   // the moments of its file that each video is asked for
   const plan=new Map(),ask=(c,k,ms)=>{if(c.type==='image')return;let l=plan.get(c.id);if(!l)plan.set(c.id,l={c,f:[],t:[]});if(l.f.at(-1)!==k){l.f.push(k);l.t.push(Math.max(l.t.at(-1)??0,ms));}};

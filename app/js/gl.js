@@ -4,6 +4,7 @@ import {FXHEAD} from './pro.js';
 import {Flow} from './flow.js';
 import {caOf,coOf} from './anims.js';
 import {cubeOf} from './grade.js';
+import {Stage,moment} from './studio.js';
 import {TXM,setTx,way} from './trans.js';
 const trSrc=id=>TXM.get(id)?.src||(D.tr[id]?S.tr_head+D.tr[id]+S.tr_tail:null);
 import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt,srcOf} from './model.js';
@@ -70,6 +71,7 @@ float m=skin(clamp(k,0.,1.));
 if(uSkP>.001&&m>.001){y=l(k);vec3 c=k-y;float n=length(c);vec3 d=normalize(vec3(1.,.40,.06)-l(vec3(1.,.40,.06)));float cap=.10+.30*y;float t=min(n,mix(n,cap,step(cap,n)*.7));vec3 z=y+d*t;k=mix(k,z,m*uSkP*.55);k*=1.+m*uSkP*.10*(1.-smoothstep(.18,.55,y));}
 if(abs(uSk[0])+abs(uSk[1])+abs(uSk[2])+abs(uSk[3])>.001){k+=m*(vec3(.11,.02,-.11)*uSk[0]+vec3(.07,-.075,.05)*uSk[1]);k*=1.+m*uSk[2]*.45;float v=l(k);k=mix(k,v+(k-v)*(1.+uSk[3]*(uSk[3]>0.?.9:.85)),m);}
 gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,proOn=c=>{const x=c.cg;return !!x&&(!!x.det||!!x.skP||!!x.sk?.some(v=>v)||!!x.bal?.some(v=>v)||(x.pv??.5)!==.5&&!!c.adj[1]);};
+const UNP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.-vUv.y));float a=max(c.a,max(c.r,max(c.g,c.b)));gl_FragColor=vec4(a>.003?c.rgb/a:vec3(0.),a);}`;
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
 const CALM=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;void main(){vec3 a=vec3(0.);float w=0.;for(int i=0;i<81;i++){vec2 d=vec2(mod(float(i),9.)-4.,floor(float(i)/9.)-4.);float g=exp(-dot(d,d)/9.);a+=texture2D(uTex,vUv+d*uPx).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`;
 const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
@@ -127,10 +129,14 @@ export class Renderer{
     if(s.v[s.slot]!==src.v){if(s.v[s.slot^1]===src.v)s.slot^=1;else{s.slot^=1;if(!put(src,s.slot))return null;}}
     const b=this.upload(id+'~'+s.slot,null),a=this.upload(id+'~'+(s.slot^1),null),m1=s.m[s.slot],m0=s.m[s.slot^1];if(!b)return null;const d=m1-m0;if(!a||m0==null||!(d>.001&&d<.21)||a.w!==b.w||a.h!==b.h)return b;
     const k=clamp((src.a?src.at-m0:src.at-d-m0)/d,0,1);if(k<.02)return a;if(k>.98)return b;this.flow??=new Flow(this);return this.flow.mid(id,s.v[0]+'|'+s.v[1]+'|'+s.slot,a,b,k)||(k<.5?a:b);}
+  /** A scene of the photo studio, drawn like a picture of the size of the film. With motion blur the camera's shutter is open for a while. */
+  scene(c,lt,W,H){const st=this.stage??=new Stage(this),d=dur(c),n=this.live?1:Math.max(1,Math.round((c.sc.cam?.mb??.5)*8)),o=this.target('scene',W,H),clear=c.sc.bg?.clear;let ok=true;const uris=[...c.sc.photos.map(p=>p.uri),...(c.sc.bg?.uri?[c.sc.bg.uri]:[])];for(const u of uris)if(!photo(u)&&!st.ph.has(u))ok=false;if(!ok){this.late=true;return null;}
+    for(let i=0;i<n;i++){const t=Math.max(0,Math.min(d,lt+(n>1?((i+.5)/n-.5)*18:0))),to=n>1?this.target('scene1',W,H):o;if(!st.draw(moment(c.sc,t/d,t/1000),to,W,H,photo,clear)){this.late=true;return null;}if(n>1){const g=this.g;this.into(o);if(i){g.enable(g.BLEND);g.blendColor(0,0,0,1/(i+1));g.blendFunc(g.CONSTANT_ALPHA,g.ONE_MINUS_CONSTANT_ALPHA);}else g.disable(g.BLEND);const q=this.prog(S.copy);q.use();q.tex('uTex',to.tex,0);this.draw();g.disable(g.BLEND);}}
+    return o;}
   /** How a video comes, goes and moves all the time. */
   anim(c,dst,W,H,t,still,layer){const d=dur(c)/1000,go=(x,k,D,i=1)=>x&&this.pass(x.src,dst,W,H,q=>{q.f2('uR',W,H);q.f('uK',k);q.f('uD',D);q.f('uT',Math.max(0,t));q.f('uI',i);q.f('uL',layer?1:0);});
     if(c.combo)go(coOf(c.combo),clamp(t/d,0,1),1,c.comboI??1);if(c.ain>100&&t<c.aind)go(caOf(c.ain),t/c.aind,1);if(!still&&c.aout>100&&t>d-c.aoutd)go(caOf(c.aout),(d-t)/c.aoutd,-1);}
-  tidy(){const n=performance.now(),g=this.g;for(const[k,t]of this.tex)if(n-t.used>9000){g.deleteTexture(t.tex);this.tex.delete(k);}}
+  tidy(){this.stage?.tidy();const n=performance.now(),g=this.g;for(const[k,t]of this.tex)if(n-t.used>9000){g.deleteTexture(t.tex);this.tex.delete(k);}}
   forget(){for(const t of this.tex.values())this.g.deleteTexture(t.tex);this.tex.clear();}
 
   clip(c,tx,W,H,t,dst,{still,layer,alpha=true}={}){
@@ -158,17 +164,17 @@ export class Renderer{
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
-    const one=(c,lt,role,dst)=>{const tx=this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
+    const one=(c,lt,role,dst)=>{const tx=c.sc?this.scene(c,clamp(lt,0,dur(c)),W,H):this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
       const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
       if(x&&trSrc(p.clips[x.b].tr)){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
         this.into(base);const f=this.ask(trSrc(B.tr))||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);const tm=TXM.get(B.tr);f.f('progress',tm?way(B.trp,k):/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);if(tm)setTx(f,tm,B.trp);f.f('ratio',W/H);this.draw();
       }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
-    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
+    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=c.sc?this.scene(c,lt,W,H):this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
-      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id){this.film(c,tg,tg.w,tg.h);this.pro(c,tg,tg.w,tg.h);}this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
+      if(c.sc?.bg?.clear){this.into(tg);const u=this.prog(UNP);u.use();u.tex('uTex',tx.tex,0);this.draw();}else{this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id){this.film(c,tg,tg.w,tg.h);this.pro(c,tg,tg.w,tg.h);}}this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
       this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();
       const mv=c.m3,mk=clamp(lt/dur(c),0,1),ei=mv?.i?(1-clamp(lt/(mv.it||950),0,1))**3:0,eo=mv?.o?(1-clamp((dur(c)-lt)/(mv.ot||600),0,1))**3:0,at=(q,k)=>(q?q[0]+(q[1]-q[0])*mk:0)+(k&&mv?(mv.i?.[k]||0)*ei+(mv.o?.[k]||0)*eo:0),mz=mv?at(mv.z,'z'):1,X=.5+c.ox+ps.x+at(mv?.dx,'dx'),Y=.5+c.oy+ps.y+at(mv?.dy,'dy'),LW=fw*c.zoom*ps.s*mz,LH=fh*c.zoom*ps.s*mz,LR=c.ang*PI/180+ps.r+at(mv?.a,'a')*PI/180,put=(w,h,dy=0)=>j.f2('uE',c.brd||mv||c.ang?1.4/w:0,c.brd||mv||c.ang?1.4/h:0)||j.m4('uM',place(W,H,X,Y+dy/H,w,h,LR,clamp(at(mv?.y,'y'),-.75,.75),clamp(at(mv?.x,'x'),-.75,.75)));
       // a soft shadow and a paper frame behind the picture
