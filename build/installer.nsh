@@ -68,6 +68,23 @@ Var pcInner
   Page custom pcDone
 !macroend
 
+; the picture, a heading and a line under it
+!macro pcTop HEAD LINE
+  nsDialogs::Create 1018
+  Pop $pcPage
+  SetCtlColors $pcPage FFFFFF 0E0F11
+  !insertmacro PC Bitmap 0 0 780 330 ""
+  StrCpy $pcHero $0
+  ${NSD_SetImage} $pcHero "$PLUGINSDIR\hero.bmp" $pcImg
+  !insertmacro PC Label 40 356 460 32 "${HEAD}"
+  SendMessage $0 ${WM_SETFONT} $pcH1 1
+  SetCtlColors $0 FFFFFF 0E0F11
+  !insertmacro PC Label 40 394 460 24 "${LINE}"
+  SendMessage $0 ${WM_SETFONT} $pcH2 1
+  SetCtlColors $0 9A9DA6 0E0F11
+  StrCpy $pcPath $0
+!macroend
+
 !macro customHeader
 Function pcGui
   InitPluginsDir
@@ -141,23 +158,6 @@ Function pcGui
   System::Call 'gdi32::CreateFont(i -$1, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, t "Segoe UI")p.r0'
   StrCpy $pcH2 $0
 FunctionEnd
-
-; the picture, a heading and a line under it
-!macro pcTop HEAD LINE
-  nsDialogs::Create 1018
-  Pop $pcPage
-  SetCtlColors $pcPage FFFFFF 0E0F11
-  !insertmacro PC Bitmap 0 0 780 330 ""
-  StrCpy $pcHero $0
-  ${NSD_SetImage} $pcHero "$PLUGINSDIR\hero.bmp" $pcImg
-  !insertmacro PC Label 40 356 460 32 "${HEAD}"
-  SendMessage $0 ${WM_SETFONT} $pcH1 1
-  SetCtlColors $0 FFFFFF 0E0F11
-  !insertmacro PC Label 40 394 460 24 "${LINE}"
-  SendMessage $0 ${WM_SETFONT} $pcH2 1
-  SetCtlColors $0 9A9DA6 0E0F11
-  StrCpy $pcPath $0
-!macroend
 
 Function pcWelcome
   !insertmacro pcTop "Install ProCut" "$pcDir"
