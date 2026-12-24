@@ -3,6 +3,37 @@ ManifestDPIAware true
 !define MUI_BGCOLOR "0E0F11"
 !define MUI_TEXTCOLOR "FFFFFF"
 
+; an open ProCut is asked to close, which saves the project; only if it does not answer it is ended
+!macro pcRunning OUT
+  nsExec::Exec `"$SYSDIR\cmd.exe" /C tasklist /FI "IMAGENAME eq ProCut.exe" /FO CSV /NH | "$SYSDIR\findstr.exe" /B /I /C:"\"ProCut.exe\""`
+  Pop ${OUT}
+!macroend
+!macro customCheckAppRunning
+  !define PCU ${__LINE__}
+  pcAgain_${PCU}:
+  !insertmacro pcRunning $R0
+  StrCmp $R0 0 0 pcFree_${PCU}
+  nsExec::Exec `"$SYSDIR\taskkill.exe" /IM ProCut.exe`
+  Pop $R0
+  StrCpy $R1 0
+  pcWait_${PCU}:
+    Sleep 500
+    !insertmacro pcRunning $R0
+    StrCmp $R0 0 0 pcFree_${PCU}
+    IntOp $R1 $R1 + 1
+    IntCmp $R1 12 0 pcWait_${PCU} 0
+  nsExec::Exec `"$SYSDIR\taskkill.exe" /F /T /IM ProCut.exe`
+  Pop $R0
+  Sleep 1200
+  !insertmacro pcRunning $R0
+  StrCmp $R0 0 0 pcFree_${PCU}
+  MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "Please close ProCut, then press Retry." /SD IDCANCEL IDRETRY pcAgain_${PCU}
+  Quit
+  pcFree_${PCU}:
+  Sleep 300
+  !undef PCU
+!macroend
+
 !ifndef BUILD_UNINSTALLER
 !include nsDialogs.nsh
 !include LogicLib.nsh
@@ -34,6 +65,8 @@ Var pcInner
 !macro pcHide ID
   GetDlgItem $0 $HWNDPARENT ${ID}
   ShowWindow $0 0
+  ; and out of the window, because some pages show them again
+  System::Call 'user32::SetWindowPos(p r0, p 0, i -3000, i -3000, i 0, i 0, i 0x15)'
 !macroend
 
 ; creates one control: TYPE X Y W H TEXT, left in $0

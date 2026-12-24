@@ -13,6 +13,10 @@ Start-Sleep 2;Shot 'i1_install';$h=$p.MainWindowHandle;Click $h 652 396;Start-Sl
 for($i=0;$i -lt 60;$i++){Start-Sleep 1;if(Test-Path "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe"){break}}
 Start-Sleep 4;Shot 'i4_ready';Click $h 652 396;Start-Sleep 9;Shot 'i5_app'
 "installer closed: $($p.HasExited)   app open: $([bool](Get-Process ProCut -ErrorAction SilentlyContinue))" | Tee-Object "$out\look.txt"
+# once more while ProCut is open, as when a new version is put over the old one
+$p=Start-Process $setup -PassThru;for($i=0;$i -lt 60 -and $p.MainWindowHandle -eq 0;$i++){Start-Sleep -m 500;$p.Refresh()}
+Start-Sleep 2;$h=$p.MainWindowHandle;Click $h 652 396;Start-Sleep 5;Shot 'j1_over_open';Start-Sleep 6;Shot 'j2_over_open';Start-Sleep 14;Shot 'j3_over_open';Click $h 652 396;Start-Sleep 8;Shot 'j4_app'
+"second time closed: $($p.HasExited)   app open: $([bool](Get-Process ProCut -ErrorAction SilentlyContinue))" | Tee-Object -Append "$out\look.txt"
 Get-Process ProCut -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Process "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe";Start-Sleep 4;Shot 'i6_uninstall'
 Get-Process | Where-Object {$_.ProcessName -match '^Un'} | Stop-Process -Force
