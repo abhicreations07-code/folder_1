@@ -6,7 +6,6 @@ function path(K,k){let i=0;while(i<K.length-2&&k>K[i+1][0])i++;const a=K[Math.ma
 const fl=(p,s,a=.012,n=0)=>[p[0]+sin(s*.7+n)*a,p[1]+sin(s*.9+n*2.1)*a,p[2]];
 const flowers=(L,s,c)=>L.map(([x,y,z,sz,sd,leaf,bl])=>({kind:'flower',p:[x+sin(s*.6+sd)*.012,y+sin(s*.8+sd*2)*.010,z],r:[0,sin(s*.5+sd)*.12,sd*1.3+sin(s*.45+sd)*.05],s:sz,seed:sd,leaf,c:c[Math.floor(sd)%c.length],bl:bl||0}));
 // ---- the vintage family album: torn prints on a table of memories, handwriting, soft photos near and far, light that floods in
-export const WRITE='The days we spent together stay with us for a long time. Small smiles, long walks and warm evenings at home. We keep these pictures close, and every one of them tells our story again.';
 const RECT={1:[[[0,.015,.74,.78]],[[0,.03,.88,.66]]],
  33:[[[-.225,.21,.43,.52],[.235,.195,.43,.52],[.01,-.215,.44,.54]],0],
  2:[[[-.225,-.005,.445,.80],[.232,.01,.445,.80]],[[-.02,.215,.86,.39],[.03,-.195,.86,.39]]],
@@ -23,7 +22,7 @@ const album=(id,n,d,slots,L,v,tilt,en,dr,rev)=>({id,n,g:'Vintage',d,slots,album:
  items:(k,s,_,ph,A=16/9,sc={})=>{const vh=2.09*(A<1?Math.min(1.75,1/A**.72):A<1.5?1.18:1),vw=vh*A,tall=A<.95?1:0,q=(1-sm(s/4.6*.5+.5))*2*(1-cl(s/4.6)),o=[],N=ph.length;
   const L2=L===3&&!tall&&ph.slice(0,3).filter(m=>m?.w>m?.h*1.1).length>=2?33:L;RECT[L2][tall].forEach(([x,y,w,h],i)=>{const m=ph[i%N],pa=cl(m?.w&&m?.h?m.w/m.h:1.4,.62,1.80);let H=h*vh,W=H*pa;if(W>w*vw){W=w*vw;H=W/pa;}const j=i+v;o.push({hero:i===0,ph:i,p:[x*vw+sin(s*.40+j)*.010-q*en[0]*.10*(i+1),y*vh+sin(s*.52+j*2)*.009-q*.16*(i+.5),[0,-.07,.05,-.03][i]+.05*q],r:[sin(s*.43+j)*.022+q*.10,sin(s*.36+j*1.7)*.045+q*en[0]*.22,(tilt[i%tilt.length]+sin(s*.31+j)*.35)*D],h:H,ar:pa,b:.021*Math.sqrt(vh/2.09),fr:9,seed:j*7.3+2,rev:rev?E(s,.35+i*.25,2.0+i*.25):1,sh:{a:.62,s:.20,x:.05+.02*sin(s*.4),y:.07+.012*cos(s*.4),z:.05}});});
   AROUND[v%3].forEach(([x,y,z,h,r],i)=>{const m=ph[(slots+i)%N],pa=cl(m?.w&&m?.h?m.w/m.h:1.4,.70,1.5),f=(3.42-z)/3.42;o.push({ph:slots+i,p:[x*vw*f*(1+(tall?.06:0))+sin(s*.3+i*2)*.02-q*en[0]*(z>0?.5:-.1),y*vh*f+sin(s*.37+i)*.016-q*en[1]*(z>0?.4:0),z],r:[0,sin(s*.3+i)*.06,r+sin(s*.25+i)*.01],h:h*(z>0?1.06:1.12)*(tall?.82:1),ar:pa,b:.022,fr:9,seed:i*5+v,bl:z>0?9:5,dim:z>0?.62:.55,a:z>0?.97:.92});});
-  const tx=sc.write??WRITE;if(tx.trim())PAGES[v%3].forEach(([x,y,z,w,r],i)=>{const f=(3.42-z)/3.42;o.push({kind:'script',text:tx,p:[x*vw*f,y*vh*f+sin(s*.2+i)*.01,z],r:[0,0,r],w:w*1.08,h:w*.675,a:(sc.ink??.60)*[1,.85,1][i],c:'#E6DAC6'});});return o;}});
+  const tx=sc.write??'';if(tx.trim())PAGES[v%3].forEach(([x,y,z,w,r],i)=>{const f=(3.42-z)/3.42;o.push({kind:'script',text:tx,p:[x*vw*f,y*vh*f+sin(s*.2+i)*.01,z],r:[0,0,r],w:w*1.08,h:w*.675,a:(sc.ink??.60)*[1,.85,1][i],c:'#E6DAC6'});});return o;}});
 const ALBUM=[
  album('v_one','Vintage Memory','One large torn print, a little turned, on a dark table of memories',1,1,0,[-1.6],[.5,-1.25,1.2,3],[-.16,.08,-.22]),
  album('v_tour','Vintage Family Tour','One print turned to the right, the camera comes from the side',1,1,1,[4.2],[-1.6,.25,.7,-5],[.18,.05,-.20]),
@@ -35,7 +34,7 @@ const ALBUM=[
  album('v_big','Vintage Big and Two','One large print with two small ones',3,32,2,[-4.2,-6.0,3.2],[.9,-1.1,.9,4],[-.18,.06,-.20]),
  album('v_wall','Vintage Collage','Four prints together like a page of an album',4,4,0,[4.4,-3.2,-2.0,3.6],[-.4,1.3,1.1,-3],[.14,-.10,-.24])];
 // ---- the comic book film: the photos are drawn in a book on a wooden table, wake up as real pictures and go back into the page
-const PI2=Math.PI/2,PG='#DCC9A2',INK='#1A0E07',WORDS=['ONE FINE DAY...','MEANWHILE...','LATER THAT DAY...','AND THEN...','A DAY TO REMEMBER','THE STORY GOES ON...'];
+const PI2=Math.PI/2,PG='#DCC9A2',INK='#1A0E07';
 const vtOf=A=>Math.tan(17*D)*(A<1?Math.min(1.75,1/A**.72):A<1.5?1.18:1),ratio=m=>m?.w&&m?.h?m.w/m.h:1.4;
 const panel=(ph,x,y,w,h,zo,o={})=>({ph,p:[x,y,.002],h,ar:w/h,b:.011,fr:10,c:INK,ink:1,zo,seed:ph*3+x*7+y*5,...o});
 const wood=(a=1,z=-.05)=>({kind:'paper',k:2,p:[0,0,z],w:36,h:30,a,zo:9});
@@ -51,12 +50,12 @@ const comic=(id,n,d,v,side,low,tilt,ob)=>({id,n,g:'Comic',d,slots:1,comic:1,sec:
    if(sw){const x=side>0?-hw/2-g-sw/2:hw/2+g+sw/2,n=C.hh/sw>1.7?2:1;for(let i=0;i<n;i++){const h=(hh-g*(n-1))/n;o.push(panel(P(j++),x,hh/2-h/2-i*(h+g),sw,h,7,{a:al}));}}
    const pw=W+2*m,ph2=top-bot+2*m,py=(top+bot)/2,sx=side>0?1:-1;o.unshift(wood(al),{kind:'paper',k:0,p:[cx-sx*(pw+.01),py,-.012],w:pw,h:ph2,c:PG,seed:-sx*2,a:al,zo:8.4,sh:{a:.7,s:.3}},{kind:'paper',k:0,p:[cx,py,0],w:pw,h:ph2,c:PG,seed:sx*(2+v),a:al,zo:8,sh:{a:.75,s:.32,x:.06*sx}});
    for(let i=0;i<4;i++){const h=.92,y0=top-h/2-i*(h+g);if(y0-h/2<bot-.1)break;o.push(panel(P(j++),cx-sx*(pw+.01),y0,W,h,7.2,{a:al}));}
-   o.push(panel(0,0,0,hw,hh,5,{hero:1,ink:C.ink,b:.013,dim:1+.55*C.fl,p:[0,0,.004]}));const t=(sc.say??WORDS[v%WORDS.length]);if(t.trim())o.push({kind:'label',st:'box',text:t,left:1,p:[-hw/2-.05,hh/2+.005,.01],r:[0,0,.025],h:.15,w:hw*.7,a:1-C.u,zo:4});return o;}});
+   o.push(panel(0,0,0,hw,hh,5,{hero:1,ink:C.ink,b:.013,dim:1+.55*C.fl,p:[0,0,.004]}));const t=(sc.say??'');if(t.trim())o.push({kind:'label',st:'box',text:t,left:1,p:[-hw/2-.05,hh/2+.005,.01],r:[0,0,.025],h:.15,w:hw*.7,a:1-C.u,zo:4});return o;}});
 // the cover, and how it opens around its left side
 const CW=2.02,CH=2.86,onCover=(l,th)=>{const c=cos(th),n=sin(th);return l.map(i=>{const x=i.p[0]+CW/2,z=i.p[2];return{...i,p:[-CW/2+x*c-z*n,i.p[1],x*n+z*c+.02],r:[0,-th,(i.r?.[2]||0)],cull:i.back?0:1};});};
 const book=(s,ph,th,sc,a=1)=>{const g=.05,o=[wood(),{kind:'paper',k:0,p:[.012,-.012,-.02],w:CW,h:CH,c:'#CDB98F',seed:3,zo:8.5,sh:{a:.85,s:.34,x:.12,y:.12}},{kind:'paper',k:0,p:[0,0,0],w:CW,h:CH,c:PG,seed:2,zo:8}];
   if(th>.01){const N=ph.length;let j=0;[[.80,[1,1.2]],[.92,[1]],[.82,[1.1,.9]]].reduce((y,[h,cut])=>{let x=-CW/2+.10;const W=CW-.2,S=cut.reduce((p,q)=>p+q,0);for(const c of cut){const w=(W-g*(cut.length-1))*c/S;o.push(panel(j++%N,x+w/2,y-h/2,w,h,7));x+=w+g;}return y-h-g;},CH/2-.10);}
-  const open=th>PI2;o.push(...onCover([{kind:'paper',k:open?0:1,p:[0,0,0],w:CW,h:CH,c:PG,seed:open?-2:4,back:1,zo:4},...(open?[]:[{ph:0,p:[0,-.10,.002],h:1.16,ar:(CW-.10)/1.16,b:.012,fr:10,c:INK,ink:1,seed:3,hero:1,zo:3},{kind:'label',st:'small',text:sc.sub??'A STORY OF OUR FAMILY',p:[0,1.24,.003],h:.17,w:CW*.82,zo:2.6},{kind:'label',st:'title',text:sc.name||'Our Story',p:[0,.83,.003],h:.62,w:CW*.90,zo:2.5},{kind:'label',st:'small',text:sc.by??'FAMILY ALBUM',p:[0,-1.02,.003],h:.24,w:CW*.7,zo:2.6}])],th));return o;};
+  const open=th>PI2;o.push(...onCover([{kind:'paper',k:open?0:1,p:[0,0,0],w:CW,h:CH,c:PG,seed:open?-2:4,back:1,zo:4},...(open?[]:[!sc.name&&!sc.sub&&!sc.by?{ph:0,p:[.035,0,.002],h:CH-.30,ar:(CW-.34)/(CH-.30),b:.02,fr:10,c:INK,ink:1,seed:3,hero:1,zo:3}:{ph:0,p:[0,-.10,.002],h:1.16,ar:(CW-.10)/1.16,b:.012,fr:10,c:INK,ink:1,seed:3,hero:1,zo:3},{kind:'label',st:'small',text:sc.sub||'',p:[0,1.24,.003],h:.17,w:CW*.82,zo:2.6},{kind:'label',st:'title',text:sc.name||'',p:[0,.83,.003],h:.62,w:CW*.90,zo:2.5},{kind:'label',st:'small',text:sc.by||'',p:[0,-1.02,.003],h:.24,w:CW*.7,zo:2.6}])],th));return o;};
 const cover=(id,n,d,sec,x)=>({id,n,g:'Comic',d,slots:1,comic:2,sec,bg:{k:1,c:'#C9A878',c2:'#1A120B'},key:'#FFF0D6',title:null,look:'Village Cinema Look',cam:null,...x});
 const COMICS=[
  comic('c_right','Comic Panel','The drawn photo wakes up and fills the picture',0,1,0,4.5,[.10,.20]),
