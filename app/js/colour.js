@@ -6,7 +6,18 @@ const X=(name,adj,lut,luk,lift=[0,0,0],gain=[0,0,0],hal=0,g='')=>({name,g,adj,lu
 /** Automatic models in groups. Every one keeps colour in the picture and detail in the dark parts. */
 // 24 to 26 turn yellow: leaves and sunlight stay green and white, not yellow. 18 and up are hue, colour and light of the eight colours
 const I='Indian Cinema',cine=(name,adj,lut,luk,lift,gain,hal,cg={})=>({...X(name,adj,lut,luk,lift,gain,hal,I),cg:{skP:.6,...cg}});
+const BE='Beauty',beau=(name,adj,lut,luk,lift,gain,hal,cg={})=>({...X(name,adj,lut,luk,lift,gain,hal,BE),film:.35,cg:{skP:.85,...cg}});
 export const AUTOS=[
+  beau('Premium Beauty Glow',{0:.15,3:.06,1:.16,17:.14,7:.11,6:-.26,25:-.14},'portrait',.30,[.0,.0,.004],[.022,.010,.0],.16,{glow:.42,sk:[.06,.02,.20,.02],tx:-.22,mic:.10,shp:[.28,.25,.35,.35],bgv:.10}),
+  beau('Luxury Golden Beauty',{0:.11,3:.04,1:.22,17:.16,4:.10,7:.09,6:-.26,9:.10},'p400',.34,[.006,.0,-.008],[.055,.026,-.034],.18,{glow:.30,sk:[.12,-.03,.14,.05],tx:-.12,det:.10,shp:[.26,.25,.35,.35],bgv:.08}),
+  beau('Crystal Clear Pro',{0:.08,3:.04,1:.26,17:.18,15:.55,42:.20,7:.16,6:-.24,34:.08},'c50',.14,[-.004,.0,.004],[.0,.002,.004],.0,{sk:[0,0,.08,0],det:.20,mic:.34,shp:[.55,.20,.55,.22],bgv:.16}),
+  beau('Hollywood Beauty Cinema',{0:.02,3:.0,1:.26,17:.10,15:.25,7:.18,6:-.28,9:.18,25:-.28,28:-.12},'c400',.50,[-.036,.004,.038],[.040,.012,-.022],.14,{glow:.16,sk:[.04,-.02,.18,-.02],tx:-.08,det:.18,pv:.45,shp:[.30,.25,.35,.30],bgv:-.06}),
+  beau('Indian Wedding Glow',{0:.13,3:.05,1:.24,17:.30,7:.10,6:-.28,19:.10,25:-.02,37:.10},'portrait',.34,[.008,.0,.0],[.044,.018,-.014],.24,{glow:.40,sk:[.08,.0,.20,.05],tx:-.14,det:.12,shp:[.28,.25,.35,.35],bgv:.18}),
+  beau('Soft Pastel Beauty',{0:.20,1:-.06,17:.04,2:-.10,7:.16,6:-.20,10:.08,25:-.24},'h400',.42,[.018,.014,.020],[.020,.014,.012],.26,{glow:.34,sk:[.02,.03,.12,-.08],tx:-.24,shp:[.18,.30,.25,.45],bgv:-.10}),
+  beau('Rich Contrast Pro',{0:.07,1:.32,17:.26,15:.42,7:.20,6:-.26,9:.16,14:-.10,25:-.10},'v50',.26,[-.012,-.004,.004],[.018,.008,-.006],.04,{sk:[.03,-.02,.12,-.02],det:.30,mic:.18,pv:.44,shp:[.42,.22,.45,.26],bgv:.12}),
+  beau('Natural Daylight Master',{0:.12,3:.06,1:.12,17:.16,15:.20,7:.18,6:-.24,24:.14,25:-.10,28:.06,34:.10},'c50',.10,[.0,.0,.002],[.004,.004,.002],.02,{sk:[.02,-.01,.12,0],det:.12,mic:.12,shp:[.34,.22,.40,.28],bgv:.10}),
+  beau('Sunset Film Beauty',{0:.06,1:.18,17:.18,4:.14,7:.16,6:-.32,9:.16,10:.05,22:.08},'amber',.42,[.014,-.004,.018],[.078,.022,-.052],.30,{glow:.30,sk:[.06,.02,.16,.0],tx:-.10,det:.08,shp:[.22,.28,.30,.38]}),
+  beau('Ultimate Camera Raw Master',{0:.10,3:.05,1:.28,17:.22,15:.35,42:.08,7:.18,6:-.30,13:.06,24:.12,25:-.12,28:.04,34:.10},'c50',.22,[-.010,.0,.010],[.020,.010,-.006],.08,{glow:.10,sk:[.04,-.01,.16,.0],tx:.06,det:.24,mic:.20,pv:.46,shp:[.48,.20,.50,.26],bgv:.14,cal:[.06,.04,.04,.06,-.04,.08]}),
   cine('Indian Cinema Bright',{0:.18,3:.10,1:.26,17:.24,15:.35,7:.16,6:-.24,9:.08,24:.16,25:-.12,28:.12,37:-.35,4:.05,34:.07},'c50',.40,[-.012,-.002,.012],[.026,.012,-.006],.10,{det:.20}),
   cine('Golden Movie Tone',{0:.10,3:.04,1:.24,17:.18,4:.12,15:.30,7:.12,6:-.24,9:.14,25:-.05},'gold',.55,[.004,.0,-.006],[.085,.034,-.06],.20,{det:.15}),
   cine('Teal Orange Cinema',{1:.32,17:.16,15:.35,7:.12,6:-.22,9:.18,24:.12,25:-.35,27:.42,28:-.18,30:.05,31:.10,33:-.30,34:.02},'film',.62,[-.065,.012,.070],[.065,.014,-.045],.12,{det:.18,skP:.8}),
@@ -124,7 +135,8 @@ const lk=x=>(x.luk||0)*(x.g==='Black and white'?1:.72);
 export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=c.sh=0;c.film=x?x.film??(x.g==='Black and white'?0:.85):0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;delete c.cg;delete c.cube;delete c.cubeK;if(!x)return;if(x.cg)c.cg=structuredClone(x.cg);for(const[i,v]of Object.entries(m||{}))c.adj[i]=+(v*({1:.5,7:.45,17:.5,14:.4,42:.6,6:1,4:.4,5:.4}[i]??1)*(+i===3&&v<0?1.1:1)).toFixed(3);add(c,x,1);c.lut=x.lut||'';c.luk=lk(x);}
 export const lookOf=n=>n==='Enhance'?ENHANCE:AUTOS.find(x=>x.name===n)||GRADES.find(x=>x.name===n);
 /** How strong the look is, without touching what was set by hand. */
-export function strength(c,k){const x=lookOf(c.grade);if(!x)return;add(c,x,k-(c.gk??1));c.gk=k;if(x.lut&&c.lut===x.lut)c.luk=clamp(lk(x)*k,0,1);}
+const cgAdd=(c,x,d)=>{if(!x.cg||!c.cg)return;for(const n of['det','mic','glow','tx','bgv'])if(x.cg[n])c.cg[n]=clamp((c.cg[n]||0)+x.cg[n]*d,-1,1);for(const n of['sk','cal'])x.cg[n]?.forEach((v,i)=>{if(v&&c.cg[n])c.cg[n][i]=clamp(c.cg[n][i]+v*d,-1,1);});if(x.cg.shp&&c.cg.shp)c.cg.shp[0]=clamp(c.cg.shp[0]+x.cg.shp[0]*d,0,1);};
+export function strength(c,k){const x=lookOf(c.grade);if(!x)return;add(c,x,k-(c.gk??1));cgAdd(c,x,k-(c.gk??1));c.gk=k;if(x.lut&&c.lut===x.lut)c.luk=clamp(lk(x)*k,0,1);}
 export const copyLook=(q,c)=>{q.adj=[...c.adj];q.wheel=structuredClone(c.wheel);for(const k of['filter','fi','grade','gk','lut','luk','nl','nc','sh','film'])q[k]=c[k];for(const k of['cg','cube','cubeK'])if(c[k]===undefined)delete q[k];else q[k]=structuredClone(c[k]);q.rgb=c.rgb?[...c.rgb]:null;};
 /** The three colours of the picture from left to right, as colourists read them. */
 const s0=typeof document==='undefined'?null:Object.assign(document.createElement('canvas'),{width:160,height:90});let sx=null;

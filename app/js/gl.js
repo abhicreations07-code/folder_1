@@ -58,19 +58,26 @@ float yk=clamp(Y(k),mn-.10*uS,mx+.10*uS);
 vec3 far=vec3(0.);for(int n=0;n<8;n++){float t=float(n)*.7854;far+=texture2D(uTex,vUv+vec2(cos(t),sin(t))*uPx*7.).rgb;}float micro=(ye-Y(far)*.125)*uS*.22*(1.-abs(ye-.5)*1.4);
 gl_FragColor=vec4(clamp(e+(yk-ye)+micro,0.,1.),q.a);}`;
 // contrast around a chosen point, detail of the middle tones, balance of three tone ranges, and skin
-const PRO=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx,uPv;uniform float uDet,uSkP;uniform vec3 uBs,uBm,uBh;uniform float uSk[4];
+const PRO=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx,uPv;uniform float uDet,uSkP;uniform vec3 uBs,uBm,uBh;uniform float uSk[4],uCal[6],uGlo,uTx,uBv,uMi;uniform vec4 uShp;
 float l(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float hue(vec3 c){float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),d=a-b;if(d<.0001)return 0.;float h=a==c.r?(c.g-c.b)/d:a==c.g?(c.b-c.r)/d+2.:(c.r-c.g)/d+4.;h*=60.;return h>180.?h-360.:h;}
 // how much a colour is skin, from fair to dark
 float skin(vec3 c){float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),s=(a-b)/max(a,.001),h=hue(c);return smoothstep(-6.,8.,h)*(1.-smoothstep(33.,44.,h))*smoothstep(.10,.22,s)*(1.-smoothstep(.66,.84,s))*smoothstep(.10,.22,a);}
+vec3 blr(float r){vec3 s=vec3(0.);float w=0.;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=float(i)*2.39996;float g=exp(-f*1.2);s+=texture2D(uTex,vUv+vec2(cos(a),sin(a))*sqrt(f)*uPx*r).rgb*g;w+=g;}return s/w;}
 void main(){vec4 q=texture2D(uTex,vUv);vec3 k=q.rgb;
+if(uShp.x>.001){vec3 b=blr(uShp.y);float d=l(k)-l(b);float e=abs(d);float ms=smoothstep(uShp.w*.055,uShp.w*.055+.02,e+.0005)*step(.0001,uShp.w)+step(uShp.w,.0001);float lim=.05+.16*uShp.z;d=clamp(d*(1.+uShp.z),-lim,lim);float sk=skin(k);k+=d*uShp.x*2.4*ms*(1.-.45*sk);}
+if(abs(uMi)>.001){float y0=l(k);k+=(l(q.rgb)-l(blr(7.)))*uMi*1.1*smoothstep(.02,.2,y0)*(1.-smoothstep(.7,.97,y0));}
+if(abs(uTx)>.001){float sk=skin(k);if(sk>.01){float hp=l(q.rgb)-l(blr(4.5));hp=uTx<0.?clamp(hp,-.09,.09)*.62:hp*1.5;k+=hp*uTx*sk;}}
+if(uCal[0]!=0.||uCal[1]!=0.||uCal[2]!=0.||uCal[3]!=0.||uCal[4]!=0.||uCal[5]!=0.){float g=min(k.r,min(k.g,k.b));vec3 c=k-g;vec3 R=vec3(1.,max(uCal[0],0.)*.45,max(-uCal[0],0.)*.45),G=vec3(max(-uCal[2],0.)*.45,1.,max(uCal[2],0.)*.45),B=vec3(max(uCal[4],0.)*.45,max(-uCal[4],0.)*.45,1.);vec3 n=c.r*R*(1.+uCal[1]*.6)+c.g*G*(1.+uCal[3]*.6)+c.b*B*(1.+uCal[5]*.6);float y0=l(k);n+=g;k=n+(y0-l(n));}
 if(abs(uDet)>.001){float s=0.,w=0.,y=l(k);for(int i=0;i<24;i++){float f=(float(i)+.5)/24.,a=float(i)*2.39996;float v=l(texture2D(uTex,vUv+vec2(cos(a),sin(a))*sqrt(f)*uPx*22.).rgb);float g=exp(-abs(v-y)*5.);s+=v*g;w+=g;}float m=smoothstep(.04,.30,y)*(1.-smoothstep(.62,.95,y));k+=(y-s/w)*uDet*1.3*m;}
 if(abs(uPv.x)>.0001)k=(k-uPv.y)*(1.+uPv.x*(uPv.x>0.?.9:.7))+uPv.y;
 k=clamp(k,0.,1.);float y=l(k);vec3 b=uBs*pow(1.-y,2.)+uBm*4.*y*(1.-y)*.6+uBh*y*y;if(dot(abs(b),vec3(1.))>.0001){k=clamp(k+b*.22,0.,1.);k+=(y-l(k))*.75;}
 float m=skin(clamp(k,0.,1.));
 if(uSkP>.001&&m>.001){y=l(k);vec3 c=k-y;float n=length(c);vec3 d=normalize(vec3(1.,.40,.06)-l(vec3(1.,.40,.06)));float cap=.10+.30*y;float t=min(n,mix(n,cap,step(cap,n)*.7));vec3 z=y+d*t;k=mix(k,z,m*uSkP*.55);k*=1.+m*uSkP*.10*(1.-smoothstep(.18,.55,y));}
-if(abs(uSk[0])+abs(uSk[1])+abs(uSk[2])+abs(uSk[3])>.001){k+=m*(vec3(.11,.02,-.11)*uSk[0]+vec3(.07,-.075,.05)*uSk[1]);k*=1.+m*uSk[2]*.45;float v=l(k);k=mix(k,v+(k-v)*(1.+uSk[3]*(uSk[3]>0.?.9:.85)),m);}
-gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,proOn=c=>{const x=c.cg;return !!x&&(!!x.det||!!x.skP||!!x.sk?.some(v=>v)||!!x.bal?.some(v=>v)||(x.pv??.5)!==.5&&!!c.adj[1]);};
+if(abs(uSk[0])+abs(uSk[1])+abs(uSk[2])+abs(uSk[3])>.001){k+=m*(vec3(.11,.02,-.11)*uSk[0]+vec3(.07,-.075,.05)*uSk[1]);k*=1.+m*uSk[2]*.45*mix(.35,1.,smoothstep(.10,.42,l(k)));float v=l(k);k=mix(k,v+(k-v)*(1.+uSk[3]*(uSk[3]>0.?.9:.85)),m);}
+if(abs(uBv)>.001){float v=l(k),mx=max(k.r,max(k.g,k.b)),sa=(mx-min(k.r,min(k.g,k.b)))/max(mx,.01);k=mix(k,v+(k-v)*(1.+uBv*(uBv>0.?.85*(1.-smoothstep(.55,.95,sa))*smoothstep(.04,.2,sa):.9)),1.-m);}
+if(uGlo>.001){vec3 s=vec3(0.);for(int i=0;i<20;i++){float f=(float(i)+.5)/20.,a=float(i)*2.39996;vec3 c=texture2D(uTex,vUv+vec2(cos(a),sin(a))*sqrt(f)*uPx*46.).rgb;s+=max(c-.30,0.)*(1.2-f);}s/=14.;k=1.-(1.-clamp(k,0.,1.))*(1.-s*uGlo*.55);}
+gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,proOn=c=>{const x=c.cg;return !!x&&(!!x.det||!!x.glow||!!x.tx||!!x.bgv||!!x.mic||!!x.shp?.[0]||!!x.cal?.some(v=>v)||!!x.skP||!!x.sk?.some(v=>v)||!!x.bal?.some(v=>v)||(x.pv??.5)!==.5&&!!c.adj[1]);};
 const UNP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.-vUv.y));float a=max(c.a,max(c.r,max(c.g,c.b)));gl_FragColor=vec4(a>.003?c.rgb/a:vec3(0.),a);}`;
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
 const CALM=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;void main(){vec3 a=vec3(0.);float w=0.;for(int i=0;i<81;i++){vec2 d=vec2(mod(float(i),9.)-4.,floor(float(i)/9.)-4.);float g=exp(-dot(d,d)/9.);a+=texture2D(uTex,vUv+d*uPx).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`;
@@ -192,7 +199,7 @@ export class Renderer{
     this.into(null);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();return true;}
 
   /** A film look: a table of 33 x 33 x 33 colours. */
-  pro(c,t,W,H){if(!proOn(c))return;const x=c.cg,b=x.bal||[0,0,0,0,0,0,0,0,0],u=Math.min(W,H)/1080;this.pass(PRO,t,W,H,q=>{q.f2('uPx',u/W,u/H);q.f2('uPv',(x.pv??.5)!==.5?c.adj[1]:0,x.pv??.5);q.f('uDet',x.det||0);q.f('uSkP',x.skP||0);q.f3('uBs',b.slice(0,3));q.f3('uBm',b.slice(3,6));q.f3('uBh',b.slice(6,9));q.fv('uSk',x.sk||[0,0,0,0]);});}
+  pro(c,t,W,H){if(!proOn(c))return;const x=c.cg,b=x.bal||[0,0,0,0,0,0,0,0,0],u=Math.min(W,H)/1080;this.pass(PRO,t,W,H,q=>{q.f2('uPx',u/W,u/H);q.f2('uPv',(x.pv??.5)!==.5?c.adj[1]:0,x.pv??.5);q.f('uDet',x.det||0);q.f('uSkP',x.skP||0);q.f3('uBs',b.slice(0,3));q.f3('uBm',b.slice(3,6));q.f3('uBh',b.slice(6,9));q.fv('uSk',x.sk||[0,0,0,0]);q.fv('uCal',x.cal||[0,0,0,0,0,0]);q.f('uGlo',x.glow||0);q.f('uTx',x.tx||0);q.f('uBv',x.bgv||0);q.f('uMi',x.mic||0);const z=x.shp||[];this.g.uniform4f(this.g.getUniformLocation(this.g.getParameter(this.g.CURRENT_PROGRAM),'uShp'),z[0]||0,.8+(z[1]??.25)*3.2,z[2]??.3,z[3]||0);});}
   film(c,t,W,H){this.lutPass(c,t,W,H);if(c.cube&&(c.cubeK??1)>0){const q=cubeOf(c.cube.id);if(q)this.table('cube:'+c.cube.id,q.data,c.cubeK??1,t,W,H);}if(c.film>0&&!c.pure)this.pass(FILMC,t,W,H,q=>{q.f("uA",c.film);q.f2("uPx",Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);});}
   lutPass(c,t,W,H){if(!c.lut||!(c.luk>0)||!lutData)return;const i=LUTS.findIndex(l=>l[0]===c.lut);if(i<0)return;this.table(c.lut,lutData.subarray(i*107811,(i+1)*107811),c.luk,t,W,H);}
   table(key,data,k,t,W,H){if(!this.ask(LUT)){this.late=true;return;}const g=this.g;let x=this.luts.get(key);if(!x){x=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,g.RGB8,33,33,33,0,g.RGB,g.UNSIGNED_BYTE,data);g.pixelStorei(g.UNPACK_ALIGNMENT,4);for(const[n,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_R,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_3D,n,v);this.luts.set(key,x);}
