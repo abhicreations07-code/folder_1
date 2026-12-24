@@ -5,15 +5,44 @@
   "description": "Video editor for Windows",
   "author": "Abhi Creations",
   "main": "main.js",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis --x64 --publish never" },
-  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
   "build": {
     "appId": "com.abhicreations.procut.desktop",
     "productName": "ProCut",
-    "files": ["main.js", "preload.js", "app/**/*"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
     "asar": true,
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "ProCut-Setup.exe" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": "always", "createStartMenuShortcut": true, "shortcutName": "ProCut", "runAfterFinish": true, "deleteAppDataOnUninstall": false }
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "ProCut-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "ProCut",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "installerSidebar": "build/installer/side.bmp",
+      "uninstallerSidebar": "build/installer/side.bmp"
+    }
   }
 }

@@ -1,0 +1,18 @@
+# Installs by clicking, like a person, and takes a picture of every page.
+param($setup,$out)
+Add-Type -AssemblyName System.Drawing,System.Windows.Forms
+Add-Type @'
+using System;using System.Runtime.InteropServices;
+public class W{[DllImport("user32.dll")]public static extern bool ClientToScreen(IntPtr h,ref P p);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);public struct P{public int X,Y;}}
+'@
+function Shot($n){$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$m=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($m);$g.CopyFromScreen(0,0,0,0,$m.Size);$m.Save("$out\$n.png")}
+function Click($h,$x,$y){$p=New-Object W+P;$p.X=$x;$p.Y=$y;[W]::ClientToScreen($h,[ref]$p)|Out-Null;[W]::SetForegroundWindow($h)|Out-Null;[W]::SetCursorPos($p.X,$p.Y)|Out-Null;Start-Sleep -m 200;[W]::mouse_event(2,0,0,0,0);[W]::mouse_event(4,0,0,0,0)}
+New-Item -ItemType Directory -Force $out | Out-Null
+$p=Start-Process $setup -PassThru;for($i=0;$i -lt 60 -and $p.MainWindowHandle -eq 0;$i++){Start-Sleep -m 500;$p.Refresh()}
+Start-Sleep 2;Shot 'i1_install';$h=$p.MainWindowHandle;Click $h 652 396;Start-Sleep -m 2500;Shot 'i2_progress';Start-Sleep 4;Shot 'i3_progress'
+for($i=0;$i -lt 60;$i++){Start-Sleep 1;if(Test-Path "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe"){break}}
+Start-Sleep 4;Shot 'i4_ready';Click $h 652 396;Start-Sleep 9;Shot 'i5_app'
+"installer closed: $($p.HasExited)   app open: $([bool](Get-Process ProCut -ErrorAction SilentlyContinue))" | Tee-Object "$out\look.txt"
+Get-Process ProCut -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Process "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe";Start-Sleep 4;Shot 'i6_uninstall'
+Get-Process | Where-Object {$_.ProcessName -match '^Un'} | Stop-Process -Force
