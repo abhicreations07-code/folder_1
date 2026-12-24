@@ -291,9 +291,9 @@ const FILMS=[
  {id:'wall',n:'Cinema Wall',pic:'wall',s:['wall'],tr:['x_focus'],at:2600},
  {id:'travel',n:'Travel Prints',pic:'travel',s:['travel'],tr:['x_film','x_memory'],at:2400},
  {id:'moon',n:'Golden Moon',pic:'finale',s:['finale'],tr:['x_focus'],at:4200},
- {id:'dust',n:'Photo to Dust',s:['s_Photo to dust'],at:1800},
- {id:'full',n:'Soft Full Screen',s:['s_Automatic'],at:1200},
- {id:'fast',n:'Fast Beat',s:['s_Fast beat'],at:0}],filmOf=id=>FILMS.find(f=>f.id===id)||FILMS[0];
+ {id:'dust',n:'Photo to Dust',pic:'f_full',s:['f_full'],tr:['p_particles'],trMs:2200,at:1800},
+ {id:'full',n:'Large Photo',pic:'f_full',s:['f_full'],tr:['x_focus','x_leak','x_memory'],at:1200},
+ {id:'fast',n:'Fast Beat',pic:'f_full',s:['f_fast'],tr:['p_snap','p_flash','p_shake','p_spinzoom'],trMs:420,at:0}],filmOf=id=>FILMS.find(f=>f.id===id)||FILMS[0];
 // how many photos one scene brings
 const TAKE={cube:4,filmstrip:4,hanging:4,wall:4,royalgold:3,bluegallery:3,t_table:5};
 const sceneFor=(f,i)=>f.id==='comic'?COMI[i%COMI.length]:f.id==='album'?ALB.filter(T=>T.slots===1)[i%4]:sceneOf(f.s[i%f.s.length])||null,aniFor=(f,i)=>{const T=sceneFor(f,i);return T?aniOf(T.id):aniOf(f.s[i%f.s.length]);};
