@@ -24,9 +24,11 @@ export async function probe(f){
 const strips=new Map();export const stripEvents=new EventTarget();
 /** Small pictures, evenly over the file. */
 export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);queue.push(async()=>{const H=112;
-    if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));return;}
+    if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.done=true;s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));return;}
     const t=await input(uri).getPrimaryVideoTrack();if(!t)return;const n=clamp(Math.ceil(srcMs/1500),3,90);s.step=srcMs/n;const sink=new MB.CanvasSink(t,{height:H,fit:'contain'});const first=await t.getFirstTimestamp();let k=0;
-    for await(const f of sink.canvasesAtTimestamps(Array.from({length:n},(_,i)=>first+(i+.5)*s.step/1000))){if(f){s.pics[k]=f.canvas;s.w=f.canvas.width;s.h=H;}k++;if(k%4===0||k===n)stripEvents.dispatchEvent(new Event('new'));}});run();return s;}
+    // one picture first, so that every new clip shows something at once; the rest follows behind the other clips
+    {const f=await sink.getCanvas(first+Math.min(.5,srcMs/4000));if(f){s.pics=Array(n).fill(f.canvas);s.w=f.canvas.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));}}queue2.push(async()=>{
+    for await(const f of sink.canvasesAtTimestamps(Array.from({length:n},(_,i)=>first+(i+.5)*s.step/1000))){if(f){s.pics[k]=f.canvas;s.w=f.canvas.width;s.h=H;}k++;if(k%4===0||k===n)stripEvents.dispatchEvent(new Event('new'));}s.done=true;});});run();return s;}
 // ---- light copies for the preview: small, and every half second a whole picture, so that jumping and playing are quick ----
 const light=new Map(),todo=[];let making=false,hold=()=>false;export const holdWhile=f=>hold=f;export const lightEvents=new EventTarget();
 export const lightOf=u=>light.get(u)?.path||null;
@@ -39,7 +41,7 @@ async function lighten(u,me){const t=await input(u).getPrimaryVideoTrack(),w=awa
   try{await out.start();let at=-1,said=0;for await(const f of new MB.CanvasSink(t,{width:W,height:H,fit:'fill',poolSize:2}).canvases()){while(hold())await nap(150);if(f.timestamp<0||f.timestamp<at)continue;at=f.timestamp+1/33;const s=new MB.VideoSample(f.canvas,{timestamp:f.timestamp,duration:Math.max(f.duration,1/30)});await vs.add(s);s.close();me.p=f.timestamp/T;const n=performance.now();if(n-said>500){said=n;lightEvents.dispatchEvent(new Event('step'));await nap(0);}}
     vs.close();await out.finalize();await api.saveEnd(file,true);return file.path;}catch(e){try{await out.cancel();}catch{}await api.saveEnd(file,false);throw e;}}
 
-const queue=[];let busy=0;function run(){while(busy<2&&queue.length){busy++;queue.shift()().catch(e=>console.warn('strip',e)).finally(()=>{busy--;run();});}}
+const queue=[],queue2=[];let busy=0;function run(){while(busy<4&&(queue.length||queue2.length)){busy++;(queue.shift()||queue2.shift())().catch(e=>console.warn('strip',e)).finally(()=>{busy--;run();});}}
 export async function thumb(uri,type,ms=0,h=270){if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.round(b.width/b.height*h),h);c.getContext('2d').drawImage(b,0,0,c.width,h);return c;}
   const t=await input(uri).getPrimaryVideoTrack();const f=await new MB.CanvasSink(t,{height:h,fit:'contain'}).getCanvas(await t.getFirstTimestamp()+ms/1000);return f?.canvas;}
 export const blobOf=(c,type='image/jpeg',quality=.9)=>c.convertToBlob?c.convertToBlob({type,quality}):new Promise(r=>c.toBlob(r,type,quality));

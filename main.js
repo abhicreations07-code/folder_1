@@ -16,7 +16,7 @@ const allowed=new Set();
 const okFile=f=>allowed.has(path.normalize(f))||path.normalize(f).startsWith(path.normalize(root())+path.sep);
 
 async function serve(req){const u=new URL(req.url);let f;
-  if(u.pathname==='/media'){f=path.normalize(u.searchParams.get('p')||'');if(!okFile(f))return new Response('no',{status:403});}
+  if(u.pathname==='/media'){f=path.normalize(u.searchParams.get('p')||'');if(!okFile(f))return new Response('no',{status:403});f=real(f);}
   else{f=path.normalize(path.join(__dirname,'app',decodeURIComponent(u.pathname)));if(!f.startsWith(path.join(__dirname,'app')))return new Response('no',{status:403});}
   let st;try{st=await fsp.stat(f);}catch{return new Response('missing',{status:404});}
   const size=st.size,h={'content-type':typeOf(f),'accept-ranges':'bytes','cache-control':u.pathname==='/media'?'no-store':'max-age=3600'},m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range')||'');
@@ -36,15 +36,20 @@ const clean=n=>String(n).replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/[. ]+$/,
 const h=(n,f)=>ipcMain.handle(n,(e,...a)=>f(...a));
 let win;const tell=(n,d)=>win&&!win.isDestroyed()&&win.webContents.send(n,d);
 
-/** Copies chosen files into the library. When the limit is reached they are used from where they are. */
-async function bring(files){const out=[];let n=await used();for(const f0 of files){const f=path.normalize(f0);if(!MEDIA.test(f))continue;const st=await fsp.stat(f).catch(()=>null);if(!st||!st.isFile())continue;
+/** Chosen files are usable at once. The copy into the library is made afterwards; until it is there, the original is read in its place. */
+const coming=new Map();let copying=null;const real=f=>coming.get(f)?.from||f,cfile=()=>path.join(root(),'copying.json'),cnote=()=>{try{if(coming.size)fs.writeFileSync(cfile(),JSON.stringify([...coming].map(([to,x])=>({to,from:x.from,size:x.size}))));else fs.rmSync(cfile(),{force:true});}catch(e){console.warn(e);}};
+async function bring(files){const out=[];let n=await used();for(const x of coming.values())n+=x.size;for(const f0 of files){const f=path.normalize(f0);if(!MEDIA.test(f))continue;const st=await fsp.stat(f).catch(()=>null);if(!st||!st.isFile())continue;
     const name=path.basename(f);if(f.startsWith(path.normalize(dir('Media')))||!settings().copy){allowed.add(f);out.push({uri:f,name,size:st.size});continue;}
-    const to=path.join(dir('Media'),`${st.size.toString(36)}_${name}`),there=await fsp.stat(to).catch(()=>null);
-    if(there&&there.size===st.size){out.push({uri:to,name,size:st.size});continue;}
+    const to=path.normalize(path.join(dir('Media'),`${st.size.toString(36)}_${name}`)),there=await fsp.stat(to).catch(()=>null);
+    if(coming.has(to)||there&&there.size===st.size){out.push({uri:to,name,size:st.size});continue;}
     if(n+st.size>settings().limitGB*1e9){allowed.add(f);out.push({uri:f,name,size:st.size,full:true});continue;}
-    try{tell('copy',{name,p:0});let done=0;const r=fs.createReadStream(f,{highWaterMark:4<<20});let last=0;r.on('data',b=>{done+=b.length;const p=Math.round(done/st.size*100);if(p!==last){last=p;tell('copy',{name,p});}});await require('stream/promises').pipeline(r,fs.createWriteStream(to+'.part'));await fsp.rename(to+'.part',to);n+=st.size;out.push({uri:to,name,size:st.size});}
-    catch(e){await fsp.rm(to+'.part',{force:true});allowed.add(f);out.push({uri:f,name,size:st.size,full:true});}}
-  tell('copy',null);return out;}
+    n+=st.size;coming.set(to,{from:f,size:st.size,name});out.push({uri:to,name,size:st.size});}
+  cnote();copyAll();return out;}
+function copyAll(){return copying??=(async()=>{const tried=new Set();for(;;){const e=[...coming].find(x=>!tried.has(x[0]));if(!e)break;const[to,x]=e;tried.add(to);
+    try{const st=await fsp.stat(x.from);let done=0,last=-1;const r=fs.createReadStream(x.from,{highWaterMark:4<<20});r.on('data',b=>{done+=b.length;const p=Math.round(done/st.size*100);if(p>=last+4){last=p;tell('copy',{name:x.name||path.basename(x.from),p,left:coming.size});}});await require('stream/promises').pipeline(r,fs.createWriteStream(to+'.part'));await fsp.utimes(to+'.part',st.atime,st.mtime).catch(()=>{});await fsp.rename(to+'.part',to);if(x.gone)await fsp.rm(to,{force:true});coming.delete(to);cnote();}
+    catch(err){console.warn('copy',err);await fsp.rm(to+'.part',{force:true}).catch(()=>{});}}
+  tell('copy',null);copying=null;if([...coming.keys()].some(k=>!tried.has(k)))copyAll();})();}
+app.whenReady().then(()=>{try{for(const x of JSON.parse(fs.readFileSync(cfile(),'utf8')))coming.set(x.to,{from:x.from,size:x.size,name:path.basename(x.from)});if(coming.size)setTimeout(copyAll,3000);}catch{}});
 h('pick',async kind=>{const x=kind==='audio'?['mp3','m4a','aac','wav','ogg','opus','flac','mp4','mov','mkv','webm']:kind==='photo'?['png','jpg','jpeg','webp','bmp','gif']:['mp4','mov','m4v','mkv','webm','avi','3gp','ts','mts','mpg','jpg','jpeg','png','webp','bmp','gif','avif','mp3','m4a','aac','wav','ogg','flac'];
   const r=await dialog.showOpenDialog(win,{properties:['openFile','multiSelections'],filters:[{name:kind==='audio'?'Music':kind==='photo'?'Photos':'Videos, photos, music',extensions:x}]});return r.canceled?[]:bring(r.filePaths);});
 h('bring',bring);
@@ -54,10 +59,10 @@ const pf=id=>{if(!/^[a-z0-9]+$/.test(id))throw new Error('id');return path.join(
 const readP=async f=>{try{return JSON.parse(await fsp.readFile(f,'utf8'));}catch{return null;}};
 const allP=async()=>{const o=[];for(const f of await fsp.readdir(dir('Projects')))if(f.endsWith('.json')){const p=await readP(path.join(dir('Projects'),f));if(p)o.push(p);}return o;};
 const uris=p=>new Set([...(p.media||[]).map(m=>m.uri),...p.clips.map(c=>c.uri),...p.layers.map(c=>c.uri),...p.audio.map(c=>c.uri),...p.overs.map(o=>o.uri).filter(Boolean)]);
-h('projects',async()=>{const o=[];for(const p of await allP()){let size=0;for(const u of uris(p))if(!u.startsWith('a/'))size+=(await fsp.stat(u).catch(()=>({size:0}))).size;let pic='';try{pic='data:image/jpeg;base64,'+(await fsp.readFile(pf(p.id)+'.jpg')).toString('base64');}catch{}o.push({id:p.id,name:p.name,updated:p.updated,ms:p.ms||0,ratio:p.ratio,size,pic});}return o.sort((a,b)=>b.updated-a.updated);});
-h('load',async id=>{const p=await readP(pf(id)+'.json');if(!p)return null;p.missing=[];for(const u of uris(p))if(!u.startsWith('a/')){if(fs.existsSync(u))allowed.add(path.normalize(u));else p.missing.push(u);}return p;});
+h('projects',async()=>{const o=[];for(const p of await allP()){let size=0;for(const u of uris(p))if(!u.startsWith('a/'))size+=(await fsp.stat(real(path.normalize(u))).catch(()=>({size:0}))).size;let pic='';try{pic='data:image/jpeg;base64,'+(await fsp.readFile(pf(p.id)+'.jpg')).toString('base64');}catch{}o.push({id:p.id,name:p.name,updated:p.updated,ms:p.ms||0,ratio:p.ratio,size,pic});}return o.sort((a,b)=>b.updated-a.updated);});
+h('load',async id=>{const p=await readP(pf(id)+'.json');if(!p)return null;p.missing=[];for(const u of uris(p))if(!u.startsWith('a/')){if(fs.existsSync(real(path.normalize(u))))allowed.add(path.normalize(u));else p.missing.push(u);}return p;});
 h('save',async(p,pic)=>{const f=pf(p.id);await fsp.writeFile(f+'.tmp',JSON.stringify(p));await fsp.rename(f+'.tmp',f+'.json');if(pic)await fsp.writeFile(f+'.jpg',Buffer.from(pic.split(',')[1],'base64'));});
-h('remove',async id=>{const p=await readP(pf(id)+'.json');await fsp.rm(pf(id)+'.json',{force:true});await fsp.rm(pf(id)+'.jpg',{force:true});if(!p)return;const still=new Set((await allP()).flatMap(q=>[...uris(q)].map(path.normalize)));for(const u of uris(p)){const f=path.normalize(u);if(f.startsWith(path.normalize(dir('Media'))+path.sep)&&!still.has(f))await fsp.rm(f,{force:true});}});
+h('remove',async id=>{const p=await readP(pf(id)+'.json');await fsp.rm(pf(id)+'.json',{force:true});await fsp.rm(pf(id)+'.jpg',{force:true});if(!p)return;const still=new Set((await allP()).flatMap(q=>[...uris(q)].map(path.normalize)));for(const u of uris(p)){const f=path.normalize(u);if(f.startsWith(path.normalize(dir('Media'))+path.sep)&&!still.has(f)){const c=coming.get(f);if(c)c.gone=true;await fsp.rm(f,{force:true});}}});
 h('videos',async()=>{const o=[];for(const f of await fsp.readdir(outDir())){if(!/\.(mp4|mp3|m4a|wav)$/i.test(f))continue;const full=path.join(outDir(),f),s=await fsp.stat(full);allowed.add(path.normalize(full));o.push({path:full,uri:full,name:f,size:s.size,time:s.mtimeMs});}return o.sort((a,b)=>b.time-a.time);});
 h('info',async()=>({...settings(),root:root(),out:outDir(),used:await used(),free:(await fsp.statfs(root())).bavail*(await fsp.statfs(root())).bsize,version:app.getVersion()}));
 h('set',s=>{S={...settings(),...Object.fromEntries(Object.entries(s).filter(([k])=>['limitGB','copy','out'].includes(k)))};keep();});
@@ -100,7 +105,7 @@ h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.n
 h('saveWrite',async(id,pos,data)=>{const o=open.get(id);const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);let n=0;while(n<b.length)n+=(await o.fd.write(b,n,b.length-n,pos+n)).bytesWritten;});
 h('saveEnd',async(id,ok)=>{const o=open.get(id);if(!o)return;open.delete(id);await o.fd.close();if(ok){await fsp.rename(o.t,o.f);allowed.add(o.f);}else await fsp.rm(o.t,{force:true});if(!open.size&&block!=null){powerSaveBlocker.stop(block);block=null;}});
 // light copies of videos for the preview
-const preOf=async u=>{const f=path.normalize(u),s=await fsp.stat(f);if(!okFile(f))throw new Error('place');return path.join(dir('Preview'),require('crypto').createHash('md5').update(f+s.size+Math.round(s.mtimeMs)).update('v2').digest('hex').slice(0,22)+'.mp4');};
+const preOf=async u=>{const f=path.normalize(u),s=await fsp.stat(real(f));if(!okFile(f))throw new Error('place');return path.join(dir('Preview'),require('crypto').createHash('md5').update(f+s.size+(f.startsWith(path.normalize(dir('Media'))+path.sep)?'':Math.round(s.mtimeMs))).update('v2').digest('hex').slice(0,22)+'.mp4');};
 h('preview',async u=>{const f=await preOf(u),s=await fsp.stat(f).catch(()=>null);if(s)fsp.utimes(f,new Date(),new Date()).catch(()=>{});return{path:f,ready:!!s};});
 app.whenReady().then(async()=>{for(const n of await fsp.readdir(dir('Preview')).catch(()=>[])){const f=path.join(dir('Preview'),n),s=await fsp.stat(f).catch(()=>null);if(s&&(n.endsWith('.part')||Date.now()-s.mtimeMs>30*864e5))await fsp.rm(f,{force:true});}});
 h('snapshot',async(name,data)=>{let f=path.join(outDir(),clean(name)+'.png');for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${clean(name)} ${i}.png`);await fsp.writeFile(f,Buffer.from(data));allowed.add(f);return f;});
@@ -121,4 +126,5 @@ app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(n
   win.on('close',e=>{if(sure||TEST)return;e.preventDefault();tell('closing');clearTimeout(ct);ct=setTimeout(()=>{sure=true;win.close();},2500);});h('closeNow',()=>{sure=true;win.close();});h('closeWait',()=>clearTimeout(ct));
   win.loadURL('app://procut/index.html'+(TEST?'?'+(process.env.PROCUT_SHORT?'short=1&':'')+'test='+encodeURIComponent(process.env.PROCUT_FILES||''):''));});
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus();}});
-app.on('window-all-closed',()=>app.quit());
+// a copy that is under way is finished first, without a window
+app.on('window-all-closed',async()=>{if(copying&&!TEST)await copying.catch(()=>{});app.quit();});

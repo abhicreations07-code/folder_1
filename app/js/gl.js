@@ -27,7 +27,7 @@ const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;unif
 const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx>100?0:fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
 export function pose(c,t,still){
   const p={a:1,s:1,x:0,y:0,r:0},d=dur(c)/1000;
-  if(c.move>0){const k=clamp(t/d,0,1),q=k-.5;[,()=>p.s*=1.02+.16*k,()=>p.s*=1.18-.16*k,()=>{p.s*=1.16;p.x-=.13*q;},()=>{p.s*=1.16;p.x+=.13*q;},()=>{p.s*=1.16;p.y-=.13*q;},()=>{p.s*=1.1+.12*k;p.r+=.05*q;}][c.move]?.();}
+  if(c.move>0){const k=clamp(t/d,-.25,1.25),q=k-.5;[,()=>p.s*=1.02+.16*k,()=>p.s*=1.18-.16*k,()=>{p.s*=1.16;p.x-=.13*q;},()=>{p.s*=1.16;p.x+=.13*q;},()=>{p.s*=1.16;p.y-=.13*q;},()=>{p.s*=1.1+.12*k;p.r+=.05*q;}][c.move]?.();}
   const go=(id,k)=>{k=clamp(k,0,1);const e=1-(1-k)**3,q=1-e;switch(id){
     case 1:p.a*=k;break;case 2:p.s*=1+.6*q;p.a*=Math.min(1,k*2);break;case 3:p.s*=Math.max(.05,e);p.a*=Math.min(1,k*2);break;
     case 4:p.x-=q;break;case 5:p.x+=q;break;case 6:p.y-=q;break;case 7:p.y+=q;break;case 8:p.r+=q*1.6;p.s*=1+.8*q;p.a*=Math.min(1,k*2);break;
@@ -83,7 +83,7 @@ export class Renderer{
     q.f('uBgMode',bg);q.f3('uBgCol',c.bgCol);q.f('uAlpha',p.a);q.fv('uA',c.adj.slice(0,53));const F=FILTER[c.filter];q.fv('uF',F||new Array(16).fill(0));q.f('uFi',F?c.fi:0);
     if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();
     if(!plain&&rawOn(c))this.pass(RAW,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1280)/W,Math.max(1,W/1280)/H);q.f('uN',c.nl||0);q.f('uC',c.nc||0);q.fv('uR',c.rgb||new Array(15).fill(0));});
-    if(!plain&&c.fx>100&&D.fxsrc[c.fx])this.pass(FXHEAD+D.fxsrc[c.fx],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t));q.f('uI',c.fxi);});}
+    if(!plain&&c.fx>100&&D.fxsrc[c.fx])this.pass(FXHEAD+D.fxsrc[c.fx],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t+(c.fxt||0)));q.f('uI',c.fxi);});}
   /** One more step over a picture that is already drawn. */
   pass(src,dst,W,H,set){if(!this.ask(src)){this.late=true;return;}const o=this.target('pass',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',dst.tex,0);this.draw();this.into(dst);q=this.prog(src);q.use();q.tex('uTex',o.tex,0);set(q);this.draw();}
 
