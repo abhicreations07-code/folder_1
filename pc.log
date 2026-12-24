@@ -1,0 +1,66 @@
+PC: 1
+PC:SHOT 01_home_empty
+PC:SHOT 01b_new_size
+PC:PASS sizes (1000, 700) (1542, 1080) 9:16 886x1920
+PC:PASS probe video 1080x1920 5023 | video 1080x1920 4021 | image 512x400 4000 | video 1920x1080 8000 | audio 0x0 30041
+PC:PASS preview frame 3805 ms
+PC:PASS ratio from first clip 9:16
+PC:SHOT 02_editor
+PC:SHOT 03_clip_selected
+PC:SHOT 04_filters
+PC:SHOT 05_adjust
+PC:SHOT 06_transition_cube
+PC:SHOT 07_transition_whip
+PC:SHOT 08_effects
+PC:SHOT 09_speed
+PC:SHOT 10_text_selected
+PC:SHOT 11_text_panel
+PC:SHOT 12_audio
+PC:PASS playback moves 952 ms after 5 s
+PC:INPUT swipe 648 1802 348 1802 900
+PC:PASS finger: timeline scroll 2692
+PC:INPUT swipe 600 1802 400 1802 900
+PC:PASS finger: trim 5023 to 3967
+PC:SHOT 12b_trimmed
+PC:HOLD 648 2017 908 2017 1500
+PC:PASS finger: drag song 0 to 1500
+PC:HOLD 648 1802 1060 1802 1500
+PC:PASS finger: reorder clip 3
+PC:INPUT swipe 670 1802 670 1802 60
+PC:PASS finger: tap last clip 
+PC:PASS all start at 00:00 2 videos, 3 songs
+PC:PASS layers preview 27257 ms 
+PC:SHOT 12c_layers
+PC:SHOT 12d_layer_moved
+PC:INPUT swipe 774 1472 774 1472 60
+PC:PASS finger: apply to all 6 videos
+PC:SHOT 12i_applied_all
+PC:SHOT 12e_volume
+PC:SHOT 12f_sound_fx
+PC:SHOT 12g_rows
+PC:HOLD 648 2005 908 2005 1500
+PC:PASS finger: drag layer 1500
+PC:HOLD 648 2142 917 2142 1500
+PC:PASS finger: magnet joins two videos 2000 and 2000
+PC:SHOT 12h_magnet
+PC:PASS layers play 468 ms after 13 s
+PC:PASS split 
+PC:PASS undo 
+PC:PASS reorder 
+PC:CAPS {h264: 1080, h265: 0, free: 7139278848}
+PC:SHOT 13_export_720
+PC:PCT 29
+PC:PCT 34
+PC:PCT 41
+PC:PCT 52
+PC:PCT 56
+PC:PCT 60
+PC:PCT 81
+PC:PCT 91
+PC:PCT 99
+PC:PASS export 720 {ev: exported, uri: content://media/external/video/media/1000000019, w: 1280, h: 720, bytes: 13810767, ms: 16999, frames: 511, path: /data/user/0/com.abhicreations.procut/cache/export.mp4} in 276s, length 17044
+PC:SHOT 14_export_done_720
+PC:SHOT 15_back_in_editor
+PC:SHOT 16_home
+PC:PASS project saved 
+PC:END 0

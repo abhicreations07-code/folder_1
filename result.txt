@@ -1,0 +1,21 @@
+PASS sizes (1000, 700) (1542, 1080) 9:16 886x1920
+PASS probe video 1080x1920 5023 | video 1080x1920 4021 | image 512x400 4000 | video 1920x1080 8000 | audio 0x0 30041
+PASS preview frame 3805 ms
+PASS ratio from first clip 9:16
+PASS playback moves 952 ms after 5 s
+PASS finger: timeline scroll 2692
+PASS finger: trim 5023 to 3967
+PASS finger: drag song 0 to 1500
+PASS finger: reorder clip 3
+PASS finger: tap last clip 
+PASS all start at 00:00 2 videos, 3 songs
+PASS layers preview 27257 ms 
+PASS finger: apply to all 6 videos
+PASS finger: drag layer 1500
+PASS finger: magnet joins two videos 2000 and 2000
+PASS layers play 468 ms after 13 s
+PASS split 
+PASS undo 
+PASS reorder 
+PASS export 720 {ev: exported, uri: content://media/external/video/media/1000000019, w: 1280, h: 720, bytes: 13810767, ms: 16999, frames: 511, path: /data/user/0/com.abhicreations.procut/cache/export.mp4} in 276s, length 17044
+PASS project saved 

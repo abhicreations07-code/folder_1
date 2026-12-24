@@ -1,0 +1,400 @@
+12-24 19:44:50.980 D/CompositionPlayer-2( 4432):   period [?]
+12-24 19:44:50.980 D/CompositionPlayer-2( 4432):   period [?]
+12-24 19:44:50.980 D/CompositionPlayer-2( 4432):   period [?]
+12-24 19:44:50.980 D/CompositionPlayer-2( 4432):   window [17.04, seekable=true, dynamic=true]
+12-24 19:44:50.980 D/CompositionPlayer-2( 4432): ]
+12-24 19:44:50.980 D/CompositionPlayer-2( 4432): mediaItem [eventTime=0.00, mediaPos=8.02, window=0, reason=PLAYLIST_CHANGED]
+12-24 19:44:50.980 I/ExoPlayerImpl( 4432): Init 6bf6551 [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432): timeline [eventTime=0.00, mediaPos=8.02, window=0, periodCount=4, windowCount=1, reason=PLAYLIST_CHANGED
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432):   period [?]
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432):   period [?]
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432):   period [?]
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432):   ...
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432):   window [17.04, seekable=true, dynamic=true]
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432): ]
+12-24 19:44:50.981 D/CompositionPlayer-3( 4432): mediaItem [eventTime=0.00, mediaPos=8.02, window=0, reason=PLAYLIST_CHANGED]
+12-24 19:44:50.981 I/ExoPlayerImpl( 4432): Init a44058d [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 19:44:50.982 D/CompositionPlayer-4( 4432): timeline [eventTime=0.00, mediaPos=8.02, window=0, periodCount=1, windowCount=1, reason=PLAYLIST_CHANGED
+12-24 19:44:50.982 D/CompositionPlayer-4( 4432):   period [?]
+12-24 19:44:50.982 D/CompositionPlayer-4( 4432):   window [17.04, seekable=true, dynamic=true]
+12-24 19:44:50.982 D/CompositionPlayer-4( 4432): ]
+12-24 19:44:50.982 D/CompositionPlayer-4( 4432): mediaItem [eventTime=0.00, mediaPos=8.02, window=0, reason=PLAYLIST_CHANGED]
+12-24 19:44:50.982 I/ExoPlayerImpl( 4432): Init 308a090 [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 19:44:50.982 D/CompositionPlayer-5( 4432): timeline [eventTime=0.00, mediaPos=8.02, window=0, periodCount=1, windowCount=1, reason=PLAYLIST_CHANGED
+12-24 19:44:50.983 D/CompositionPlayer-5( 4432):   period [?]
+12-24 19:44:50.983 D/CompositionPlayer-5( 4432):   window [17.04, seekable=true, dynamic=true]
+12-24 19:44:50.983 D/CompositionPlayer-5( 4432): ]
+12-24 19:44:50.983 D/CompositionPlayer-5( 4432): mediaItem [eventTime=0.00, mediaPos=8.02, window=0, reason=PLAYLIST_CHANGED]
+12-24 19:44:50.983 I/ExoPlayerImpl( 4432): Init 8576daf [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 19:44:50.983 D/CompositionPlayer-6( 4432): timeline [eventTime=0.00, mediaPos=8.02, window=0, periodCount=1, windowCount=1, reason=PLAYLIST_CHANGED
+12-24 19:44:50.983 D/CompositionPlayer-6( 4432):   period [?]
+12-24 19:44:50.983 D/CompositionPlayer-6( 4432):   window [17.04, seekable=true, dynamic=true]
+12-24 19:44:50.983 D/CompositionPlayer-6( 4432): ]
+12-24 19:44:50.983 D/CompositionPlayer-6( 4432): mediaItem [eventTime=0.00, mediaPos=8.02, window=0, reason=PLAYLIST_CHANGED]
+12-24 19:44:50.983 D/CompositionPlayer-0( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.983 D/CompositionPlayer-1( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer-2( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer-3( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer-4( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer-5( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer-6( 4432): state [eventTime=0.00, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer( 4432): timeline [eventTime=0.01, mediaPos=8.02, window=0, periodCount=1, windowCount=1, reason=PLAYLIST_CHANGED
+12-24 19:44:50.984 D/CompositionPlayer( 4432):   period [17.04]
+12-24 19:44:50.984 D/CompositionPlayer( 4432):   window [17.04, seekable=false, dynamic=false]
+12-24 19:44:50.984 D/CompositionPlayer( 4432): ]
+12-24 19:44:50.984 D/CompositionPlayer( 4432): mediaItem [eventTime=0.01, mediaPos=8.02, window=0, reason=PLAYLIST_CHANGED]
+12-24 19:44:50.984 D/CompositionPlayer( 4432): state [eventTime=0.01, mediaPos=8.02, window=0, BUFFERING]
+12-24 19:44:50.984 D/CompositionPlayer( 4432): playWhenReady [eventTime=0.01, mediaPos=8.02, window=0, false, USER_REQUEST]
+12-24 19:44:50.985 D/CompositionPlayer-0( 4432): audioSessionId [eventTime=0.01, mediaPos=8.02, window=0, 873]
+12-24 19:44:50.985 D/CompositionPlayer-1( 4432): audioSessionId [eventTime=0.01, mediaPos=8.02, window=0, 881]
+12-24 19:44:50.985 D/CompositionPlayer-2( 4432): audioSessionId [eventTime=0.01, mediaPos=8.02, window=0, 889]
+12-24 19:44:50.985 D/CompositionPlayer-3( 4432): audioSessionId [eventTime=0.00, mediaPos=8.02, window=0, 897]
+12-24 19:44:50.985 D/CompositionPlayer-4( 4432): audioSessionId [eventTime=0.00, mediaPos=8.02, window=0, 905]
+12-24 19:44:50.985 D/CompositionPlayer-5( 4432): audioSessionId [eventTime=0.00, mediaPos=8.02, window=0, 913]
+12-24 19:44:50.985 D/CompositionPlayer-6( 4432): audioSessionId [eventTime=0.00, mediaPos=8.02, window=0, 921]
+12-24 19:44:50.986 D/CompositionPlayer-0( 4432): loading [eventTime=0.01, mediaPos=8.02, window=0, period=0, true]
+12-24 19:44:50.986 D/CompositionPlayer-1( 4432): loading [eventTime=0.01, mediaPos=8.02, window=0, period=1, true]
+12-24 19:44:50.987 D/CompositionPlayer-2( 4432): loading [eventTime=0.01, mediaPos=8.02, window=0, period=1, true]
+12-24 19:44:50.987 D/CompositionPlayer-3( 4432): loading [eventTime=0.01, mediaPos=8.02, window=0, period=1, true]
+12-24 19:44:50.987 D/CompositionPlayer-4( 4432): loading [eventTime=0.01, mediaPos=8.02, window=0, period=0, true]
+12-24 19:44:50.987 D/CompositionPlayer-5( 4432): loading [eventTime=0.00, mediaPos=8.02, window=0, period=0, true]
+12-24 19:44:50.988 D/CompositionPlayer-6( 4432): loading [eventTime=0.00, mediaPos=8.02, window=0, period=0, true]
+12-24 19:44:50.988 D/CompositionPlayer-0( 4432): timeline [eventTime=0.01, mediaPos=8.02, window=0, period=0, periodCount=1, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:50.988 D/CompositionPlayer-0( 4432):   period [17.04]
+12-24 19:44:50.988 D/CompositionPlayer-0( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:50.988 D/CompositionPlayer-0( 4432): ]
+12-24 19:44:50.989 D/CompositionPlayer-1( 4432): timeline [eventTime=0.01, mediaPos=8.02, window=0, period=1, periodCount=2, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:50.989 D/CompositionPlayer-1( 4432):   period [4.02]
+12-24 19:44:50.989 D/CompositionPlayer-1( 4432):   period [13.02]
+12-24 19:44:50.989 D/CompositionPlayer-1( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:50.989 D/CompositionPlayer-1( 4432): ]
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432): audioEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=1]
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432): tracks [eventTime=0.03, mediaPos=8.02, window=0, period=1
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432):   group [ id=0:
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432):     [X] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=YES
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432):   ]
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432):   group [ id=1:
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432):     [X] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432):   ]
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432): ]
+12-24 19:44:51.005 D/CompositionPlayer-1( 4432): loading [eventTime=0.03, mediaPos=8.02, window=0, period=1, false]
+12-24 19:44:51.005 D/CompositionPlayer-2( 4432): timeline [eventTime=0.03, mediaPos=8.02, window=0, period=1, periodCount=3, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:51.005 D/CompositionPlayer-2( 4432):   period [1.50]
+12-24 19:44:51.005 D/CompositionPlayer-2( 4432):   period [8.00]
+12-24 19:44:51.005 D/CompositionPlayer-2( 4432):   period [7.54]
+12-24 19:44:51.005 D/CompositionPlayer-2( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:51.005 D/CompositionPlayer-2( 4432): ]
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432): timeline [eventTime=0.03, mediaPos=8.02, window=0, period=1, periodCount=4, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432):   period [5.02]
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432):   period [4.02]
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432):   period [4.00]
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432):   ...
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:51.005 D/CompositionPlayer-3( 4432): ]
+12-24 19:44:51.005 D/CompositionPlayer-4( 4432): timeline [eventTime=0.02, mediaPos=8.02, window=0, period=0, periodCount=1, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:51.006 D/CompositionPlayer-4( 4432):   period [17.04]
+12-24 19:44:51.006 D/CompositionPlayer-4( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:51.006 D/CompositionPlayer-4( 4432): ]
+12-24 19:44:51.006 D/CompositionPlayer-1( 4432): audioInputFormat [eventTime=0.03, mediaPos=8.02, window=0, period=1, id=null, mimeType=audio/raw, channels=2, sample_rate=44100]
+12-24 19:44:51.006 D/CompositionPlayer-5( 4432): timeline [eventTime=0.02, mediaPos=8.02, window=0, period=0, periodCount=1, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:51.006 D/CompositionPlayer-5( 4432):   period [17.04]
+12-24 19:44:51.006 D/CompositionPlayer-5( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:51.006 D/CompositionPlayer-5( 4432): ]
+12-24 19:44:51.006 D/CompositionPlayer-6( 4432): timeline [eventTime=0.02, mediaPos=8.02, window=0, period=0, periodCount=1, windowCount=1, reason=SOURCE_UPDATE
+12-24 19:44:51.006 D/CompositionPlayer-6( 4432):   period [17.04]
+12-24 19:44:51.006 D/CompositionPlayer-6( 4432):   window [17.04, seekable=true, dynamic=false]
+12-24 19:44:51.006 D/CompositionPlayer-6( 4432): ]
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432): audioEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=0]
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432): tracks [eventTime=0.03, mediaPos=8.02, window=0, period=0
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):   group [ id=0:
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):     [X] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=YES
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):   ]
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):   group [ id=1:
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=NO
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):   ]
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):   group [ id=2:0
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):     [X] Track:0, id=2:, mimeType=image/png, container=image/png, supported=YES
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432):   ]
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432): ]
+12-24 19:44:51.006 D/CompositionPlayer-0( 4432): loading [eventTime=0.03, mediaPos=8.02, window=0, period=0, false]
+12-24 19:44:51.006 D/CompositionPlayer-2( 4432): audioEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=1]
+12-24 19:44:51.006 D/CompositionPlayer( 4432): videoEnabled [eventTime=0.03, mediaPos=8.02, window=0]
+12-24 19:44:51.006 D/CompositionPlayer-2( 4432): videoEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=1]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432): tracks [eventTime=0.03, mediaPos=8.02, window=0, period=1
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   group [ id=0:
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):     [X] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=YES
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   group [ id=2:0
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):     [X] Track:0, id=2:1, mimeType=video/avc, container=video/mp4, bitrate=892801, codecs=avc1.640028, res=1920x1080, color=NA/NA/NA/8/8, fps=30.0, language=und, supported=YES
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   group [ id=1:
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   Metadata [
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):     TSSE: description=null: values=[Lavf62.3.100]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):     ThumbnailMetadata: presentationTimeUs=0
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432): ]
+12-24 19:44:51.007 D/CompositionPlayer-2( 4432): loading [eventTime=0.03, mediaPos=8.02, window=0, period=1, false]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432): audioEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=1]
+12-24 19:44:51.007 D/CompositionPlayer( 4432): videoEnabled [eventTime=0.03, mediaPos=8.02, window=0]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432): videoEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=1]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432): tracks [eventTime=0.03, mediaPos=8.02, window=0, period=1
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   group [ id=0:
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   group [ id=2:1
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     [X] Track:0, id=2:2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=2:0, bitrate=69622, codecs=mp4a.40.2, channels=1, sample_rate=48000, language=und, supported=YES
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   group [ id=2:0
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     [X] Track:0, id=2:1, mimeType=video/avc, container=video/mp4, bitrate=547402, codecs=avc1.640028, res=1920x1080, color=NA/NA/NA/8/8, fps=30.0, rotation=270, language=und, supported=YES
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   group [ id=1:
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   Metadata [
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     Mp4AlternateGroup: 1
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     TSSE: description=null: values=[Lavf62.3.100]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432):   ]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432): ]
+12-24 19:44:51.007 D/CompositionPlayer-3( 4432): loading [eventTime=0.03, mediaPos=8.02, window=0, period=1, false]
+12-24 19:44:51.007 D/CompositionPlayer-4( 4432): audioEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=0]
+12-24 19:44:51.007 D/CompositionPlayer-4( 4432): tracks [eventTime=0.03, mediaPos=8.02, window=0, period=0
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):   group [ id=0:
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):   ]
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):   group [ id=1:0
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):     [X] Track:0, id=1:, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100, supported=YES
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):   ]
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):   Metadata [
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):     TSSE: description=null: values=[Lavf62.3.100]
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432):   ]
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432): ]
+12-24 19:44:51.008 D/CompositionPlayer-4( 4432): loading [eventTime=0.03, mediaPos=8.02, window=0, period=0, false]
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432): audioEnabled [eventTime=0.03, mediaPos=8.02, window=0, period=0]
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432): tracks [eventTime=0.03, mediaPos=8.02, window=0, period=0
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):   group [ id=0:
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):   ]
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):   group [ id=1:0
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):     [X] Track:0, id=1:, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100, supported=YES
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):   ]
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):   Metadata [
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):     TSSE: description=null: values=[Lavf62.3.100]
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432):   ]
+12-24 19:44:51.008 D/CompositionPlayer-5( 4432): ]
+12-24 19:44:51.008 D/CompositionPlayer-0( 4432): audioInputFormat [eventTime=0.03, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/raw, channels=2, sample_rate=44100]
+12-24 19:44:51.008 D/CompositionPlayer-0( 4432): rendererReady [eventTime=0.03, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, true]
+12-24 19:44:51.008 D/CompositionPlayer-0( 4432): downstreamFormat [eventTime=0.03, mediaPos=8.02, window=0, period=0, id=null, mimeType=image/png, container=image/png]
+12-24 19:44:51.035 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:51.035 E/EGL_emulation( 4432): tid 16435: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:51.037 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:51.037 E/EGL_emulation( 4432): tid 16435: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432): audioEnabled [eventTime=0.06, mediaPos=8.02, window=0, period=0]
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432): tracks [eventTime=0.06, mediaPos=8.02, window=0, period=0
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):   group [ id=0:
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):   ]
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):   group [ id=1:0
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):     [X] Track:0, id=1:, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100, supported=YES
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):   ]
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):   Metadata [
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):     TSSE: description=null: values=[Lavf62.3.100]
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432):   ]
+12-24 19:44:51.042 D/CompositionPlayer-6( 4432): ]
+12-24 19:44:51.043 D/CompositionPlayer-6( 4432): loading [eventTime=0.06, mediaPos=8.02, window=0, period=0, false]
+12-24 19:44:51.043 D/CompositionPlayer-2( 4432): audioInputFormat [eventTime=0.06, mediaPos=8.02, window=0, period=1, id=null, mimeType=audio/raw, channels=2, sample_rate=44100]
+12-24 19:44:51.043 D/CompositionPlayer-2( 4432): rendererReady [eventTime=0.06, mediaPos=8.02, window=0, period=1, rendererIndex=0, audio, true]
+12-24 19:44:51.043 D/CompositionPlayer-2( 4432): downstreamFormat [eventTime=0.06, mediaPos=8.02, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=892801, codecs=avc1.640028, res=1920x1080, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-24 19:44:51.051 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:51.051 E/EGL_emulation( 4432): tid 16435: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:51.101 D/CompositionPlayer-2( 4432): videoDecoderInitialized [eventTime=0.12, mediaPos=8.02, window=0, period=1, c2.goldfish.h264.decoder]
+12-24 19:44:51.101 D/CompositionPlayer-2( 4432): videoInputFormat [eventTime=0.12, mediaPos=8.02, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=892801, codecs=avc1.640028, res=1920x1080, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-24 19:44:51.102 D/CompositionPlayer-2( 4432): loading [eventTime=0.12, mediaPos=8.02, window=0, period=1, true]
+12-24 19:44:51.102 D/CompositionPlayer-3( 4432): downstreamFormat [eventTime=0.12, mediaPos=8.02, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69622, codecs=mp4a.40.2, channels=1, sample_rate=48000, language=und]
+12-24 19:44:51.139 D/CompositionPlayer-3( 4432): audioDecoderInitialized [eventTime=0.16, mediaPos=8.02, window=0, period=1, c2.android.aac.decoder]
+12-24 19:44:51.139 D/CompositionPlayer-3( 4432): audioInputFormat [eventTime=0.16, mediaPos=8.02, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=69622, codecs=mp4a.40.2, channels=1, sample_rate=48000, language=und]
+12-24 19:44:51.139 D/CompositionPlayer-3( 4432): downstreamFormat [eventTime=0.16, mediaPos=8.02, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=547402, codecs=avc1.640028, res=1920x1080, color=NA/NA/NA/8/8, fps=30.0, rotation=270, language=und]
+12-24 19:44:51.140 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:51.140 E/EGL_emulation( 4432): tid 16435: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:51.161 D/CompositionPlayer-3( 4432): videoDecoderInitialized [eventTime=0.18, mediaPos=8.02, window=0, period=1, c2.goldfish.h264.decoder]
+12-24 19:44:51.161 D/CompositionPlayer-3( 4432): videoInputFormat [eventTime=0.18, mediaPos=8.02, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=547402, codecs=avc1.640028, res=1920x1080, color=NA/NA/NA/8/8, fps=30.0, rotation=270, language=und]
+12-24 19:44:51.161 D/CompositionPlayer-3( 4432): loading [eventTime=0.18, mediaPos=8.02, window=0, period=1, true]
+12-24 19:44:51.162 D/CompositionPlayer-4( 4432): downstreamFormat [eventTime=0.18, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100]
+12-24 19:44:51.202 D/CompositionPlayer-4( 4432): audioDecoderInitialized [eventTime=0.22, mediaPos=8.02, window=0, period=0, c2.android.mp3.decoder]
+12-24 19:44:51.202 D/CompositionPlayer-4( 4432): audioInputFormat [eventTime=0.22, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100]
+12-24 19:44:51.202 D/CompositionPlayer-1( 4432): rendererReady [eventTime=0.22, mediaPos=8.02, window=0, period=1, rendererIndex=0, audio, true]
+12-24 19:44:51.213 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:51.213 E/EGL_emulation( 4432): tid 16435: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:51.217 D/CompositionPlayer-2( 4432): loading [eventTime=0.24, mediaPos=8.02, window=0, period=1, false]
+12-24 19:44:51.217 D/CompositionPlayer-6( 4432): downstreamFormat [eventTime=0.23, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100]
+12-24 19:44:51.455 D/CompositionPlayer-6( 4432): audioDecoderInitialized [eventTime=0.47, mediaPos=8.02, window=0, period=0, c2.android.mp3.decoder]
+12-24 19:44:51.457 D/CompositionPlayer-6( 4432): audioInputFormat [eventTime=0.47, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100]
+12-24 19:44:51.457 D/CompositionPlayer-3( 4432): loading [eventTime=0.48, mediaPos=8.02, window=0, period=1, false]
+12-24 19:44:51.457 D/CompositionPlayer-5( 4432): downstreamFormat [eventTime=0.47, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100]
+12-24 19:44:51.529 D/CompositionPlayer-5( 4432): audioDecoderInitialized [eventTime=0.55, mediaPos=8.02, window=0, period=0, c2.android.mp3.decoder]
+12-24 19:44:51.529 D/CompositionPlayer-5( 4432): audioInputFormat [eventTime=0.55, mediaPos=8.02, window=0, period=0, id=null, mimeType=audio/mpeg, container=audio/mpeg, bitrate=128174, channels=1, sample_rate=44100]
+12-24 19:44:51.529 D/CompositionPlayer-5( 4432): loading [eventTime=0.55, mediaPos=8.02, window=0, period=0, false]
+12-24 19:44:51.531 D/CompositionPlayer-4( 4432): rendererReady [eventTime=0.55, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, true]
+12-24 19:44:51.531 D/CompositionPlayer-4( 4432): state [eventTime=0.55, mediaPos=8.02, window=0, period=0, READY]
+12-24 19:44:51.532 D/CompositionPlayer-3( 4432): rendererReady [eventTime=0.55, mediaPos=8.02, window=0, period=1, rendererIndex=0, audio, true]
+12-24 19:44:51.533 D/CompositionPlayer-3( 4432): loading [eventTime=0.55, mediaPos=8.02, window=0, period=1, true]
+12-24 19:44:51.533 D/CompositionPlayer-0( 4432): rendererReady [eventTime=0.56, mediaPos=8.02, window=0, period=0, rendererIndex=2, image, true]
+12-24 19:44:51.533 D/CompositionPlayer-0( 4432): state [eventTime=0.56, mediaPos=8.02, window=0, period=0, READY]
+12-24 19:44:51.572 D/CompositionPlayer-1( 4432): rendererReady [eventTime=0.59, mediaPos=8.02, window=0, period=1, rendererIndex=2, image, true]
+12-24 19:44:51.572 D/CompositionPlayer-1( 4432): state [eventTime=0.59, mediaPos=8.02, window=0, period=1, READY]
+12-24 19:44:51.575 D/CompositionPlayer-5( 4432): rendererReady [eventTime=0.59, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, true]
+12-24 19:44:51.578 D/CompositionPlayer-5( 4432): state [eventTime=0.59, mediaPos=8.02, window=0, period=0, READY]
+12-24 19:44:51.591 D/CompositionPlayer-3( 4432): loading [eventTime=0.61, mediaPos=8.02, window=0, period=1, false]
+12-24 19:44:51.806 D/CompositionPlayer-6( 4432): rendererReady [eventTime=0.82, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, true]
+12-24 19:44:51.806 D/CompositionPlayer-6( 4432): state [eventTime=0.82, mediaPos=8.02, window=0, period=0, READY]
+12-24 19:44:52.445 I/flutter ( 4432): PC:SHOT 15_back_in_editor
+12-24 19:44:54.491 E/FrameDecoder(  485): failed to get video frame (err -11)
+12-24 19:44:55.375 I/ExoPlayerImpl( 4432): Release 4994c19 [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:55.401 I/ExoPlayerImpl( 4432): Release 85556bf [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:55.401 I/ExoPlayerImpl( 4432): Release 251c0ea [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:55.765 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:55.776 E/EGL_emulation( 4432): tid 16650: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432): playerFailed [eventTime=4.93, mediaPos=8.02, window=0, period=1, errorCode=ERROR_CODE_TIMEOUT
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:232)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:57)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.common.util.ListenerSet.flushEvents(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:89)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.common.util.ListenerSet.sendEvent(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:4)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.exoplayer.ExoPlayerImpl.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:195)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.common.SimpleBasePlayer.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:71)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at com.abhicreations.procut.Engine.drop(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:30)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at com.abhicreations.procut.MainActivity.configureFlutterEngine$lambda$3(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:50)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at com.abhicreations.procut.MainActivity$$ExternalSyntheticLambda7.onMethodCall(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:9)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at com.google.common.base.Splitter.onMessage(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:28)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:66)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at android.os.Handler.handleCallback(Handler.java:958)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at android.os.Looper.loopOnce(Looper.java:205)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at android.os.Looper.loop(Looper.java:294)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at java.lang.reflect.Method.invoke(Native Method)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:224)
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432):       ... 18 more
+12-24 19:44:55.912 E/CompositionPlayer-2( 4432): ]
+12-24 19:44:55.959 D/CompositionPlayer-3( 4432): state [eventTime=4.98, mediaPos=8.02, window=0, period=1, IDLE]
+12-24 19:44:55.959 D/CompositionPlayer-4( 4432): state [eventTime=4.98, mediaPos=8.02, window=0, period=0, IDLE]
+12-24 19:44:55.959 D/CompositionPlayer-5( 4432): state [eventTime=4.98, mediaPos=8.02, window=0, period=0, IDLE]
+12-24 19:44:55.959 D/CompositionPlayer-6( 4432): state [eventTime=4.98, mediaPos=8.02, window=0, period=0, IDLE]
+12-24 19:44:55.998 E/CompositionPlayer( 4432): playerFailed [eventTime=4.99, mediaPos=8.02, window=0, errorCode=ERROR_CODE_TIMEOUT
+12-24 19:44:55.998 E/CompositionPlayer( 4432):   androidx.media3.common.PlaybackException: error from player 2
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:14)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:21)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:235)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:57)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.common.util.ListenerSet.flushEvents(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:89)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.common.util.ListenerSet.sendEvent(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:4)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.exoplayer.ExoPlayerImpl.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:195)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.common.SimpleBasePlayer.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:71)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at com.abhicreations.procut.Engine.drop(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:30)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at com.abhicreations.procut.MainActivity.configureFlutterEngine$lambda$3(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:50)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at com.abhicreations.procut.MainActivity$$ExternalSyntheticLambda7.onMethodCall(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:9)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at com.google.common.base.Splitter.onMessage(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:28)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:66)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at android.os.Handler.handleCallback(Handler.java:958)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at android.os.Looper.loopOnce(Looper.java:205)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at android.os.Looper.loop(Looper.java:294)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at java.lang.reflect.Method.invoke(Native Method)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):   Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:232)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       ... 18 more
+12-24 19:44:55.998 E/CompositionPlayer( 4432):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:224)
+12-24 19:44:55.998 E/CompositionPlayer( 4432):       ... 18 more
+12-24 19:44:55.998 E/CompositionPlayer( 4432): ]
+12-24 19:44:55.998 D/CompositionPlayer( 4432): state [eventTime=5.02, mediaPos=8.02, window=0, IDLE]
+12-24 19:44:55.998 D/CompositionPlayer-2( 4432): state [eventTime=5.02, mediaPos=8.02, window=0, period=1, IDLE]
+12-24 19:44:56.000 I/ExoPlayerImpl( 4432): Release 6bf6551 [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432): playerFailed [eventTime=5.53, mediaPos=8.02, window=0, period=1, errorCode=ERROR_CODE_TIMEOUT
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:232)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:57)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.common.util.ListenerSet.flushEvents(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:89)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.common.util.ListenerSet.sendEvent(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:4)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.exoplayer.ExoPlayerImpl.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:195)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.common.SimpleBasePlayer.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:71)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at com.abhicreations.procut.Engine.drop(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:30)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at com.abhicreations.procut.MainActivity.configureFlutterEngine$lambda$3(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:50)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at com.abhicreations.procut.MainActivity$$ExternalSyntheticLambda7.onMethodCall(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:9)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at com.google.common.base.Splitter.onMessage(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:28)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:66)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at android.os.Handler.handleCallback(Handler.java:958)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at android.os.Looper.loopOnce(Looper.java:205)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at android.os.Looper.loop(Looper.java:294)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at java.lang.reflect.Method.invoke(Native Method)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:224)
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432):       ... 18 more
+12-24 19:44:56.512 E/CompositionPlayer-3( 4432): ]
+12-24 19:44:56.512 W/CompositionPlayer( 4432): error from player 3
+12-24 19:44:56.512 W/CompositionPlayer( 4432):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:232)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:57)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.common.util.ListenerSet.flushEvents(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:89)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.common.util.ListenerSet.sendEvent(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:4)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.exoplayer.ExoPlayerImpl.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:195)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.common.SimpleBasePlayer.release(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:71)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at com.abhicreations.procut.Engine.drop(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:30)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at com.abhicreations.procut.MainActivity.configureFlutterEngine$lambda$3(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:50)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at com.abhicreations.procut.MainActivity$$ExternalSyntheticLambda7.onMethodCall(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:9)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at com.google.common.base.Splitter.onMessage(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:28)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0.run(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:66)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at android.os.Handler.handleCallback(Handler.java:958)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at android.os.Handler.dispatchMessage(Handler.java:99)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at android.os.Looper.loopOnce(Looper.java:205)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at android.os.Looper.loop(Looper.java:294)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at java.lang.reflect.Method.invoke(Native Method)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       at androidx.media3.effect.TexturePool$$ExternalSyntheticLambda0.invoke(r8-map-id-854c086c9da6a2df9fc2e9cc70985710af1cede165075ff4a2e62d55e5191114:224)
+12-24 19:44:56.512 W/CompositionPlayer( 4432):       ... 18 more
+12-24 19:44:56.512 I/ExoPlayerImpl( 4432): Release a44058d [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:56.611 E/EGL_emulation( 4432): eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-24 19:44:56.611 E/EGL_emulation( 4432): tid 16654: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-24 19:44:56.784 I/ExoPlayerImpl( 4432): Release 308a090 [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:56.786 I/ExoPlayerImpl( 4432): Release 8576daf [AndroidXMedia3/1.11.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-24 19:44:56.814 I/flutter ( 4432): PC:SHOT 16_home
+12-24 19:44:56.815 D/CompositionPlayer-0( 4432): audioDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=0]
+12-24 19:44:56.815 D/CompositionPlayer-0( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, false]
+12-24 19:44:56.815 D/CompositionPlayer-0( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=0, rendererIndex=2, image, false]
+12-24 19:44:56.815 D/CompositionPlayer-1( 4432): audioDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=1]
+12-24 19:44:56.815 D/CompositionPlayer-1( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=1, rendererIndex=0, audio, false]
+12-24 19:44:56.815 D/CompositionPlayer-1( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=1, rendererIndex=2, image, false]
+12-24 19:44:56.815 D/CompositionPlayer-2( 4432): audioDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=1]
+12-24 19:44:56.815 D/CompositionPlayer-2( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=1, rendererIndex=0, audio, false]
+12-24 19:44:56.815 D/CompositionPlayer-2( 4432): videoDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=1]
+12-24 19:44:56.815 D/CompositionPlayer-2( 4432): videoDecoderReleased [eventTime=5.84, mediaPos=8.02, window=0, period=1, c2.goldfish.h264.decoder]
+12-24 19:44:56.816 D/CompositionPlayer-3( 4432): audioDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=1]
+12-24 19:44:56.816 D/CompositionPlayer-3( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=1, rendererIndex=0, audio, false]
+12-24 19:44:56.816 D/CompositionPlayer-3( 4432): videoDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=1]
+12-24 19:44:56.816 D/CompositionPlayer-4( 4432): audioDisabled [eventTime=5.84, mediaPos=8.02, window=0, period=0]
+12-24 19:44:56.816 D/CompositionPlayer-4( 4432): rendererReady [eventTime=5.84, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, false]
+12-24 19:44:56.816 D/CompositionPlayer-4( 4432): audioDecoderReleased [eventTime=5.84, mediaPos=8.02, window=0, period=0, c2.android.mp3.decoder]
+12-24 19:44:56.816 D/CompositionPlayer-5( 4432): audioDisabled [eventTime=5.83, mediaPos=8.02, window=0, period=0]
+12-24 19:44:56.816 D/CompositionPlayer-5( 4432): rendererReady [eventTime=5.83, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, false]
+12-24 19:44:56.816 D/CompositionPlayer-5( 4432): audioDecoderReleased [eventTime=5.83, mediaPos=8.02, window=0, period=0, c2.android.mp3.decoder]
+12-24 19:44:56.816 D/CompositionPlayer-6( 4432): audioDisabled [eventTime=5.83, mediaPos=8.02, window=0, period=0]
+12-24 19:44:56.816 D/CompositionPlayer-6( 4432): rendererReady [eventTime=5.83, mediaPos=8.02, window=0, period=0, rendererIndex=0, audio, false]
+12-24 19:44:56.816 D/CompositionPlayer-6( 4432): audioDecoderReleased [eventTime=5.83, mediaPos=8.02, window=0, period=0, c2.android.mp3.decoder]
+12-24 19:44:57.576 I/flutter ( 4432): PC:PASS project saved 
+12-24 19:44:57.576 I/flutter ( 4432): PC:END 0
