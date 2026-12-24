@@ -1,0 +1,22 @@
+name: Look at the installer
+on:
+  push:
+    branches: [procut-pc-look]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: mkdir -p out; npx electron-builder --win nsis --x64 --publish never > out/build.txt 2>&1; tail -30 out/build.txt; ls dist/ProCut-Setup.exe
+      - run: ci/installer-look.ps1 dist/ProCut-Setup.exe $PWD/out
+        shell: pwsh
+      - if: always()
+        run: |
+          cd out; git init -q -b procut-pc-look-logs; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com; echo "${{ github.sha }}" > SHA; git add -A; git commit -qm look; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" procut-pc-look-logs
