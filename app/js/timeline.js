@@ -2,7 +2,7 @@
 import{h,icon,menu,$}from'./dom.js';
 import{dur,startOf,total,clamp,mmss,newId,shot,sound,bend,trLen,srcOf,ramped}from'./model.js';
 import{strip,wave,stripEvents}from'./media.js';
-let HT={overs:28,layers:50,clips:66,audio:38};try{HT={...HT,...JSON.parse(localStorage.tracks||'{}')};}catch{}const GAP=5,TOP=40;
+let HT={overs:28,layers:50,clips:66,audio:38};try{HT={...HT,...JSON.parse(localStorage.tracks||'{}')};}catch{}const GAP=4,TOP=32;
 export class Timeline{
   constructor(root,store,player,ui){this.s=store;this.pl=player;this.ui=ui;this.px=.08;this.magnet=true;this.els=new Map();
     this.zoomI=h('input',{type:'range',min:0,max:100,value:50,title:'Zoom','aria-label':'Zoom',oninput:e=>this.zoom(.0025*Math.pow(400,e.target.value/100))});
