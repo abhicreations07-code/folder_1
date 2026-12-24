@@ -9,7 +9,7 @@ function Shot($n){$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$m=New-
 function Click($h,$x,$y){$p=New-Object W+P;$p.X=$x;$p.Y=$y;[W]::ClientToScreen($h,[ref]$p)|Out-Null;[W]::SetForegroundWindow($h)|Out-Null;[W]::SetCursorPos($p.X,$p.Y)|Out-Null;Start-Sleep -m 200;[W]::mouse_event(2,0,0,0,0);[W]::mouse_event(4,0,0,0,0)}
 New-Item -ItemType Directory -Force $out | Out-Null
 $p=Start-Process $setup -PassThru;for($i=0;$i -lt 60 -and $p.MainWindowHandle -eq 0;$i++){Start-Sleep -m 500;$p.Refresh()}
-Start-Sleep 2;Shot 'i1_install';$h=$p.MainWindowHandle;Click $h 652 396;Start-Sleep -m 2500;Shot 'i2_progress';Start-Sleep 4;Shot 'i3_progress'
+Start-Sleep 2;Shot 'i1_install';$h=$p.MainWindowHandle;Click $h 652 396;Start-Sleep -m 2500;Shot 'i2_progress';Start-Sleep -m 700;Shot 'i2b_progress';Start-Sleep 2;Shot 'i3_progress'
 for($i=0;$i -lt 60;$i++){Start-Sleep 1;if(Test-Path "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe"){break}}
 Start-Sleep 4;Shot 'i4_ready';Click $h 652 396;Start-Sleep 9;Shot 'i5_app'
 "installer closed: $($p.HasExited)   app open: $([bool](Get-Process ProCut -ErrorAction SilentlyContinue))" | Tee-Object "$out\look.txt"

@@ -123,6 +123,20 @@ Var pcInner
   StrCpy $pcPath $0
 !macroend
 
+; the bar in $0 in the colours of ProCut
+!macro pcGold
+  System::Call 'uxtheme::SetWindowTheme(p r0, w " ", w " ")'
+  System::Call 'user32::GetWindowLong(p r0, i -20)i.r1'
+  IntOp $1 $1 & 0xFFFDFDFF
+  System::Call 'user32::SetWindowLong(p r0, i -20, i r1)'
+  System::Call 'user32::GetWindowLong(p r0, i -16)i.r1'
+  IntOp $1 $1 & 0xFF7FFFFF
+  System::Call 'user32::SetWindowLong(p r0, i -16, i r1)'
+  System::Call 'user32::SetWindowPos(p r0, p 0, i 0, i 0, i 0, i 0, i 0x37)'
+  SendMessage $0 0x409 0 0x47C2FF
+  SendMessage $0 0x2001 0 0x3A332B
+!macroend
+
 !macro customHeader
 Function pcGui
   InitPluginsDir
@@ -273,26 +287,23 @@ Function pcProgress
   System::Call 'user32::CreateWindowEx(i 0, t "STATIC", t "Installing ProCut", i 0x50000000, i $R1, i $R2, i $R3, i $R4, p $pcInner, p 0, p 0, p 0)p.r0'
   SendMessage $0 ${WM_SETFONT} $pcH1 1
   SetCtlColors $0 FFFFFF 0E0F11
-  ; bar
+  ; the usual bar stands still while the big file is unpacked, so one that always moves is shown instead
   GetDlgItem $0 $pcInner 1004
-  System::Call 'uxtheme::SetWindowTheme(p r0, w " ", w " ")'
-  System::Call 'user32::GetWindowLong(p r0, i -20)i.r1'
-  IntOp $1 $1 & 0xFFFDFDFF
-  System::Call 'user32::SetWindowLong(p r0, i -20, i r1)'
-  System::Call 'user32::GetWindowLong(p r0, i -16)i.r1'
-  IntOp $1 $1 & 0xFF7FFFFF
-  IntOp $1 $1 | 1
-  System::Call 'user32::SetWindowLong(p r0, i -16, i r1)'
-  SendMessage $0 0x409 0 0x47C2FF
-  SendMessage $0 0x2001 0 0x3A332B
+  ShowWindow $0 0
+  System::Call 'user32::SetWindowPos(p r0, p 0, i -3000, i -3000, i 0, i 0, i 0x15)'
   !insertmacro PX $R2 412
   !insertmacro PX $R3 700
-  !insertmacro PX $R4 8
-  System::Call 'user32::SetWindowPos(p r0, p 0, i $R1, i $R2, i $R3, i $R4, i 0x34)'
+  !insertmacro PX $R4 6
+  System::Call 'user32::CreateWindowEx(i 0, t "msctls_progress32", t "", i 0x50000009, i $R1, i $R2, i $R3, i $R4, p $pcInner, p 0, p 0, p 0)p.r0'
+  !insertmacro pcGold
+  SendMessage $0 0x40A 1 15
 FunctionEnd
 
 Function pcDone
-  !insertmacro pcTop "ProCut is ready" "You will find it on the desktop and in the Start menu."
+  !insertmacro pcTop "ProCut is installed" "Everything is ready. You will find it on the desktop and in the Start menu."
+  !insertmacro PC ProgressBar 40 452 700 6 ""
+  !insertmacro pcGold
+  SendMessage $0 0x402 100 0
   !insertmacro PC Bitmap 564 372 176 48 ""
   ${NSD_SetImage} $0 "$PLUGINSDIR\open.bmp" $pcImg2
   ${NSD_OnClick} $0 pcOpen
