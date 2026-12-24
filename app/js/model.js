@@ -18,8 +18,8 @@ export function clipAt(p,ms){let t=p.lead||0;for(let i=0;i<p.clips.length;i++){t
 export function aspect(p){if(RATIOS[p.ratio])return RATIOS[p.ratio];const m=/^(\d+)x(\d+)$/.exec(p.ratio);return m?m[1]/m[2]:16/9;}
 export function canvasSize(p,short){const a=aspect(p),e=v=>Math.round(v/2)*2;if(RATIOS[p.ratio]&&a>1.8)return[e(short*16/9),e(short*16/9/a)];return a>=1?[e(short*a),e(short)]:[e(short),e(short/a)];}
 export function sizeFrom(p,m){const a=m.w/m.h,r=Object.entries(RATIOS).find(([k,v])=>Math.abs(v/a-1)<.012);p.ratio=r?r[0]:`${(m.w>>1)*2}x${(m.h>>1)*2}`;}
-/** A fade: x from 0 to 1, bent by c from -1 (late) to 1 (early). */
-export const bend=(x,c)=>x<=0?0:x>=1?1:Math.pow(x,Math.pow(3.2,-(c||0)));
+/** A fade: x from 0 to 1. Always a round curve, bent further by c from -1 (late) to 1 (early). */
+export const bend=(x,c)=>x<=0?0:x>=1?1:Math.sin(Math.pow(x,Math.pow(3.2,-(c||0)))*Math.PI/2);
 /** How much of the picture is seen at lt ms of a clip. */
 export const seen=(c,lt)=>{let k=1;const d=dur(c);if(c.vin>0&&lt<c.vin)k*=bend(lt/c.vin,c.fic);if(c.vout>0&&lt>d-c.vout)k*=bend((d-lt)/c.vout,c.foc);return k;};
 export const project=(name,ratio='16:9')=>({id:newId(),name,ratio,updated:Date.now(),clips:[],layers:[],audio:[],overs:[],media:[]});
