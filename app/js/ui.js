@@ -272,7 +272,7 @@ const FILMS=[
  {id:'royal',n:'Royal Wedding',pic:'palace',s:['palace','velvet','luxframe','silk'],tr:['x_gsweep','x_focus','x_film'],at:4200},
  {id:'heart',n:'Heart of Light',pic:'heart',s:['heart'],tr:['x_leak','x_focus'],at:3200},
  {id:'cube',n:'Photo Cube',pic:'cube',s:['cube'],tr:['x_focus'],at:2600},
- {id:'strip',n:'Film Strip',pic:'filmstrip',s:['filmstrip'],tr:['x_film'],at:2200},
+ {id:'strip',n:'Photo Row',pic:'filmstrip',s:['filmstrip'],tr:['x_film'],at:2200},
  {id:'garden',n:'Flower Garden',pic:'garden',s:['garden','couple','floral'],tr:['x_blurx','x_leak'],at:3200},
  {id:'gold',n:'Golden Gallery',pic:'royalgold',s:['royalgold'],tr:['x_gsweep'],at:3200},
  {id:'sparks',n:'Golden Sparks',pic:'goldring',s:['goldring'],tr:['x_leak','x_focus'],at:3000},
@@ -280,7 +280,7 @@ const FILMS=[
  {id:'blue',n:'Blue Gallery',pic:'bluegallery',s:['bluegallery'],tr:['x_focus'],at:3400},
  {id:'mosaic',n:'Mosaic Wall',pic:'mosaic',s:['mosaic'],tr:['x_blurx'],at:2600},
  {id:'tunnel',n:'Light Tunnel',pic:'tunnel',s:['tunnel'],tr:['x_focus'],at:3600},
- {id:'crystal',n:'Crystal Glass',pic:'crystal',s:['crystal'],tr:['x_blurx'],at:3600},
+ {id:'crystal',n:'Crystal Light',pic:'crystal',s:['crystal'],tr:['x_blurx'],at:3600},
  {id:'wall',n:'Cinema Wall',pic:'wall',s:['wall'],tr:['x_focus'],at:2600},
  {id:'travel',n:'Travel Prints',pic:'travel',s:['travel'],tr:['x_film','x_memory'],at:2400},
  {id:'moon',n:'Golden Moon',pic:'finale',s:['finale'],tr:['x_focus'],at:4200},
@@ -336,7 +336,7 @@ async function makeFilm(f,l,still){P.pause();stopHear();sl.film=f.id;sl.one=null
   let t=f.id==='comic'?9200:0;const snap=x=>{let b=x,d=600;for(const m of marks)if(Math.abs(m-x)<d){d=Math.abs(m-x);b=m;}return b;},made=filmClips(f,l,(a,n)=>{let ms=aniLen(a,n,mu);if(!sl.sec&&!sl.fill)ms=Math.max(a.T?.comic?4600:2200,snap(t+ms)-t);t+=ms;return ms;});
   S.edit(p=>{p.lead=0;const uris=new Set(l.map(m=>m.uri)),keep=p.clips.filter(c=>!c.ani&&!c.cv&&!(c.type==='image'&&uris.has(c.uri)));p.clips=[...keep,...made];p.overs=p.overs.filter(o=>o.made!==2);sl.lines=sl.end='';if(!keep.length)made[0].vin=800;made.at(-1).vout=1300;musicOn(p,mu);sl.of=p.id;});
   T.all();const c=S.p.clips.find(c=>c.id===made[0].id);S.select('clips',c.id);P.seek(startOf(S.p,S.p.clips.indexOf(c)));paintR();paintL2();if(!still)P.play();}
-const BGN=[['Warm dark room',1],['Watercolour',2],['Golden hall',3],['Blue space',4],['Bright studio',5],['Garden',6],['Red silk light',7],['Smoke',8],['Mountains',9],['Ocean sunset',10],['Red velvet',11],['Golden silk',12],['Light tunnel',13],['Stage lights',14],['Glass',15],['Palace evening',16],['Ceremony hall',17],['Blue walls',18],['Plain',0]],FRN=[['Of the scene',null],['None',0],['White',1],['Carved gold',2],['Glass',3],['Light line',4],['Metal',6],['Paper',7],['Torn paper',9],['Wood',8]];
+const BGN=[['Warm dark room',1],['Watercolour',2],['Golden hall',3],['Blue space',4],['Bright studio',5],['Garden',6],['Red silk light',7],['Smoke',8],['Mountains',9],['Ocean sunset',10],['Red velvet',11],['Golden silk',12],['Light tunnel',13],['Stage lights',14],['Glass',15],['Palace evening',16],['Ceremony hall',17],['Blue walls',18],['Plain',0]],FRN=[['None',null],['White',1],['Carved gold',2],['Glass',3],['Light line',4],['Metal',6],['Paper',7],['Torn paper',9],['Wood',8]];
 let phSel=0;
 /** Everything about a scene: photos, background, camera, light, frame. */
 function sceneP(b,c){const s=c.sc,T=sceneOf(s.t),live2=f=>v=>{f(v);},G=(o,k,d)=>s[o]?.[k]??d,put=(o,k,v)=>{(s[o]??={})[k]=v;},sl2=(n,o,k,d,lo,hi,sh)=>slider(n,()=>G(o,k,d),v=>put(o,k,v),lo,hi,sh,d),sec3=(n,open,...l)=>{const q=h('details.sec2',{open:!shut.has('sc'+n)&&open||shut.has('SC'+n),ontoggle:()=>{shut.delete('sc'+n);shut.delete('SC'+n);shut.add((q.open?'SC':'sc')+n);}},h('summary',{},h('span',{},n)),...l);b.append(q);};phSel=Math.min(phSel,s.photos.length-1);const p=s.photos[phSel];
