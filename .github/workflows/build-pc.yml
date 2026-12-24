@@ -1,0 +1,44 @@
+name: Build ProCut for Windows
+on:
+  push:
+    branches: [procut-pc]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm version --no-git-tag-version 1.0.${{ github.run_number }} && npm install --no-audit --no-fund
+      - run: npx electron-builder --win nsis --x64 --publish never 2>&1 | tail -40 && ls -la dist
+      - name: Install it like a person would, then use it
+        shell: pwsh
+        run: |
+          Start-Process -Wait dist/ProCut-Setup.exe -ArgumentList '/S'
+          $exe = "$env:LOCALAPPDATA\Programs\ProCut\ProCut.exe"
+          if (!(Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter ProCut.exe | Select-Object -First 1).FullName }
+          "installed: $exe"
+          Test-Path "$([Environment]::GetFolderPath('Desktop'))\ProCut.lnk"
+          New-Item -ItemType Directory -Force C:\t | Out-Null
+          $env:PROCUT_TEST = 'C:\t'
+          $env:PROCUT_FILES = (Get-ChildItem ci/media | ForEach-Object { $_.FullName }) -join '|'
+          $p = Start-Process $exe -PassThru -ArgumentList '--ignore-gpu-blocklist','--enable-unsafe-swiftshader'
+          if (!$p.WaitForExit(1500000)) { $p.Kill(); 'TIME OVER' }
+          if (Test-Path C:\t\result.txt) { Get-Content C:\t\result.txt }
+      - name: Keep pictures and results
+        if: always()
+        run: |
+          mkdir -p out && cp /c/t/*.png /c/t/*.txt /c/t/*.log out/ 2>/dev/null; cp "/c/t/ProCut/"*.mp4 "/c/t/ProCut/"*.mp3 out/ 2>/dev/null; ls -la out
+          cd out; git init -q -b procut-pc-logs; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com; echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "test run"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" procut-pc-logs
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: procut-pc-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: ProCut for Windows ${{ github.run_number }}
+          body: Download ProCut-Setup.exe below and open it (Windows 10 or 11, 64-bit).
+          files: dist/ProCut-Setup.exe
+      - run: test "$(tail -1 out/result.txt)" = "END 0"

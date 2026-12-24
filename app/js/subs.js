@@ -1,0 +1,7 @@
+// Subtitles from pasted text or an .srt file.
+const at=s=>{const m=/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/.exec(s);return m?((+m[1]||0)*3600+ +m[2]*60+ +m[3])*1000+ +(m[4]+'00').slice(0,3):0;};
+export function parseSrt(t){const o=[];for(const b of t.replace(/\r/g,'').split(/\n\s*\n/)){const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)continue;const[a,z]=l[i].split('-->');const s=l.slice(i+1).join('\n').replace(/<[^>]+>/g,'').trim();if(s)o.push({s,a:at(a),z:at(z)});}return o;}
+/** Cuts a text into short lines: first where the person did, then at full stops, then between words. */
+export function cutText(t,max=34){const o=[];for(const raw of t.replace(/\r/g,'').split('\n')){const line=raw.trim();if(!line)continue;for(const s of line.match(/[^.?!।]+[.?!।]*["'”’)]*\s*/g)||[line]){let q='';const w=s.trim().split(/\s+/).filter(Boolean),len=[...s].length,n=Math.max(1,Math.ceil(len/max)),each=len/n;for(const x of w){if(q&&[...(q+' '+x)].length>Math.min(max,each*1.18)){o.push(q);q=x;}else q=q?q+' '+x:x;}if(q)o.push(q);}}return o;}
+/** Gives every line its time: long lines stay longer. [span] fills exactly that much, else a reading speed is used. */
+export function timeText(lines,from,span){const w=lines.map(s=>Math.max(6,[...s.replace(/\s/g,'')].length)),sum=w.reduce((a,b)=>a+b,0);let t=from;return lines.map((s,i)=>{const d=span?span*w[i]/sum:Math.min(6500,Math.max(1300,w[i]*105)),r={s,a:Math.round(t),z:Math.round(t+d-(span?20:60))};t+=d;return r;});}

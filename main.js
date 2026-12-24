@@ -1,0 +1,93 @@
+// ProCut for Windows: the window, the files, the library. The editor itself is in app/.
+const{app,BrowserWindow,protocol,ipcMain,dialog,shell,Menu,powerSaveBlocker}=require('electron');
+const path=require('path'),fs=require('fs'),fsp=fs.promises,{Readable}=require('stream');
+const TEST=process.env.PROCUT_TEST||'';
+if(TEST)app.setPath('userData',path.join(TEST,'data'));
+protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true}}]);
+if(!app.requestSingleInstanceLock())app.quit();
+app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
+app.commandLine.appendSwitch('enable-features','PlatformHEVCDecoderSupport,PlatformHEVCEncoderSupport');
+
+const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',svg:'image/svg+xml',ttf:'font/ttf',mp4:'video/mp4',m4v:'video/mp4',mov:'video/mp4',mkv:'video/x-matroska',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac'};
+const typeOf=f=>TYPES[path.extname(f).slice(1).toLowerCase()]||'application/octet-stream';
+const MEDIA=/\.(mp4|m4v|mov|mkv|webm|avi|3gp|ts|mts|m2ts|mpg|mpeg|mp3|m4a|aac|wav|ogg|opus|flac|jpe?g|png|webp|gif|bmp|avif)$/i;
+// only files that the person chose, and the library, may be read by the editor
+const allowed=new Set();
+const okFile=f=>allowed.has(path.normalize(f))||path.normalize(f).startsWith(path.normalize(root())+path.sep);
+
+async function serve(req){const u=new URL(req.url);let f;
+  if(u.pathname==='/media'){f=path.normalize(u.searchParams.get('p')||'');if(!okFile(f))return new Response('no',{status:403});}
+  else{f=path.normalize(path.join(__dirname,'app',decodeURIComponent(u.pathname)));if(!f.startsWith(path.join(__dirname,'app')))return new Response('no',{status:403});}
+  let st;try{st=await fsp.stat(f);}catch{return new Response('missing',{status:404});}
+  const size=st.size,h={'content-type':typeOf(f),'accept-ranges':'bytes','cache-control':u.pathname==='/media'?'no-store':'max-age=3600'},m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range')||'');
+  if(!m)return new Response(size?Readable.toWeb(fs.createReadStream(f)):null,{headers:{...h,'content-length':String(size)}});
+  let a=m[1]?+m[1]:size-+m[2],b=m[1]&&m[2]?Math.min(+m[2],size-1):size-1;if(a>=size||a<0)return new Response(null,{status:416,headers:{'content-range':`bytes */${size}`}});
+  return new Response(Readable.toWeb(fs.createReadStream(f,{start:a,end:b,highWaterMark:1<<20})),{status:206,headers:{...h,'content-length':String(b-a+1),'content-range':`bytes ${a}-${b}/${size}`}});}
+
+// ---- library ----
+const setFile=()=>path.join(app.getPath('userData'),'settings.json');
+let S=null;function settings(){if(!S){S={limitGB:50,copy:true};try{S={...S,...JSON.parse(fs.readFileSync(setFile(),'utf8'))};}catch{}}return S;}
+const keep=()=>{fs.mkdirSync(path.dirname(setFile()),{recursive:true});fs.writeFileSync(setFile(),JSON.stringify(S));};
+const root=()=>settings().root||path.join(TEST||app.getPath('videos'),'ProCut Library');
+const dir=n=>{const d=path.join(root(),n);fs.mkdirSync(d,{recursive:true});return d;};
+const outDir=()=>{const d=settings().out||path.join(TEST||app.getPath('videos'),'ProCut');fs.mkdirSync(d,{recursive:true});return d;};
+async function used(){let n=0;for(const f of await fsp.readdir(dir('Media')).catch(()=>[]))n+=(await fsp.stat(path.join(dir('Media'),f)).catch(()=>({size:0}))).size;return n;}
+const clean=n=>String(n).replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/[. ]+$/,'').trim().slice(0,90)||'Video';
+const h=(n,f)=>ipcMain.handle(n,(e,...a)=>f(...a));
+let win;const tell=(n,d)=>win&&!win.isDestroyed()&&win.webContents.send(n,d);
+
+/** Copies chosen files into the library. When the limit is reached they are used from where they are. */
+async function bring(files){const out=[];let n=await used();for(const f0 of files){const f=path.normalize(f0);if(!MEDIA.test(f))continue;const st=await fsp.stat(f).catch(()=>null);if(!st||!st.isFile())continue;
+    const name=path.basename(f);if(f.startsWith(path.normalize(dir('Media')))||!settings().copy){allowed.add(f);out.push({uri:f,name,size:st.size});continue;}
+    const to=path.join(dir('Media'),`${st.size.toString(36)}_${name}`),there=await fsp.stat(to).catch(()=>null);
+    if(there&&there.size===st.size){out.push({uri:to,name,size:st.size});continue;}
+    if(n+st.size>settings().limitGB*1e9){allowed.add(f);out.push({uri:f,name,size:st.size,full:true});continue;}
+    try{tell('copy',{name,p:0});let done=0;const r=fs.createReadStream(f,{highWaterMark:4<<20});let last=0;r.on('data',b=>{done+=b.length;const p=Math.round(done/st.size*100);if(p!==last){last=p;tell('copy',{name,p});}});await require('stream/promises').pipeline(r,fs.createWriteStream(to+'.part'));await fsp.rename(to+'.part',to);n+=st.size;out.push({uri:to,name,size:st.size});}
+    catch(e){await fsp.rm(to+'.part',{force:true});allowed.add(f);out.push({uri:f,name,size:st.size,full:true});}}
+  tell('copy',null);return out;}
+h('pick',async kind=>{const x=kind==='audio'?['mp3','m4a','aac','wav','ogg','opus','flac','mp4','mov','mkv','webm']:kind==='photo'?['png','jpg','jpeg','webp','bmp','gif']:['mp4','mov','m4v','mkv','webm','avi','3gp','ts','mts','mpg','jpg','jpeg','png','webp','bmp','gif','avif','mp3','m4a','aac','wav','ogg','flac'];
+  const r=await dialog.showOpenDialog(win,{properties:['openFile','multiSelections'],filters:[{name:kind==='audio'?'Music':kind==='photo'?'Photos':'Videos, photos, music',extensions:x}]});return r.canceled?[]:bring(r.filePaths);});
+h('bring',bring);
+h('textFile',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Subtitles',extensions:['srt','vtt','txt']}]});return r.canceled?null:fsp.readFile(r.filePaths[0],'utf8');});
+
+const pf=id=>{if(!/^[a-z0-9]+$/.test(id))throw new Error('id');return path.join(dir('Projects'),id);};
+const readP=async f=>{try{return JSON.parse(await fsp.readFile(f,'utf8'));}catch{return null;}};
+const allP=async()=>{const o=[];for(const f of await fsp.readdir(dir('Projects')))if(f.endsWith('.json')){const p=await readP(path.join(dir('Projects'),f));if(p)o.push(p);}return o;};
+const uris=p=>new Set([...(p.media||[]).map(m=>m.uri),...p.clips.map(c=>c.uri),...p.layers.map(c=>c.uri),...p.audio.map(c=>c.uri),...p.overs.map(o=>o.uri).filter(Boolean)]);
+h('projects',async()=>{const o=[];for(const p of await allP()){let size=0;for(const u of uris(p))if(!u.startsWith('a/'))size+=(await fsp.stat(u).catch(()=>({size:0}))).size;let pic='';try{pic='data:image/jpeg;base64,'+(await fsp.readFile(pf(p.id)+'.jpg')).toString('base64');}catch{}o.push({id:p.id,name:p.name,updated:p.updated,ms:p.ms||0,ratio:p.ratio,size,pic});}return o.sort((a,b)=>b.updated-a.updated);});
+h('load',async id=>{const p=await readP(pf(id)+'.json');if(!p)return null;p.missing=[];for(const u of uris(p))if(!u.startsWith('a/')){if(fs.existsSync(u))allowed.add(path.normalize(u));else p.missing.push(u);}return p;});
+h('save',async(p,pic)=>{const f=pf(p.id);await fsp.writeFile(f+'.tmp',JSON.stringify(p));await fsp.rename(f+'.tmp',f+'.json');if(pic)await fsp.writeFile(f+'.jpg',Buffer.from(pic.split(',')[1],'base64'));});
+h('remove',async id=>{const p=await readP(pf(id)+'.json');await fsp.rm(pf(id)+'.json',{force:true});await fsp.rm(pf(id)+'.jpg',{force:true});if(!p)return;const still=new Set((await allP()).flatMap(q=>[...uris(q)].map(path.normalize)));for(const u of uris(p)){const f=path.normalize(u);if(f.startsWith(path.normalize(dir('Media'))+path.sep)&&!still.has(f))await fsp.rm(f,{force:true});}});
+h('videos',async()=>{const o=[];for(const f of await fsp.readdir(outDir())){if(!/\.(mp4|mp3|m4a|wav)$/i.test(f))continue;const full=path.join(outDir(),f),s=await fsp.stat(full);allowed.add(path.normalize(full));o.push({path:full,uri:full,name:f,size:s.size,time:s.mtimeMs});}return o.sort((a,b)=>b.time-a.time);});
+h('info',async()=>({...settings(),root:root(),out:outDir(),used:await used(),free:(await fsp.statfs(root())).bavail*(await fsp.statfs(root())).bsize,version:app.getVersion()}));
+h('set',s=>{S={...settings(),...Object.fromEntries(Object.entries(s).filter(([k])=>['limitGB','copy','out'].includes(k)))};keep();});
+h('folder',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory','createDirectory'],defaultPath:outDir()});if(r.canceled)return null;S={...settings(),out:r.filePaths[0]};keep();return r.filePaths[0];});
+h('show',f=>okFile(f)?shell.showItemInFolder(path.normalize(f)):shell.openPath(outDir()));
+h('open',f=>okFile(f)&&/\.(mp4|mp3|m4a|wav)$/i.test(f)?shell.openPath(path.normalize(f)):null);
+h('trash',async f=>{if(okFile(f)&&path.normalize(f).startsWith(path.normalize(outDir())))await shell.trashItem(path.normalize(f));});
+
+// ---- writing finished files ----
+const open=new Map();let fid=0,block=null;
+h('freeName',(name,ext)=>{const b=clean(name);let f=path.join(outDir(),`${b}.${ext}`);for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${b} ${i}.${ext}`);return f;});
+h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else f=path.normalize(f);if(!(f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mp3|m4a|wav|jpg)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
+h('saveWrite',async(id,pos,data)=>{const o=open.get(id);const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);let n=0;while(n<b.length)n+=(await o.fd.write(b,n,b.length-n,pos+n)).bytesWritten;});
+h('saveEnd',async(id,ok)=>{const o=open.get(id);if(!o)return;open.delete(id);await o.fd.close();if(ok){await fsp.rename(o.t,o.f);allowed.add(o.f);}else await fsp.rm(o.t,{force:true});if(!open.size&&block!=null){powerSaveBlocker.stop(block);block=null;}});
+h('snapshot',async(name,data)=>{let f=path.join(outDir(),clean(name)+'.png');for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${clean(name)} ${i}.png`);await fsp.writeFile(f,Buffer.from(data));allowed.add(f);return f;});
+h('win',w=>{if(w==='min')win.minimize();if(w==='max')win.isMaximized()?win.unmaximize():win.maximize();if(w==='close')win.close();if(w==='full')win.setFullScreen(!win.isFullScreen());});
+h('testDone',(code,text)=>{if(!TEST)return;fs.writeFileSync(path.join(TEST,'result.txt'),text);app.exit(code);});
+h('testShot',async n=>{if(!TEST)return;const i=await win.webContents.capturePage();fs.writeFileSync(path.join(TEST,n+'.png'),i.toPNG());});
+
+let sure=false;
+app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(null);
+  win=new BrowserWindow({width:1440,height:900,minWidth:1080,minHeight:680,show:false,backgroundColor:'#0E0F12',title:'ProCut',icon:path.join(__dirname,'app/a/icon.png'),titleBarStyle:'hidden',titleBarOverlay:{color:'#0E0F12',symbolColor:'#C9CCD3',height:46},
+    webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
+  win.once('ready-to-show',()=>{if(!TEST)win.maximize();win.show();});
+  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
+  win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(['media','fullscreen','clipboard-read','clipboard-sanitized-write'].includes(p)));
+  win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();});
+  if(TEST){win.webContents.on('console-message',e=>fs.appendFileSync(path.join(TEST,'console.log'),`${e.level}: ${e.message}\n`));win.webContents.on('render-process-gone',(e,d)=>{fs.appendFileSync(path.join(TEST,'console.log'),'GONE '+JSON.stringify(d));app.exit(9);});for(const f of(process.env.PROCUT_FILES||'').split('|'))if(f)allowed.add(path.normalize(f));}
+  // the editor saves first, then the window closes
+  win.on('close',e=>{if(sure||TEST)return;e.preventDefault();tell('closing');setTimeout(()=>{sure=true;win.close();},2500);});h('closeNow',()=>{sure=true;win.close();});
+  win.loadURL('app://procut/index.html'+(TEST?'?test='+encodeURIComponent(process.env.PROCUT_FILES||''):''));});
+app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus();}});
+app.on('window-all-closed',()=>app.quit());

@@ -1,0 +1,111 @@
+// Draws one moment of the project. The same shaders as the phone app; the same code for the screen and for the saved video.
+import D from './data.js';
+import {dur,startOf,clipAt,FILTER,clamp} from './model.js';
+import {pieces,pieceAt,wholeWidth} from './text.js';
+const S=D.shaders, PI=Math.PI;
+const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));float a=c.a*uAlpha;gl_FragColor=vec4(c.rgb*a,a);}`;
+const WHEEL=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec3 uLift;uniform vec3 uGam;uniform vec3 uGain;uniform float uHal;uniform vec2 uPx;
+void main(){vec3 k=texture2D(uTex,vUv).rgb;k=k*(1.0+uGain*0.6)+uLift*0.30*(1.0-k)*(1.0-k);k=pow(clamp(k,0.0,1.0),exp2(-uGam*0.9));
+if(uHal>0.001){vec3 s=vec3(0.0);for(int i=0;i<20;i++){float f=float(i)+0.5;float r=sqrt(f/20.0);float a=float(i)*2.39996;vec3 c=texture2D(uTex,vUv+vec2(cos(a),sin(a))*r*uPx*26.0).rgb;s+=max(c-0.62,0.0);}s/=20.0;k+=s*vec3(1.6,0.55,0.22)*uHal*1.5;}
+gl_FragColor=vec4(clamp(k,0.0,1.0),1.0);}`;
+
+export function pose(c,t,still){
+  const p={a:1,s:1,x:0,y:0,r:0},d=dur(c)/1000;
+  if(c.move>0){const k=clamp(t/d,0,1),q=k-.5;[,()=>p.s*=1.02+.16*k,()=>p.s*=1.18-.16*k,()=>{p.s*=1.16;p.x-=.13*q;},()=>{p.s*=1.16;p.x+=.13*q;},()=>{p.s*=1.16;p.y-=.13*q;},()=>{p.s*=1.1+.12*k;p.r+=.05*q;}][c.move]?.();}
+  const go=(id,k)=>{k=clamp(k,0,1);const e=1-(1-k)**3,q=1-e;switch(id){
+    case 1:p.a*=k;break;case 2:p.s*=1+.6*q;p.a*=Math.min(1,k*2);break;case 3:p.s*=Math.max(.05,e);p.a*=Math.min(1,k*2);break;
+    case 4:p.x-=q;break;case 5:p.x+=q;break;case 6:p.y-=q;break;case 7:p.y+=q;break;case 8:p.r+=q*1.6;p.s*=1+.8*q;p.a*=Math.min(1,k*2);break;
+    case 9:p.s*=k>=1?1:1+.18*Math.sin(k*3*PI)*(1-k)-.35*q;break;}};
+  if(c.ain>0&&t<c.aind)go(c.ain,t/c.aind);
+  if(!still&&c.aout>0&&t>d-c.aoutd)go(c.aout,(d-t)/c.aoutd);
+  return p;}
+
+export class Renderer{
+  constructor(canvas,keep){this.c=canvas;const g=this.g=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:!!keep,powerPreference:'high-performance'});
+    if(!g)throw new Error('This computer has no WebGL 2. Update the graphics driver.');
+    this.progs=new Map();this.tex=new Map();this.targets=new Map();this.txt=new Map();
+    const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,1,-1,0,1,-1,1,0,1,1,1,0,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,4,g.FLOAT,false,0,0);}
+  prog(frag,vert=S.vert){let p=this.progs.get(frag);if(p)return p;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
+    const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);
+    if(!g.getProgramParameter(id,g.LINK_STATUS))throw new Error('shader: '+(g.getShaderInfoLog(f)||g.getProgramInfoLog(id)));
+    const loc=new Map(),l=n=>{if(!loc.has(n))loc.set(n,g.getUniformLocation(id,n));return loc.get(n);};
+    p={use:()=>g.useProgram(id),f:(n,x)=>g.uniform1f(l(n),x),f2:(n,a,b)=>g.uniform2f(l(n),a,b),f3:(n,a)=>g.uniform3f(l(n),a[0],a[1],a[2]),fv:(n,a)=>g.uniform1fv(l(n),a),m4:(n,a)=>g.uniformMatrix4fv(l(n),false,a),
+      tex:(n,t,u)=>{g.activeTexture(g.TEXTURE0+u);g.bindTexture(g.TEXTURE_2D,t);g.uniform1i(l(n),u);}};
+    this.progs.set(frag,p);return p;}
+  draw(){this.g.drawArrays(this.g.TRIANGLE_STRIP,0,4);}
+  newTex(){const g=this.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t;}
+  target(name,w,h){let t=this.targets.get(name);const g=this.g;if(t&&t.w===w&&t.h===h)return t;if(t){g.deleteTexture(t.tex);g.deleteFramebuffer(t.fb);}
+    const tex=this.newTex();g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tex,0);
+    t={tex,fb,w,h};this.targets.set(name,t);return t;}
+  into(t){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,t?t.fb:null);g.viewport(0,0,t?t.w:this.c.width,t?t.h:this.c.height);}
+  /** src: {img,w,h,v} v changes when the picture changes. */
+  upload(key,src){const g=this.g;let t=this.tex.get(key);if(!t){t={tex:this.newTex(),v:null,w:1,h:1,used:0};this.tex.set(key,t);}
+    t.used=performance.now();
+    if(src&&src.img&&(t.v!==src.v||src.v==null)){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,t.tex);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src.img);t.v=src.v;t.w=src.w;t.h=src.h;t.ok=true;}catch(e){console.warn('texture',e);}}
+    return t.ok?t:null;}
+  tidy(){const n=performance.now(),g=this.g;for(const[k,t]of this.tex)if(n-t.used>9000){g.deleteTexture(t.tex);this.tex.delete(k);}}
+  forget(){for(const t of this.tex.values())this.g.deleteTexture(t.tex);this.tex.clear();}
+
+  clip(c,tx,W,H,t,dst,{still,layer,alpha=true}={}){
+    const g=this.g,w=tx.w,h=tx.h,turned=c.rot90%2!==0,rw=turned?h:w,rh=turned?w:h,kx=W/rw,ky=H/rh;
+    const p=layer?{a:1,s:1,x:0,y:0,r:0}:pose(c,still?dur(c)/1000:t,still),bg=layer?0:c.bg;
+    g.disable(g.BLEND);let bgT=null;
+    if(bg===1){const s=48;bgT=this.target('bg',Math.max(8,W>H?Math.round(s*W/H):s),Math.max(8,H>W?Math.round(s*H/W):s));this.into(bgT);const q=this.prog(S.bg);q.use();q.tex('uTex',tx.tex,0);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);q.f('uAng',c.rot90*PI/2);q.f2('uMir',c.mx?-1:1,c.my?-1:1);q.f('uRot',turned?1:0);this.draw();}
+    this.into(dst);
+    const hsl=c.adj.slice(18,42).some(x=>x),q=this.prog(`#define FX ${c.fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${c.key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip);
+    q.use();q.tex('uTex',tx.tex,0);q.tex('uBg',bgT?bgT.tex:tx.tex,1);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);
+    q.f('uPx',(layer||c.fit==='fill'?Math.max(kx,ky):Math.min(kx,ky))*(layer?1:c.zoom)*p.s);
+    q.f('uAng',c.rot90*PI/2+(layer?0:c.ang*PI/180)+p.r);q.f2('uOff',(layer?0:c.ox)+p.x,-((layer?0:c.oy)+p.y));q.f2('uMir',c.mx?-1:1,c.my?-1:1);
+    q.f('uBgMode',bg);q.f3('uBgCol',c.bgCol);q.f('uAlpha',p.a);q.fv('uA',c.adj.slice(0,53));const F=FILTER[c.filter];q.fv('uF',F||new Array(16).fill(0));q.f('uFi',F?c.fi:0);
+    if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();}
+
+  /** t in ms. get(shot, msInSource, role) gives {img,w,h,v} or null while it is still loading. */
+  render(p,t,get,opt={}){
+    const g=this.g,W=this.c.width,H=this.c.height,base=this.target('base',W,H);
+    this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
+    const i=p.clips.length?clipAt(p,t):-1;
+    if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,D1=dur(c);
+      if(lt<D1+1){const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now')),trMs=i>0&&c.tr&&D.tr[c.tr]?Math.min(c.trMs,D1*.8):0;
+        if(tx){if(trMs>20&&lt<trMs){
+            const b=this.target('to',W,H),a=this.target('from',W,H),q=p.clips[i-1];this.clip(c,tx,W,H,lt/1000,b);
+            const want=q.outMs+lt*(q.type==='image'?1:q.speed),pt=this.upload(q.id,get(q,Math.min(want,q.type==='image'?want:Math.max(q.outMs-40,q.srcMs-60)),'tail'));
+            if(pt)this.clip(q,pt,W,H,dur(q)/1000,a,{still:true});else{this.into(a);g.clear(g.COLOR_BUFFER_BIT);}
+            this.into(base);const x=this.prog(S.tr_head+D.tr[c.tr]+S.tr_tail);x.use();x.tex('uFrom',a.tex,0);x.tex('uTo',b.tex,1);const k=clamp(lt/trMs,0,1);x.f('progress',k*.45+k*k*(3-2*k)*.55);x.f('ratio',W/H);this.draw();
+          }else this.clip(c,tx,W,H,lt/1000,base);
+          if(c.wheel)this.wheel(c.wheel,base,W,H);}}}
+    // videos over the main one
+    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'));if(!tx)continue;
+      const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
+      const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
+      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel)this.wheel(c.wheel,tg,tg.w,tg.h);
+      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();j.m4('uM',place(W,H,.5+c.ox+ps.x,.5+c.oy+ps.y,fw*c.zoom*ps.s,fh*c.zoom*ps.s,c.ang*PI/180+ps.r));j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha,0,1));this.draw();g.disable(g.BLEND);}
+    // texts, stickers, photos
+    const live=new Set();
+    for(const o of p.overs){const on=t>=o.startMs&&t<o.endMs;if(!on&&!(opt.show===o.id))continue;live.add(o.id);const L=this.textures(o,W);if(!L)continue;const whole=wholeWidth(o,W);
+      for(const x of L){const still=opt.show===o.id&&!opt.playing||!on,v=pieceAt(o,x.p,clamp(t-o.startMs,0,o.endMs-o.startMs),W,whole,still);if(v[0]<.004||v[1]<=0)continue;
+        const fw=x.p.w+x.m*2,fh=x.p.h+x.m*2,s=v[1];
+        g.enable(g.BLEND);g.blendFunc(g.ONE,x.p.add?g.ONE:g.ONE_MINUS_SRC_ALPHA);const q=this.prog(S.ov_frag,S.ov_vert);q.use();q.m4('uM',place(W,H,o.x+v[2],o.y+v[3]*W/H,fw*s,fh*s,o.rot+v[4]));
+        q.f('uAlpha',v[0]);q.f2('uShow',v[5]<.999?clamp(v[5],0,1):1,v[6]<.999?v[6]*(x.p.h+x.m)/fh:1);q.f2('uBlur',v[7]*(x.p.blur||0)/fw,v[7]*(x.p.blur||0)/fh);q.f('uShine',v[8]>-5?(v[8]*x.p.w+x.m)/fw:-9);q.f('uBand',whole*.1/fw);q.tex('uTex',x.tex,0);this.draw();}
+      g.disable(g.BLEND);}
+    for(const[k,v]of this.txt)if(!live.has(k)&&performance.now()-v.used>4000){v.l.forEach(x=>g.deleteTexture(x.tex));this.txt.delete(k);}
+    this.into(null);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();}
+
+  wheel(w,t,W,H){if(![...w.lift,...w.gam,...w.gain,w.hal||0].some(x=>x))return;const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(WHEEL);q.use();q.tex('uTex',o.tex,0);q.f3('uLift',w.lift);q.f3('uGam',w.gam);q.f3('uGain',w.gain);q.f('uHal',w.hal||0);q.f2('uPx',Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);this.draw();}
+
+  textures(o,W){const g=this.g,{x,y,rot,startMs,endMs,alpha,loop,id,...k}=o,key=JSON.stringify(k)+W+(o.kind==='photo'?!!photo(o.uri):'')+fontsV;let m=this.txt.get(o.id);
+    if(m&&m.key===key){m.used=performance.now();return m.l;}
+    const im=o.kind==='photo'?photo(o.uri):null;if(o.kind==='photo'&&!im)return null;
+    if(m)m.l.forEach(x=>g.deleteTexture(x.tex));
+    const l=pieces(o,W,im).map(p=>{const mg=p.add||o.kind==='photo'?0:Math.max(4,(p.blur||0)*1.3),fw=p.w+mg*2,fh=p.h+mg*2,k=Math.min(1,(p.add?1024:4000)/Math.max(fw,fh)),c=new OffscreenCanvas(Math.max(1,Math.ceil(fw*k)),Math.max(1,Math.ceil(fh*k))),x=c.getContext('2d');x.scale(k,k);x.translate(mg,mg);p.draw(x);
+      const tex=this.newTex();g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,c);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);return{p,tex,m:mg};});
+    this.txt.set(o.id,{key,l,used:performance.now()});return l;}
+}
+let fontsV=0;export const fontsChanged=()=>fontsV++;
+const photos=new Map();let photoCb=()=>{};export const onPhoto=f=>photoCb=f;
+export function photo(uri){if(!photos.has(uri)){photos.set(uri,null);loadPhoto(uri).then(b=>{photos.set(uri,b);photoCb();}).catch(()=>{});}return photos.get(uri);}
+let urlOf=u=>u;export const setUrl=f=>urlOf=f;
+export async function loadPhoto(uri,max=4096){const b=await(await fetch(urlOf(uri))).blob();let i=await createImageBitmap(b);const k=max/Math.max(i.width,i.height);if(k<1){const j=await createImageBitmap(i,{resizeWidth:Math.round(i.width*k),resizeHeight:Math.round(i.height*k),resizeQuality:'high'});i.close();i=j;}return i;}
+
+/** Puts a square of -1..1 at (x,y) of the canvas, y down, with a size in px and a clockwise turn. */
+function place(W,H,x,y,w,h,r){const c=Math.cos(r),s=Math.sin(r);return[w*c/W,-w*s/H,0,0,h*s/W,h*c/H,0,0,0,0,1,0,2*x-1,1-2*y,0,1];}
