@@ -4,7 +4,7 @@ import {FXHEAD} from './pro.js';
 import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
-const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));float a=c.a*uAlpha;gl_FragColor=vec4(c.rgb*a,a);}`;
+const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;uniform vec2 uE;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));vec2 e=min(vUv,1.0-vUv)/max(uE,vec2(1e-5));float a=c.a*uAlpha*clamp(min(e.x,e.y),0.0,1.0);gl_FragColor=vec4(c.rgb*a,a);}`;
 const WHEEL=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec3 uLift;uniform vec3 uGam;uniform vec3 uGain;uniform vec3 uAll;uniform float uHal;uniform vec2 uPx;
 void main(){vec3 k=texture2D(uTex,vUv).rgb;k=k*(1.0+uAll*0.5);k=k*(1.0+uGain*0.6)+uLift*0.30*(1.0-k)*(1.0-k);k=pow(clamp(k,0.0,1.0),exp2(-uGam*0.9));
 if(uHal>0.001){vec3 s=vec3(0.0);for(int i=0;i<20;i++){float f=float(i)+0.5;float r=sqrt(f/20.0);float a=float(i)*2.39996;vec3 c=texture2D(uTex,vUv+vec2(cos(a),sin(a))*r*uPx*26.0).rgb;s+=max(c-0.62,0.0);}s/=20.0;k+=s*vec3(1.6,0.55,0.22)*uHal*1.5;}
@@ -78,6 +78,8 @@ export class Renderer{
       tex:(n,t,u)=>{g.activeTexture(g.TEXTURE0+u);g.bindTexture(g.TEXTURE_2D,t);g.uniform1i(l(n),u);}};
     this.progs.set(frag,p);return p;}
   draw(){this.g.drawArrays(this.g.TRIANGLE_STRIP,0,4);}
+  flat(col){const k='flat'+col,g=this.g;let t=this.flats?.get(k);if(t)return t;t=this.newTex();const v=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([...v,255]));(this.flats??=new Map()).set(k,t);return t;}
+  soft(){let t=this.flats?.get('soft');if(t)return t;const g=this.g,N=64,d=new Uint8Array(N*N*4),e=x=>{const q=Math.min(1,Math.min(x,1-x)/.20);return q*q*(3-2*q);};for(let y=0;y<N;y++)for(let x=0;x<N;x++)d[(y*N+x)*4+3]=255*e((x+.5)/N)*e((y+.5)/N);t=this.newTex();g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,N,N,0,g.RGBA,g.UNSIGNED_BYTE,d);(this.flats??=new Map()).set('soft',t);return t;}
   newTex(){const g=this.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t;}
   target(name,w,h){let t=this.targets.get(name);const g=this.g;if(t&&t.w===w&&t.h===h)return t;if(t){g.deleteTexture(t.tex);g.deleteFramebuffer(t.fb);}
     const tex=this.newTex();g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tex,0);
@@ -130,7 +132,11 @@ export class Renderer{
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
       this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id)this.film(c,tg,tg.w,tg.h);
-      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();j.m4('uM',place(W,H,.5+c.ox+ps.x,.5+c.oy+ps.y,fw*c.zoom*ps.s,fh*c.zoom*ps.s,c.ang*PI/180+ps.r));j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
+      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();
+      const mv=c.m3,mk=clamp(lt/dur(c),0,1),at=q=>q?q[0]+(q[1]-q[0])*mk:0,mz=mv?at(mv.z):1,X=.5+c.ox+ps.x+at(mv?.dx),Y=.5+c.oy+ps.y+at(mv?.dy),LW=fw*c.zoom*ps.s*mz,LH=fh*c.zoom*ps.s*mz,LR=c.ang*PI/180+ps.r+at(mv?.a)*PI/180,put=(w,h,dy=0)=>j.f2('uE',c.brd||mv||c.ang?1.4/w:0,c.brd||mv||c.ang?1.4/h:0)||j.m4('uM',place(W,H,X,Y+dy/H,w,h,LR,at(mv?.y),at(mv?.x)));
+      // a soft shadow and a paper frame behind the picture
+      if(c.shd||c.brd){const aa=clamp(ps.a*c.alpha*seen(c,lt),0,1),b=(c.brd?.[0]||0)*Math.min(W,H)*ps.s,lo=(c.brd?.[2]||0)*Math.min(W,H)*ps.s;if(c.shd){j.tex('uTex',this.soft(),0);j.f('uAlpha',.55*aa);const e=1.28;put((LW+2*b)*e,(LH+2*b+lo)*e,lo/2+H*.012);this.draw();}if(c.brd){j.tex('uTex',this.flat(c.brd[1]),0);j.f('uAlpha',aa);put(LW+2*b,LH+2*b+lo,lo/2);this.draw();}}
+      put(LW,LH);j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
     // texts, stickers, photos
     const live=new Set();
     for(const o of p.overs){const on=t>=o.startMs&&t<o.endMs;if(!on&&!(opt.show===o.id))continue;live.add(o.id);const L=this.textures(o,W);if(!L)continue;const whole=wholeWidth(o,W);
@@ -163,4 +169,5 @@ let urlOf=u=>u;export const setUrl=f=>urlOf=f;
 export async function loadPhoto(uri,max=4096){const b=await(await fetch(urlOf(uri))).blob();let i=await createImageBitmap(b);const k=max/Math.max(i.width,i.height);if(k<1){const j=await createImageBitmap(i,{resizeWidth:Math.round(i.width*k),resizeHeight:Math.round(i.height*k),resizeQuality:'high'});i.close();i=j;}return i;}
 
 /** Puts a square of -1..1 at (x,y) of the canvas, y down, with a size in px and a clockwise turn. */
-function place(W,H,x,y,w,h,r){const c=Math.cos(r),s=Math.sin(r);return[w*c/W,-w*s/H,0,0,h*s/W,h*c/H,0,0,0,0,1,0,2*x-1,1-2*y,0,1];}
+/** px, py: how far the picture turns away in space, like a card seen from the side. */
+function place(W,H,x,y,w,h,r,px=0,py=0){const c=Math.cos(r),s=Math.sin(r),X=2*x-1,Y=1-2*y,k=1-Math.min(.3,px*px*3),q=1-Math.min(.3,py*py*3);return[w*c*k/W+X*px,-w*s*k/H+Y*px,0,px,h*s*q/W+X*py,h*c*q/H+Y*py,0,py,0,0,1,0,X,Y,0,1];}

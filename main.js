@@ -122,7 +122,7 @@ let splash=null;const born=Date.now();if(!TEST)app.whenReady().then(()=>{splash=
 let shown=false;function reveal(){if(shown||!win||win.isDestroyed())return;shown=true;setTimeout(()=>{if(win.isDestroyed())return;if(!TEST)win.maximize();win.show();win.focus();setTimeout(()=>{splash?.destroy();splash=null;},120);},TEST?0:Math.max(0,1100-(Date.now()-born)));}
 h('up',()=>reveal());
 app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(null);
-  win=new BrowserWindow({width:1440,height:900,minWidth:1080,minHeight:680,show:false,backgroundColor:'#0E0F12',title:'ProCut',icon:path.join(__dirname,'app/a/icon.png'),titleBarStyle:'hidden',titleBarOverlay:{color:'#0E0F12',symbolColor:'#C9CCD3',height:46},
+  win=new BrowserWindow({width:1440,height:900,minWidth:1080,minHeight:680,show:false,backgroundColor:'#0E0F12',title:'ProCut',icon:path.join(__dirname,'app/a/icon.png'),titleBarStyle:'hidden',titleBarOverlay:{color:'#0E0F12',symbolColor:'#C9CCD3',height:53},
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   win.once('ready-to-show',()=>{if(TEST)reveal();else setTimeout(reveal,9000);});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());

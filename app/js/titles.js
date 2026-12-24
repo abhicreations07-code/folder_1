@@ -1,4 +1,4 @@
-// Ready titles: [name, group, parts]. Every part is an ordinary text and can be changed. No outlines or shadows: those are added by hand. Film titles have their own light and particles.
+// Ready titles: [name, group, parts]. Every part is an ordinary text and can be changed. No outlines or shadows: those are added by hand. The light and particles of a film title (deco) are only remembered as `light`: nothing shines until somebody adds it.
 const GOLD={color:'#FFF0C2',color3:'#E9B44C',color2:'#A9701F'},SILVER={color:'#FFFFFF',color3:'#C9CED6',color2:'#8C939E'},ROSE={color:'#FFE3E1',color3:'#EBA39B',color2:'#B8635E'},FIRE={color:'#FFE27A',color3:'#FF8A2B',color2:'#D92C1E'},ICE={color:'#FFFFFF',color3:'#BFE3F2',color2:'#5B9DBF'},LEAF={color:'#F3FBD0',color3:'#A9CF6A',color2:'#4F8A3C'};
 const t=(text,font,scale,ain,x={})=>({text,font,scale,ain,aout:1,...x}),cap=(text,y,x={})=>t(text,'Montserrat',.34,33,{y,letterGap:.32,color:'#D9DCE2',...x});
 export const TITLES=[
@@ -52,3 +52,4 @@ export const TITLES=[
 ['Typing','Simple',[t('ఒక రోజు...','NotoSerifTelugu',.9,20,{})]],
 ['Serif pair','Simple',[t('ప్రయాణం','NotoSerifTeluguBlack',1.35,21,{y:.47}),t('a journey','Playfair',.5,33,{y:.61,color:'#C9CDD5'})]],
 ['Quote','Simple',[t('“కలలు కనండి,\nవాటిని నిజం చేయండి”','TiroTelugu',.72,34,{lineGap:1.1})]]];
+for(const x of TITLES)for(const o of x[2])delete o.deco;
