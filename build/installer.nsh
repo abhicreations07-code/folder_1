@@ -134,7 +134,7 @@ Var pcInner
   IntOp $1 $1 & 0xFF7FFFFF
   System::Call 'user32::SetWindowLong(p r0, i -16, i r1)'
   System::Call 'user32::SetWindowPos(p r0, p 0, i 0, i 0, i 0, i 0, i 0x37)'
-  SendMessage $0 0x409 0 0xF4F2F2
+  SendMessage $0 0x409 0 0x2834F0
   SendMessage $0 0x2001 0 0x2C2A2A
 !macroend
 
@@ -204,10 +204,10 @@ Function pcGui
   IntOp $6 $6 - $4
   IntOp $6 $6 / 2
   System::Call 'user32::SetWindowPos(p $HWNDPARENT, p 0, i r5, i r6, i r3, i r4, i 0x14)'
-  !insertmacro PX $1 22
+  !insertmacro PX $1 18
   System::Call 'gdi32::CreateFont(i -$1, i 0, i 0, i 0, i 600, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, t "Segoe UI")p.r0'
   StrCpy $pcH1 $0
-  !insertmacro PX $1 14
+  !insertmacro PX $1 12
   System::Call 'gdi32::CreateFont(i -$1, i 0, i 0, i 0, i 400, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, t "Segoe UI")p.r0'
   StrCpy $pcH2 $0
 FunctionEnd

@@ -18,14 +18,14 @@ static class Pc{
       // it never jumps: it follows the true value softly, and creeps on a little while nothing is reported
       double want=Math.Max(real,Math.Min(real+.03,shown+.0004));shown+=(want-shown)*.10;Invalidate();}
     static GraphicsPath Round(RectangleF r,float q){var g=new GraphicsPath();float d=Math.Min(q*2,Math.Min(r.Width,r.Height));g.AddArc(r.X,r.Y,d,d,180,90);g.AddArc(r.Right-d,r.Y,d,d,270,90);g.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);g.AddArc(r.X,r.Bottom-d,d,d,90,90);g.CloseFigure();return g;}
-    protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;float h=30*k;var r=new RectangleF(.5f,.5f,Width-1.5f,h);
+    protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;float h=22*k;var r=new RectangleF(.5f,.5f,Width-1.5f,h);
       using(var q=Round(r,h/2)){using(var br=new SolidBrush(Color.FromArgb(38,38,41)))g.FillPath(br,q);g.SetClip(q);float w=(float)(r.Width*shown);var fr=new RectangleF(r.X,r.Y,Math.Max(1,w),r.Height);
-        using(var br=new LinearGradientBrush(new RectangleF(0,0,10,h+2),Color.FromArgb(246,246,248),Color.FromArgb(196,196,202),90f))g.FillRectangle(br,fr);g.ResetClip();
-        using(var f=new Font("Segoe UI",15*k,FontStyle.Bold,GraphicsUnit.Pixel))using(var c=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){string s=(int)Math.Floor(shown*100+.0001)+"%";var tr=new RectangleF(r.X,r.Y,r.Width,r.Height+1);
-          // white letters on the empty part, black ones on the full part
-          g.DrawString(s,f,Brushes.White,tr,c);var st=g.Save();g.SetClip(fr);using(var bk=new SolidBrush(Color.FromArgb(20,20,22)))g.DrawString(s,f,bk,tr,c);g.Restore(st);}
+        using(var br=new LinearGradientBrush(new RectangleF(0,0,10,h+2),Color.FromArgb(240,52,40),Color.FromArgb(196,22,16),90f))g.FillRectangle(br,fr);g.ResetClip();
+        using(var f=new Font("Segoe UI",12*k,FontStyle.Bold,GraphicsUnit.Pixel))using(var c=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){string s=(int)Math.Floor(shown*100+.0001)+"%";var tr=new RectangleF(r.X,r.Y,r.Width,r.Height+1);
+          // the percent in the middle
+          g.DrawString(s,f,Brushes.White,tr,c);var st=g.Save();g.SetClip(fr);using(var bk=new SolidBrush(Color.White))g.DrawString(s,f,bk,tr,c);g.Restore(st);}
         using(var pn=new Pen(Color.FromArgb(70,70,75)))g.DrawPath(pn,q);}
-      using(var f=new Font("Segoe UI",14*k,FontStyle.Regular,GraphicsUnit.Pixel))using(var br=new SolidBrush(Color.FromArgb(165,166,172)))using(var c=new StringFormat{Alignment=StringAlignment.Center}){g.DrawString(left,f,br,new RectangleF(0,h+8*k,Width,24*k),new StringFormat());string z=Math.Round(all*shown/1048576)+" of "+Math.Round(all/1048576)+" MB";c.Alignment=StringAlignment.Far;g.DrawString(z,f,br,new RectangleF(0,h+8*k,Width-1,24*k),c);}}
+      using(var f=new Font("Segoe UI",12*k,FontStyle.Regular,GraphicsUnit.Pixel))using(var br=new SolidBrush(Color.FromArgb(165,166,172)))using(var c=new StringFormat{Alignment=StringAlignment.Center}){g.DrawString(left,f,br,new RectangleF(0,h+8*k,Width,24*k),new StringFormat());string z=Math.Round(all*shown/1048576)+" of "+Math.Round(all/1048576)+" MB";c.Alignment=StringAlignment.Far;g.DrawString(z,f,br,new RectangleF(0,h+8*k,Width-1,24*k),c);}}
   }
   [STAThread]static void Main(string[] v){try{SetProcessDPIAware();var p=new IntPtr(long.Parse(v[0]));int x=int.Parse(v[1]),y=int.Parse(v[2]),w=int.Parse(v[3]),h=int.Parse(v[4]);float k=int.Parse(v[5])/100f;
     Log("start "+string.Join(" ",v));var f=new Bar(p,x,y,w,h,k,double.Parse(v[6]),v[7],v[8]);f.Follow();f.Load+=(o,e)=>f.Follow();f.Shown+=(o,e)=>{f.Follow();f.Go();Log("shown at "+f.Location+" "+f.Size);};f.Show(new Own(GetAncestor(p,2)));Application.Run();Log("end");}catch(Exception e){Log(e.ToString());}}

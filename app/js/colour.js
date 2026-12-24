@@ -77,13 +77,17 @@ export function balance(pics){const H=new Float64Array(256);let n=0,sat=0,gr=0,g
   if(!n)return{};const at=q=>{let s=0;for(let i=0;i<256;i++){s+=H[i];if(s>=n*q)return i/255;}return 1;},mid=at(.5),dark=at(.02),low=at(.15),light=at(.98),span=light-dark;sat/=n;
   const ev=clamp(Math.log2(.46/Math.max(.08,mid))*.55,-.22,.70),m={3:r2(ev/1.1),1:r2(clamp((.80/Math.max(.25,span)-1)*.42,0,.22)),6:light>.95?-.24:-.06,7:r2(clamp((.20-low)*1.5,.04,.30)),42:dark>.16?r2(Math.min(.42,(dark-.12)*2)):0,17:r2(clamp((.42-sat)*.7,0,.28)),14:r2(clamp((.03-dark)*3,0,.09))};
   if(gn>n*.04){const a=(gr+gg+gb)/gn/3;m[4]=r2(clamp(-(gr-gb)/gn/a*.75,-.30,.30));m[5]=r2(clamp((gg-(gr+gb)/2)/gn/a*1.1,-.18,.18));}return m;}
-const add=(c,x,k)=>{for(const[i,v]of Object.entries(x.adj))c.adj[i]=clamp((c.adj[i]||0)+v*k*(i==='24'?.35:1),-1,1); // yellow must not turn green in a sky
-  const w=c.wheel??={lift:[0,0,0],gam:[0,0,0],gain:[0,0,0],all:[0,0,0],hal:0};w.all??=[0,0,0];for(const n of['lift','gam','gain','all'])w[n]=w[n].map((v,i)=>v+(x.wheel?.[n]?.[i]||0)*k);w.hal=clamp((w.hal||0)+(x.wheel?.hal||0)*k,0,1);};
+// A film is graded with a light hand: hardly any local contrast and sharpening, soft contrast, colours nudged and not replaced.
+const HAND={0:.45,15:.18,43:0,8:.12,42:.35,1:.42,17:.40,2:.8,9:.60,6:.85,7:.50,13:.40,24:.18};
+const hand=(x,i)=>x.g==='Black and white'?(i==15||i==43?.5:1):HAND[i]??(+i>=18&&+i<42?.42:1);
+const add=(c,x,k)=>{for(const[i,v]of Object.entries(x.adj))c.adj[i]=clamp((c.adj[i]||0)+v*k*hand(x,i),-1,1);
+  const w=c.wheel??={lift:[0,0,0],gam:[0,0,0],gain:[0,0,0],all:[0,0,0],hal:0};w.all??=[0,0,0];for(const n of['lift','gam','gain','all'])w[n]=w[n].map((v,i)=>v+(x.wheel?.[n]?.[i]||0)*k*(x.g==='Black and white'?1:.6));w.hal=clamp((w.hal||0)+(x.wheel?.hal||0)*k,0,1);};
+const lk=x=>(x.luk||0)*(x.g==='Black and white'?1:.72);
 /** Puts a look on a clip after bringing the picture itself in order. x null takes everything away. */
-export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=c.sh=0;c.film=x?x.film??(x.g==='Black and white'?0:.85):0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;if(!x)return;for(const[i,v]of Object.entries(m||{}))c.adj[i]=v;add(c,x,1);c.lut=x.lut||'';c.luk=x.luk||0;}
+export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=c.sh=0;c.film=x?x.film??(x.g==='Black and white'?0:.85):0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;if(!x)return;for(const[i,v]of Object.entries(m||{}))c.adj[i]=+(v*({1:.5,7:.45,17:.5,14:.4,42:.6,6:1,4:.4,5:.4}[i]??1)*(+i===3&&v<0?1.1:1)).toFixed(3);add(c,x,1);c.lut=x.lut||'';c.luk=lk(x);}
 export const lookOf=n=>n==='Enhance'?ENHANCE:AUTOS.find(x=>x.name===n)||GRADES.find(x=>x.name===n);
 /** How strong the look is, without touching what was set by hand. */
-export function strength(c,k){const x=lookOf(c.grade);if(!x)return;add(c,x,k-(c.gk??1));c.gk=k;if(x.lut&&c.lut===x.lut)c.luk=clamp(x.luk*k,0,1);}
+export function strength(c,k){const x=lookOf(c.grade);if(!x)return;add(c,x,k-(c.gk??1));c.gk=k;if(x.lut&&c.lut===x.lut)c.luk=clamp(lk(x)*k,0,1);}
 export const copyLook=(q,c)=>{q.adj=[...c.adj];q.wheel=structuredClone(c.wheel);for(const k of['filter','fi','grade','gk','lut','luk','nl','nc','sh','film'])q[k]=c[k];q.rgb=c.rgb?[...c.rgb]:null;};
 /** The three colours of the picture from left to right, as colourists read them. */
 const s0=typeof document==='undefined'?null:Object.assign(document.createElement('canvas'),{width:160,height:90});let sx=null;
@@ -95,4 +99,4 @@ export function scope(cv,from){sx??=s0.getContext('2d',{willReadFrequently:true}
 export function measure(cv,srcH){const w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data,B=8,R=[],y=new Float32Array(w*h),cb=new Float32Array(w*h);for(let i=0;i<y.length;i++){const a=d[i*4],b=d[i*4+1],c=d[i*4+2];y[i]=.299*a+.587*b+.114*c;cb[i]=c-y[i];}
   for(let j=B;j<h-B*2;j+=B)for(let i=B;i<w-B*2;i+=B){let n=0,m=0,e=0,c=0,lo=255,hi=0;for(let q=0;q<B;q++)for(let p=0;p<B;p++){const k=(j+q)*w+i+p,v=y[k],l=4*v-y[k-1]-y[k+1]-y[k-w]-y[k+w];n+=Math.abs(l);const u=4*cb[k]-cb[k-1]-cb[k+1]-cb[k-w]-cb[k+w];c+=Math.abs(u);m+=v;lo=Math.min(lo,v);hi=Math.max(hi,v);e=Math.max(e,Math.abs(l));}R.push({n:n/64/4.47*1.25,c:c/64/4.47*1.25,m:m/64,s:hi-lo,e});}
   const flat=R.filter(x=>x.m>14&&x.m<236).sort((a,b)=>a.s-b.s).slice(0,Math.max(6,Math.floor(R.length*.12))),mid=l=>l.sort((a,b)=>a-b)[l.length>>1]||0,noise=mid(flat.map(x=>x.n)),chroma=mid(flat.map(x=>x.c)),ed=R.map(x=>x.e).sort((a,b)=>b-a),edge=ed[Math.floor(ed.length*.03)]||0;
-  return{nl:r2(clamp((noise-1.3)*.14,0,.55)),nc:r2(clamp((chroma-1)*.16,0,.6)),sh:r2(clamp(.62-(edge-60)/420+(srcH<900?.15:0)-noise*.03,.22,.68))};}
+  return{nl:r2(clamp((noise-1.3)*.14,0,.55)),nc:r2(clamp((chroma-1)*.16,0,.6)),sh:r2(clamp(.26-(edge-40)/420+(srcH<900?.06:0)-noise*.03,0,.20))};}
