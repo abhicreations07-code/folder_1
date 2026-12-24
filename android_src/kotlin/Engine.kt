@@ -10,14 +10,17 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.util.LruCache
+import android.util.Pair
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.OverlaySettings
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
@@ -26,6 +29,7 @@ import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.Size
+import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import androidx.media3.transformer.DefaultEncoderFactory
@@ -43,6 +47,7 @@ import java.util.concurrent.Executors
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** Turns the project JSON into a Media3 composition, for the live preview and for the export. */
 @OptIn(ExperimentalApi::class)
@@ -73,6 +78,100 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         return listOf(mix, GainProcessor(g.build()))
     }
 
+    /** One video or photo with its cut, speed, sound and look. */
+    private fun item(c: JSONObject, holder: Holder, w: Int, h: Int, tail: Tail?, inMs: Long, outMs: Long, durUs: Long, fps: Int, export: Boolean): EditedMediaItem {
+        val speed = c.optDouble("speed", 1.0)
+        val image = c.getString("type") == "image"
+        val mi = MediaItem.Builder().setUri(Uri.parse(c.getString("uri")))
+        if (image) {
+            mi.setImageDurationMs(outMs - inMs)
+            c.optString("mime").ifEmpty { null }?.let { mi.setMimeType(it) }
+        } else mi.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(inMs).setEndPositionMs(outMs).build())
+        val e = EditedMediaItem.Builder(mi.build())
+        e.setDurationUs(if (image) durUs else max(outMs, c.getLong("srcMs")) * 1000)
+        if (image || export) e.setFrameRate(fps)
+        if (!image && (c.optBoolean("mute") || !c.optBoolean("hasAudio", true))) e.setRemoveAudio(true)
+        if (!image && speed != 1.0) e.setSpeed(ConstSpeed(speed.toFloat()))
+        val au = if (image) emptyList() else audioFx(c.optDouble("volume", 1.0), c.optLong("fadeInMs") * 1000, c.optLong("fadeOutMs") * 1000, durUs)
+        e.setEffects(Effects(au, listOf<Effect>(ClipFx(holder, w, h, tail))))
+        return e.build()
+    }
+
+    /** One row of videos over the main video. */
+    private class Row(val b: EditedMediaItemSequence.Builder, val holders: ArrayList<Holder> = ArrayList(), var end: Long = 0)
+
+    private fun rows(p: JSONObject, w: Int, h: Int, total: Long, fps: Int, export: Boolean, mine: HashMap<String, Holder>): List<Row> {
+        val arr = p.optJSONArray("layers") ?: return emptyList()
+        class L(val c: JSONObject, val start: Long, val dur: Long, val inMs: Long, val outMs: Long, var row: Int = 0)
+        val list = ArrayList<L>()
+        for (i in 0 until arr.length()) {
+            val c = arr.getJSONObject(i)
+            val start = c.getLong("startMs") * 1000
+            val speed = if (c.getString("type") == "image") 1.0 else c.optDouble("speed", 1.0)
+            val inMs = c.getLong("inMs")
+            var outMs = c.getLong("outMs")
+            var dur = ((outMs - inMs) * 1000 / speed).toLong()
+            if (start >= total - 100_000) continue
+            if (start + dur > total) { dur = total - start; outMs = inMs + (dur * speed / 1000).toLong() }
+            if (outMs - inMs < 60) continue
+            // It goes one row above everything earlier that it overlaps, so "later is on top" always holds.
+            val l = L(c, start, dur, inMs, outMs)
+            l.row = (list.filter { it.start < start + dur && start < it.start + it.dur }.maxOfOrNull { it.row } ?: -1) + 1
+            list.add(l)
+        }
+        val n = (list.maxOfOrNull { it.row } ?: -1) + 1
+        return (0 until n).map { r ->
+            val row = Row(EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)))
+            for (l in list.filter { it.row == r }.sortedBy { it.start }) {
+                if (l.start - row.end > 40_000) { row.b.addGap(l.start - row.end); row.end = l.start }
+                val turned = l.c.optInt("rot90") % 2 != 0
+                val sw = max(1, if (turned) l.c.getInt("h") else l.c.getInt("w"))
+                val sh = max(1, if (turned) l.c.getInt("w") else l.c.getInt("h"))
+                val k = min(w.toFloat() / sw, h.toFloat() / sh)
+                val holder = Holder(Look(l.c, row.end, l.dur))
+                mine[l.c.getString("id")] = holder
+                row.holders.add(holder)
+                row.b.addItem(item(l.c, holder, max(2, (sw * k / 2).roundToInt() * 2), max(2, (sh * k / 2).roundToInt() * 2), null, l.inMs, l.outMs, l.dur, fps, export))
+                row.end += l.dur
+            }
+            if (total - row.end > 40_000) row.b.addGap(total - row.end)
+            row
+        }
+    }
+
+    private class Place(private val a: Float, private val x: Float, private val y: Float, private val s: Float, private val deg: Float) : OverlaySettings {
+        override fun getAlphaScale() = a
+        override fun getBackgroundFrameAnchor(): Pair<Float, Float> = Pair.create(x, y)
+        override fun getScale(): Pair<Float, Float> = Pair.create(s, s)
+        override fun getRotationDegrees() = deg
+    }
+
+    /** Joins the rows. Input 0 is an invisible clock, then the rows from the top one down, then the main video. */
+    private class Joiner(private val size: Size, private val rows: List<Row>) : VideoCompositorSettings {
+        private val hidden = Place(0f, 0f, 0f, 1f, 0f)
+        private val whole = Place(1f, 0f, 0f, 1f, 0f)
+        override fun getOutputSize(inputSizes: List<Size>) = size
+        override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
+            if (inputId == 0) return hidden
+            val row = rows.getOrNull(inputId - 1) ?: return whole
+            for (h in row.holders) {
+                val l = h.look
+                if (presentationTimeUs < l.startUs || presentationTimeUs >= l.startUs + l.durUs) continue
+                val p = l.pose((presentationTimeUs - l.startUs) / 1e6f)
+                return Place((p.a * l.alpha).coerceIn(0f, 1f), 2 * (l.ox + p.x), -2 * (l.oy + p.y), l.zoom * p.s, -(l.ang + Math.toDegrees(p.r.toDouble()).toFloat()))
+            }
+            return hidden
+        }
+    }
+
+    /** A see-through picture as long as the video. It gives the joined video an even frame rate. */
+    private fun clock(total: Long, fps: Int): EditedMediaItemSequence {
+        val f = File(ctx.cacheDir, "clock.png")
+        if (!f.exists()) f.outputStream().use { Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val mi = MediaItem.Builder().setUri(Uri.fromFile(f)).setMimeType(MimeTypes.IMAGE_PNG).setImageDurationMs(total / 1000).build()
+        return EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO)).addItem(EditedMediaItem.Builder(mi).setDurationUs(total).setFrameRate(fps).build()).build()
+    }
+
     private fun build(p: JSONObject, export: Boolean, fps: Int): Composition {
         val w = p.getInt("w")
         val h = p.getInt("h")
@@ -81,7 +180,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         var at = 0L
         var prev: JSONObject? = null
         var prevHolder: Holder? = null
-        val mine = if (export) HashMap() else holders
+        val mine: HashMap<String, Holder> = if (export) HashMap() else holders
         mine.clear()
         for (i in 0 until clips.length()) {
             val c = clips.getJSONObject(i)
@@ -105,20 +204,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
                     tail = Tail(make, { ph.look }, ph.look.durUs / 1e6f)
                 }
             }
-            val uri = Uri.parse(c.getString("uri"))
-            val mi = MediaItem.Builder().setUri(uri)
-            if (image) {
-                mi.setImageDurationMs(outMs - inMs)
-                c.optString("mime").ifEmpty { null }?.let { mi.setMimeType(it) }
-            } else mi.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(inMs).setEndPositionMs(outMs).build())
-            val e = EditedMediaItem.Builder(mi.build())
-            e.setDurationUs(if (image) durUs else max(outMs, c.getLong("srcMs")) * 1000)
-            if (image || export) e.setFrameRate(fps)
-            if (!image && (c.optBoolean("mute") || !c.optBoolean("hasAudio", true))) e.setRemoveAudio(true)
-            if (!image && speed != 1.0) e.setSpeed(ConstSpeed(speed.toFloat()))
-            val au = if (image) emptyList() else audioFx(c.optDouble("volume", 1.0), c.optLong("fadeInMs") * 1000, c.optLong("fadeOutMs") * 1000, durUs)
-            e.setEffects(Effects(au, listOf<Effect>(ClipFx(holder, w, h, tail))))
-            seq.addItem(e.build())
+            seq.addItem(item(c, holder, w, h, tail, inMs, outMs, durUs, fps, export))
             at += durUs
             prev = c
             prevHolder = holder
@@ -150,7 +236,10 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         }
         val over = p.optJSONArray("overlays")
         val fx = if (over != null && over.length() > 0) listOf<Effect>(OverFx((0 until over.length()).map { Over(over.getJSONObject(it)) })) else emptyList()
-        return Composition.Builder(listOf(seq.build()) + tracks.map { it.b.build() })
+        val rows = rows(p, w, h, total, fps, export, mine)
+        val video = if (rows.isEmpty()) listOf(seq.build()) else listOf(clock(total, fps)) + rows.reversed().map { it.b.build() } + seq.build()
+        return Composition.Builder(video + tracks.map { it.b.build() })
+            .apply { if (rows.isNotEmpty()) setVideoCompositorSettings(Joiner(Size(w, h), rows.reversed())) }
             .setEffects(Effects(emptyList(), fx))
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             .build()
@@ -182,6 +271,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         if (s == null) p.clearVideoSurface() else p.setVideoSurface(s, surfaceSize)
     }
 
+    private var layered = false
     private var retries = 0
     private var lastJson: String? = null
     private var lastAt = 0L
@@ -190,9 +280,16 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         lastJson = json; lastAt = atMs
         val p = JSONObject(json)
         if (p.getJSONArray("clips").length() == 0) { release(); return }
+        // The player for several videos at once is another kind; it is only used when there are layers.
+        val many = (p.optJSONArray("layers")?.length() ?: 0) > 0
+        val before = player?.playWhenReady == true
+        if (player != null && many != layered) drop()
+        layered = many
         val old = player
-        val wasPlaying = old?.playWhenReady == true
-        val pl = old ?: CompositionPlayer.Builder(ctx).experimentalSetEnableReplayableCache(true).build().also { n ->
+        val wasPlaying = before
+        val pl = old ?: CompositionPlayer.Builder(ctx).apply {
+            if (many) setVideoGraphFactory(MultipleInputVideoGraph.Factory()) else experimentalSetEnableReplayableCache(true)
+        }.build().also { n ->
             player = n
             n.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(s: Int) { send(mapOf("ev" to "state", "s" to s)); if (s == Player.STATE_ENDED) n.pause() }
@@ -224,14 +321,14 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
 
     /** Only looks changed (filter, colour, position...): no reload. */
     fun looks(json: String) {
-        val clips = JSONObject(json).getJSONArray("clips")
-        for (i in 0 until clips.length()) {
-            val c = clips.getJSONObject(i)
+        val p0 = JSONObject(json)
+        for (c in listOf("clips", "layers").flatMap { k -> p0.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList() }) {
             val h = holders[c.getString("id")] ?: continue
             h.look = Look(c, h.look.startUs, h.look.durUs)
         }
         val p = player ?: return
-        if (!p.isPlaying) runCatching { p.experimentalRedrawLastFrame() }.onFailure { p.seekTo(p.currentPosition) }
+        if (p.isPlaying) return
+        if (layered) p.seekTo(p.currentPosition) else runCatching { p.experimentalRedrawLastFrame() }.onFailure { p.seekTo(p.currentPosition) }
     }
 
     private val tick = object : Runnable {

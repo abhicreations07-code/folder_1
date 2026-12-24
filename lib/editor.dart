@@ -36,6 +36,11 @@ class EditorPageState extends State<EditorPage> {
     await ed.addMedia(l);
   }
 
+  Future<void> _layers() async {
+    final l = await Engine.pick('media');
+    ed.addLayers(l);
+  }
+
   Future<void> _music() async {
     final l = await Engine.pick('audio');
     if (l.isEmpty) return;
@@ -210,14 +215,20 @@ class EditorPageState extends State<EditorPage> {
         Tool(Icons.content_cut_rounded, 'Split', ed.split),
         if (!c.image) Tool(Icons.speed_rounded, 'Speed', () => ed.open('speed')),
         if (!c.image) Tool(Icons.volume_up_rounded, 'Volume', () => ed.open('volume')),
-        if (ed.clipIndex > 0) Tool(Icons.auto_awesome_motion_rounded, 'Transition', () => ed.open('transition')),
+        if (ed.layer == null && ed.clipIndex > 0) Tool(Icons.auto_awesome_motion_rounded, 'Transition', () => ed.open('transition')),
         Tool(Icons.animation_rounded, 'Animation', () => ed.open('clipanim')),
         Tool(Icons.auto_fix_high_rounded, 'Effects', () => ed.open('effect')),
         Tool(Icons.filter_vintage_rounded, 'Filters', () => ed.open('filter')),
         Tool(Icons.tune_rounded, 'Adjust', () => ed.open('adjust')),
         Tool(Icons.crop_rotate_rounded, 'Position', () => ed.open('place')),
-        Tool(Icons.wallpaper_rounded, 'Background', () => ed.open('background')),
-        if (!c.image) Tool(Icons.ac_unit_rounded, 'Freeze', ed.freeze),
+        if (ed.layer != null) Tool(Icons.opacity_rounded, 'Opacity', () => ed.open('opacity')),
+        if (ed.layer != null)
+          Tool(Icons.flip_to_front_rounded, 'To front', () => ed.edit(() {
+                ed.p.layers.remove(c);
+                ed.p.layers.add(c);
+              })),
+        if (ed.layer == null) Tool(Icons.wallpaper_rounded, 'Background', () => ed.open('background')),
+        if (!c.image && ed.layer == null) Tool(Icons.ac_unit_rounded, 'Freeze', ed.freeze),
         if (!c.image && c.hasAudio) Tool(c.mute ? Icons.volume_off_rounded : Icons.volume_mute_rounded, c.mute ? 'Unmute' : 'Mute', () => ed.edit(() => c.mute = !c.mute)),
         if (!c.image && c.hasAudio) Tool(Icons.graphic_eq_rounded, 'Take sound', () => _takeSound(c)),
         Tool(Icons.copy_rounded, 'Copy', ed.duplicate),
@@ -251,6 +262,7 @@ class EditorPageState extends State<EditorPage> {
     } else {
       l = [
         Tool(Icons.content_cut_rounded, 'Edit', f(() => ed.select(Sel.clip, ed.p.clips[ed.p.clipAt(ed.t.value.round())].id))),
+        Tool(Icons.picture_in_picture_alt_rounded, 'Add layer', f(_layers)),
         Tool(Icons.music_note_rounded, 'Audio', f(_music)),
         Tool(Icons.mic_rounded, 'Voice', f(() => ed.open('voice'))),
         Tool(Icons.title_rounded, 'Text', f(() {
@@ -258,7 +270,6 @@ class EditorPageState extends State<EditorPage> {
           ed.open('text');
         })),
         Tool(Icons.emoji_emotions_rounded, 'Stickers', f(() => ed.open('sticker'))),
-        Tool(Icons.add_photo_alternate_rounded, 'Overlay', f(() => addPhoto(ed))),
         Tool(Icons.auto_fix_high_rounded, 'Effects', f(() => _needClip('effect'))),
         Tool(Icons.filter_vintage_rounded, 'Filters', f(() => _needClip('filter'))),
         Tool(Icons.tune_rounded, 'Adjust', f(() => _needClip('adjust'))),
@@ -277,7 +288,7 @@ class EditorPageState extends State<EditorPage> {
   }
 
   void _takeSound(Shot c) => ed.edit(() {
-        final a = Audio.fromJson({'uri': c.uri, 'name': 'Sound of clip', 'srcMs': c.srcMs, 'startMs': ed.p.startOf(ed.clipIndex), 'inMs': c.inMs, 'outMs': c.outMs, 'speed': c.speed, 'volume': c.volume});
+        final a = Audio.fromJson({'uri': c.uri, 'name': 'Sound of clip', 'srcMs': c.srcMs, 'startMs': ed.clipStart, 'inMs': c.inMs, 'outMs': c.outMs, 'speed': c.speed, 'volume': c.volume});
         c.mute = true;
         ed.p.audio.add(a);
         ed.sel = Sel.audio;

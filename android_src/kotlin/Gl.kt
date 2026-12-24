@@ -144,7 +144,10 @@ fun JSONArray.floats(): FloatArray = FloatArray(length()) { getDouble(it).toFloa
 
 /** Everything about how one clip looks. Swapped live while a slider moves. */
 class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
-    val fill = j.optString("fit") == "fill"
+    /** A video that lies on top of the main one: its place is set when the layers are joined, not in the clip shader. */
+    val layer = j.optBoolean("layer")
+    val fill = layer || j.optString("fit") == "fill"
+    val alpha = j.optDouble("alpha", 1.0).toFloat()
     val zoom = j.optDouble("zoom", 1.0).toFloat()
     val ox = j.optDouble("ox", 0.0).toFloat()
     val oy = j.optDouble("oy", 0.0).toFloat()
@@ -152,7 +155,7 @@ class Look(j: JSONObject, val startUs: Long, val durUs: Long) {
     val ang = j.optDouble("ang", 0.0).toFloat()
     val mx = if (j.optBoolean("mx")) -1f else 1f
     val my = if (j.optBoolean("my")) -1f else 1f
-    val bg = j.optInt("bg", 0)
+    val bg = if (layer) 0 else j.optInt("bg", 0)
     val bgCol = j.optJSONArray("bgCol")?.floats() ?: floatArrayOf(0f, 0f, 0f)
     val adj = j.optJSONArray("adj")?.floats()?.copyOf(12) ?: FloatArray(12)
     val flt = j.optJSONArray("flt")?.floats()?.copyOf(16) ?: FloatArray(16)
@@ -266,8 +269,11 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
         val rh = if (turned) w else h
         val kx = W.toFloat() / rw
         val ky = H.toFloat() / rh
-        val p = if (still) Look.Pose() else l.pose(t)
-        val ang = (l.rot90 * PI / 2 + l.ang * PI / 180).toFloat() + p.r
+        val p = if (still || l.layer) Look.Pose() else l.pose(t)
+        val zoom = if (l.layer) 1f else l.zoom
+        val ox = if (l.layer) 0f else l.ox
+        val oy = if (l.layer) 0f else l.oy
+        val ang = (l.rot90 * PI / 2 + (if (l.layer) 0f else l.ang) * PI / 180).toFloat() + p.r
         if (l.bg == 1) {
             val s = 48
             val b = bgA ?: Target(max(8, if (W > H) s * W / H else s), max(8, if (H > W) s * H / W else s)).also { bgA = it }
@@ -284,8 +290,8 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             tex("uBg", bgA?.tex ?: tex, 1)
             f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
             f("uFlipY", if (flip) 1f else 0f)
-            f("uPx", (if (l.fill) max(kx, ky) else min(kx, ky)) * l.zoom * p.s)
-            f("uAng", ang); f2("uOff", l.ox + p.x, -(l.oy + p.y)); f2("uMir", l.mx, l.my)
+            f("uPx", (if (l.fill) max(kx, ky) else min(kx, ky)) * zoom * p.s)
+            f("uAng", ang); f2("uOff", ox + p.x, -(oy + p.y)); f2("uMir", l.mx, l.my)
             f("uBgMode", l.bg.toFloat()); f3("uBgCol", l.bgCol); f("uAlpha", p.a)
             fv("uA", l.adj); fv("uF", l.flt); f("uFi", l.fi)
             f("uFxI", l.fxi); f("uT", max(0f, t))

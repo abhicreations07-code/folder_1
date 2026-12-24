@@ -9,7 +9,7 @@ import 'models.dart';
 import 'state.dart';
 import 'ui.dart';
 
-const _ruler = 24.0, _main = 60.0, _lane = 32.0, _gap = 6.0, _edge = 20.0;
+const _ruler = 24.0, _main = 60.0, _lane = 32.0, _film = 46.0, _gap = 6.0, _edge = 20.0;
 
 /// Time runs under a fixed playhead: drag to move, pinch to zoom.
 class Timeline extends StatefulWidget {
@@ -80,6 +80,9 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
     return out;
   }
 
+  /// The chosen bar is drawn last, so its handles stay above its neighbours.
+  List<T> _lastOn<T>(List<T> l, String Function(T) id) => [...l.where((x) => id(x) != ed.selId), ...l.where((x) => id(x) == ed.selId)];
+
   double _snap(double start, double len, String id) {
     final marks = <double>[0, ed.t.value];
     var t = 0;
@@ -91,6 +94,9 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
     }
     for (final o in ed.p.overs) {
       if (o.id != id) marks.addAll([o.startMs.toDouble(), o.endMs.toDouble()]);
+    }
+    for (final l in ed.p.layers) {
+      if (l.id != id) marks.addAll([l.startMs.toDouble(), l.endMs.toDouble()]);
     }
     double? best;
     var d = ms(9), at = 0.0;
@@ -115,7 +121,9 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
         final audL = lanes(ed.p.audio, (a) => a.startMs, (a) => a.endMs);
         final oy = _ruler + 6.0;
         final my = oy + overL.length * (_lane + _gap) + (overL.isEmpty ? 10 : 4);
-        final ay = my + _main + 10;
+        final layL = lanes(ed.p.layers, (l) => l.startMs, (l) => l.endMs);
+        final ly = my + _main + 8;
+        final ay = ly + layL.length * (_film + _gap) + 2;
         final full = ay + math.max(1, audL.length) * (_lane + _gap) + 16;
         final free = math.max(0.0, full - box.maxHeight);
         vy = vy.clamp(0, free);
@@ -166,9 +174,11 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
                               child: Stack(clipBehavior: Clip.none, children: [
                                 if (_from == null) ...[
                                   for (var l = 0; l < overL.length; l++)
-                                    for (final o in overL[l]) ..._bar(o.id, Sel.over, o.startMs, o.endMs, oy + l * (_lane + _gap), _overBody(o), over: o),
+                                    for (final o in _lastOn(overL[l], (x) => x.id)) ..._bar(o.id, Sel.over, o.startMs, o.endMs, oy + l * (_lane + _gap), _overBody(o), over: o),
+                                  for (var l = 0; l < layL.length; l++)
+                                    for (final c in _lastOn(layL[l], (x) => x.id)) ..._bar(c.id, Sel.layer, c.startMs, c.endMs, ly + l * (_film + _gap), _face(c, false, at: c.startMs), layer: c),
                                   for (var l = 0; l < audL.length; l++)
-                                    for (final a in audL[l]) ..._bar(a.id, Sel.audio, a.startMs, a.endMs, ay + l * (_lane + _gap), _audioBody(a), audio: a),
+                                    for (final a in _lastOn(audL[l], (x) => x.id)) ..._bar(a.id, Sel.audio, a.startMs, a.endMs, ay + l * (_lane + _gap), _audioBody(a), audio: a),
                                 ],
                                 ..._clips(my),
                               ]),
@@ -429,7 +439,8 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
   }
 
   // ---- text and sound bars ----
-  List<Widget> _bar(String id, Sel kind, int s, int e, double y, Widget body, {Over? over, Audio? audio}) {
+  List<Widget> _bar(String id, Sel kind, int s, int e, double y, Widget body, {Over? over, Audio? audio, Shot? layer}) {
+    final h = layer != null ? _film : _lane;
     final on = ed.sel == kind && ed.selId == id;
     void start() {
       ed.begin();
@@ -439,12 +450,14 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
 
     void move(double x) {
       _acc = _acc! + ms(x);
-      final len = (over != null ? over.endMs - over.startMs : audio!.durMs).toDouble();
+      final len = (over != null ? over.endMs - over.startMs : layer?.durMs ?? audio!.durMs).toDouble();
       final v = math.max(0.0, _snap(_acc!, len, id)).round();
       setState(() {
         if (over != null) {
           over.startMs = v;
           over.endMs = v + len.round();
+        } else if (layer != null) {
+          layer.startMs = math.min(v, math.max(0, ed.p.durMs - 200));
         } else {
           audio!.startMs = math.min(v, math.max(0, ed.p.durMs - 200));
         }
@@ -459,7 +472,7 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
         left: at(s),
         top: y,
         width: math.max(6, px(e - s)),
-        height: _lane,
+        height: h,
         child: GestureDetector(
           onTap: () => ed.select(kind, id),
           onDoubleTap: over?.kind == 'text'
@@ -488,12 +501,35 @@ class _TimelineState extends State<Timeline> with SingleTickerProviderStateMixin
           ),
         ),
       ),
-      if (on) _handle('bl', at(s), y, _lane, true, (d) => _trimBar(d, true, over, audio)),
-      if (on) _handle('br', at(e), y, _lane, false, (d) => _trimBar(d, false, over, audio)),
+      if (on) _handle('bl', at(s), y, h, true, (d) => _trimBar(d, true, over, audio, layer)),
+      if (on) _handle('br', at(e), y, h, false, (d) => _trimBar(d, false, over, audio, layer)),
     ];
   }
 
-  void _trimBar(double d, bool left, Over? o, Audio? a) {
+  void _trimBar(double d, bool left, Over? o, Audio? a, Shot? c) {
+    if (c != null) {
+      _acc = (_acc ?? (left ? c.startMs : c.endMs).toDouble()) + d;
+      final v = _snap(_acc!, 0, c.id).round();
+      if (c.image) {
+        if (left) {
+          final e = c.endMs;
+          c.startMs = v.clamp(0, e - 200);
+          c.outMs = c.inMs + e - c.startMs;
+        } else {
+          c.outMs = c.inMs + math.max(200, v - c.startMs);
+        }
+      } else if (left) {
+        final e = c.endMs;
+        c.inMs = (c.inMs + (v - c.startMs) * c.speed).round().clamp(0, c.outMs - (200 * c.speed).round());
+        if (c.durMs > e) c.inMs = c.outMs - (e * c.speed).round();
+        c.startMs = math.max(0, e - c.durMs);
+      } else {
+        c.outMs = (c.inMs + (v - c.startMs) * c.speed).round().clamp(c.inMs + (200 * c.speed).round(), c.srcMs);
+      }
+      _tip = '${(c.durMs / 1000).toStringAsFixed(1)}s';
+      ed.refresh();
+      return;
+    }
     if (o != null) {
       _acc = (_acc ?? (left ? o.startMs : o.endMs).toDouble()) + d;
       final v = _snap(_acc!, 0, o.id).round();
@@ -580,7 +616,7 @@ class _Film extends CustomPainter {
   @override
   void paint(Canvas cv, Size s) {
     cv.drawRect(Offset.zero & s, Paint()..color = K.card);
-    final tw = square ? s.width : _main;
+    final tw = square ? s.width : s.height;
     // Step is a power of two so the same pictures are used again while zooming.
     final want = c.image ? 1000.0 : tw * 1000 / pps * c.speed;
     final step = math.max(250, math.pow(2, (math.log(want) / math.ln2).round())).toInt();

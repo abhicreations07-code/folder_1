@@ -38,6 +38,25 @@ class _PreviewState extends State<Preview> {
     return null;
   }
 
+  /// Size of a layer on the screen.
+  Size _size(Shot c) {
+    final turned = c.rot90 % 2 != 0;
+    final a = (turned ? c.h / math.max(1, c.w) : c.w / math.max(1, c.h));
+    final z = view.width / view.height > a ? Size(view.height * a, view.height) : Size(view.width, view.width / a);
+    return z * c.zoom;
+  }
+
+  String? _hitLayer(Offset at) {
+    for (final l in ed.p.layers.reversed) {
+      if (ed.t.value < l.startMs || ed.t.value > l.endMs) continue;
+      final z = _size(l), r = -l.ang * math.pi / 180;
+      final d = at - Offset((l.ox + 0.5) * view.width, (l.oy + 0.5) * view.height);
+      final q = Offset(d.dx * math.cos(r) - d.dy * math.sin(r), d.dx * math.sin(r) + d.dy * math.cos(r));
+      if (q.dx.abs() < z.width / 2 && q.dy.abs() < z.height / 2) return l.id;
+    }
+    return null;
+  }
+
   double _centre(double v, bool horizontal) {
     final near = (v - 0.5).abs() < 0.018;
     final was = horizontal ? gx : gy;
@@ -50,6 +69,9 @@ class _PreviewState extends State<Preview> {
     final id = _hit(_in(d.localFocalPoint));
     if (id != null) {
       if (ed.selId != id) ed.select(Sel.over, id);
+    } else if (d.pointerCount == 1) {
+      final l = _hitLayer(d.localFocalPoint);
+      if (l != null && ed.selId != l) ed.select(Sel.layer, l);
     }
     final o = ed.over;
     final c = ed.clip;
@@ -125,6 +147,8 @@ class _PreviewState extends State<Preview> {
                 final id = _hit(d.localPosition);
                 if (id != null) {
                   ed.selId == id && ed.over?.kind == 'text' ? ed.open('text') : ed.select(Sel.over, id);
+                } else if (_hitLayer(d.localPosition) case final String l when l != ed.selId) {
+                  ed.select(Sel.layer, l);
                 } else if (ed.sel != Sel.none) {
                   ed.select(Sel.none);
                 } else {
@@ -159,9 +183,10 @@ class _PreviewState extends State<Preview> {
                 ),
                 if (gx) Positioned(left: view.width / 2 - 0.5, top: 0, bottom: 0, child: Container(width: 1, color: K.gold)),
                 if (gy) Positioned(top: view.height / 2 - 0.5, left: 0, right: 0, child: Container(height: 1, color: K.gold)),
-                if (ed.clip != null && ed.panel != 'transition')
+                if (ed.sel == Sel.clip && ed.clip != null && ed.panel != 'transition')
                   Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: K.gold, width: 1.5))))),
                 if (ed.over != null) ..._box(),
+                if (ed.layer != null) ..._layerBox(ed.layer!),
               ]),
             ),
           ),
@@ -244,6 +269,62 @@ class _PreviewState extends State<Preview> {
       ),
       knob(turn(-hw, -hh), Icons.close_rounded, 'Delete', tap: ed.remove),
       if (o.kind == 'text') knob(turn(hw, -hh), Icons.edit_rounded, 'Edit', tap: () => ed.open('text')),
+      knob(turn(-hw, hh), Icons.copy_rounded, 'Copy', tap: ed.duplicate),
+      knob(turn(hw, hh), Icons.open_in_full_rounded, 'Resize', drag: true),
+    ];
+  }
+
+  /// Frame of the chosen layer: delete, copy, and one corner to resize and turn it.
+  List<Widget> _layerBox(Shot l) {
+    final z = _size(l), r = l.ang * math.pi / 180;
+    final c = Offset((l.ox + 0.5) * view.width, (l.oy + 0.5) * view.height);
+    Offset turn(double dx, double dy) => c + Offset(dx * math.cos(r) - dy * math.sin(r), dx * math.sin(r) + dy * math.cos(r));
+    final hw = z.width / 2, hh = z.height / 2;
+    Widget knob(Offset at, IconData i, String label, {VoidCallback? tap, bool drag = false}) => Positioned(
+          left: at.dx.clamp(0.0, view.width) - 20,
+          top: at.dy.clamp(0.0, view.height) - 20,
+          width: 40,
+          height: 40,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: tap,
+            onPanStart: !drag
+                ? null
+                : (_) {
+                    ed.begin();
+                    _knob = turn(hw, hh) - c;
+                    d0 = _knob.distance;
+                    a0 = _knob.direction - r;
+                    s0 = l.zoom;
+                  },
+            onPanUpdate: !drag
+                ? null
+                : (d) {
+                    _knob += d.delta;
+                    l.zoom = (s0 * _knob.distance / math.max(1, d0)).clamp(0.1, 4);
+                    l.ang = _flat(_knob.direction - a0) * 180 / math.pi;
+                    ed.live();
+                  },
+            onPanEnd: !drag ? null : (_) => ed.commit(),
+            child: Center(
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 4)]),
+                child: Icon(i, size: 15, color: Colors.black, semanticLabel: label),
+              ),
+            ),
+          ),
+        );
+    return [
+      Positioned(
+        left: c.dx - hw,
+        top: c.dy - hh,
+        width: z.width,
+        height: z.height,
+        child: IgnorePointer(child: Transform.rotate(angle: r, child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: K.gold, width: 2))))),
+      ),
+      knob(turn(-hw, -hh), Icons.close_rounded, 'Delete', tap: ed.remove),
       knob(turn(-hw, hh), Icons.copy_rounded, 'Copy', tap: ed.duplicate),
       knob(turn(hw, hh), Icons.open_in_full_rounded, 'Resize', drag: true),
     ];

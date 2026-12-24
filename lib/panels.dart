@@ -114,6 +114,14 @@ class Panel extends StatelessWidget {
             ed.live();
           }),
         );
+      case 'opacity' when c != null:
+        return Padding(
+          padding: const EdgeInsets.all(18),
+          child: Bar('Opacity', c.alpha, 0.05, 1, '${(c.alpha * 100).round()}%', onStart: ed.begin, onEnd: ed.commit, onChanged: (v) {
+            c.alpha = v;
+            ed.live();
+          }),
+        );
       case 'sticker':
         return _Stickers(ed);
       case 'voice':
@@ -171,8 +179,8 @@ class Panel extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            Pill('Fit', c.fit == 'fit', () => ed.edit(() => c.fit = 'fit')),
-            Pill('Fill', c.fit == 'fill', () => ed.edit(() => c.fit = 'fill')),
+            if (ed.layer == null) Pill('Fit', c.fit == 'fit', () => ed.edit(() => c.fit = 'fit')),
+            if (ed.layer == null) Pill('Fill', c.fit == 'fill', () => ed.edit(() => c.fit = 'fill')),
             Pill('Rotate 90°', false, () => ed.edit(() => c.rot90 = (c.rot90 + 1) % 4)),
             Pill('Flip', c.mx, () => ed.edit(() => c.mx = !c.mx)),
             Pill('Flip up/down', c.my, () => ed.edit(() => c.my = !c.my)),
@@ -487,7 +495,7 @@ class _ClipAnimState extends State<_ClipAnim> {
         for (var i = 0; i < n.length; i++)
           Pill(n[i], v == i, () {
             ed.edit(() => out ? c.aout = i : c.ain = i);
-            final s = ed.p.startOf(ed.clipIndex);
+            final s = ed.clipStart;
             ed.seek(out ? math.max(s, s + c.durMs - 1200).toDouble() : s.toDouble());
             Future.delayed(const Duration(milliseconds: 300), () {
               if (!ed.playing.value && ed.panel == 'clipanim') ed.toggle();

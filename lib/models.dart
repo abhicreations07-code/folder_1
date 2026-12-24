@@ -9,12 +9,12 @@ String newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36) + _r.n
 double _d(Object? v, [double or = 0]) => (v as num?)?.toDouble() ?? or;
 int _i(Object? v, [int or = 0]) => (v as num?)?.toInt() ?? or;
 
-/// One video or photo on the main track.
+/// One video or photo on the main track, or (with [startMs]) a video lying over it.
 class Shot {
   String id, uri, type, mime, name;
-  int srcMs, w, h, inMs, outMs;
+  int srcMs, w, h, inMs, outMs, startMs;
   bool hasAudio, mute, mx, my;
-  double speed, volume, zoom, ox, oy, ang, fi, fxi, aind, aoutd;
+  double speed, volume, zoom, ox, oy, ang, fi, fxi, aind, aoutd, alpha;
   String fit, filter, tr;
   int rot90, bg, fx, ain, aout, trMs, fadeIn, fadeOut;
   List<double> bgCol, adj;
@@ -30,6 +30,8 @@ class Shot {
         h = _i(m['h'], 1),
         inMs = _i(m['inMs']),
         outMs = _i(m['outMs'], _i(m['srcMs'])),
+        startMs = _i(m['startMs']),
+        alpha = _d(m['alpha'], 1),
         hasAudio = m['hasAudio'] ?? false,
         mute = m['mute'] ?? false,
         mx = m['mx'] ?? false,
@@ -58,6 +60,7 @@ class Shot {
         bgCol = [for (final x in (m['bgCol'] ?? [0, 0, 0])) _d(x)],
         adj = [for (final x in (m['adj'] ?? List.filled(12, 0))) _d(x)];
 
+  int get endMs => startMs + durMs;
   bool get image => type == 'image';
   int get durMs => image ? outMs - inMs : ((outMs - inMs) / speed).round();
 
@@ -65,7 +68,7 @@ class Shot {
         'id': id, 'uri': uri, 'type': type, 'mime': mime, 'name': name, 'srcMs': srcMs, 'w': w, 'h': h, 'inMs': inMs, 'outMs': outMs,
         'hasAudio': hasAudio, 'mute': mute, 'mx': mx, 'my': my, 'speed': speed, 'volume': volume, 'zoom': zoom, 'ox': ox, 'oy': oy, 'ang': ang,
         'fi': fi, 'fxi': fxi, 'aind': aind, 'aoutd': aoutd, 'fit': fit, 'filter': filter, 'tr': tr, 'rot90': rot90, 'bg': bg, 'fx': fx,
-        'ain': ain, 'aout': aout, 'trMs': trMs, 'fadeIn': fadeIn, 'fadeOut': fadeOut, 'bgCol': bgCol, 'adj': adj,
+        'ain': ain, 'aout': aout, 'trMs': trMs, 'fadeIn': fadeIn, 'fadeOut': fadeOut, 'bgCol': bgCol, 'adj': adj, 'startMs': startMs, 'alpha': alpha,
       };
 
   /// What the engine needs. [canTr] is false for the first clip.
@@ -165,6 +168,7 @@ class Project {
   List<Shot> clips;
   List<Audio> audio;
   List<Over> overs;
+  List<Shot> layers; // videos over the main video, the last one on top
 
   Project({String? name})
       : id = newId(),
@@ -173,7 +177,8 @@ class Project {
         updated = DateTime.now().millisecondsSinceEpoch,
         clips = [],
         audio = [],
-        overs = [];
+        overs = [],
+        layers = [];
 
   Project.fromJson(Map m)
       : id = m['id'],
@@ -182,11 +187,13 @@ class Project {
         updated = _i(m['updated']),
         clips = [for (final c in m['clips'] ?? []) Shot.fromJson(c)],
         audio = [for (final c in m['audio'] ?? []) Audio.fromJson(c)],
-        overs = [for (final c in m['overs'] ?? []) Over.fromJson(c)];
+        overs = [for (final c in m['overs'] ?? []) Over.fromJson(c)],
+        layers = [for (final c in m['layers'] ?? []) Shot.fromJson(c)];
 
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'ratio': ratio, 'updated': updated,
         'clips': [for (final c in clips) c.toJson()], 'audio': [for (final c in audio) c.toJson()], 'overs': [for (final c in overs) c.toJson()],
+        'layers': [for (final c in layers) c.toJson()],
       };
 
   int get durMs => clips.fold(0, (a, c) => a + c.durMs);
@@ -224,10 +231,11 @@ class Project {
       'w': w, 'h': h,
       'clips': [for (var i = 0; i < clips.length; i++) clips[i].engine(i > 0)],
       'audio': [for (final a in audio) a.engine()],
+      'layers': [for (final l in layers) {...l.engine(false), 'layer': true}],
     };
   }
 
-  String get structure => jsonEncode([ratio, [for (final c in clips) c.structure], [for (final a in audio) a.engine()]]);
+  String get structure => jsonEncode([ratio, [for (final c in clips) c.structure], [for (final a in audio) a.engine()], [for (final l in layers) [l.structure, l.startMs, l.rot90]]]);
 }
 
 String mmss(num ms) {

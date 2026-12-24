@@ -35,7 +35,7 @@ class Store {
   }
 }
 
-enum Sel { none, clip, audio, over }
+enum Sel { none, clip, audio, over, layer }
 
 /// The open project: selection, time, undo, and keeping the preview up to date.
 class Ed extends ChangeNotifier {
@@ -61,7 +61,10 @@ class Ed extends ChangeNotifier {
 
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
-  Shot? get clip => sel == Sel.clip ? p.clips.where((c) => c.id == selId).firstOrNull : null;
+  /// The chosen video: on the main track or on a layer.
+  Shot? get clip => sel == Sel.clip ? p.clips.where((c) => c.id == selId).firstOrNull : layer;
+  Shot? get layer => sel == Sel.layer ? p.layers.where((c) => c.id == selId).firstOrNull : null;
+  int get clipStart => layer?.startMs ?? p.startOf(clipIndex);
   Audio? get audio => sel == Sel.audio ? p.audio.where((c) => c.id == selId).firstOrNull : null;
   Over? get over => sel == Sel.over ? p.overs.where((c) => c.id == selId).firstOrNull : null;
   int get clipIndex => p.clips.indexWhere((c) => c.id == selId);
@@ -308,9 +311,10 @@ class Ed extends ChangeNotifier {
       return;
     }
     if (p.clips.isEmpty) return;
+    final ly = layer;
     final i = p.clipAt(t.value.round());
-    final c = p.clips[i];
-    final d = t.value.round() - p.startOf(i);
+    final c = ly ?? p.clips[i];
+    final d = t.value.round() - (ly?.startMs ?? p.startOf(i));
     if (d < 100 || d > c.durMs - 100) {
       HapticFeedback.heavyImpact();
       return;
@@ -328,8 +332,13 @@ class Ed extends ChangeNotifier {
         b.outMs -= b.inMs;
         b.inMs = 0;
       }
-      p.clips.insert(i + 1, b);
-      sel = Sel.clip;
+      if (ly != null) {
+        b.startMs = ly.startMs + d;
+        p.layers.insert(p.layers.indexOf(ly) + 1, b);
+      } else {
+        p.clips.insert(i + 1, b);
+        sel = Sel.clip;
+      }
       selId = b.id;
     });
     HapticFeedback.mediumImpact();
@@ -344,6 +353,8 @@ class Ed extends ChangeNotifier {
           p.audio.removeWhere((c) => c.id == selId);
         case Sel.over:
           p.overs.removeWhere((c) => c.id == selId);
+        case Sel.layer:
+          p.layers.removeWhere((c) => c.id == selId);
         case Sel.none:
       }
       sel = Sel.none;
@@ -372,6 +383,12 @@ class Ed extends ChangeNotifier {
           o.y = math.min(0.9, o.y + 0.05);
           p.overs.add(o);
           selId = o.id;
+        case Sel.layer:
+          final l = Shot.fromJson({...layer!.toJson(), 'id': newId()});
+          l.ox = math.min(0.4, l.ox + 0.06);
+          l.oy = math.min(0.4, l.oy + 0.06);
+          p.layers.add(l);
+          selId = l.id;
         case Sel.none:
       }
     });
@@ -418,7 +435,8 @@ class Ed extends ChangeNotifier {
 
   void addAudio(List<Map> items, {String kind = 'music'}) {
     edit(() {
-      var at = t.value.round();
+      // Songs all begin at 00:00, one row under another. A voice begins where it was recorded.
+      var at = kind == 'music' ? 0 : t.value.round();
       if (at >= p.durMs - 200) at = 0;
       for (final m in items) {
         if (m['type'] == 'image' || m['hasAudio'] == false) continue;
@@ -430,9 +448,29 @@ class Ed extends ChangeNotifier {
         p.audio.add(a);
         sel = Sel.audio;
         selId = a.id;
-        at = a.endMs;
       }
     });
+  }
+
+  /// Videos and photos over the main video. Everything begins at 00:00, one row for each.
+  void addLayers(List<Map> items) {
+    if (items.isEmpty || p.clips.isEmpty) return;
+    edit(() {
+      const spots = [(0.22, -0.26), (-0.22, -0.26), (0.22, 0.26), (-0.22, 0.26)];
+      for (final m in items) {
+        final (x, y) = spots[p.layers.length % 4];
+        final c = Shot.fromJson({...m, 'id': newId(), 'startMs': 0, 'zoom': 0.45, 'ox': x, 'oy': y});
+        if (c.image) {
+          c.outMs = math.max(300, p.durMs);
+        } else if (c.durMs > p.durMs) {
+          c.outMs = math.max(300, p.durMs);
+        }
+        p.layers.add(c);
+        sel = Sel.layer;
+        selId = c.id;
+      }
+    });
+    if (t.value > (layer?.durMs ?? 0)) seek(0);
   }
 
   void addOver(Map m) {

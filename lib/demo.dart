@@ -191,6 +191,41 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await finger('swipe', Offset(wide * 0.62, q.center.dy), Offset(wide * 0.62, q.center.dy), 60);
     ok('finger: tap last clip', ed.clip?.id == ed.p.clips[3].id);
     ed.select(Sel.none);
+    // layers: two videos over the main one and two more songs, all from 00:00
+    ed.ready.value = false;
+    ed.addLayers([m[3]!, m[1]!]);
+    ed.addAudio([m[4]!, m[4]!]);
+    ok('all start at 00:00', ed.p.layers.every((x) => x.startMs == 0) && ed.p.audio.every((x) => x.startMs == 0), '${ed.p.layers.length} videos, ${ed.p.audio.length} songs');
+    ed.edit(() {
+      ed.p.layers[1].ang = 12;
+      ed.p.layers[1].filter = 'bw';
+      ed.p.layers[1].ain = 1;
+    });
+    ed.select(Sel.layer, ed.p.layers[0].id);
+    ed.seek(2000);
+    final w1 = Stopwatch()..start();
+    while (!ed.ready.value && w1.elapsed.inSeconds < 40) {
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+    ok('layers preview', ed.ready.value && ed.error.value == null, '${w1.elapsedMilliseconds} ms ${ed.error.value ?? ''}');
+    await Future.delayed(const Duration(seconds: 4));
+    await _shot('12c_layers');
+    ed.edit(() => ed.layer!.oy = 0.0);
+    await Future.delayed(const Duration(seconds: 3));
+    await _shot('12d_layer_moved');
+    ed.edit(() => ed.layer!.oy = -0.26);
+    ed.select(Sel.none);
+    q = box(ed.p.layers[0].id)!;
+    await finger('hold', Offset(wide * 0.6, q.center.dy), Offset(wide * 0.6 + 260, q.center.dy), 1500);
+    ok('finger: drag layer', (ed.p.layers[0].startMs - 260 / dpr / 64 * 1000).abs() < 400, ed.p.layers[0].startMs);
+    ed.seek(500);
+    await Future.delayed(const Duration(seconds: 2));
+    final t1 = ed.t.value;
+    ed.toggle();
+    await Future.delayed(const Duration(seconds: 8));
+    ok('layers play', ed.t.value > t1 + 100 && ed.error.value == null, '${(ed.t.value - t1).round()} ms in 8 s');
+    await Engine.pause();
+    ed.select(Sel.none);
     // split, undo, redo, reorder, delete
     final n = ed.p.clips.length;
     ed.t.value = 1500;
