@@ -31,7 +31,7 @@ float skin=smoothstep(.02,.10,k.r-k.g)*smoothstep(.0,.08,k.g-k.b)*(1.-smoothstep
 float cut=.20*smoothstep(.30,.95,s)+.30*red+.42*yel+.28*mag+.22*grn;cut=min(cut,.62)*(1.-.75*skin)*uA;
 k=mix(k,vec3(y),cut);k*=1.-uA*.20*ch*(1.-.6*skin);
 k=mix(k,vec3(dot(k,vec3(.2126,.7152,.0722))),uA*.55*smoothstep(.72,1.,hi)*(1.-.4*skin));
-vec3 c=k*k*(3.-2.*k);k=mix(k,c,.16*uA);k=mix(k,1.-exp(-k*2.1)*1.0,.0);k=k*(1.-.025*uA)+.010*uA;
+vec3 c=k*k*(3.-2.*k);k=mix(k,c,.16*uA);float nz=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;k+=nz*1.4/255.;k=k*(1.-.025*uA)+.010*uA;
 gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`;
 // clear edges without halos: strong where the picture is calm, careful where it already has contrast; flat places stay as they are
 const SHARP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;uniform float uS;

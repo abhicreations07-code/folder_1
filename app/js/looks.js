@@ -10,7 +10,7 @@ export const TIN=[[0,'None'],...TA('Cinematic',[37,'Focus pull'],[34,'Slow revea
  ...TA('Lively',[35,'Karaoke'],[36,'Word pop'],[32,'Words from blur'],[58,'From both sides'],[46,'From outside'],[52,'Elastic'],[51,'Swing'],[50,'Tilt in'],[26,'Pop wave'],[30,'Punch'],[27,'Spin letters'],[64,'Spiral'],[65,'Come together'],[22,'Drop']),
  ...TA('Classic',[20,'Typewriter'],[21,'Rise'],[61,'Unfold'],[28,'Wipe'],[2,'Pop'],[3,'Slide up'],[4,'Slide left'],[5,'Zoom in'],[6,'Fall in'],[7,'Spin'])];
 export const TLOOP=[[0,'None'],[8,'Slow zoom'],[7,'Gold shine'],[1,'Pulse'],[2,'Swing'],[3,'Float'],[4,'Shake'],[5,'Blink'],[6,'Heartbeat']];
-export const DECO=['None','Soft light','Light streak','Gold dust','Sparkles','Smoke','Rays'];
+export const DECO=['None','Soft light','Light streak','Gold dust','Sparkles','Smoke','Rays','Optical flare','Film dust','Embers','Bokeh','Light from behind','Light leak','Star glints','Particles come in','Particle burst','Falling ash'];
 const W=(lift=[0,0,0],gam=[0,0,0],gain=[0,0,0],hal=0)=>({lift,gam,gain,hal});
 const L=(name,adj,wheel,filter='',fi=.6)=>({name,adj,wheel,filter,fi});
 const G=(name,group,lut,luk,adj,wheel)=>({name,group,lut,luk,adj:{25:/gold|warm|Golden|Seventies|memories/i.test(name)?-.15:-.32,...adj},wheel});

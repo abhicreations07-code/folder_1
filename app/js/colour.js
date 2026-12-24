@@ -77,7 +77,8 @@ export function balance(pics){const H=new Float64Array(256);let n=0,sat=0,gr=0,g
   if(!n)return{};const at=q=>{let s=0;for(let i=0;i<256;i++){s+=H[i];if(s>=n*q)return i/255;}return 1;},mid=at(.5),dark=at(.02),low=at(.15),light=at(.98),span=light-dark;sat/=n;
   const ev=clamp(Math.log2(.46/Math.max(.08,mid))*.55,-.22,.70),m={3:r2(ev/1.1),1:r2(clamp((.80/Math.max(.25,span)-1)*.42,0,.22)),6:light>.95?-.24:-.06,7:r2(clamp((.20-low)*1.5,.04,.30)),42:dark>.16?r2(Math.min(.42,(dark-.12)*2)):0,17:r2(clamp((.42-sat)*.7,0,.28)),14:r2(clamp((.03-dark)*3,0,.09))};
   if(gn>n*.04){const a=(gr+gg+gb)/gn/3;m[4]=r2(clamp(-(gr-gb)/gn/a*.75,-.30,.30));m[5]=r2(clamp((gg-(gr+gb)/2)/gn/a*1.1,-.18,.18));}return m;}
-const add=(c,x,k)=>{for(const[i,v]of Object.entries(x.adj))c.adj[i]=clamp((c.adj[i]||0)+v*k,-1,1);const w=c.wheel??={lift:[0,0,0],gam:[0,0,0],gain:[0,0,0],all:[0,0,0],hal:0};w.all??=[0,0,0];for(const n of['lift','gam','gain','all'])w[n]=w[n].map((v,i)=>v+(x.wheel?.[n]?.[i]||0)*k);w.hal=clamp((w.hal||0)+(x.wheel?.hal||0)*k,0,1);};
+const add=(c,x,k)=>{for(const[i,v]of Object.entries(x.adj))c.adj[i]=clamp((c.adj[i]||0)+v*k*(i==='24'?.35:1),-1,1); // yellow must not turn green in a sky
+  const w=c.wheel??={lift:[0,0,0],gam:[0,0,0],gain:[0,0,0],all:[0,0,0],hal:0};w.all??=[0,0,0];for(const n of['lift','gam','gain','all'])w[n]=w[n].map((v,i)=>v+(x.wheel?.[n]?.[i]||0)*k);w.hal=clamp((w.hal||0)+(x.wheel?.hal||0)*k,0,1);};
 /** Puts a look on a clip after bringing the picture itself in order. x null takes everything away. */
 export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=c.sh=0;c.film=x?x.film??(x.g==='Black and white'?0:.85):0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;if(!x)return;for(const[i,v]of Object.entries(m||{}))c.adj[i]=v;add(c,x,1);c.lut=x.lut||'';c.luk=x.luk||0;}
 export const lookOf=n=>n==='Enhance'?ENHANCE:AUTOS.find(x=>x.name===n)||GRADES.find(x=>x.name===n);
