@@ -31,7 +31,7 @@ const keep=()=>{fs.mkdirSync(path.dirname(setFile()),{recursive:true});fs.writeF
 const root=()=>settings().root||path.join(TEST||app.getPath('videos'),'ProCut Library');
 const dir=n=>{const d=path.join(root(),n);fs.mkdirSync(d,{recursive:true});return d;};
 const outDir=()=>{const d=settings().out||path.join(TEST||app.getPath('videos'),'ProCut');fs.mkdirSync(d,{recursive:true});return d;};
-async function used(){let n=0;for(const f of await fsp.readdir(dir('Media')).catch(()=>[]))n+=(await fsp.stat(path.join(dir('Media'),f)).catch(()=>({size:0}))).size;return n;}
+async function used(){let n=0;for(const d of['Media','Preview'])for(const f of await fsp.readdir(dir(d)).catch(()=>[]))n+=(await fsp.stat(path.join(dir(d),f)).catch(()=>({size:0}))).size;return n;}
 const clean=n=>String(n).replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/[. ]+$/,'').trim().slice(0,90)||'Video';
 const h=(n,f)=>ipcMain.handle(n,(e,...a)=>f(...a));
 let win;const tell=(n,d)=>win&&!win.isDestroyed()&&win.webContents.send(n,d);
@@ -69,9 +69,13 @@ h('trash',async f=>{if(okFile(f)&&path.normalize(f).startsWith(path.normalize(ou
 // ---- writing finished files ----
 const open=new Map();let fid=0,block=null;
 h('freeName',(name,ext)=>{const b=clean(name);let f=path.join(outDir(),`${b}.${ext}`);for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${b} ${i}.${ext}`);return f;});
-h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else f=path.normalize(f);if(!(f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mp3|m4a|wav|jpg)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
+h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else if(f.startsWith('pre:'))f=await preOf(f.slice(4));else f=path.normalize(f);if(!(f.startsWith(path.normalize(dir('Preview'))+path.sep)||f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mp3|m4a|wav|jpg)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
 h('saveWrite',async(id,pos,data)=>{const o=open.get(id);const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);let n=0;while(n<b.length)n+=(await o.fd.write(b,n,b.length-n,pos+n)).bytesWritten;});
 h('saveEnd',async(id,ok)=>{const o=open.get(id);if(!o)return;open.delete(id);await o.fd.close();if(ok){await fsp.rename(o.t,o.f);allowed.add(o.f);}else await fsp.rm(o.t,{force:true});if(!open.size&&block!=null){powerSaveBlocker.stop(block);block=null;}});
+// light copies of videos for the preview
+const preOf=async u=>{const f=path.normalize(u),s=await fsp.stat(f);if(!okFile(f))throw new Error('place');return path.join(dir('Preview'),require('crypto').createHash('md5').update(f+s.size+Math.round(s.mtimeMs)).digest('hex').slice(0,22)+'.mp4');};
+h('preview',async u=>{const f=await preOf(u),s=await fsp.stat(f).catch(()=>null);if(s)fsp.utimes(f,new Date(),new Date()).catch(()=>{});return{path:f,ready:!!s};});
+app.whenReady().then(async()=>{for(const n of await fsp.readdir(dir('Preview')).catch(()=>[])){const f=path.join(dir('Preview'),n),s=await fsp.stat(f).catch(()=>null);if(s&&(n.endsWith('.part')||Date.now()-s.mtimeMs>30*864e5))await fsp.rm(f,{force:true});}});
 h('snapshot',async(name,data)=>{let f=path.join(outDir(),clean(name)+'.png');for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${clean(name)} ${i}.png`);await fsp.writeFile(f,Buffer.from(data));allowed.add(f);return f;});
 h('win',w=>{if(w==='min')win.minimize();if(w==='max')win.isMaximized()?win.unmaximize():win.maximize();if(w==='close')win.close();if(w==='full')win.setFullScreen(!win.isFullScreen());});
 h('testDone',(code,text)=>{if(!TEST)return;fs.writeFileSync(path.join(TEST,'result.txt'),text);app.exit(code);});

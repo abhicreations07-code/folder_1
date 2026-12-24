@@ -1,6 +1,6 @@
 // Files: details, pictures for the timeline, decoded sound.
 import * as MB from '../lib/mediabunny.mjs';
-import{clamp,dur}from'./model.js';
+import{clamp,dur,bend}from'./model.js';
 import{setUrl}from'./gl.js';
 export const api=window.pc||await(await import('./dev.js')).default();
 export const url=u=>/^a\//.test(u)?u:api.url(u);setUrl(url);
@@ -27,6 +27,18 @@ export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pic
     if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));return;}
     const t=await input(uri).getPrimaryVideoTrack();if(!t)return;const n=clamp(Math.ceil(srcMs/1500),3,90);s.step=srcMs/n;const sink=new MB.CanvasSink(t,{height:H,fit:'contain'});const first=await t.getFirstTimestamp();let k=0;
     for await(const f of sink.canvasesAtTimestamps(Array.from({length:n},(_,i)=>first+(i+.5)*s.step/1000))){if(f){s.pics[k]=f.canvas;s.w=f.canvas.width;s.h=H;}k++;if(k%4===0||k===n)stripEvents.dispatchEvent(new Event('new'));}});run();return s;}
+// ---- light copies for the preview: small, and every half second a whole picture, so that jumping and playing are quick ----
+const light=new Map(),todo=[];let making=false,hold=()=>false;export const holdWhile=f=>hold=f;export const lightEvents=new EventTarget();
+export const lightOf=u=>light.get(u)?.path||null;
+export function prepare(l){for(const m of l){if(m.type!=='video'||Math.min(m.w,m.h)<600||light.has(m.uri))continue;light.set(m.uri,{});todo.push(m.uri);}next();}
+export const preparing=()=>{const n=[...light.values()].filter(x=>!x.path&&!x.bad);return n.length?{n:n.length,p:Math.max(0,...n.map(x=>x.p||0))}:null;};
+async function next(){if(making||!todo.length)return;making=true;const u=todo.shift(),me=light.get(u);try{const f=await api.preview?.(u);if(!f)me.bad=true;else if(f.ready)me.path=f.path;else me.path=await lighten(u,me);}catch(e){me.bad=true;console.warn('preview copy',e?.message||e);}making=false;lightEvents.dispatchEvent(new CustomEvent('new',{detail:u}));next();}
+const nap=t=>new Promise(r=>setTimeout(r,t));
+async function lighten(u,me){const t=await input(u).getPrimaryVideoTrack(),w=await t.getDisplayWidth(),z=await t.getDisplayHeight(),k=540/Math.min(w,z),W=Math.round(w*k/2)*2,H=Math.round(z*k/2)*2,T=await input(u).computeDuration(),o={width:W,height:H,bitrate:4.5e6};if(!await MB.canEncodeVideo('avc',o))throw new Error('no H.264');
+  const file=await api.saveStart('pre:'+u),out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:2<<20})}),vs=new MB.VideoSampleSource({codec:'avc',bitrate:o.bitrate,keyFrameInterval:.5,latencyMode:'realtime'});out.addVideoTrack(vs);
+  try{await out.start();let at=-1,said=0;for await(const f of new MB.CanvasSink(t,{width:W,height:H,fit:'fill',poolSize:2}).canvases()){while(hold())await nap(150);if(f.timestamp<0||f.timestamp<at)continue;at=f.timestamp+1/33;const s=new MB.VideoSample(f.canvas,{timestamp:f.timestamp,duration:Math.max(f.duration,1/30)});await vs.add(s);s.close();me.p=f.timestamp/T;const n=performance.now();if(n-said>500){said=n;lightEvents.dispatchEvent(new Event('step'));await nap(0);}}
+    vs.close();await out.finalize();await api.saveEnd(file,true);return file.path;}catch(e){try{await out.cancel();}catch{}await api.saveEnd(file,false);throw e;}}
+
 const queue=[];let busy=0;function run(){while(busy<2&&queue.length){busy++;queue.shift()().catch(e=>console.warn('strip',e)).finally(()=>{busy--;run();});}}
 export async function thumb(uri,type,ms=0,h=270){if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.round(b.width/b.height*h),h);c.getContext('2d').drawImage(b,0,0,c.width,h);return c;}
   const t=await input(uri).getPrimaryVideoTrack();const f=await new MB.CanvasSink(t,{height:h,fit:'contain'}).getCanvas(await t.getFirstTimestamp()+ms/1000);return f?.canvas;}
@@ -70,15 +82,18 @@ function effect(x,n,out,t0){const G=v=>{const g=x.createGain();g.gain.value=v;re
 
 export function limiter(x){const c=x.createDynamicsCompressor();c.threshold.value=-1.5;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;const g=x.createGain();g.gain.value=.97;c.connect(g);g.connect(x.destination);return c;}
 /** All sounds of the project as {it, startMs, ms}. */
-export function sounds(p){const l=[];let t=0;for(const c of p.clips){const d=dur(c);if(c.type==='video'&&c.hasAudio&&!c.mute&&c.volume>0)l.push({it:c,startMs:t,ms:d});t+=d;}
+export function sounds(p){const l=[];let t=p.lead||0;for(const c of p.clips){const d=dur(c);if(c.type==='video'&&c.hasAudio&&!c.mute&&c.volume>0)l.push({it:c,startMs:t,ms:d});t+=d;}
   for(const c of p.layers)if(c.type==='video'&&c.hasAudio&&!c.mute&&c.volume>0)l.push({it:c,startMs:c.startMs,ms:dur(c)});for(const a of p.audio)if(!a.mute&&a.volume>0)l.push({it:a,startMs:a.startMs,ms:dur(a)});return l;}
-/** Starts every sound from [fromMs]; it begins at context time [t0]. Returns a stop function. */
-export async function schedule(x,dest,p,fromMs,t0,endMs=1e12){const live=[];
-  await Promise.all(sounds(p).map(async s=>{if(s.startMs+s.ms<=fromMs||s.startMs>=endMs)return;let q;try{q=await piece(s.it);}catch(e){console.warn('sound',s.it.name,e);return;}if(!q)return;live.push({s,q});}));
-  const at=typeof t0==='function'?t0():t0,nodes=[];
-  for(const{s,q}of live){const late=Math.max(0,fromMs-s.startMs)/1000,len=s.ms/1000,begin=at+Math.max(0,s.startMs-fromMs)/1000,n=x.createBufferSource(),g=x.createGain(),v=s.it.volume;n.buffer=q.buf;
-    const T=k=>begin+(k-late),lv=k=>{let y=v;const fi=(s.it.fadeIn||0)/1000,fo=(s.it.fadeOut||0)/1000;if(fi&&k<fi)y*=k/fi;if(fo&&k>len-fo)y*=Math.max(0,(len-k)/fo);return y;};
-    // two milliseconds at each end, so that a cut does not click
-    g.gain.setValueAtTime(0,Math.max(0,begin));g.gain.linearRampToValueAtTime(lv(late+.002),begin+.002);const fi=(s.it.fadeIn||0)/1000,fo=(s.it.fadeOut||0)/1000;if(fi>late)g.gain.linearRampToValueAtTime(lv(Math.min(fi,len)),T(fi));if(fo){if(len-fo>late)g.gain.setValueAtTime(lv(len-fo),T(len-fo));}else g.gain.setValueAtTime(v,T(Math.max(late+.003,len-.003)));g.gain.linearRampToValueAtTime(0,T(len));
-    n.connect(effect(x,s.it.snd|0,g,begin));g.connect(dest);n.start(begin,q.off+late,Math.max(0.01,len-late));nodes.push(n,g);}
-  return{at,stop:()=>nodes.forEach(n=>{try{n.stop?.();}catch{}n.disconnect();})};}
+/** Puts one ready sound on the clock: fromMs of the project is heard at context time [at]. */
+function put(x,dest,s,q,fromMs,at,nodes){const late=Math.max(0,fromMs-s.startMs)/1000,len=s.ms/1000,begin=at+Math.max(0,s.startMs-fromMs)/1000,n=x.createBufferSource(),g=x.createGain(),v=s.it.volume,fi=Math.min(len,(s.it.fadeIn||0)/1000),fo=Math.min(len,(s.it.fadeOut||0)/1000);n.buffer=q.buf;
+  const T=k=>begin+(k-late),lv=k=>{let y=v;if(fi&&k<fi)y*=bend(k/fi,s.it.fic);if(fo&&k>len-fo)y*=bend((len-k)/fo,s.it.foc);return y;},to=k=>{if(k>late+.003&&k<len-.003)g.gain.linearRampToValueAtTime(lv(k),T(k));};
+  // two milliseconds at each end, so that a cut does not click
+  g.gain.setValueAtTime(0,Math.max(0,begin));g.gain.linearRampToValueAtTime(lv(late+.002),begin+.002);if(fi)for(let i=1;i<=12;i++)to(fi*i/12);const l=Math.max(late+.003,len-Math.max(fo,.003));if(l<len)g.gain.setValueAtTime(lv(l),T(l));if(fo)for(let i=1;i<12;i++)to(len-fo+fo*i/12);g.gain.linearRampToValueAtTime(0,T(Math.max(len,late+.006)));
+  n.connect(effect(x,s.it.snd|0,g,begin));g.connect(dest);n.start(begin,q.off+late,Math.max(.01,len-late));nodes.push(n,g);}
+const quiet=nodes=>nodes.forEach(n=>{try{n.stop?.();}catch{}n.disconnect();});
+/** For the saved file: every sound from [fromMs], heard at context time [at]. */
+export async function schedule(x,dest,p,fromMs,at,endMs=1e12){const nodes=[];await Promise.all(sounds(p).map(async s=>{if(s.startMs+s.ms<=fromMs||s.startMs>=endMs)return;try{const q=await piece(s.it);if(q)put(x,dest,s,q,fromMs,at,nodes);}catch(e){console.warn('sound',s.it.name,e);}}));return{at,stop:()=>quiet(nodes)};}
+/** For listening: starts at once; a sound that is still being prepared joins at the right place when it is ready. */
+export function listen(x,dest,p,fromMs,at){const nodes=[];let off=false;for(const s of sounds(p)){if(s.startMs+s.ms<=fromMs)continue;piece(s.it).then(q=>{if(off||!q)return;const n=Math.max(at,x.currentTime+.015),f=fromMs+(n-at)*1000;if(s.startMs+s.ms>f+20)put(x,dest,s,q,f,n,nodes);}).catch(e=>console.warn('sound',s.it.name,e));}return{at,stop(){off=true;quiet(nodes);}};}
+/** Changes only when what is heard changes. */
+export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr]));

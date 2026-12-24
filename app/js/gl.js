@@ -1,14 +1,22 @@
 // Draws one moment of the project. The same shaders as the phone app; the same code for the screen and for the saved video.
 import D from './data.js';
-import {dur,startOf,clipAt,FILTER,clamp} from './model.js';
+import {dur,startOf,clipAt,FILTER,clamp,seen} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
 const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));float a=c.a*uAlpha;gl_FragColor=vec4(c.rgb*a,a);}`;
-const WHEEL=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec3 uLift;uniform vec3 uGam;uniform vec3 uGain;uniform float uHal;uniform vec2 uPx;
-void main(){vec3 k=texture2D(uTex,vUv).rgb;k=k*(1.0+uGain*0.6)+uLift*0.30*(1.0-k)*(1.0-k);k=pow(clamp(k,0.0,1.0),exp2(-uGam*0.9));
+const WHEEL=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec3 uLift;uniform vec3 uGam;uniform vec3 uGain;uniform vec3 uAll;uniform float uHal;uniform vec2 uPx;
+void main(){vec3 k=texture2D(uTex,vUv).rgb;k=k*(1.0+uAll*0.5);k=k*(1.0+uGain*0.6)+uLift*0.30*(1.0-k)*(1.0-k);k=pow(clamp(k,0.0,1.0),exp2(-uGam*0.9));
 if(uHal>0.001){vec3 s=vec3(0.0);for(int i=0;i<20;i++){float f=float(i)+0.5;float r=sqrt(f/20.0);float a=float(i)*2.39996;vec3 c=texture2D(uTex,vUv+vec2(cos(a),sin(a))*r*uPx*26.0).rgb;s+=max(c-0.62,0.0);}s/=20.0;k+=s*vec3(1.6,0.55,0.22)*uHal*1.5;}
 gl_FragColor=vec4(clamp(k,0.0,1.0),1.0);}`;
 
+import LUTS from './luts.js';
+const VERT3=`#version 300 es
+in vec4 aPos;out vec2 vUv;void main(){vUv=aPos.xy*0.5+0.5;gl_Position=aPos;}`,LUT=`#version 300 es
+precision highp float;precision highp sampler3D;in vec2 vUv;out vec4 o;uniform sampler2D uTex;uniform sampler3D uLut;uniform float uK;void main(){vec4 c=texture(uTex,vUv);o=vec4(mix(c.rgb,texture(uLut,clamp(c.rgb,0.0,1.0)*(32.0/33.0)+0.5/33.0).rgb,uK),c.a);}`;
+let lutData=null;export const lutsReady=typeof fetch==='undefined'?null:fetch(new URL('../a/luts.bin',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>{lutData=new Uint8Array(b);photoCb();}).catch(e=>console.warn('looks',e));
+const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
+const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
+const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
 export function pose(c,t,still){
   const p={a:1,s:1,x:0,y:0,r:0},d=dur(c)/1000;
   if(c.move>0){const k=clamp(t/d,0,1),q=k-.5;[,()=>p.s*=1.02+.16*k,()=>p.s*=1.18-.16*k,()=>{p.s*=1.16;p.x-=.13*q;},()=>{p.s*=1.16;p.x+=.13*q;},()=>{p.s*=1.16;p.y-=.13*q;},()=>{p.s*=1.1+.12*k;p.r+=.05*q;}][c.move]?.();}
@@ -21,15 +29,22 @@ export function pose(c,t,still){
   return p;}
 
 export class Renderer{
-  constructor(canvas,keep){this.c=canvas;const g=this.g=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:!!keep,powerPreference:'high-performance'});
+  constructor(canvas,keep,live){this.c=canvas;this.live=live;const g=this.g=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:!!keep,powerPreference:'high-performance'});
     if(!g)throw new Error('This computer has no WebGL 2. Update the graphics driver.');
-    this.progs=new Map();this.tex=new Map();this.targets=new Map();this.txt=new Map();
+    this.progs=new Map();this.making=new Map();this.luts=new Map();this.par=g.getExtension('KHR_parallel_shader_compile');this.tex=new Map();this.targets=new Map();this.txt=new Map();
     const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,1,-1,0,1,-1,1,0,1,1,1,0,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,4,g.FLOAT,false,0,0);}
-  prog(frag,vert=S.vert){let p=this.progs.get(frag);if(p)return p;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
-    const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);
+  /** On the screen nothing waits for the graphics driver: a program that is still being built gives null, and something simpler is drawn meanwhile. */
+  ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
+    if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
+  /** Builds beforehand what this project will need. */
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);}return busy;}
+  prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
+  link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
+    const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
+  wrap(frag,{id,f}){const g=this.g;let p;
     if(!g.getProgramParameter(id,g.LINK_STATUS))throw new Error('shader: '+(g.getShaderInfoLog(f)||g.getProgramInfoLog(id)));
     const loc=new Map(),l=n=>{if(!loc.has(n))loc.set(n,g.getUniformLocation(id,n));return loc.get(n);};
-    p={use:()=>g.useProgram(id),f:(n,x)=>g.uniform1f(l(n),x),f2:(n,a,b)=>g.uniform2f(l(n),a,b),f3:(n,a)=>g.uniform3f(l(n),a[0],a[1],a[2]),fv:(n,a)=>g.uniform1fv(l(n),a),m4:(n,a)=>g.uniformMatrix4fv(l(n),false,a),
+    p={use:()=>g.useProgram(id),i:(n,x)=>g.uniform1i(l(n),x),f:(n,x)=>g.uniform1f(l(n),x),f2:(n,a,b)=>g.uniform2f(l(n),a,b),f3:(n,a)=>g.uniform3f(l(n),a[0],a[1],a[2]),fv:(n,a)=>g.uniform1fv(l(n),a),m4:(n,a)=>g.uniformMatrix4fv(l(n),false,a),
       tex:(n,t,u)=>{g.activeTexture(g.TEXTURE0+u);g.bindTexture(g.TEXTURE_2D,t);g.uniform1i(l(n),u);}};
     this.progs.set(frag,p);return p;}
   draw(){this.g.drawArrays(this.g.TRIANGLE_STRIP,0,4);}
@@ -48,12 +63,12 @@ export class Renderer{
   forget(){for(const t of this.tex.values())this.g.deleteTexture(t.tex);this.tex.clear();}
 
   clip(c,tx,W,H,t,dst,{still,layer,alpha=true}={}){
-    const g=this.g,w=tx.w,h=tx.h,turned=c.rot90%2!==0,rw=turned?h:w,rh=turned?w:h,kx=W/rw,ky=H/rh;
+    if(this.raw===c.id)c={...c,adj:new Array(53).fill(0),filter:''};const g=this.g,w=tx.w,h=tx.h,turned=c.rot90%2!==0,rw=turned?h:w,rh=turned?w:h,kx=W/rw,ky=H/rh;
     const p=layer?{a:1,s:1,x:0,y:0,r:0}:pose(c,still?dur(c)/1000:t,still),bg=layer?0:c.bg;
     g.disable(g.BLEND);let bgT=null;
     if(bg===1){const s=48;bgT=this.target('bg',Math.max(8,W>H?Math.round(s*W/H):s),Math.max(8,H>W?Math.round(s*H/W):s));this.into(bgT);const q=this.prog(S.bg);q.use();q.tex('uTex',tx.tex,0);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);q.f('uAng',c.rot90*PI/2);q.f2('uMir',c.mx?-1:1,c.my?-1:1);q.f('uRot',turned?1:0);this.draw();}
     this.into(dst);
-    const hsl=c.adj.slice(18,42).some(x=>x),q=this.prog(`#define FX ${c.fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${c.key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip);
+    const q=this.ask(clipSrc(c.fx,hslOn(c),c.key,layer))||(this.late=true,this.prog(clipSrc(0,false,false,layer)));
     q.use();q.tex('uTex',tx.tex,0);q.tex('uBg',bgT?bgT.tex:tx.tex,1);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);
     q.f('uPx',(layer||c.fit==='fill'?Math.max(kx,ky):Math.min(kx,ky))*(layer?1:c.zoom)*p.s);
     q.f('uAng',c.rot90*PI/2+(layer?0:c.ang*PI/180)+p.r);q.f2('uOff',(layer?0:c.ox)+p.x,-((layer?0:c.oy)+p.y));q.f2('uMir',c.mx?-1:1,c.my?-1:1);
@@ -62,24 +77,25 @@ export class Renderer{
 
   /** t in ms. get(shot, msInSource, role) gives {img,w,h,v} or null while it is still loading. */
   render(p,t,get,opt={}){
-    const g=this.g,W=this.c.width,H=this.c.height,base=this.target('base',W,H);
+    const g=this.g,W=this.c.width,H=this.c.height,base=this.target('base',W,H);this.late=false;
+    if(opt.hold&&p.clips.length){const i=clipAt(p,t),c=p.clips[i],lt=t-startOf(p,i);if(lt>=0&&lt<dur(c)+1&&!get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'))return false;}
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,D1=dur(c);
-      if(lt<D1+1){const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now')),trMs=i>0&&c.tr&&D.tr[c.tr]?Math.min(c.trMs,D1*.8):0;
+      if(lt>=0&&lt<D1+1){const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now')),trMs=i>0&&c.tr&&D.tr[c.tr]?Math.min(c.trMs,D1*.8):0;
         if(tx){if(trMs>20&&lt<trMs){
             const b=this.target('to',W,H),a=this.target('from',W,H),q=p.clips[i-1];this.clip(c,tx,W,H,lt/1000,b);
             const want=q.outMs+lt*(q.type==='image'?1:q.speed),pt=this.upload(q.id,get(q,Math.min(want,q.type==='image'?want:Math.max(q.outMs-40,q.srcMs-60)),'tail'));
             if(pt)this.clip(q,pt,W,H,dur(q)/1000,a,{still:true});else{this.into(a);g.clear(g.COLOR_BUFFER_BIT);}
-            this.into(base);const x=this.prog(S.tr_head+D.tr[c.tr]+S.tr_tail);x.use();x.tex('uFrom',a.tex,0);x.tex('uTo',b.tex,1);const k=clamp(lt/trMs,0,1);x.f('progress',k*.45+k*k*(3-2*k)*.55);x.f('ratio',W/H);this.draw();
+            this.into(base);const x=this.ask(S.tr_head+D.tr[c.tr]+S.tr_tail)||(this.late=true,this.prog(CROSS));x.use();x.tex('uFrom',a.tex,0);x.tex('uTo',b.tex,1);const k=clamp(lt/trMs,0,1);x.f('progress',k*.45+k*k*(3-2*k)*.55);x.f('ratio',W/H);this.draw();
           }else this.clip(c,tx,W,H,lt/1000,base);
-          if(c.wheel)this.wheel(c.wheel,base,W,H);}}}
+          if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,base,W,H);if(this.raw!==c.id)this.film(c,base,W,H);const k=seen(c,lt);if(k<.999){this.into(base);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}}}}
     // videos over the main one
     for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
-      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel)this.wheel(c.wheel,tg,tg.w,tg.h);
-      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();j.m4('uM',place(W,H,.5+c.ox+ps.x,.5+c.oy+ps.y,fw*c.zoom*ps.s,fh*c.zoom*ps.s,c.ang*PI/180+ps.r));j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha,0,1));this.draw();g.disable(g.BLEND);}
+      this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id)this.film(c,tg,tg.w,tg.h);
+      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();j.m4('uM',place(W,H,.5+c.ox+ps.x,.5+c.oy+ps.y,fw*c.zoom*ps.s,fh*c.zoom*ps.s,c.ang*PI/180+ps.r));j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
     // texts, stickers, photos
     const live=new Set();
     for(const o of p.overs){const on=t>=o.startMs&&t<o.endMs;if(!on&&!(opt.show===o.id))continue;live.add(o.id);const L=this.textures(o,W);if(!L)continue;const whole=wholeWidth(o,W);
@@ -89,9 +105,12 @@ export class Renderer{
         q.f('uAlpha',v[0]);q.f2('uShow',v[5]<.999?clamp(v[5],0,1):1,v[6]<.999?v[6]*(x.p.h+x.m)/fh:1);q.f2('uBlur',v[7]*(x.p.blur||0)/fw,v[7]*(x.p.blur||0)/fh);q.f('uShine',v[8]>-5?(v[8]*x.p.w+x.m)/fw:-9);q.f('uBand',whole*.1/fw);q.tex('uTex',x.tex,0);this.draw();}
       g.disable(g.BLEND);}
     for(const[k,v]of this.txt)if(!live.has(k)&&performance.now()-v.used>4000){v.l.forEach(x=>g.deleteTexture(x.tex));this.txt.delete(k);}
-    this.into(null);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();}
+    this.into(null);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();return true;}
 
-  wheel(w,t,W,H){if(![...w.lift,...w.gam,...w.gain,w.hal||0].some(x=>x))return;const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(WHEEL);q.use();q.tex('uTex',o.tex,0);q.f3('uLift',w.lift);q.f3('uGam',w.gam);q.f3('uGain',w.gain);q.f('uHal',w.hal||0);q.f2('uPx',Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);this.draw();}
+  /** A film look: a table of 33 x 33 x 33 colours. */
+  film(c,t,W,H){if(!c.lut||!(c.luk>0)||!lutData)return;const i=LUTS.findIndex(l=>l[0]===c.lut);if(i<0)return;if(!this.ask(LUT)){this.late=true;return;}const g=this.g;let x=this.luts.get(c.lut);if(!x){x=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,g.RGB8,33,33,33,0,g.RGB,g.UNSIGNED_BYTE,lutData.subarray(i*107811,(i+1)*107811));g.pixelStorei(g.UNPACK_ALIGNMENT,4);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_R,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_3D,k,v);this.luts.set(c.lut,x);}
+    const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(LUT);q.use();q.tex('uTex',o.tex,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);q.i('uLut',1);q.f('uK',c.luk);this.draw();}
+  wheel(w,t,W,H){if(![...w.lift,...w.gam,...w.gain,...(w.all||[]),w.hal||0].some(x=>x))return;if(!this.ask(WHEEL)){this.late=true;return;}const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(WHEEL);q.use();q.tex('uTex',o.tex,0);q.f3('uLift',w.lift);q.f3('uGam',w.gam);q.f3('uGain',w.gain);q.f3('uAll',w.all||[0,0,0]);q.f('uHal',w.hal||0);q.f2('uPx',Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);this.draw();}
 
   textures(o,W){const g=this.g,{x,y,rot,startMs,endMs,alpha,loop,id,...k}=o,key=JSON.stringify(k)+W+(o.kind==='photo'?!!photo(o.uri):'')+fontsV;let m=this.txt.get(o.id);
     if(m&&m.key===key){m.used=performance.now();return m.l;}

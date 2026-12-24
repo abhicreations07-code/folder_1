@@ -27,7 +27,7 @@ jobs:
           $env:PROCUT_TEST = 'C:\t'
           $env:PROCUT_FILES = (Get-ChildItem ci/media | ForEach-Object { $_.FullName }) -join '|'
           $p = Start-Process $exe -PassThru -ArgumentList '--ignore-gpu-blocklist','--enable-unsafe-swiftshader'
-          if (!$p.WaitForExit(1500000)) { $p.Kill(); 'TIME OVER' }
+          if (!$p.WaitForExit(2100000)) { $p.Kill(); 'TIME OVER' }
           if (Test-Path C:\t\result.txt) { Get-Content C:\t\result.txt }
           Get-Content C:\t\console.log | Select-Object -Last 60
       - name: Keep pictures and results
