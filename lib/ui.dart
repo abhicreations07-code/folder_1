@@ -71,8 +71,7 @@ class Pill extends StatelessWidget {
             child: Container(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 36),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? K.ink : K.text)),
+              child: Center(widthFactor: 1, heightFactor: 1, child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? K.ink : K.text))),
             ),
           ),
         ),
