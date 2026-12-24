@@ -207,6 +207,9 @@ class Ed extends ChangeNotifier {
         playing.value = e['on'];
       case 'state':
         if (e['s'] == 4 && !dragging) t.value = p.durMs.toDouble();
+      case 'texture':
+        textureId = e['id'];
+        notifyListeners();
       case 'frame':
         ready.value = true;
       case 'error':

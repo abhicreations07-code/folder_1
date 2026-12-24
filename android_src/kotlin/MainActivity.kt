@@ -45,6 +45,17 @@ class MainActivity : FlutterActivity() {
         engine = Engine(applicationContext) { m -> main.post { ch.invokeMethod("event", m) } }
         Studio.tidy(applicationContext)
         studio = Studio(applicationContext) { m -> main.post { ch.invokeMethod("event", m) } }
+        // A player that was stopped may hold its screen for a while; the next one gets a new screen.
+        engine.renew = {
+            val old = producer
+            if (old != null) {
+                val n = newProducer(flutterEngine)
+                n.setSize(old.width, old.height)
+                engine.setSurface(n.surface, old.width, old.height)
+                ch.invokeMethod("event", mapOf("ev" to "texture", "id" to n.id()))
+                main.postDelayed({ runCatching { old.release() } }, 6000)
+            }
+        }
         ch.setMethodCallHandler { c, r ->
             try {
                 when (c.method) {
@@ -52,13 +63,7 @@ class MainActivity : FlutterActivity() {
                     "texture" -> {
                         val w = c.argument<Int>("w")!!
                         val h = c.argument<Int>("h")!!
-                        val p = producer ?: flutterEngine.renderer.createSurfaceProducer().also { n ->
-                            producer = n
-                            n.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
-                                override fun onSurfaceAvailable() { engine.setSurface(n.surface, n.width, n.height) }
-                                override fun onSurfaceCleanup() { engine.setSurface(null, 0, 0) }
-                            })
-                        }
+                        val p = producer ?: newProducer(flutterEngine)
                         p.setSize(w, h)
                         engine.setSurface(p.surface, w, h)
                         r.success(p.id())
@@ -142,6 +147,14 @@ class MainActivity : FlutterActivity() {
                 r.error("procut", e.message ?: e.toString(), null)
             }
         }
+    }
+
+    private fun newProducer(f: FlutterEngine) = f.renderer.createSurfaceProducer().also { n ->
+        producer = n
+        n.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
+            override fun onSurfaceAvailable() { if (producer === n) engine.setSurface(n.surface, n.width, n.height) }
+            override fun onSurfaceCleanup() { if (producer === n) engine.setSurface(null, 0, 0) }
+        })
     }
 
     private fun bg(r: MethodChannel.Result, on: java.util.concurrent.Executor = io, f: () -> Any?) = on.execute {

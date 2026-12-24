@@ -270,6 +270,8 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         if (s == null) p.clearVideoSurface() else p.setVideoSurface(s, surfaceSize)
     }
 
+    var renew: () -> Unit = {}
+    private var used = false            // a player has already drawn on this screen
     private var layered = false
     private var listener: Player.Listener? = null
     private var retries = 0
@@ -287,6 +289,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         layered = many
         val old = player
         val wasPlaying = before
+        if (old == null) { if (used && surface != null) renew(); used = true }
         val pl = old ?: CompositionPlayer.Builder(ctx).apply {
             if (many) setVideoGraphFactory(MultipleInputVideoGraph.Factory()) else experimentalSetEnableReplayableCache(true)
         }.build().also { n ->
