@@ -1,22 +1,22 @@
 // Slideshow in the manner of After Effects: every photo fills the screen, the camera moves slowly, and light and particles take their colours from the photo itself.
 import{shot,dur,aspect}from'./model.js';
-const FILM=['p_particles','p_film','p_defocus','p_particles','p_leak','p_soft'],WED=['w_glow','p_particles','w_bokeh','p_film','w_sparkle'];
+const FILM=['p_b_focus','p_b_warm','p_b_breathe','p_b_glow','p_b_left','p_b_sun','p_b_zoom','p_b_rack'],WED=['p_b_glow','p_b_warm','w_bokeh','p_b_focus','p_b_sun','w_glow'];
 /** n name, g group, d words, tr transitions, ms their time, fx particles or light, k how strong, look, music, sec seconds, mv camera movements (1 closer, 2 away, 3 left, 4 right, 5 up). */
 export const SLIDES=[
-{n:'Automatic',g:'Cinematic',d:'Particles and light in the colours of each photo',tr:FILM,ms:1700,fx:142,k:.85,look:'Cinema hall',music:'ic_gnapakalu',sec:5,mv:[1,2,3,1,4,5]},
-{n:'Particle film',g:'Cinematic',d:'Each photo turns to particles and becomes the next one',tr:['p_particles'],ms:2200,fx:142,k:1,look:'Cinema hall',music:'ic_shikharam',sec:5.4,mv:[1,2]},
-{n:'Cinema film',g:'Cinematic',d:'Slow camera, soft dissolves',tr:['p_film','p_defocus','p_film','p_leak'],ms:1500,fx:142,k:.45,look:'Cinema hall',music:'ic_neeli_meghalu',sec:5.2,mv:[1,3,2,4]},
-{n:'Light and lens',g:'Cinematic',d:'Lens flares and moving light',tr:['p_leak','p_streak','p_lens','p_particles'],ms:1400,fx:130,k:.7,look:'Cinema hall',music:'ic_kottha_udayam',sec:4.8,mv:[1,4,2,3]},
-{n:'Trailer',g:'Cinematic',d:'Strong and dark, embers in the air',tr:['p_black','p_flash','p_particles','p_zoomin'],ms:1000,fx:127,k:.8,look:'Blockbuster',music:'ic_vijayam',sec:3.8,mv:[1,1,2]},
+{n:'Automatic',g:'Cinematic',d:'Slow camera, soft light, cinematic blur',tr:FILM,ms:1500,fx:142,k:.85,look:'Cinema hall',music:'ic_gnapakalu',sec:5,mv:[1,2,3,1,4,5]},
+{n:'Photo to dust',g:'Cinematic',d:'Each photo blows away like sand and shows the next one',tr:['p_particles'],ms:2600,fx:142,k:1,look:'Cinema hall',music:'ic_shikharam',sec:5.4,mv:[1,2]},
+{n:'Cinema film',g:'Cinematic',d:'Slow camera, soft dissolves',tr:['p_b_focus','p_film','p_b_breathe','p_b_mist'],ms:1500,fx:142,k:.45,look:'Cinema hall',music:'ic_neeli_meghalu',sec:5.2,mv:[1,3,2,4]},
+{n:'Light and lens',g:'Cinematic',d:'Lens flares and moving light',tr:['p_b_sun','p_b_ana','p_b_warm','p_b_prism'],ms:1400,fx:130,k:.7,look:'Cinema hall',music:'ic_kottha_udayam',sec:4.8,mv:[1,4,2,3]},
+{n:'Trailer',g:'Cinematic',d:'Strong and dark, embers in the air',tr:['p_b_shadow','p_b_zoom','p_flash','p_b_ana'],ms:1000,fx:127,k:.8,look:'Blockbuster',music:'ic_vijayam',sec:3.8,mv:[1,1,2]},
 {n:'Royal wedding',g:'Wedding',d:'Golden dust and warm light',tr:WED,ms:1700,fx:118,k:.75,look:'Royal wedding',music:'ic_muhurtham',sec:5.2,mv:[1,2,3,4]},
-{n:'Rose petals',g:'Wedding',d:'Petals fall over every photo',tr:['w_petals','p_film','w_glow','p_particles'],ms:1600,fx:117,k:.7,look:'Royal wedding',music:'ic_aasirvadam',sec:5.2,mv:[1,2]},
-{n:'Golden bokeh',g:'Wedding',d:'Soft round lights',tr:['w_bokeh','p_defocus','w_glow'],ms:1700,fx:116,k:.6,look:'Royal wedding',music:'ic_saptapadi',sec:5.6,mv:[1,2,5]},
-{n:'Haldi colours',g:'Wedding',d:'Bright, yellow and lively',tr:['w_petals','w_dust','w_sparkle','p_particles'],ms:1200,fx:29,k:.6,look:'Haldi gold',music:'ic_pelli_sandadi',sec:4.2,mv:[1,3,2,4]},
-{n:'Memories',g:'Moods',d:'Old film and light leaks',tr:['p_leak','p_film','p_burn'],ms:1500,fx:104,k:.6,look:'Old memories',music:'ic_amma',sec:5.2,mv:[1,2]},
-{n:'Travel',g:'Moods',d:'Fresh colours, smooth moves',tr:['p_zoomin','p_left','p_particles','p_up'],ms:1000,fx:142,k:.5,look:'Travel blue',music:'ic_parugu',sec:4,mv:[1,3,4,2]},
-{n:'Festival',g:'Moods',d:'Gold dust and sparkle',tr:['w_sparkle','p_zoomin','w_dust','p_particles'],ms:1100,fx:29,k:.65,look:'Natural',music:'ic_sankranti',sec:4,mv:[1,2,3,4]},
-{n:'Birthday',g:'Moods',d:'Confetti',tr:['w_sparkle','p_zoomin','p_particles'],ms:1000,fx:26,k:.7,look:'Bright creator',music:'ic_allari',sec:4,mv:[1,2]},
-{n:'Devotion',g:'Moods',d:'Rays of light, slow and calm',tr:['w_glow','p_soft','w_bokeh','p_film'],ms:1700,fx:108,k:.6,look:'Haldi gold',music:'ic_suprabhatam',sec:5.6,mv:[1,2]},
+{n:'Rose petals',g:'Wedding',d:'Petals fall over every photo',tr:['w_petals','p_b_glow','p_b_focus'],ms:1600,fx:117,k:.7,look:'Royal wedding',music:'ic_aasirvadam',sec:5.2,mv:[1,2]},
+{n:'Golden bokeh',g:'Wedding',d:'Soft round lights',tr:['w_bokeh','p_b_rack','p_b_glow'],ms:1700,fx:116,k:.6,look:'Royal wedding',music:'ic_saptapadi',sec:5.6,mv:[1,2,5]},
+{n:'Haldi colours',g:'Wedding',d:'Bright, yellow and lively',tr:['p_b_sun','w_petals','p_b_warm','p_b_glow'],ms:1200,fx:29,k:.6,look:'Haldi gold',music:'ic_pelli_sandadi',sec:4.2,mv:[1,3,2,4]},
+{n:'Memories',g:'Moods',d:'Old film and light leaks',tr:['p_b_warm','p_leak','p_b_dream'],ms:1500,fx:104,k:.6,look:'Old memories',music:'ic_amma',sec:5.2,mv:[1,2]},
+{n:'Travel',g:'Moods',d:'Fresh colours, smooth moves',tr:['p_b_left','p_b_zoom','p_b_up','p_b_right'],ms:1000,fx:142,k:.5,look:'Travel blue',music:'ic_parugu',sec:4,mv:[1,3,4,2]},
+{n:'Festival',g:'Moods',d:'Gold dust and sparkle',tr:['p_b_glow','w_sparkle','p_b_zoom','p_b_sun'],ms:1100,fx:29,k:.65,look:'Natural',music:'ic_sankranti',sec:4,mv:[1,2,3,4]},
+{n:'Birthday',g:'Moods',d:'Confetti',tr:['p_b_glow','w_sparkle','p_b_turn'],ms:1000,fx:26,k:.7,look:'Bright creator',music:'ic_allari',sec:4,mv:[1,2]},
+{n:'Devotion',g:'Moods',d:'Rays of light, slow and calm',tr:['p_b_sun','p_b_dream','w_glow','p_b_focus'],ms:1700,fx:108,k:.6,look:'Haldi gold',music:'ic_suprabhatam',sec:5.6,mv:[1,2]},
 {n:'Fast beat',g:'Moods',d:'Quick cuts on the beat, for reels',tr:['p_snap','p_flash','p_shake','p_spinzoom'],ms:420,fx:142,k:.4,look:'Blockbuster',music:'ic_entry',sec:2.2,mv:[1,2]}];
 /** pics: photos and videos. o.k length, o.marks beats of the song in ms, o.fill length of the song when the film shall last as long, o.caps words for each photo. -> {clips, layers, caps} */
 export function slides(p,pics,st,o={}){const a=aspect(p),base=pics,clips=[],caps=[];let sec=st.sec*(o.k||1)*1000,t=0;

@@ -14,6 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm version --no-git-tag-version 1.0.${{ github.run_number }} && npm install --no-audit --no-fund
+      - name: The bar of the installer
+        shell: pwsh
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /platform:anycpu /win32icon:build\icon.ico /r:System.Drawing.dll /r:System.Windows.Forms.dll /out:build\installer\pcbar.exe ci\pcbar.cs
+          if (!(Test-Path build\installer\pcbar.exe)) { exit 1 }
       - run: npx electron-builder --win nsis --x64 --publish never 2>&1 | tail -40 && ls -la dist
       # for 32-bit Windows: the last Electron that still has a 32-bit version
       - run: npx electron-builder --win nsis --ia32 --publish never -c.electronVersion=43.9.2 -c.directories.output=dist32 -c.nsis.artifactName=ProCut-Setup-32bit.exe -c.win.artifactName=ProCut-Setup-32bit.exe 2>&1 | tail -15 && ls -la dist32
@@ -26,6 +31,19 @@ jobs:
           files: |
             dist/ProCut-Setup.exe
             dist32/ProCut-Setup-32bit.exe
+      - name: Pictures of the installer
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          Add-Type -AssemblyName System.Drawing,System.Windows.Forms
+          Add-Type 'using System;using System.Runtime.InteropServices;public class W{[DllImport("user32.dll")]public static extern bool ClientToScreen(IntPtr h,ref P p);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);public struct P{public int X,Y;}}'
+          New-Item -ItemType Directory -Force C:\t | Out-Null
+          function Shot($n){$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$m=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($m);$g.CopyFromScreen(0,0,0,0,$m.Size);$m.Save("C:\t\$n.png")}
+          $p=Start-Process dist/ProCut-Setup.exe -PassThru;for($i=0;$i -lt 60 -and $p.MainWindowHandle -eq 0;$i++){Start-Sleep -m 500;$p.Refresh()}
+          Start-Sleep 2;Shot 'inst0';$h=$p.MainWindowHandle;$q=New-Object W+P;$q.X=652;$q.Y=396;[W]::ClientToScreen($h,[ref]$q)|Out-Null;[W]::SetForegroundWindow($h)|Out-Null;[W]::SetCursorPos($q.X,$q.Y)|Out-Null;Start-Sleep -m 200;[W]::mouse_event(2,0,0,0,0);[W]::mouse_event(4,0,0,0,0)
+          foreach($i in 1..14){Start-Sleep -m 1700;Shot ('inst{0:d2}' -f $i)}
+          Get-Process | Where-Object {$_.ProcessName -match '^ProCut'} | Stop-Process -Force -ErrorAction SilentlyContinue
       - name: The 32-bit one, a short try
         shell: pwsh
         run: |

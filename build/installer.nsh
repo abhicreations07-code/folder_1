@@ -1,4 +1,4 @@
-; One dark window from the first page to the last: picture on top, a gold button, a thin progress bar.
+; One dark window from the first page to the last: picture on top, a light button, a thick progress bar with the percent in it.
 ManifestDPIAware true
 !define MUI_BGCOLOR "0E0F11"
 !define MUI_TEXTCOLOR "FFFFFF"
@@ -60,6 +60,7 @@ Var pcInner
   File "/oname=$PLUGINSDIR\hero.bmp" "${BUILD_RESOURCES_DIR}\installer\${S}\hero.bmp"
   File "/oname=$PLUGINSDIR\install.bmp" "${BUILD_RESOURCES_DIR}\installer\${S}\install.bmp"
   File "/oname=$PLUGINSDIR\open.bmp" "${BUILD_RESOURCES_DIR}\installer\${S}\open.bmp"
+  File "/oname=$PLUGINSDIR\pcbar.exe" "${BUILD_RESOURCES_DIR}\installer\pcbar.exe"
 !macroend
 
 !macro pcHide ID
@@ -133,8 +134,8 @@ Var pcInner
   IntOp $1 $1 & 0xFF7FFFFF
   System::Call 'user32::SetWindowLong(p r0, i -16, i r1)'
   System::Call 'user32::SetWindowPos(p r0, p 0, i 0, i 0, i 0, i 0, i 0x37)'
-  SendMessage $0 0x409 0 0x47C2FF
-  SendMessage $0 0x2001 0 0x3A332B
+  SendMessage $0 0x409 0 0xF4F2F2
+  SendMessage $0 0x2001 0 0x2C2A2A
 !macroend
 
 !macro customHeader
@@ -220,7 +221,7 @@ Function pcWelcome
   ${If} $hasPerMachineInstallation != "1"
     !insertmacro PC Link 40 420 200 24 "Change folder"
     SendMessage $0 ${WM_SETFONT} $pcH2 1
-    SetCtlColors $0 FFC247 0E0F11
+    SetCtlColors $0 E4E4E8 0E0F11
     ${NSD_OnClick} $0 pcFolder
   ${EndIf}
   !insertmacro PC Bitmap 564 372 176 48 ""
@@ -297,6 +298,15 @@ Function pcProgress
   System::Call 'user32::CreateWindowEx(i 0, t "msctls_progress32", t "", i 0x50000009, i $R1, i $R2, i $R3, i $R4, p $pcInner, p 0, p 0, p 0)p.r0'
   !insertmacro pcGold
   SendMessage $0 0x40A 1 15
+  ; over it: the thick bar with the percent and the time (ci/pcbar.cs); if it cannot start, the thin one stays
+  !ifndef ESTIMATED_SIZE
+    !define ESTIMATED_SIZE 620000
+  !endif
+  !insertmacro PX $R1 40
+  !insertmacro PX $R2 402
+  !insertmacro PX $R3 700
+  !insertmacro PX $R4 64
+  Exec '"$PLUGINSDIR\pcbar.exe" $pcInner $R1 $R2 $R3 $R4 $pcK ${ESTIMATED_SIZE} "$PLUGINSDIR\7z-out" "$INSTDIR"'
 FunctionEnd
 
 Function pcDone
@@ -309,7 +319,7 @@ Function pcDone
   ${NSD_OnClick} $0 pcOpen
   !insertmacro PC Link 40 420 200 24 "Close"
   SendMessage $0 ${WM_SETFONT} $pcH2 1
-  SetCtlColors $0 FFC247 0E0F11
+  SetCtlColors $0 E4E4E8 0E0F11
   ${NSD_OnClick} $0 pcNext
   nsDialogs::Show
   ${NSD_FreeImage} $pcImg
