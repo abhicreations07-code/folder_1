@@ -33,6 +33,8 @@ object Shaders {
     }
 }
 
+private val ZERO = FloatArray(53)
+
 /** The colour tables of the cinema looks: pictures of 1024 x 32 points. */
 object Luts {
     private val all = HashMap<String, Bitmap?>()
@@ -281,6 +283,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
     private var full: Target? = null
     private var full2: Target? = null
     private var tailTex = 0
+    private var glow: Target? = null
     private val lutTex = HashMap<String, Int>()
     private var tailIdx = -1
 
@@ -346,28 +349,37 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             }
         }
         val table = if (l.lut.isEmpty() || l.fi <= 0.001f) 0 else lutTex.getOrPut(l.lut) { Luts.get(ctx, l.lut)?.let { upload(it, 0) } ?: 0 }
-        dst()
-        prog("clip.glsl", "#define FX ${l.fx}\n#define LUT ${if (table != 0) 1 else 0}\n#define HSL ${if (l.hsl) 1 else 0}\n#define KEY ${if (l.key != null) 1 else 0}\n#define LAYER ${if (l.layer) 1 else 0}\n").apply {
-            use()
-            tex("uTex", tex, 0)
-            tex("uBg", bgA?.tex ?: tex, 1)
-            if (table != 0) tex("uLut", table, 2)
-            f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
-            f("uFlipY", if (flip) 1f else 0f)
-            f("uPx", (if (l.fill) max(kx, ky) else min(kx, ky)) * zoom * p.s)
-            f("uAng", ang); f2("uOff", ox + p.x, -(oy + p.y)); f2("uMir", l.mx, l.my)
-            f("uBgMode", l.bg.toFloat()); f3("uBgCol", l.bgCol); f("uAlpha", p.a)
-            fv("uA", l.adj); fv("uF", l.flt); f("uFi", l.fi)
-            l.key?.let { f3("uKeyCol", it); f3("uKey", l.keySet) }
-            f("uFxI", l.fxi); f("uT", max(0f, t))
-            draw()
+        fun paint(plain: Boolean, small: Int) {
+            val t3 = if (plain) 0 else table
+            prog("clip.glsl", "#define FX ${if (plain) 0 else l.fx}\n#define LUT ${if (t3 != 0) 1 else 0}\n#define HSL ${if (l.hsl && !plain) 1 else 0}\n#define KEY ${if (l.key != null) 1 else 0}\n#define LAYER ${if (l.layer) 1 else 0}\n").apply {
+                use()
+                tex("uTex", tex, 0)
+                tex("uBg", bgA?.tex ?: tex, 1)
+                if (t3 != 0) { tex("uLut", t3, 2); tex("uSmall", small, 3) }
+                f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
+                f("uFlipY", if (flip) 1f else 0f)
+                f("uPx", (if (l.fill) max(kx, ky) else min(kx, ky)) * zoom * p.s)
+                f("uAng", ang); f2("uOff", ox + p.x, -(oy + p.y)); f2("uMir", l.mx, l.my)
+                f("uBgMode", l.bg.toFloat()); f3("uBgCol", l.bgCol); f("uAlpha", if (plain) 1f else p.a)
+                fv("uA", if (plain) ZERO else l.adj); fv("uF", l.flt); f("uFi", if (plain) 0f else l.fi)
+                l.key?.let { f3("uKeyCol", it); f3("uKey", l.keySet) }
+                f("uFxI", l.fxi); f("uT", max(0f, t))
+                draw()
+            }
         }
+        var small = tex
+        if (table != 0 && l.fx == 0 && l.flt[1] > 0.001f) {
+            val s = glow ?: Target(max(8, W / 8), max(8, H / 8)).also { glow = it }
+            s.bind(); paint(true, 0); small = s.tex
+        }
+        dst()
+        paint(false, small)
     }
 
     override fun release() {
         super.release()
         ProgPool.done(gen, used.keys); used.clear()
-        bgA?.release(); full?.release(); full2?.release()
+        bgA?.release(); full?.release(); full2?.release(); glow?.release()
         if (tailTex != 0) GLES20.glDeleteTextures(1, intArrayOf(tailTex), 0)
         for (t in lutTex.values) if (t != 0) GLES20.glDeleteTextures(1, intArrayOf(t), 0)
         lutTex.clear()

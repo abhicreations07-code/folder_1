@@ -39,7 +39,7 @@ class _HomeClockState extends State<HomeClock> with SingleTickerProviderStateMix
 class HomeScene extends StatelessWidget {
   final Animation<double> t;
   const HomeScene(this.t, {super.key});
-  static const _cool = ColorFilter.matrix([0.72, 0.10, 0.02, 0, -6, 0.04, 0.86, 0.10, 0, 0, 0.02, 0.16, 1.12, 0, 14, 0, 0, 0, 1, 0]);
+  static const _cool = ColorFilter.matrix([1.12, 0.02, 0, 0, -4, 0.10, 0.88, 0, 0, -6, 0.10, 0.10, 0.86, 0, 6, 0, 0, 0, 1, 0]);
   @override
   Widget build(BuildContext context) {
     const im = Image(image: AssetImage('assets/home/hero.webp'), fit: BoxFit.cover, alignment: Alignment(0.35, -0.5), gaplessPlayback: true);

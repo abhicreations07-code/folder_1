@@ -372,7 +372,7 @@ class _Tile extends StatelessWidget {
                   : ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/th/$img.webp', fit: BoxFit.cover, gaplessPlayback: true)),
             ),
             const SizedBox(height: 5),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: on ? K.gold : const Color(0xFFCBD0DB))),
+            Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.15, color: on ? K.gold : const Color(0xFFB9BBC2))),
           ]),
         ),
       );
@@ -408,7 +408,7 @@ class _ShelfState extends State<_Shelf> {
           child: GridView(
             key: ValueKey(g),
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 82, mainAxisExtent: 96, crossAxisSpacing: 2),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 82, mainAxisExtent: 106, crossAxisSpacing: 2),
             children: widget.tiles(g),
           ),
         ),
@@ -1210,10 +1210,16 @@ class _TextPanelState extends State<TextPanel> {
   }
 
   Widget _word(String n, String f, Map<String, dynamic> s) {
-    final x = Over.fromJson({'text': n, 'font': f});
-    applyStyle(x, s);
-    final a = OverArt(x, 300);
-    return SizedBox(width: a.size.width, height: a.size.height, child: CustomPaint(painter: OverPaint(a)));
+    // plain letters: fourteen real titles with their soft shadows would make a small phone wait
+    final a = Color(s['color']), b = Color(s['color2'] ?? s['color']);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [a, b]).createShader(r),
+        child: Text(n, maxLines: 1, style: TextStyle(fontFamily: f, fontFamilyFallback: const ['NotoTelugu'], fontSize: 25, height: 1.3, color: Colors.white)),
+      ),
+    );
   }
 
   Widget _sample(Map<String, dynamic> s) {

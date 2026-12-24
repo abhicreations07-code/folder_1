@@ -406,6 +406,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         val p = JSONObject(json)
         ProgPool.next()
         val t = Transformer.Builder(ctx)
+            .setMaxDelayBetweenMuxerSamplesMs(60_000)   // a slow phone may need long for the first pictures of a transition
             .apply { if (plain) setAssetLoaderFactory(plainDecoders()) }
             .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)

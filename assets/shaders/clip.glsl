@@ -24,6 +24,7 @@ uniform float uFi;
 #define LUT 0
 #endif
 #if LUT
+uniform sampler2D uSmall; // the same picture, eight times smaller: enough for a glow, and quick on every phone
 uniform sampler2D uLut;  // 32 x 32 x 32 colours side by side
 vec3 table(vec3 c){ c = clamp(c,0.0,1.0)*31.0; float b = floor(c.b); vec2 p = vec2((c.r+0.5)/1024.0,(c.g+0.5)/32.0);
   return mix(texture2D(uLut,p+vec2(b/32.0,0.0)).rgb, texture2D(uLut,p+vec2(min(b+1.0,31.0)/32.0,0.0)).rgb, c.b-b); }
@@ -345,9 +346,9 @@ float skinOf(vec3 c){ float a = max(c.r,max(c.g,c.b)), b = min(c.r,min(c.g,c.b))
 vec3 beauty(vec3 k, vec2 uv){
   float u = min(uOut.x,uOut.y)/1080.0; float y = luma(k), s = 0.0, w = 0.0;
   if (uF[0]+uF[2] > 0.001) {
-    for (int i=0;i<12;i++){ float f = (float(i)+0.5)/12.0, a = float(i)*2.39996; float v = luma(src(uv+vec2(cos(a),sin(a))*sqrt(f)*7.0*u/uOut)); float g = exp(-abs(v-y)*9.0); s += v*g; w += g; }
+    for (int i=0;i<6;i++){ float f = (float(i)+0.5)/6.0, a = float(i)*2.39996; float v = luma(src(uv+vec2(cos(a),sin(a))*sqrt(f)*7.0*u/uOut)); float g = exp(-abs(v-y)*9.0); s += v*g; w += g; }
     float d = y-(s+y)/(w+1.0); float sk = skinOf(k); k += clamp(d,-0.10,0.10)*(uF[2]*1.6*(1.0-sk)-min(1.0,uF[0]*4.0)*0.85*sk); }
-  if (uF[1] > 0.001) { vec3 g = vec3(0.0); for (int i=0;i<14;i++){ float f = (float(i)+0.5)/14.0, a = float(i)*2.39996; g += max(src(mirror(uv+vec2(cos(a),sin(a))*sqrt(f)*46.0*u/uOut))-0.30,0.0)*(1.2-f); } k = 1.0-(1.0-clamp(k,0.0,1.0))*(1.0-g/9.8*uF[1]*0.55); }
+  if (uF[1] > 0.001) { vec3 g = vec3(0.0); for (int i=0;i<12;i++){ float f = (float(i)+0.5)/12.0, a = float(i)*2.39996; g += max(texture2D(uSmall,uv+vec2(cos(a),sin(a))*sqrt(f)*46.0*u/uOut).rgb-0.30,0.0)*(1.2-f); } k = 1.0-(1.0-clamp(k,0.0,1.0))*(1.0-g/8.4*uF[1]*0.55); }
   return clamp(k,0.0,1.0);
 }
 #endif
