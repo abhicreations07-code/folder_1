@@ -1,6 +1,6 @@
 // Files: details, pictures for the timeline, decoded sound.
 import * as MB from '../lib/mediabunny.mjs';
-import{clamp,dur,bend}from'./model.js';
+import{clamp,dur,bend,ramped,vAt}from'./model.js';
 import{setUrl}from'./gl.js';
 export const api=window.pc||await(await import('./dev.js')).default();
 export const url=u=>/^a\//.test(u)?u:api.url(u);setUrl(url);
@@ -65,9 +65,9 @@ export function wave(uri){let w=waves.get(uri);if(w!==undefined)return w;waves.s
 const worker=new Worker(new URL('./soundwork.js',import.meta.url),{type:'module'}),wait=new Map();let wid=0;worker.onmessage=e=>{const w=wait.get(e.data.id);wait.delete(e.data.id);e.data.error?w[1](new Error(e.data.error)):w[0](e.data);};
 const made=new Map();
 /** The cut piece of an item with speed, pitch and noise removal done. */
-export function piece(it){const pitch=it.snd===6?.74:it.snd===7?1.55:1,speed=it.speed||1,simple=speed===1&&pitch===1&&!(it.nr>.01),key=[it.uri,it.inMs,it.outMs,speed,pitch,it.nr].join('|');let m=made.get(key);if(m)return m;
+export function piece(it){const pitch=it.snd===6?.74:it.snd===7?1.55:1,speed=it.speed||1,rp=ramped(it),simple=speed===1&&!rp&&pitch===1&&!(it.nr>.01),key=[it.uri,it.inMs,it.outMs,rp?'r'+it.ramp.join():speed,pitch,it.nr].join('|');let m=made.get(key);if(m)return m;
   m=(async()=>{const b=await whole(it.uri);if(simple)return{buf:b,off:it.inMs/1000};const a=Math.floor(it.inMs*48),z=Math.min(b.length,Math.ceil(it.outMs*48));if(z-a<100)return null;const L=b.getChannelData(0).slice(a,z),R=b.getChannelData(1).slice(a,z),id=++wid;
-    const r=await new Promise((ok,no)=>{wait.set(id,[ok,no]);worker.postMessage({id,L,R,rate:48000,speed,pitch,nr:it.nr||0},[L.buffer,R.buffer]);});const o=new AudioBuffer({length:r.L.length,numberOfChannels:2,sampleRate:48000});o.copyToChannel(r.L,0);o.copyToChannel(r.R,1);return{buf:o,off:0};})();
+    const r=await new Promise((ok,no)=>{wait.set(id,[ok,no]);const curve=rp?Float32Array.from({length:Math.ceil((it.outMs-it.inMs)/10)+2},(_,i)=>vAt(it,it.inMs+i*10)):null;worker.postMessage({id,L,R,rate:48000,speed:rp?1:speed,curve,ms:rp?dur(it):0,pitch,nr:it.nr||0},[L.buffer,R.buffer]);});const o=new AudioBuffer({length:r.L.length,numberOfChannels:2,sampleRate:48000});o.copyToChannel(r.L,0);o.copyToChannel(r.R,1);return{buf:o,off:0};})();
   made.set(key,m);m.catch(()=>made.delete(key));if(made.size>40)made.delete(made.keys().next().value);return m;}
 
 function effect(x,n,out,t0){const G=v=>{const g=x.createGain();g.gain.value=v;return g;},B=(type,f,q,gain)=>{const b=x.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;if(gain)b.gain.value=gain;return b;},chain=(...l)=>{l.reduce((a,b)=>(a.connect(b),b));l.at(-1).connect(out);return l[0];};
@@ -99,4 +99,4 @@ export async function schedule(x,dest,p,fromMs,at,endMs=1e12){const nodes=[];awa
 /** For listening: starts at once; a sound that is still being prepared joins at the right place when it is ready. */
 export function listen(x,dest,p,fromMs,at){const nodes=[];let off=false;for(const s of sounds(p)){if(s.startMs+s.ms<=fromMs)continue;piece(s.it).then(q=>{if(off||!q)return;const n=Math.max(at,x.currentTime+.015),f=fromMs+(n-at)*1000;if(s.startMs+s.ms>f+20)put(x,dest,s,q,f,n,nodes);}).catch(e=>console.warn('sound',s.it.name,e));}return{at,stop(){off=true;quiet(nodes);}};}
 /** Changes only when what is heard changes. */
-export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr,i.duck]));
+export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.ramp,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr,i.duck]));

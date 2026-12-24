@@ -1,7 +1,7 @@
 // Draws one moment of the project. The same shaders as the phone app; the same code for the screen and for the saved video.
 import D from './data.js';
 import {FXHEAD} from './pro.js';
-import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt} from './model.js';
+import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt,srcOf} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
 const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;uniform vec2 uE;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));vec2 e=min(vUv,1.0-vUv)/max(uE,vec2(1e-5));float a=c.a*uAlpha*clamp(min(e.x,e.y),0.0,1.0);gl_FragColor=vec4(c.rgb*a,a);}`;
@@ -118,7 +118,7 @@ export class Renderer{
   /** t in ms. get(shot, msInSource, role) gives {img,w,h,v} or null while it is still loading. */
   render(p,t,get,opt={}){
     const g=this.g,W=this.c.width,H=this.c.height,base=this.target('base',W,H);this.late=false;
-    if(opt.hold&&p.clips.length){const i=clipAt(p,t),c=p.clips[i],lt=t-startOf(p,i);if(lt>=0&&lt<dur(c)+1&&!get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'))return false;}
+    if(opt.hold&&p.clips.length){const i=clipAt(p,t),c=p.clips[i],lt=t-startOf(p,i);if(lt>=0&&lt<dur(c)+1&&!get(c,srcOf(c,lt),'now'))return false;}
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
@@ -129,7 +129,7 @@ export class Renderer{
         this.into(base);const f=this.ask(S.tr_head+D.tr[B.tr]+S.tr_tail)||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);f.f('progress',/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);f.f('ratio',W/H);this.draw();
       }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
-    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.upload(c.id,get(c,c.inMs+lt*(c.type==='image'?1:c.speed),'now'));if(!tx)continue;
+    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=this.upload(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
       this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id)this.film(c,tg,tg.w,tg.h);

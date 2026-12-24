@@ -24,7 +24,7 @@ static class Pc{
           // white letters on the empty part, black ones on the full part
           g.DrawString(s,f,Brushes.White,tr,c);var st=g.Save();g.SetClip(fr);using(var bk=new SolidBrush(Color.FromArgb(20,20,22)))g.DrawString(s,f,bk,tr,c);g.Restore(st);}
         using(var pn=new Pen(Color.FromArgb(70,70,75)))g.DrawPath(pn,q);}
-      using(var f=new Font("Segoe UI",14*k,FontStyle.Regular,GraphicsUnit.Pixel))using(var br=new SolidBrush(Color.FromArgb(165,166,172)))using(var c=new StringFormat{Alignment=StringAlignment.Center})g.DrawString(left,f,br,new RectangleF(0,h+8*k,Width,24*k),c);}
+      using(var f=new Font("Segoe UI",14*k,FontStyle.Regular,GraphicsUnit.Pixel))using(var br=new SolidBrush(Color.FromArgb(165,166,172)))using(var c=new StringFormat{Alignment=StringAlignment.Center}){g.DrawString(left,f,br,new RectangleF(0,h+8*k,Width,24*k),new StringFormat());string z=Math.Round(all*shown/1048576)+" of "+Math.Round(all/1048576)+" MB";c.Alignment=StringAlignment.Far;g.DrawString(z,f,br,new RectangleF(0,h+8*k,Width-1,24*k),c);}}
   }
   [STAThread]static void Main(string[] v){try{SetProcessDPIAware();var p=new IntPtr(long.Parse(v[0]));int x=int.Parse(v[1]),y=int.Parse(v[2]),w=int.Parse(v[3]),h=int.Parse(v[4]);float k=int.Parse(v[5])/100f;
     var f=new Bar(p,w,h,k,double.Parse(v[6]),v[7],v[8]);var hd=f.Handle;SetWindowPos(hd,IntPtr.Zero,x,y,w,h,0x0010|0x0040);f.Visible=true;SetWindowPos(hd,IntPtr.Zero,x,y,w,h,0x0010|0x0040);f.Go();Application.Run(f);}catch{}}

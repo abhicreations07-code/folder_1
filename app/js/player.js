@@ -1,7 +1,7 @@
 // Playing on the screen: video elements follow the sound clock; every picture is drawn by gl.js.
 import{AC,listen,heard,limiter,url,lightOf,lightEvents}from'./media.js';
 import{Renderer,loadPhoto,onPhoto}from'./gl.js';
-import{dur,startOf,clipAt,total,canvasSize,clamp,trAt}from'./model.js';
+import{dur,startOf,clipAt,total,canvasSize,clamp,trAt,vAt}from'./model.js';
 const images=new Map();
 export function image(uri,cb){let i=images.get(uri);if(!i){i={img:null};images.set(uri,i);loadPhoto(uri).then(b=>{i.img=b;i.w=b.width;i.h=b.height;i.v=1;cb&&cb();}).catch(e=>{i.bad=true;console.warn('photo',uri,e);});if(images.size>30){const k=images.keys().next().value;if(k!==uri)images.delete(k);}}return i;}
 export class Player extends EventTarget{
@@ -23,8 +23,8 @@ export class Player extends EventTarget{
   shut(e){e.v.removeAttribute('src');e.v.load();}
   /** The picture of a clip at a moment of its file. */
   get=(c,ms,role)=>{if(c.type==='image')return image(c.uri,()=>this.dirty=true);const e=this.el(c,ms),v=e.v,t=Math.max(0,Math.min(ms,c.srcMs-30))/1000;if(v.readyState<1)return null;
-    if(this.on&&this.started){const gap=v.currentTime-t;if(role==='tail'&&ms>=c.srcMs-61){if(!v.paused)v.pause();}else if(role==='head'&&ms<=1){if(!v.paused)v.pause();if(gap>.04&&!e.seeking)this.go(e,0);}else if(v.paused&&!e.seeking){if(Math.abs(gap)>.04)this.go(e,t+.03);v.playbackRate=clamp(c.speed||1,.1,16);v.play().catch(()=>{});}
-      else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else v.playbackRate=clamp((c.speed||1)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
+    if(this.on&&this.started){const gap=v.currentTime-t;if(role==='tail'&&ms>=c.srcMs-61){if(!v.paused)v.pause();}else if(role==='head'&&ms<=1){if(!v.paused)v.pause();if(gap>.04&&!e.seeking)this.go(e,0);}else if(v.paused&&!e.seeking){if(Math.abs(gap)>.04)this.go(e,t+.03);v.playbackRate=clamp(vAt(c,ms),.1,16);v.play().catch(()=>{});}
+      else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else v.playbackRate=clamp(vAt(c,ms)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
     else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking)this.go(e,t);else this.dirty=true;}
       if(e.src!==c.uri&&!e.seeking&&performance.now()-this.seekT>260){const f=this.rest(c,ms);if(f)return f;}}
     return v.readyState>=2?{img:v,w:v.videoWidth,h:v.videoHeight,v:this.on?e.n+'p':e.n+'_'+v.currentTime}:null;};
@@ -40,7 +40,7 @@ export class Player extends EventTarget{
     try{this.r.render(this.s.p,Math.min(this.t,Math.max(0,T-1)),this.get,{show:this.s.sel?.kind==='overs'&&!this.on?this.s.sel.id:null,playing:this.on,hold:this.had});if(this.r.late)this.dirty=true;this.had=true;this.frames=(this.frames||0)+1;}catch(e){if(this.last!==String(e)){this.last=String(e);console.error(e);this.dispatchEvent(new CustomEvent('bad',{detail:e}));}}
     if(++this.n%30===0||!this.on)this.near();}
   /** Opens what comes next and closes what is far away. */
-  near(){const p=this.s.p,t=this.t;if(this.on){const i=clipAt(p,t),q=p.clips[i+1];const c=p.clips[i];if(q&&startOf(p,i+1)-t<3200&&!(q.uri===c.uri&&!q.tr&&q.speed===c.speed&&Math.abs(q.inMs-c.outMs)<60))this.ready(q);if(t<(p.lead||0)&&c)this.ready(c);for(const c of p.layers)if(c.startMs>t&&c.startMs-t<2500)this.ready(c);}
+  near(){const p=this.s.p,t=this.t;if(this.on){const i=clipAt(p,t),q=p.clips[i+1];const c=p.clips[i];if(q&&startOf(p,i+1)-t<3200&&!(q.uri===c.uri&&!q.tr&&q.speed===c.speed&&!q.ramp&&!c.ramp&&Math.abs(q.inMs-c.outMs)<60))this.ready(q);if(t<(p.lead||0)&&c)this.ready(c);for(const c of p.layers)if(c.startMs>t&&c.startMs-t<2500)this.ready(c);}
     if(this.r.warm(p))setTimeout(()=>this.dirty=true,60);const n=performance.now();for(const[id,e]of this.v)if(n-e.used>6000&&this.v.size>3)this.drop(id);if(this.n%240===0)this.r.tidy();
     if(this.fine)for(const[id,e]of this.fine)if(n-e.used>4000||this.on&&n-e.used>300){this.shut(e);this.fine.delete(id);}
     if(!this.on&&this.n%6===0){const i=clipAt(p,t);for(const c of[p.clips[i+1],p.clips[i-1]])if(c&&this.v.size<4&&n-this.seekT<4000&&!this.v.has(c.id))this.ready(c);}

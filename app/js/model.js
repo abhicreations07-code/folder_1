@@ -11,7 +11,16 @@ export function shot(m){
   s.adj=Array.from({length:53},(_,i)=>(m.adj&&m.adj[i])||0); return s;}
 export const sound=m=>({id:newId(),name:'Audio',kind:'music',srcMs:0,startMs:0,inMs:0,outMs:m.srcMs,fadeIn:0,fadeOut:0,fic:0,foc:0,snd:0,nr:0,speed:1,volume:1,...structuredClone(m)});
 export const over=m=>({id:newId(),kind:'text',text:'',font:'Ramabhadra',uri:'',x:.5,y:.5,scale:1,rot:0,aspect:1,stroke:0,boxA:0,alpha:1,startMs:0,endMs:3000,color:'#FFFFFF',color2:'',strokeColor:'#000000',boxColor:'#000000',glow:'',ain:0,aout:0,loop:0,align:1,deco:0,decoColor:'#FFC247',frame:0,shadow:false,shadowSize:1,lineGap:1,letterGap:0,wordGap:0,wide:1,boxW:1,bold:0,slant:0,sub:false,...structuredClone(m)});
-export const dur=s=>s.kind&&s.endMs!=null&&!s.outMs?s.endMs-s.startMs:s.type==='image'?s.outMs-s.inMs:Math.round((s.outMs-s.inMs)/(s.speed||1));
+// ---- speed that changes on the way: ramp = [[moment in the file in ms, speed], ...], smooth between the points
+export const ramped=c=>!!(c.ramp&&c.ramp.length>1&&c.type!=='image');
+/** Speed at a moment of the file. */
+export function vAt(c,ms){if(!ramped(c))return c.speed||1;const r=c.ramp;if(ms<=r[0][0])return r[0][1];const z=r.at(-1);if(ms>=z[0])return z[1];let i=1;while(r[i][0]<ms)i++;const[a,u]=r[i-1],[b,v]=r[i],k=b-a<1?1:(ms-a)/(b-a),e=k*k*(3-2*k);return Math.exp(Math.log(u)*(1-e)+Math.log(v)*e);}
+const tabs=new WeakMap();
+function tab(c){const key=c.inMs+'|'+c.outMs+'|'+c.ramp.join();let t=tabs.get(c.ramp);if(t&&t.key===key)return t;const L=Math.max(1,c.outMs-c.inMs),N=Math.min(6000,Math.max(80,Math.ceil(L/12))),d=L/N,T=new Float64Array(N+1);for(let i=0;i<N;i++)T[i+1]=T[i]+d/vAt(c,c.inMs+(i+.5)*d);t={key,T,N,d};tabs.set(c.ramp,t);return t;}
+/** The moment of the file that is seen lt ms after the start of an item; and back. */
+export function srcOf(c,lt){if(c.type==='image')return c.inMs+lt;if(!ramped(c))return c.inMs+lt*(c.speed||1);const{T,N,d}=tab(c);if(lt<=0)return c.inMs+lt*vAt(c,c.inMs);if(lt>=T[N])return c.outMs+(lt-T[N])*vAt(c,c.outMs);let a=0,b=N;while(b-a>1){const m=(a+b)>>1;T[m]<=lt?a=m:b=m;}return c.inMs+(a+(lt-T[a])/(T[b]-T[a]))*d;}
+export function ltOf(c,ms){if(!ramped(c))return(ms-c.inMs)/(c.type==='image'?1:c.speed||1);const{T,N,d}=tab(c),x=(ms-c.inMs)/d;if(x<=0)return x*d/vAt(c,c.inMs);if(x>=N)return T[N]+(x-N)*d/vAt(c,c.outMs);const i=Math.floor(x);return T[i]+(T[i+1]-T[i])*(x-i);}
+export const dur=s=>s.kind&&s.endMs!=null&&!s.outMs?s.endMs-s.startMs:s.type==='image'?s.outMs-s.inMs:ramped(s)?Math.round(tab(s).T[tab(s).N]):Math.round((s.outMs-s.inMs)/(s.speed||1));
 export const total=p=>Math.max(p.clips.reduce((a,c)=>a+dur(c),p.clips.length?p.lead||0:0),p.clips.length?0:Math.max(0,...p.layers.map(l=>l.startMs+dur(l)),...p.overs.map(o=>o.endMs),...p.audio.map(a=>a.startMs+dur(a))));
 export const startOf=(p,i)=>{let t=p.lead||0;for(let k=0;k<i;k++)t+=dur(p.clips[k]);return t;};
 export function clipAt(p,ms){let t=p.lead||0;for(let i=0;i<p.clips.length;i++){t+=dur(p.clips[i]);if(ms<t)return i;}return p.clips.length-1;}
@@ -27,7 +36,7 @@ export const trLen=(p,i)=>{const c=p.clips[i];if(!i||!c?.tr)return 0;const m=Mat
 /** The transition that is seen at t: from clip a to clip b, k from 0 to 1. */
 export function trAt(p,t){if(p.clips.length<2)return null;const i=clipAt(p,t),st=startOf(p,i),h=trLen(p,i)/2;if(h&&t<st+h&&t>=st-h)return{a:i-1,b:i,cut:st,k:(t-st+h)/(2*h)};if(i+1<p.clips.length){const e=st+dur(p.clips[i]),g=trLen(p,i+1)/2;if(g&&t>=e-g)return{a:i,b:i+1,cut:e,k:(t-e+g)/(2*g)};}return null;}
 /** The moment of its file that a clip shows t ms after its start; before the start and after the end it goes on as far as the file reaches. */
-export const srcAt=(c,lt)=>{const v=c.inMs+lt*(c.type==='image'?1:c.speed);return c.type==='image'?v:Math.max(0,Math.min(v,Math.max(c.outMs-40,c.srcMs-60)));};
+export const srcAt=(c,lt)=>{const v=srcOf(c,lt);return c.type==='image'?v:Math.max(0,Math.min(v,Math.max(c.outMs-40,c.srcMs-60)));};
 export const project=(name,ratio='16:9')=>({id:newId(),name,ratio,updated:Date.now(),clips:[],layers:[],audio:[],overs:[],media:[]});
 export const mmss=(ms,f)=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600);return(h?h+':':'')+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+(f?'.'+String(Math.floor(ms%1000/10)).padStart(2,'0'):'');};
 export const FILTER=Object.fromEntries(D.filters.map(f=>[f.id,f.v]));
