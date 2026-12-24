@@ -7,6 +7,8 @@ const pause=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r
 let ready=false;
 async function coders(){if(ready)return;ready=true;try{if(!(await MB.canEncodeAudio('mp3')))(await import('../lib/mediabunny-mp3-encoder.min.mjs')).registerMp3Encoder();}catch(e){console.warn('mp3',e);}
   try{if(!(await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:192000})))(await import('../lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();}catch(e){console.warn('aac',e);}}
+/** Windows writes AAC at a few fixed rates only: the best one it takes, up to [want]. */
+async function aacRate(want,codec='aac'){for(const b of[320000,256000,192000,160000,128000,96000])if(b<=want&&await MB.canEncodeAudio(codec,{numberOfChannels:2,sampleRate:48000,bitrate:b}).catch(()=>false))return b;return 128000;}
 export const bitrate=(w,h,fps,q,codec)=>Math.round(w*h*fps*[.055,.105,.19][q]*(codec==='hevc'?.62:1));
 /** Which video types this computer can write at this size. */
 export async function codecs(w,h,fps,q){const o={};for(const c of['avc','hevc','vp9','av1'])o[c]=await MB.canEncodeVideo(c,{width:w,height:h,bitrate:bitrate(w,h,fps,q,c),frameRate:fps}).catch(()=>false);return o;}
@@ -31,7 +33,7 @@ export async function saveVideo(p,o,tell,signal){
   const out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:4<<20})});
   const vs=new MB.CanvasSource(canvas,{codec,bitrate:br,keyFrameInterval:2,latencyMode:'quality',contentHint:'detail'});out.addVideoTrack(vs,{frameRate:fps});
   const any=p.clips.some(c=>c.hasAudio)||p.layers.length||p.audio.length;let as=null;const ac=await MB.getFirstEncodableAudioCodec(['aac','opus'],{numberOfChannels:2,sampleRate:48000,bitrate:192000});
-  if(any&&ac){as=new MB.AudioBufferSource({codec:ac,bitrate:256000});out.addAudioTrack(as);}
+  if(any&&ac){as=new MB.AudioBufferSource({codec:ac,bitrate:await aacRate(256000,ac)});out.addAudioTrack(as);}
   try{await out.start();
     if(as){tell(0,'sound');let at=0;for await(const b of mix(p,T)){if(signal.aborted)throw new Error('stopped');await as.add(b);at+=b.duration*1000;tell(Math.min(3,at/T*3),'sound');}as.close();}
     const pos=new Map(),begin=performance.now();
@@ -54,14 +56,14 @@ async function*mix(p,T){const S=20000;for(let a=0;a<T;a+=S){const n=Math.min(S,T
     if(!pre){yield b;continue;}const k=Math.round(pre*48),o=new AudioBuffer({length:b.length-k,numberOfChannels:2,sampleRate:48000});for(let c=0;c<2;c++)o.copyToChannel(b.getChannelData(c).subarray(k),c);yield o;}}
 
 export async function saveSound(p,o,tell,signal){await coders();const T=total(p),file=await api.saveStart(o.path),f=o.kind==='mp3'?new MB.Mp3OutputFormat():o.kind==='wav'?new MB.WavOutputFormat():new MB.Mp4OutputFormat({fastStart:false});
-  const out=new MB.Output({format:f,target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}))}),s=new MB.AudioBufferSource(o.kind==='wav'?{codec:'pcm-s16'}:{codec:o.kind==='mp3'?'mp3':'aac',bitrate:o.kbps*1000});out.addAudioTrack(s);
+  const out=new MB.Output({format:f,target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}))}),s=new MB.AudioBufferSource(o.kind==='wav'?{codec:'pcm-s16'}:{codec:o.kind==='mp3'?'mp3':'aac',bitrate:o.kind==='mp3'?o.kbps*1000:await aacRate(o.kbps*1000)});out.addAudioTrack(s);
   try{await out.start();let at=0;for await(const b of mix(p,T)){if(signal.aborted)throw new Error('stopped');await s.add(b);at+=b.duration*1000;tell(at/T*99,'sound');}s.close();await out.finalize();await api.saveEnd(file,true);tell(100,'done');return{path:file.path,ms:T};}catch(e){try{await out.cancel();}catch{}await api.saveEnd(file,false);throw e;}}
 
 /** Writes a clip that runs backwards into the library. */
 export async function reverseClip(c,tell,signal){await coders();const v=await input(c.uri).getPrimaryVideoTrack(),fps=Math.min(60,Math.round((await v.computePacketStats(60)).averagePacketRate)||30),k=Math.min(1,2160/Math.min(c.w,c.h)),W=Math.round(c.w*k/2)*2,H=Math.round(c.h*k/2)*2;
   const can=await codecs(W,H,fps,2),codec=['avc','hevc','vp9','av1'].find(x=>can[x]),file=await api.saveStart('lib:'+c.name.replace(/\.\w+$/,'')+' backwards.mp4'),cv=new OffscreenCanvas(W,H),x=cv.getContext('2d');
   const out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:q=>api.saveWrite(file,q.position,q.data)}))}),vs=new MB.CanvasSource(cv,{codec,bitrate:bitrate(W,H,fps,2,codec),keyFrameInterval:1});out.addVideoTrack(vs,{frameRate:fps});
-  let as=null;const ac=c.hasAudio&&await MB.getFirstEncodableAudioCodec(['aac','opus'],{numberOfChannels:2,sampleRate:48000,bitrate:192000});if(ac){as=new MB.AudioBufferSource({codec:ac,bitrate:256000});out.addAudioTrack(as);}
+  let as=null;const ac=c.hasAudio&&await MB.getFirstEncodableAudioCodec(['aac','opus'],{numberOfChannels:2,sampleRate:48000,bitrate:192000});if(ac){as=new MB.AudioBufferSource({codec:ac,bitrate:await aacRate(256000,ac)});out.addAudioTrack(as);}
   try{await out.start();const T=(c.outMs-c.inMs)/1000,N=Math.max(1,Math.floor(T*fps)),B=Math.max(6,Math.round(4e7/(W*H))),sink=new MB.CanvasSink(v,{width:W,height:H,fit:'fill'}),first=await v.getFirstTimestamp();
     if(as){const{whole}=await import('./media.js'),b=await whole(c.uri),a=Math.floor(c.inMs*48),n=Math.min(b.length-a,Math.floor((c.outMs-c.inMs)*48)),o=new AudioBuffer({length:n,numberOfChannels:2,sampleRate:48000});for(let q=0;q<2;q++)o.copyToChannel(b.getChannelData(q).slice(a,a+n).reverse(),q);await as.add(o);as.close();}
     for(let e=N;e>0;e-=B){if(signal.aborted)throw new Error('stopped');const a=Math.max(0,e-B),l=[];for await(const f of sink.canvasesAtTimestamps(Array.from({length:e-a},(_,i)=>first+c.inMs/1000+(a+i)/fps)))l.push(f?.canvas);for(let i=l.length-1;i>=0;i--){if(l[i])x.drawImage(l[i],0,0);await vs.add((N-a-i-1)/fps,1/fps);}tell((N-a)/N*99);await pause();}
