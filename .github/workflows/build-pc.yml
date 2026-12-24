@@ -1,7 +1,7 @@
-name: Build ProCut for Windows
+name: Installer only
 on:
   push:
-    branches: [procut-pc]
+    branches: [procut-pc-inst]
 permissions:
   contents: write
 jobs:
@@ -20,17 +20,6 @@ jobs:
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /platform:anycpu /win32icon:build\icon.ico /r:System.Drawing.dll /r:System.Windows.Forms.dll /out:build\installer\pcbar.exe ci\pcbar.cs
           if (!(Test-Path build\installer\pcbar.exe)) { exit 1 }
       - run: npx electron-builder --win nsis --x64 --publish never 2>&1 | tail -40 && ls -la dist
-      # for 32-bit Windows: the last Electron that still has a 32-bit version
-      - run: npx electron-builder --win nsis --ia32 --publish never -c.electronVersion=43.9.2 -c.directories.output=dist32 -c.nsis.artifactName=ProCut-Setup-32bit.exe -c.win.artifactName=ProCut-Setup-32bit.exe 2>&1 | tail -15 && ls -la dist32
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: procut-pc-${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: ProCut for Windows ${{ github.run_number }}
-          body: Download ProCut-Setup.exe below and open it (Windows 10 or 11, 64-bit).
-          files: |
-            dist/ProCut-Setup.exe
-            dist32/ProCut-Setup-32bit.exe
       - name: Pictures of the installer
         shell: pwsh
         continue-on-error: true
@@ -44,38 +33,8 @@ jobs:
           Start-Sleep 2;Shot 'inst0';$h=$p.MainWindowHandle;$q=New-Object W+P;$q.X=652;$q.Y=396;[W]::ClientToScreen($h,[ref]$q)|Out-Null;[W]::SetForegroundWindow($h)|Out-Null;[W]::SetCursorPos($q.X,$q.Y)|Out-Null;Start-Sleep -m 200;[W]::mouse_event(2,0,0,0,0);[W]::mouse_event(4,0,0,0,0)
           foreach($i in 1..14){Start-Sleep -m 1700;Shot ('inst{0:d2}' -f $i)}
           Get-Process | Where-Object {$_.ProcessName -match '^ProCut'} | Stop-Process -Force -ErrorAction SilentlyContinue
-      - name: The 32-bit one, a short try
-        shell: pwsh
-        run: |
-          Start-Process -Wait dist32/ProCut-Setup-32bit.exe -ArgumentList '/S'
-          New-Item -ItemType Directory -Force C:\t32 | Out-Null
-          $env:PROCUT_TEST = 'C:\t32'
-          $env:PROCUT_SHORT = '1'
-          $env:PROCUT_FILES = (Get-ChildItem ci/media | ForEach-Object { $_.FullName }) -join '|'
-          $p = Start-Process "$env:LOCALAPPDATA\Programs\ProCut\ProCut.exe" -PassThru -ArgumentList '--ignore-gpu-blocklist','--enable-unsafe-swiftshader'
-          if (!$p.WaitForExit(600000)) { $p.Kill(); 'TIME OVER' }
-          if (Test-Path C:\t32\result.txt) { Get-Content C:\t32\result.txt }
-          Get-Content C:\t32\console.log | Select-Object -Last 20
-          Start-Process -Wait "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe" -ArgumentList '/S'; Start-Sleep 5
-      - name: Install it like a person would, then use it
-        shell: pwsh
-        run: |
-          Start-Process -Wait dist/ProCut-Setup.exe -ArgumentList '/S'
-          $exe = "$env:LOCALAPPDATA\Programs\ProCut\ProCut.exe"
-          if (!(Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter ProCut.exe | Select-Object -First 1).FullName }
-          "installed: $exe"
-          Test-Path "$([Environment]::GetFolderPath('Desktop'))\ProCut.lnk"
-          New-Item -ItemType Directory -Force C:\t | Out-Null
-          $env:PROCUT_TEST = 'C:\t'
-          $env:PROCUT_FILES = (Get-ChildItem ci/media | ForEach-Object { $_.FullName }) -join '|'
-          $p = Start-Process $exe -PassThru -ArgumentList '--ignore-gpu-blocklist','--enable-unsafe-swiftshader'
-          if (!$p.WaitForExit(2100000)) { $p.Kill(); 'TIME OVER' }
-          if (Test-Path C:\t\result.txt) { Get-Content C:\t\result.txt }
-          Get-Content C:\t\console.log | Select-Object -Last 60
-      - name: Keep pictures and results
+      - shell: bash
         if: always()
         run: |
-          mkdir -p out; for f in /c/t/*.png /c/t/*.txt /c/t/*.log /c/t/ProCut/*.mp4 /c/t/ProCut/*.mp3; do [ -f "$f" ] && cp "$f" out/; done; ls -la out
-          for f in /c/t32/*.txt /c/t32/*.log; do [ -f "$f" ] && cp "$f" out/w32_$(basename "$f"); done
-          cd out; git init -q -b procut-pc-logs; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com; echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "test run"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" procut-pc-logs
-      - run: test "$(tail -1 out/result.txt)" = "END 0"
+          mkdir -p out; cp /c/t/*.png out/ || true; cp "$LOCALAPPDATA/Temp/pcbar.log" out/pcbar.txt || cp "$TEMP/pcbar.log" out/pcbar.txt || echo none > out/pcbar.txt
+          cd out; git init -q -b procut-pc-inst-logs; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com; echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "installer"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" procut-pc-inst-logs
