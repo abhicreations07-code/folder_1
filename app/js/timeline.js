@@ -2,7 +2,7 @@
 import{h,icon,menu,$}from'./dom.js';
 import{dur,startOf,total,clamp,mmss,newId,shot,sound}from'./model.js';
 import{strip,wave,stripEvents}from'./media.js';
-const HT={overs:28,layers:50,clips:66,audio:38},GAP=5,TOP=32;
+let HT={overs:28,layers:50,clips:66,audio:38};try{HT={...HT,...JSON.parse(localStorage.tracks||'{}')};}catch{}const GAP=5,TOP=32;
 export class Timeline{
   constructor(root,store,player,ui){this.s=store;this.pl=player;this.ui=ui;this.px=.08;this.magnet=true;this.els=new Map();
     this.zoomI=h('input',{type:'range',min:0,max:100,value:50,title:'Zoom','aria-label':'Zoom',oninput:e=>this.zoom(.0025*Math.pow(400,e.target.value/100))});
@@ -19,17 +19,18 @@ export class Timeline{
     new ResizeObserver(()=>this.paint()).observe(this.scr);let q=0;stripEvents.addEventListener('new',()=>{if(!q)q=requestAnimationFrame(()=>{q=0;for(const e of this.els.values())e.key='';this.paint();});});this.pad=14;}
   zoom(px,cx){const r=this.scr.getBoundingClientRect(),x=cx!=null?cx-r.left:clamp(this.pl.t*this.px+this.pad-this.scr.scrollLeft,0,r.width),ms=(x+this.scr.scrollLeft-this.pad)/this.px;this.px=clamp(px,.0025,1);this.zoomI.value=Math.log(this.px/.0025)/Math.log(400)*100;this.build();this.scr.scrollLeft=ms*this.px+this.pad-x;this.paint();}
   all(){const T=total(this.s.p)||10000;this.zoom((this.scr.clientWidth-60)/T);this.scr.scrollLeft=0;}
-  pack(l){const lanes=[],m=new Map();[...l].sort((a,b)=>a.startMs-b.startMs).forEach(x=>{const e=x.startMs+dur(x);let i=lanes.findIndex(t=>t<=x.startMs+1);if(i<0){i=lanes.length;lanes.push(0);}lanes[i]=e;m.set(x.id,i);});return[lanes.length,m];}
-  rows(){const p=this.s.p,r=[],subs=p.overs.filter(o=>o.sub),tx=p.overs.filter(o=>!o.sub),[n1,m1]=this.pack(tx),[n2,m2]=this.pack(subs);for(let i=0;i<n1;i++)r.push({k:'overs',n:'Text'+(n1>1?' '+(i+1):''),l:tx.filter(o=>m1.get(o.id)===i)});for(let i=0;i<n2;i++)r.push({k:'overs',n:'Subtitles',l:subs.filter(o=>m2.get(o.id)===i)});
-    // later layers lie on top, so they come first; layers that do not meet share a row
-    const ly=[];for(const c of p.layers){let q=ly.at(-1);if(!q||q.some(o=>c.startMs<o.startMs+dur(o)&&o.startMs<c.startMs+dur(c)))ly.push(q=[]);q.push(c);}ly.forEach((l,i)=>r.push({k:'layers',n:'Video '+(i+2),l,z:i}));const nl=ly.length;const v=r.splice(r.length-nl,nl).reverse();r.push(...v);
-    r.push({k:'clips',n:'Video 1',l:p.clips});const[n3,m3]=this.pack(p.audio);for(let i=0;i<Math.max(1,n3);i++)r.push({k:'audio',n:'Audio '+(i+1),l:p.audio.filter(o=>m3.get(o.id)===i)});let y=TOP;for(const q of r){q.y=y;q.h=HT[q.k];y+=q.h+GAP;if(q.k==='clips')y+=3;}this.R=r;this.H=y;return r;}
+  /** Rows for things that lie freely: each keeps the row it was put on, and moves on only when something is already there. */
+  lanes(l,byStart=true){const o=[];for(const x of byStart?[...l].sort((a,b)=>a.startMs-b.startMs):l){let i=x.lane||0;while(o[i]?.some(q=>x.startMs<q.startMs+dur(q)-1&&q.startMs<x.startMs+dur(x)-1))i++;(o[i]??=[]).push(x);}const r=[];for(let i=0;i<o.length;i++)if(o[i])r.push({l:o[i],lane:i});return r;}
+  rows(){const p=this.s.p,r=[],subs=p.overs.filter(o=>o.sub),tx=p.overs.filter(o=>!o.sub),a=this.lanes(tx),b=this.lanes(subs);a.reverse().forEach((q,i)=>r.push({k:'overs',g:'t',n:'Text'+(a.length>1?' '+(a.length-i):''),...q}));b.reverse().forEach(q=>r.push({k:'overs',g:'s',n:'Subtitles',...q}));
+    // a higher row lies over the ones below it
+    this.lanes(p.layers,false).map((q,i)=>({k:'layers',n:'Video '+(i+2),...q})).reverse().forEach(q=>r.push(q));
+    r.push({k:'clips',n:'Video 1',l:p.clips});const au=this.lanes(p.audio);(au.length?au:[{l:[],lane:0}]).forEach((q,i)=>r.push({k:'audio',n:'Audio '+(i+1),...q}));let y=TOP;for(const q of r){q.y=y;q.h=HT[q.k];y+=q.h+GAP;if(q.k==='clips')y+=3;}this.R=r;this.H=y;return r;}
   rowY(k){return this.R.find(r=>r.k===k)?.y??TOP;}
   start(k,x){return k==='clips'?startOf(this.s.p,this.s.p.clips.indexOf(x)):x.startMs;}
   build(){const p=this.s.p,R=this.rows(),T=total(p),W=Math.max(this.scr.clientWidth,T*this.px+this.scr.clientWidth*.55);this.inn.style.width=W+'px';this.inn.style.height=Math.max(this.H+20,this.scr.clientHeight)+'px';this.ph.style.setProperty('--h',Math.max(this.H,this.scr.clientHeight)-12+'px');
     this.inn.querySelectorAll('.lane,.jt').forEach(e=>e.remove());const nm=this.names.firstChild;nm.textContent='';const seen=new Set();
     for(const r of R){this.inn.append(h('div.lane'+(r.k==='clips'?'.main':''),{style:`top:${r.y}px;height:${r.h}px`}));const snd=r.k!=='overs',all=snd&&r.l.length&&r.l.every(x=>x.mute);
-      nm.append(h('div.n',{style:`top:${r.y}px;height:${r.h}px`},h('span',{},r.n),snd&&r.l.length?h('button',{title:all?'Sound on':'Sound off','aria-label':all?'Sound on':'Sound off',onclick:()=>this.s.edit(()=>r.l.forEach(x=>x.mute=!all))},icon(all?'mute':'sound',14)):null));
+      nm.append(h('div.n',{style:`top:${r.y}px;height:${r.h}px`},h('span',{},r.n),snd&&r.l.length?h('button',{title:all?'Sound on':'Sound off','aria-label':all?'Sound on':'Sound off',onclick:()=>this.s.edit(()=>r.l.forEach(x=>x.mute=!all))},icon(all?'mute':'sound',14)):null,h('div.rs',{title:'Drag to change the height',onpointerdown:e=>this.tall(e,r.k)})));
       for(const x of r.l){seen.add(x.id);let e=this.els.get(x.id);if(!e||e.k!==r.k){e?.el.remove();const cv=h('canvas'),el=h('div.it.'+r.k,{},cv,h('div.nm'),h('div.h.l'),h('div.h.r'));el.dataset.id=x.id;el.dataset.k=r.k;this.inn.append(el);e={el,cv,k:r.k,key:''};this.els.set(x.id,e);}
         e.x=x;e.r=r;e.at=this.start(r.k,x);e.el.className='it '+r.k+(r.k==='overs'?' '+x.kind+(x.sub?' sub':''):r.k==='audio'?' '+x.kind:'')+(this.s.sel?.id===x.id?' on':'')+(x.mute&&r.k==='audio'?' off':'');Object.assign(e.el.style,{left:e.at*this.px+this.pad+'px',width:Math.max(4,dur(x)*this.px-1)+'px',top:r.y+'px',height:r.h+'px'});e.el.title='';}}
     for(const[id,e]of this.els)if(!seen.has(id)){e.el.remove();this.els.delete(id);}
@@ -46,6 +47,9 @@ export class Timeline{
     if(e.k!=='audio'){const s=strip(x.uri,x.type,x.srcMs),ph=x.type==='video'&&x.hasAudio?H-16:H,tw=s.w?s.w/s.h*ph:ph;wy=ph;wh=H-ph;g.fillStyle='#2B2D33';g.fillRect(0,0,w,H);if(s.w)for(let q=-(a%tw);q<w;q+=tw){const i=x.type==='image'?0:clamp(Math.floor(ms(Math.max(0,q)+tw*.3)/s.step),0,s.pics.length-1);const im=s.pics[i]||s.pics.find(Boolean);if(im)g.drawImage(im,q,0,tw+.5,ph);}if(wh){g.fillStyle='#16514B';g.fillRect(0,wy,w,wh);}}
     if(wh>4&&(e.k==='audio'||x.hasAudio)){const v=wave(x.uri);if(v){g.fillStyle=x.mute?'#5b6b69':'#6FE3D6';const base=e.k==='audio'?H-3:H-1,mh=(e.k==='audio'?H-17:wh-2);g.beginPath();for(let q=0;q<w;q+=2){const i=Math.floor(ms(q)/10),n=Math.max(1,Math.ceil(2/this.px*sp/10));let m=0;for(let k=i;k<i+n&&k<v.length;k+=Math.max(1,n>>4))if(v[k]>m)m=v[k];const z=Math.max(1,Math.min(1,m*Math.sqrt(x.volume))*mh);g.rect(q,base-z,1.3,z);}g.fill();}
       const W=dur(x)*this.px,fi=(x.fadeIn||0)*this.px,fo=(x.fadeOut||0)*this.px;g.fillStyle='#0007';if(fi>2){g.beginPath();g.moveTo(-a,wy);g.lineTo(fi-a,wy);g.lineTo(-a,H);g.fill();}if(fo>2){g.beginPath();g.moveTo(W-a,wy);g.lineTo(W-fo-a,wy);g.lineTo(W-a,H);g.fill();}}}
+  tall(e,k){e.preventDefault();const t=e.currentTarget.closest('.names'),y=e.clientY,h0=HT[k],m=ev=>{HT[k]=clamp(Math.round(h0+ev.clientY-y),k==='overs'?22:28,170);for(const q of this.els.values())q.key='';this.build();};addEventListener('pointermove',m);addEventListener('pointerup',()=>{removeEventListener('pointermove',m);try{localStorage.tracks=JSON.stringify(HT);}catch{}},{once:true});}
+  /** The row of its own kind at this height; above or below all of them a new row begins. */
+  laneAt(y,k,x){const g=x.sub?'s':'t',R=this.R.filter(r=>r.k===k&&(k!=='overs'||r.g===g));if(!R.length)return 0;const max=Math.max(...R.map(r=>r.lane)),hit=R.find(r=>y>=r.y-GAP/2&&y<r.y+r.h+GAP/2);if(hit)return hit.lane;if(k==='audio')return y>R.at(-1).y?max+1:R[0].lane;return y<R[0].y?max+1:R.at(-1).lane;}
   at(e){const r=this.inn.getBoundingClientRect();return{ms:Math.max(0,(e.clientX-r.left-this.pad)/this.px),y:e.clientY-r.top};}
   /** Where something would land: main row (which place), a row above, or sound. */
   where(e){const{ms,y}=this.at(e),p=this.s.p,m=this.rowY('clips'),a=this.R.find(r=>r.k==='audio').y;let i=0,t=0;for(;i<p.clips.length;i++){const d=dur(p.clips[i]);if(ms<t+d/2)break;t+=d;}return{ms:this.snap(ms),i,k:y<m-6&&p.clips.length?'layers':y>=a-4?'audio':'clips'};}
@@ -63,10 +67,10 @@ export class Timeline{
     move(ev=>{const q=this.at(ev);if(!far&&Math.hypot((q.ms-z.ms)*this.px,q.y-z.y)<5)return;if(!far){far=true;if(k==='clips'||k==='layers'){ghost=it.cloneNode(true);ghost.classList.add('drag');const c=ghost.querySelector('canvas');c.getContext('2d').drawImage(this.els.get(x.id).cv,0,0);this.inn.append(ghost);it.style.opacity=.3;}}
       const w=this.where(ev);
       if(k==='clips'||k==='layers'){ghost.style.left=(q.ms-grab)*this.px+this.pad+'px';ghost.style.top=q.y-it.offsetHeight/2+'px';if(w.k==='clips'){const l=s.p.clips.filter(c=>c!==x);let i=0,t=0;for(;i<l.length;i++){const d=dur(l[i]);if(q.ms<t+d/2)break;t+=d;}const all=s.p.clips.indexOf(x);let vis=k==='clips'&&i>=all?t+dur(x):t;if(k==='clips'&&i===all)vis=st;this.insL.hidden=false;this.insL.style.cssText=`left:${vis*this.px+this.pad-1}px;top:${this.rowY('clips')}px;height:${HT.clips}px`;ghost.i=i;ghost.to='clips';this.snapL.hidden=true;}
-        else{this.insL.hidden=true;ghost.to='layers';ghost.ms=this.snap(Math.max(0,q.ms-grab),x.id,dur(x));if(k==='layers')ghost.style.left=ghost.ms*this.px+this.pad+'px';}}
-      else{const n=Math.round(this.snap(Math.max(0,q.ms-grab),x.id,dur(x))),d=n-x.startMs;x.startMs=n;if(k==='overs')x.endMs+=d;this.build();s.live();}
+        else{this.insL.hidden=true;ghost.to='layers';ghost.lane=this.laneAt(q.y,'layers',x);ghost.ms=this.snap(Math.max(0,q.ms-grab),x.id,dur(x));if(k==='layers')ghost.style.left=ghost.ms*this.px+this.pad+'px';}}
+      else{const n=Math.round(this.snap(Math.max(0,q.ms-grab),x.id,dur(x))),d=n-x.startMs;x.startMs=n;if(k==='overs')x.endMs+=d;if(Math.abs(q.y-z.y)>12)x.lane=this.laneAt(q.y,k,x);this.build();s.live();}
     }).then(()=>{if(ghost){const p=s.p;ghost.remove();it.style.opacity='';if(ghost.to==='clips'){if(k==='clips')p.clips.splice(p.clips.indexOf(x),1);else{p.layers.splice(p.layers.indexOf(x),1);Object.assign(x,{startMs:0,zoom:1,ox:0,oy:0,ang:0,alpha:1});}p.clips.splice(ghost.i,0,x);s.sel={kind:'clips',id:x.id};}
-          else if(k==='clips'){if(p.clips.length>1){p.clips.splice(p.clips.indexOf(x),1);x.tr='';x.startMs=Math.round(ghost.ms||0);x.zoom=Math.min(x.zoom,.5);p.layers.push(x);s.sel={kind:'layers',id:x.id};}}else x.startMs=Math.round(ghost.ms);if(p.clips[0])p.clips[0].tr='';}
+          else if(k==='clips'){if(p.clips.length>1){p.clips.splice(p.clips.indexOf(x),1);x.tr='';x.startMs=Math.round(ghost.ms||0);x.zoom=Math.min(x.zoom,.5);x.lane=ghost.lane||0;p.layers.push(x);s.sel={kind:'layers',id:x.id};}}else{x.startMs=Math.round(ghost.ms);x.lane=ghost.lane||0;}p.layers.sort((a,b)=>(a.lane||0)-(b.lane||0));if(p.clips[0])p.clips[0].tr='';}
         s.commit();this.build();if(!far&&!this.pl.on){const m=z.ms;if(this.pl.t<st||this.pl.t>st+dur(x))this.pl.seek(m);}});}
   snap2(ms,e){return e.shiftKey?this.snap(ms):ms;}
   ctx(e){e.preventDefault();const it=e.target.closest('.it'),A=a=>()=>this.ui.act(a);if(!it){menu(e.clientX,e.clientY,[['Paste',A('paste'),'Ctrl+V'],['Add videos or photos',A('import'),'Ctrl+I']]);return;}
