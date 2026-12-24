@@ -27,7 +27,10 @@ class ExportPage extends StatefulWidget {
 }
 
 class ExportPageState extends State<ExportPage> {
-  int size = 1080, fps = 30, q = 1;
+  late int size = own ?? 1080;
+  /// A typed size is offered exactly as typed.
+  late final int? own = widget.p.exact == null ? null : math.min(widget.p.exact!.$1, widget.p.exact!.$2);
+  int fps = 30, q = 1;
   bool hevc = false;
   Map? caps;
   String step = 'choose'; // choose, work, done, failed
@@ -143,6 +146,7 @@ class ExportPageState extends State<ExportPage> {
       _row(
         'Quality of the picture',
         Row(children: [
+          if (own != null && !const [720, 1080, 1440, 2160].contains(own)) _opt('Yours', '${widget.p.exact!.$1}×${widget.p.exact!.$2}', size == own, () => setState(() => size = own!)),
           for (final (s, n, l) in const [(720, '720p', 'HD'), (1080, '1080p', 'Full HD'), (1440, '2K', 'Sharp'), (2160, '4K', 'Ultra HD')])
             _opt(n, s > _max ? 'not on phone' : l, size == s, s > _max ? null : () => setState(() => size = s)),
         ]),

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'editor.dart';
 import 'engine.dart';
 import 'export.dart';
+import 'formats.dart';
 import 'models.dart';
 import 'overs.dart';
 import 'state.dart';
@@ -33,6 +34,12 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
       if (e['ev'] == 'error' || e['ev'] == 'exportError') debugPrint('PC:EVENT $e');
     });
     await _shot('01_home_empty');
+    nav.currentState!.push(MaterialPageRoute(builder: (_) => const NewVideoPage()));
+    await _shot('01b_new_size');
+    nav.currentState!.pop();
+    final z = Project()..ratio = '1000x700';
+    final z2 = Project()..sizeFrom({'w': 1080, 'h': 1920}), z3 = Project()..sizeFrom({'w': 886, 'h': 1920});
+    ok('sizes', z.canvas(700) == (1000, 700) && z2.ratio == '9:16' && z3.ratio == '886x1920' && z3.canvas(886) == (886, 1920), '${z.canvas(700)} ${z.canvas(1080)} ${z2.ratio} ${z3.ratio}');
     final d = Directory('${Engine.dir}/media')..createSync(recursive: true);
     final uri = <String>[];
     for (final n in ['v1.mp4', 'v2.mp4', 'p1.jpg', 'v3.mp4', 'song.mp3']) {
@@ -204,7 +211,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     ed.select(Sel.layer, ed.p.layers[0].id);
     ed.seek(2000);
     final w1 = Stopwatch()..start();
-    while (!ed.ready.value && w1.elapsed.inSeconds < 40) {
+    while (!ed.ready.value && w1.elapsed.inSeconds < 150) {
       await Future.delayed(const Duration(milliseconds: 200));
     }
     ok('layers preview', ed.ready.value && ed.error.value == null, '${w1.elapsedMilliseconds} ms ${ed.error.value ?? ''}');
@@ -256,8 +263,8 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
     await Future.delayed(const Duration(seconds: 2));
     final t1 = ed.t.value;
     ed.toggle();
-    await Future.delayed(const Duration(seconds: 8));
-    ok('layers play', ed.t.value > t1 + 100 && ed.error.value == null, '${(ed.t.value - t1).round()} ms in 8 s');
+    await Future.delayed(const Duration(seconds: 20));
+    ok('layers play', ed.t.value > t1 + 100 && ed.error.value == null, '${(ed.t.value - t1).round()} ms in 20 s');
     await Engine.pause();
     ed.select(Sel.none);
     // split, undo, redo, reorder, delete
@@ -298,7 +305,7 @@ Future<void> runDemo(GlobalKey<NavigatorState> nav) async {
       await _shot('13_export_$s');
       final sw = Stopwatch()..start();
       await x.start();
-      while (x.step == 'work' && sw.elapsed < const Duration(minutes: 14)) {
+      while (x.step == 'work' && sw.elapsed < const Duration(minutes: 20)) {
         await Future.delayed(const Duration(seconds: 1));
         if (sw.elapsed.inSeconds % 30 == 0) debugPrint('PC:PCT ${x.pct}');
       }

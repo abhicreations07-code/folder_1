@@ -202,7 +202,20 @@ class Project {
       };
 
   int get durMs => clips.fold(0, (a, c) => a + c.durMs);
-  double get aspect => ratios[ratio] ?? 9 / 16;
+  /// Typed or original size, such as 1000x700.
+  (int, int)? get exact {
+    final p = ratio.split('x').map(int.tryParse).toList();
+    return p.length == 2 && (p[0] ?? 0) > 0 && (p[1] ?? 0) > 0 ? (p[0]!, p[1]!) : null;
+  }
+
+  double get aspect => ratios[ratio] ?? (exact == null ? 9 / 16 : exact!.$1 / exact!.$2);
+
+  /// Takes the shape of a video: a known one when it matches, else its exact size.
+  void sizeFrom(Map m) {
+    final w = _i(m['w'], 1080), h = _i(m['h'], 1920);
+    if (w < 2 || h < 2) return;
+    ratio = ratios.entries.where((r) => (r.value / (w / h) - 1).abs() < 0.012).firstOrNull?.key ?? '${w ~/ 2 * 2}x${h ~/ 2 * 2}';
+  }
 
   int startOf(int i) {
     var t = 0;
@@ -226,7 +239,7 @@ class Project {
   (int, int) canvas(int short) {
     final a = aspect;
     int even(double v) => (v / 2).round() * 2;
-    if (a > 1.8) return (even(short * 16 / 9), even(short * 16 / 9 / a));
+    if (exact == null && a > 1.8) return (even(short * 16 / 9), even(short * 16 / 9 / a));
     return a >= 1 ? (even(short * a), short) : (short, even(short / a));
   }
 

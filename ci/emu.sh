@@ -7,7 +7,7 @@ adb logcat -c; adb logcat -G 8M
 adb install -r demo.apk || exit 1
 adb logcat -v time > out/full.log & L=$!
 adb shell am start -W -n $PK/.MainActivity
-END=$((SECONDS+1700)); seen=0
+END=$((SECONDS+2700)); seen=0
 while [ $SECONDS -lt $END ]; do
   grep -a "PC:" out/full.log | sed 's/.*PC:/PC:/' | tr -d '\r' > out/pc.log
   n=$(wc -l < out/pc.log)

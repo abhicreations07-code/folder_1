@@ -159,7 +159,7 @@ class EditorPageState extends State<EditorPage> {
           TextButton(
             onPressed: ed.p.clips.isEmpty ? null : () => ed.open('ratio'),
             style: TextButton.styleFrom(backgroundColor: K.card, foregroundColor: K.text, minimumSize: const Size(58, 38)),
-            child: Text(ed.p.ratio),
+            child: Text(ed.p.ratio.replaceAll('x', '×')),
           ),
           const SizedBox(width: 8),
           FilledButton.icon(
@@ -275,7 +275,7 @@ class EditorPageState extends State<EditorPage> {
         Tool(Icons.auto_fix_high_rounded, 'Effects', f(() => _needClip('effect'))),
         Tool(Icons.filter_vintage_rounded, 'Filters', f(() => _needClip('filter'))),
         Tool(Icons.tune_rounded, 'Adjust', f(() => _needClip('adjust'))),
-        Tool(Icons.aspect_ratio_rounded, 'Ratio', f(() => ed.open('ratio'))),
+        Tool(Icons.aspect_ratio_rounded, 'Size', f(() => ed.open('ratio'))),
         Tool(Icons.wallpaper_rounded, 'Background', f(() => _needClip('background'))),
       ];
     }

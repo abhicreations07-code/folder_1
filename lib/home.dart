@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'editor.dart';
 import 'engine.dart';
+import 'formats.dart';
 import 'models.dart';
 import 'state.dart';
 import 'ui.dart';
@@ -21,13 +22,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _new() async {
+    final f = await Navigator.of(context).push<Fmt>(MaterialPageRoute(builder: (_) => const NewVideoPage()));
+    if (f == null) return;
     final m = await Engine.pick('media');
     if (m.isEmpty) return;
     final d = DateTime.now();
     const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final p = Project(name: '${d.day} ${mon[d.month - 1]} ${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}');
-    final a = (m.first['w'] as num) / ((m.first['h'] as num) == 0 ? 1 : m.first['h'] as num);
-    p.ratio = a > 1.15 ? '16:9' : (a > 0.9 ? '1:1' : '9:16');
+    f.ratio.isEmpty ? p.sizeFrom(m.first) : p.ratio = f.ratio;
     p.clips = [for (final x in m) Shot.fromJson({...x, 'id': newId()})];
     Store.save(p);
     if (mounted) await _open(p);

@@ -25,11 +25,15 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.Size
 import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.transformer.DefaultAssetLoaderFactory
+import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -267,6 +271,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
     }
 
     private var layered = false
+    private var listener: Player.Listener? = null
     private var retries = 0
     private var lastJson: String? = null
     private var lastAt = 0L
@@ -286,7 +291,7 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
             if (many) setVideoGraphFactory(MultipleInputVideoGraph.Factory()) else experimentalSetEnableReplayableCache(true)
         }.build().also { n ->
             player = n
-            n.addListener(object : Player.Listener {
+            val l = object : Player.Listener {
                 override fun onPlaybackStateChanged(s: Int) { send(mapOf("ev" to "state", "s" to s)); if (s == Player.STATE_ENDED) n.pause() }
                 override fun onIsPlayingChanged(b: Boolean) { send(mapOf("ev" to "playing", "on" to b, "ms" to n.currentPosition)); if (b) main.post(tick) }
                 override fun onRenderedFirstFrame() { retries = 0; send(mapOf("ev" to "frame")) }
@@ -304,15 +309,25 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
                     send(mapOf("ev" to "error", "msg" to (e.cause?.message ?: e.message)))
                     drop()
                 }
-            })
+            }
+            n.addListener(l)
+            listener = l
             surface?.let { n.setVideoSurface(it, surfaceSize) }
         }
+        ProgPool.next()
         pl.setComposition(build(p, false, 30), max(0, atMs))
         pl.prepare()
         pl.playWhenReady = wasPlaying
     }
 
-    private fun drop() { player?.release(); player = null }
+    /** The old player is told to go without being heard: a slow goodbye is not an error of the new one. */
+    private fun drop() {
+        val p = player ?: return
+        player = null
+        listener?.let { p.removeListener(it) }
+        listener = null
+        runCatching { p.release() }.onFailure { Log.w(TAG, "release", it) }
+    }
 
     /** Only looks changed (filter, colour, position...): no reload. */
     fun looks(json: String) {
@@ -356,13 +371,15 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
         return mapOf("h264" to best(MimeTypes.VIDEO_H264), "h265" to best(MimeTypes.VIDEO_H265), "free" to ctx.cacheDir.usableSpace)
     }
 
-    fun export(json: String, fps: Int, bitrate: Int, hevc: Boolean, name: String) {
+    fun export(json: String, fps: Int, bitrate: Int, hevc: Boolean, name: String, plain: Boolean = false) {
         cancelExport()
         release()
         synchronized(tails) { tails.evictAll() }
         val out = File(ctx.cacheDir, "export.mp4").apply { delete() }
         val p = JSONObject(json)
+        ProgPool.next()
         val t = Transformer.Builder(ctx)
+            .apply { if (plain) setAssetLoaderFactory(plainDecoders()) }
             .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .setEncoderFactory(
@@ -386,6 +403,12 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
                 override fun onError(composition: Composition, r: ExportResult, e: ExportException) {
                     Log.e(TAG, "export", e)
                     transformer = null
+                    // Some phones cannot open several videos in the chip at once: do it again with the software decoder.
+                    if (!plain && e.errorCode in 3000..3999) {
+                        send(mapOf("ev" to "exportAgain"))
+                        main.postDelayed({ export(json, fps, bitrate, hevc, name, true) }, 600)
+                        return
+                    }
                     send(mapOf("ev" to "exportError", "msg" to "${e.errorCodeName}: ${e.cause?.message ?: ""}"))
                 }
             }).build()
@@ -401,6 +424,10 @@ class Engine(private val ctx: Context, private val send: (Map<String, Any?>) -> 
             }
         })
     }
+
+    private fun plainDecoders() = DefaultAssetLoaderFactory(
+        ctx, DefaultDecoderFactory.Builder(ctx).setMediaCodecSelector(MediaCodecSelector.PREFER_SOFTWARE).setEnableDecoderFallback(true).build(), Clock.DEFAULT, null,
+    )
 
     fun cancelExport() { transformer?.cancel(); transformer = null }
 

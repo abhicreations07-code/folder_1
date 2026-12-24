@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'engine.dart';
+import 'formats.dart';
 import 'looks.dart';
 import 'models.dart';
 import 'overs.dart';
@@ -13,7 +14,7 @@ import 'ui.dart';
 
 const _titles = {
   'transition': 'Transition', 'filter': 'Filters', 'adjust': 'Adjust', 'effect': 'Effects', 'speed': 'Speed', 'volume': 'Volume', 'sound': 'Sound effects', 'clipanim': 'Animation',
-  'place': 'Position', 'ratio': 'Ratio', 'background': 'Background', 'text': 'Text', 'sticker': 'Stickers', 'overanim': 'Animation', 'opacity': 'Opacity', 'voice': 'Record voice',
+  'place': 'Position', 'ratio': 'Video size', 'background': 'Background', 'text': 'Text', 'sticker': 'Stickers', 'overanim': 'Animation', 'opacity': 'Opacity', 'voice': 'Record voice',
 };
 
 /// The sheet over the timeline.
@@ -277,33 +278,7 @@ class Panel extends StatelessWidget {
             })),
       ]);
 
-  Widget _ratio() => Center(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(children: [
-            for (final r in ratios.entries)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => ed.edit(() => ed.p.ratio = r.key),
-                child: SizedBox(
-                  width: 78,
-                  height: 118,
-                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Container(
-                      width: 56 * math.min(1, r.value),
-                      height: 56 / math.max(1, r.value),
-                      decoration: BoxDecoration(color: ed.p.ratio == r.key ? K.gold : K.card, borderRadius: BorderRadius.circular(6), border: Border.all(color: ed.p.ratio == r.key ? K.gold : K.dim, width: 1.4)),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(r.key, style: TextStyle(fontWeight: FontWeight.w600, color: ed.p.ratio == r.key ? K.gold : K.text)),
-                    Text({'9:16': 'Reels', '16:9': 'YouTube', '1:1': 'Post', '4:5': 'Instagram', '2.35:1': 'Cinema'}[r.key] ?? '', style: const TextStyle(fontSize: 11, color: K.dim)),
-                  ]),
-                ),
-              ),
-          ]),
-        ),
-      );
+  Widget _ratio() => FormatGrid(ratio: ed.p.ratio, onPick: (f) => ed.edit(() => f.ratio.isEmpty ? ed.p.sizeFrom({'w': ed.p.clips.first.w, 'h': ed.p.clips.first.h}) : ed.p.ratio = f.ratio));
 }
 
 class Colours extends StatelessWidget {

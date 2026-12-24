@@ -92,6 +92,36 @@ class Prog(vert: String, frag: String) {
     }
 }
 
+/**
+ * Compiled programs are kept while one project version is shown, so the picture does not wait at every cut.
+ * They belong to the GL context they were made in and are deleted there.
+ */
+object ProgPool {
+    private class Entry(val prog: Prog) { var refs = 0 }
+    private data class Place(val gen: Int, val gl: android.opengl.EGLContext)
+    private val all = HashMap<Place, HashMap<String, Entry>>()
+    @Volatile var gen = 0
+        private set
+
+    @Synchronized fun next() { gen++; all.keys.removeAll { it.gen < gen - 6 } }
+
+    @Synchronized fun get(gen: Int, src: String, make: () -> Prog): Prog {
+        val e = all.getOrPut(Place(gen, android.opengl.EGL14.eglGetCurrentContext())) { HashMap() }.getOrPut(src) { Entry(make()) }
+        e.refs++
+        return e.prog
+    }
+
+    @Synchronized fun done(gen: Int, used: Collection<String>) {
+        val place = Place(gen, android.opengl.EGL14.eglGetCurrentContext())
+        val m = all[place] ?: return
+        for (u in used) m[u]?.let { it.refs-- }
+        if (gen == this.gen) return
+        m.values.filter { it.refs <= 0 }.forEach { it.prog.release() }
+        m.values.removeAll { it.refs <= 0 }
+        if (m.isEmpty()) all.remove(place)
+    }
+}
+
 /** A texture we can draw into. */
 class Target(val w: Int, val h: Int) {
     val tex: Int
@@ -203,17 +233,22 @@ class Holder(@Volatile var look: Look)
 class Tail(val frames: () -> List<Bitmap>, val look: () -> Look, val endS: Float)
 
 class ClipFx(private val holder: Holder, private val outW: Int, private val outH: Int, private val tail: Tail?) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ClipProgram(context, holder, outW, outH, tail)
+    private val gen = ProgPool.gen
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = ClipProgram(context, holder, outW, outH, tail, gen)
 }
 
-private class ClipProgram(private val ctx: Context, private val holder: Holder, private val W: Int, private val H: Int, private val tail: Tail?) :
+private class ClipProgram(private val ctx: Context, private val holder: Holder, private val W: Int, private val H: Int, private val tail: Tail?, private val gen: Int) :
     BaseGlShaderProgram(false, 1) {
     private var sw = 1
     private var sh = 1
-    private val clips = HashMap<Int, Prog>()   // one small shader for each effect in use
-    private var bg: Prog? = null
-    private var trans: Prog? = null
-    private var transId: String? = null
+    private val used = HashMap<String, Prog>()
+
+    private fun prog(name: String, head: String = "", tail: String = ""): Prog = used.getOrPut(head + name) {
+        ProgPool.get(gen, head + name) {
+            Prog(Shaders.get(ctx, "vert.glsl"), head + (if (tail.isEmpty()) "" else Shaders.get(ctx, "tr_head.glsl")) + Shaders.get(ctx, name) + (if (tail.isEmpty()) "" else Shaders.get(ctx, tail)))
+        }
+    }
+
     private var bgA: Target? = null
     private var full: Target? = null
     private var full2: Target? = null
@@ -249,13 +284,9 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
                 val f = frames[i]
                 clipPass(tail.look(), tailTex, f.width, f.height, true, tail.endS, { a.bind() }, still = true)
             } else { a.bind(); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT) }
-            if (transId != look.tr) {
-                trans?.release()
-                trans = Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "tr_head.glsl") + Shaders.get(ctx, "tr/${look.tr}.glsl") + Shaders.get(ctx, "tr_tail.glsl"))
-                transId = look.tr
-            }
+            val trans = prog("tr/${look.tr}.glsl", tail = "tr_tail.glsl")
             back()
-            trans!!.apply {
+            trans.apply {
                 use(); tex("uFrom", a.tex, 0); tex("uTo", b.tex, 1)
                 f("progress", (t / trS).coerceIn(0f, 1f)); f("ratio", W.toFloat() / H); draw()
             }
@@ -279,13 +310,13 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
             val s = 48
             val b = bgA ?: Target(max(8, if (W > H) s * W / H else s), max(8, if (H > W) s * H / W else s)).also { bgA = it }
             b.bind()
-            (bg ?: Prog(Shaders.get(ctx, "vert.glsl"), Shaders.get(ctx, "bg.glsl")).also { bg = it }).apply {
+            prog("bg.glsl").apply {
                 use(); tex("uTex", tex, 0); f2("uOut", W.toFloat(), H.toFloat()); f2("uSrc", w.toFloat(), h.toFloat())
                 f("uFlipY", if (flip) 1f else 0f); f("uAng", (l.rot90 * PI / 2).toFloat()); f2("uMir", l.mx, l.my); f("uRot", if (turned) 1f else 0f); draw()
             }
         }
         dst()
-        clips.getOrPut(l.fx * 2 + (if (l.hsl) 1 else 0)) { Prog(Shaders.get(ctx, "vert.glsl"), "#define FX ${l.fx}\n#define HSL ${if (l.hsl) 1 else 0}\n" + Shaders.get(ctx, "clip.glsl")) }.apply {
+        prog("clip.glsl", "#define FX ${l.fx}\n#define HSL ${if (l.hsl) 1 else 0}\n").apply {
             use()
             tex("uTex", tex, 0)
             tex("uBg", bgA?.tex ?: tex, 1)
@@ -302,7 +333,7 @@ private class ClipProgram(private val ctx: Context, private val holder: Holder, 
 
     override fun release() {
         super.release()
-        clips.values.forEach { it.release() }; bg?.release(); trans?.release()
+        ProgPool.done(gen, used.keys); used.clear()
         bgA?.release(); full?.release(); full2?.release()
         if (tailTex != 0) GLES20.glDeleteTextures(1, intArrayOf(tailTex), 0)
     }

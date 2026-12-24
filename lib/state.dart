@@ -268,9 +268,7 @@ class Ed extends ChangeNotifier {
     if (items.isEmpty) return;
     edit(() {
       if (p.clips.isEmpty) {
-        final f = items.first;
-        final a = (f['w'] as num) / math.max(1, f['h'] as num);
-        p.ratio = a > 1.15 ? '16:9' : (a > 0.9 ? '1:1' : '9:16');
+        p.sizeFrom(items.first);
       }
       var at = p.clips.length;
       if (p.clips.isNotEmpty) {
