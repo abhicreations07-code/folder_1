@@ -22,6 +22,17 @@ if(uN+uC>.001){float y0=dot(k,vec3(.299,.587,.114));vec3 s=vec3(0.),sc=vec3(0.);
 vec3 l=mix(k,(s+k)/(w+1.),clamp(uN*1.6,0.,1.));float yl=dot(l,vec3(.299,.587,.114));k=yl+mix(l-yl,(sc+(k-y0))/(wc+1.),clamp(uC*1.4,0.,1.));}
 k+=(bend(k,0.,vec3(uR[0],uR[5],uR[10]))+bend(k,.25,vec3(uR[1],uR[6],uR[11]))+bend(k,.5,vec3(uR[2],uR[7],uR[12]))+bend(k,.75,vec3(uR[3],uR[8],uR[13]))+bend(k,1.,vec3(uR[4],uR[9],uR[14])))*.25;
 gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,rawOn=c=>c.nl>0||c.nc>0||!!c.rgb?.some(x=>x);
+// the way colours behave on film: strong ones get deeper in place of brighter, red and yellow never shout, bright light turns to white softly
+const FILMC=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uA;
+void main(){vec4 q=texture2D(uTex,vUv);vec3 k=q.rgb;float hi=max(k.r,max(k.g,k.b)),lo=min(k.r,min(k.g,k.b)),s=hi>.001?(hi-lo)/hi:0.,ch=hi-lo,y=dot(k,vec3(.2126,.7152,.0722));
+float red=smoothstep(.10,.55,k.r-max(k.g,k.b)),yel=smoothstep(.06,.45,min(k.r,k.g)-k.b)*smoothstep(-.30,.02,k.g-k.r*.72),mag=smoothstep(.10,.5,min(k.r,k.b)-k.g),grn=smoothstep(.08,.45,k.g-max(k.r,k.b));
+// skin is a soft orange: it keeps its colour
+float skin=smoothstep(.02,.10,k.r-k.g)*smoothstep(.0,.08,k.g-k.b)*(1.-smoothstep(.42,.62,s))*smoothstep(.18,.40,k.r);
+float cut=.20*smoothstep(.30,.95,s)+.30*red+.42*yel+.28*mag+.22*grn;cut=min(cut,.62)*(1.-.75*skin)*uA;
+k=mix(k,vec3(y),cut);k*=1.-uA*.20*ch*(1.-.6*skin);
+k=mix(k,vec3(dot(k,vec3(.2126,.7152,.0722))),uA*.55*smoothstep(.72,1.,hi)*(1.-.4*skin));
+vec3 c=k*k*(3.-2.*k);k=mix(k,c,.16*uA);k=mix(k,1.-exp(-k*2.1)*1.0,.0);k=k*(1.-.025*uA)+.010*uA;
+gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`;
 // clear edges without halos: strong where the picture is calm, careful where it already has contrast; flat places stay as they are
 const SHARP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;uniform float uS;
 float Y(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -56,7 +67,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -132,7 +143,8 @@ export class Renderer{
     this.into(null);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();return true;}
 
   /** A film look: a table of 33 x 33 x 33 colours. */
-  film(c,t,W,H){if(!c.lut||!(c.luk>0)||!lutData)return;const i=LUTS.findIndex(l=>l[0]===c.lut);if(i<0)return;if(!this.ask(LUT)){this.late=true;return;}const g=this.g;let x=this.luts.get(c.lut);if(!x){x=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,g.RGB8,33,33,33,0,g.RGB,g.UNSIGNED_BYTE,lutData.subarray(i*107811,(i+1)*107811));g.pixelStorei(g.UNPACK_ALIGNMENT,4);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_R,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_3D,k,v);this.luts.set(c.lut,x);}
+  film(c,t,W,H){this.lutPass(c,t,W,H);if(c.film>0)this.pass(FILMC,t,W,H,q=>q.f('uA',c.film));}
+  lutPass(c,t,W,H){if(!c.lut||!(c.luk>0)||!lutData)return;const i=LUTS.findIndex(l=>l[0]===c.lut);if(i<0)return;if(!this.ask(LUT)){this.late=true;return;}const g=this.g;let x=this.luts.get(c.lut);if(!x){x=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,g.RGB8,33,33,33,0,g.RGB,g.UNSIGNED_BYTE,lutData.subarray(i*107811,(i+1)*107811));g.pixelStorei(g.UNPACK_ALIGNMENT,4);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_R,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_3D,k,v);this.luts.set(c.lut,x);}
     const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(LUT);q.use();q.tex('uTex',o.tex,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);q.i('uLut',1);q.f('uK',c.luk);this.draw();}
   wheel(w,t,W,H){if(![...w.lift,...w.gam,...w.gain,...(w.all||[]),w.hal||0].some(x=>x))return;if(!this.ask(WHEEL)){this.late=true;return;}const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(WHEEL);q.use();q.tex('uTex',o.tex,0);q.f3('uLift',w.lift);q.f3('uGam',w.gam);q.f3('uGain',w.gain);q.f3('uAll',w.all||[0,0,0]);q.f('uHal',w.hal||0);q.f2('uPx',Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);this.draw();}
 

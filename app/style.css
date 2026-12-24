@@ -166,3 +166,15 @@ textarea{width:100%;background:var(--p2);border:1px solid transparent;border-rad
 
 .pp{border-radius:50%!important}button.drop{width:100%;cursor:pointer;font:inherit;color:inherit;transition:background .12s}button.drop:hover{background:#ffffff0a;border-color:var(--g)}
 button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:none;border:1.5px dashed #ffffff26;border-radius:4px;color:#A8A8AD;cursor:pointer;font:inherit;z-index:2}button.hint b{color:#fff;font-size:17px;font-weight:600}button.hint:hover{border-color:var(--g);background:#ffffff08}
+
+.grey .btn.gold,.grey .go2{background:#5E5E63!important;color:#fff!important}.grey .btn.gold:hover{background:#6E6E74!important;filter:none}.grey .time b,.grey .time{color:#E6E6E8}
+.it.overs{background:#5B5E66}.it.overs.sub{background:#4B4F58}.it.overs.photo,.it.overs.emoji{background:#666058}.it.audio,.it.audio.voice,.it.audio.sfx{background:#3E5148}.it.audio.sfx{background:#4A524E}
+.ttl{grid-template-columns:repeat(2,minmax(0,1fr))}.ttl .im{background:#101113}.ttl .tile span{font-size:11.5px}
+
+/* the frame around what is chosen on the video: a thin line, small squares, one dot to turn it */
+.hb{border:1px solid #fff!important;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0003}.hb i.e{width:9px!important;height:9px!important;border-radius:1px!important;background:#fff;box-shadow:0 0 0 1px #0009!important;margin:0}
+.hb i.e:after{content:"";position:absolute;inset:-7px}.hb i.e:hover{background:#D9D9DE;transform:scale(1.25)}
+.hb i.e.l,.hb i.e.r{top:calc(50% - 5px)!important}.hb i.e.l{left:-5px!important}.hb i.e.r{right:-5px!important}.hb i.e.t,.hb i.e.b{left:calc(50% - 5px)!important}.hb i.e.t{top:-5px!important}.hb i.e.b{bottom:-5px!important}
+.hb i.e.tl{left:-5px;top:-5px;right:auto;bottom:auto;cursor:nwse-resize}.hb i.e.tr{right:-5px;top:-5px;left:auto;bottom:auto;cursor:nesw-resize}.hb i.e.bl{left:-5px;bottom:-5px;right:auto;top:auto;cursor:nesw-resize}.hb i.e.br{right:-5px;bottom:-5px;left:auto;top:auto;cursor:nwse-resize}
+.hb i.e.ro{left:calc(50% - 5px)!important;top:-28px!important;bottom:auto;border-radius:50%!important;cursor:grab}.hb i.st{position:absolute;left:50%!important;top:-20px!important;width:1px!important;height:19px!important;border:0!important;border-radius:0!important;background:#ffffffc0!important;pointer-events:none}
+.ho{border:1px solid #ffffffb0;border-radius:0}

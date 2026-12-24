@@ -4,7 +4,11 @@ export const HUES=['#FF4B4B','#FF9A3D','#FFE04A','#4CD964','#35D6E0','#4C7DFF','
 export const ANIM=['None','Fade','Zoom out','Zoom in','From left','From right','From top','From bottom','Spin','Bounce'];
 export const MOVE=['None','Closer','Away','To left','To right','Up','Turn'];
 export const SND=['None','Echo','Hall','Bass','Clear voice','Radio','Deep voice','Chipmunk','Robot','Underwater','8D'];
-export const TIN=[[0,'None'],[33,'Soft rise'],[37,'Focus pull'],[34,'Slow reveal'],[39,'Word bloom'],[40,'Letter fall'],[38,'Line lift'],[35,'Karaoke'],[36,'Word pop'],[31,'Cinema zoom blur'],[32,'Words from blur'],[25,'Cinematic'],[24,'Blur in'],[21,'Rise'],[23,'Word by word'],[28,'Wipe'],[20,'Typewriter'],[22,'Drop'],[26,'Pop wave'],[30,'Punch'],[27,'Spin letters'],[1,'Fade'],[2,'Pop'],[3,'Slide up'],[4,'Slide left'],[5,'Zoom in'],[6,'Fall in'],[7,'Spin']];
+const TA=(g,...l)=>l.map(([i,n])=>[i,n,g]);
+export const TIN=[[0,'None'],...TA('Cinematic',[37,'Focus pull'],[34,'Slow reveal'],[63,'Slow settle'],[31,'Cinema zoom blur'],[55,'Out of smoke'],[59,'Tracking out'],[25,'Tracking in'],[48,'Come closer'],[45,'From the middle'],[57,'Scattered focus'],[40,'Gentle letters'],[49,'Dolly in'],[60,'Heavy stamp'],[53,'Old neon'],[47,'Curtain']),
+ ...TA('Soft',[33,'Soft rise'],[39,'Word bloom'],[38,'Line lift'],[62,'Float up'],[41,'Glide left'],[42,'Glide right'],[44,'Rise from far'],[43,'Fall softly'],[56,'Here and there'],[24,'Blur in'],[23,'Word by word'],[54,'Wave'],[1,'Fade']),
+ ...TA('Lively',[35,'Karaoke'],[36,'Word pop'],[32,'Words from blur'],[58,'From both sides'],[46,'From outside'],[52,'Elastic'],[51,'Swing'],[50,'Tilt in'],[26,'Pop wave'],[30,'Punch'],[27,'Spin letters'],[64,'Spiral'],[65,'Come together'],[22,'Drop']),
+ ...TA('Classic',[20,'Typewriter'],[21,'Rise'],[61,'Unfold'],[28,'Wipe'],[2,'Pop'],[3,'Slide up'],[4,'Slide left'],[5,'Zoom in'],[6,'Fall in'],[7,'Spin'])];
 export const TLOOP=[[0,'None'],[8,'Slow zoom'],[7,'Gold shine'],[1,'Pulse'],[2,'Swing'],[3,'Float'],[4,'Shake'],[5,'Blink'],[6,'Heartbeat']];
 export const DECO=['None','Soft light','Light streak','Gold dust','Sparkles','Smoke','Rays'];
 const W=(lift=[0,0,0],gam=[0,0,0],gain=[0,0,0],hal=0)=>({lift,gam,gain,hal});

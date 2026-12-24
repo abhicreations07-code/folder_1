@@ -7,7 +7,7 @@ const seg=new Intl.Segmenter('te',{granularity:'grapheme'});
 export const family=o=>o.kind==='emoji'?'"Segoe UI Emoji","Noto Color Emoji",sans-serif':`"${o.font}",${anu.has(o.font)?'"ProLatin",':''}"NotoTelugu","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
 
 /** Gaps between letters and words, in parts of the letter size. */
-const space=(c,o,fs)=>{c.letterSpacing=((o.letterGap||0)*fs).toFixed(2)+'px';c.wordSpacing=((o.wordGap||0)*fs).toFixed(2)+'px';};
+const space=(c,o,fs)=>{c.letterSpacing=(((o.letterGap||0)+(o.bold>0&&!anu.has(o.font)?o.bold*.035:0))*fs).toFixed(2)+'px';c.wordSpacing=((o.wordGap||0)*fs).toFixed(2)+'px';};
 function layout(o,cw){
   const old7=o.kind!=='emoji'&&anu.has(o.font),fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale*(old7?1.28:1),pad=fs*(o.boxA>0?.30:.45),font=`${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
   const wd=o.kind==='emoji'?1:o.wide||1,maxW=Math.max(fs,cw*.92*(o.boxW||1)*Math.max(1,o.scale)-pad*2)/wd,lines=[];let at=0;
@@ -22,19 +22,25 @@ function layout(o,cw){
 
 /** Paints text lines at (x0,y0): glow, shadow, outline, filling. */
 function paint(c,o,L,lines,x0,y0,h){
-  space(c,o,L.fs);c.font=L.font;c.textBaseline='alphabetic';c.lineJoin='round';const wd=L.wd,put=(k,s,x,y)=>{if(wd===1)return c[k](s,x,y);c.save();c.transform(wd,0,0,1,x*(1-wd),0);c[k](s,x,y);c.restore();};
-  const each=f=>lines.forEach(l=>f(l.s,x0+l.x,y0+l.base)),sw=L.fs*o.stroke*2;
+  space(c,o,L.fs);c.font=L.font;c.textBaseline='alphabetic';c.lineJoin='round';const wd=L.wd,sl=o.slant||0,fat=L.fs*.075*Math.abs(o.bold||0),put=(k,s,x,y,c1=c)=>{if(wd===1&&!sl)return c1[k](s,x,y);c1.save();c1.transform(wd,0,-sl,1,x*(1-wd)+sl*y,0);c1[k](s,x,y);c1.restore();};
+  const each=f=>lines.forEach(l=>f(l.s,x0+l.x,y0+l.base)),sw=L.fs*o.stroke*2,sb=sw+(o.bold>0?fat:0);
   if(o.kind==='emoji'){each((s,x,y)=>put('fillText',s,x,y));return;}
   // a blurred copy: the letters are painted far outside and only their shadow falls inside
-  const soft=(col,sig,dx,dy)=>{const T=c.getTransform(),k=T.a||1;c.save();c.shadowColor=col;c.shadowBlur=sig*2*k;c.shadowOffsetX=(5000+dx)*k;c.shadowOffsetY=dy*k;c.fillStyle=c.strokeStyle='#000';c.lineWidth=sw;each((s,x,y)=>{if(sw)put('strokeText',s,x-5000,y);put('fillText',s,x-5000,y);});c.restore();};
+  const soft=(col,sig,dx,dy)=>{const T=c.getTransform(),k=T.a||1;c.save();c.shadowColor=col;c.shadowBlur=sig*2*k;c.shadowOffsetX=(5000+dx)*k;c.shadowOffsetY=dy*k;c.fillStyle=c.strokeStyle='#000';c.lineWidth=sb;each((s,x,y)=>{if(sb)put('strokeText',s,x-5000,y);put('fillText',s,x-5000,y);});c.restore();};
   if(o.glow){soft(rgba(o.glow),L.fs*.20,0,0);soft(rgba(o.glow),L.fs*.09,0,0);soft(rgba(o.glow,.8),L.fs*.03,0,0);}
   if(o.shadow){const z=o.shadowSize??1;soft('rgba(0,0,0,.72)',L.fs*.045*z,L.fs*.02*z,L.fs*.05*z);if(z>1.2)soft('rgba(0,0,0,.6)',L.fs*.12*z,0,L.fs*.07*z);}
-  if(sw){c.lineWidth=sw;c.strokeStyle=o.strokeColor;each((s,x,y)=>put('strokeText',s,x,y));}
+  if(sw){c.lineWidth=sb;c.strokeStyle=o.strokeColor;each((s,x,y)=>put('strokeText',s,x,y));}
   if(o.color2){const g=c.createLinearGradient(0,y0,0,y0+h);g.addColorStop(0,o.color);if(o.color3)g.addColorStop(.5,o.color3);g.addColorStop(1,o.color2);c.fillStyle=g;}else c.fillStyle=o.color;
-  each((s,x,y)=>put('fillText',s,x,y));}
+  if(!o.bold||!fat){each((s,x,y)=>put('fillText',s,x,y));return;}
+  // heavier: the letters get an edge of their own colour. Lighter: the same edge is taken away, on a sheet of its own
+  if(o.bold>0){c.lineWidth=fat;c.strokeStyle=c.fillStyle;each((s,x,y)=>{put('strokeText',s,x,y);put('fillText',s,x,y);});return;}
+  const q=new OffscreenCanvas(c.canvas.width,c.canvas.height),g=q.getContext('2d');g.setTransform(c.getTransform());space(g,o,L.fs);g.font=L.font;g.textBaseline='alphabetic';g.lineJoin='round';g.fillStyle=c.fillStyle;each((s,x,y)=>put('fillText',s,x,y,g));g.globalCompositeOperation='destination-out';g.lineWidth=fat*.62;g.strokeStyle='#000';each((s,x,y)=>put('strokeText',s,x,y,g));c.save();c.resetTransform();c.drawImage(q,0,0);c.restore();}
 
 const photoSize=(o,cw)=>[cw*.5*o.scale,cw*.5*o.scale/o.aspect];
 export function boxOf(o,cw){if(o.kind==='photo')return photoSize(o,cw);const L=layout(o,cw);return[L.W,L.H];}
+/** The place of the letters themselves inside the box: for the frame around a chosen text. {w,h,x,y}: size and distance of its middle. */
+export function inkOf(o,cw){const L=layout(o,cw);space(mc,o,L.fs);mc.font=L.font;let l=1e9,r=-1e9,t=1e9,b=-1e9;for(const q of L.lines){if(!q.s.trim())continue;const m=mc.measureText(q.s),x=L.pad+q.x,y=L.pad*.6+q.base;l=Math.min(l,x-m.actualBoundingBoxLeft*L.wd);r=Math.max(r,x+m.actualBoundingBoxRight*L.wd);t=Math.min(t,y-m.actualBoundingBoxAscent);b=Math.max(b,y+m.actualBoundingBoxDescent);}
+  if(r<l||o.boxA>0)return{w:L.W,h:L.H,x:0,y:0};const e=L.fs*.09;l-=e;r+=e;t-=e;b+=e;return{w:r-l,h:b-t,x:(l+r)/2-L.W/2,y:(t+b)/2-L.H/2};}
 export const wholeWidth=(o,cw)=>boxOf(o,cw)[0];
 /** Fonts without Unicode Telugu (Anu fonts): their signs belong together, so words are never cut into letters. */
 export const legacy=new Set(),symbol=new Set();
@@ -78,14 +84,14 @@ export function pieces(o,cw,im){
   if(id0===35||id0===36){words();const tm=T0(),hi={...o,color:o.hot||'#FFC93C',color2:'',color3:''};space(mc,o,L.fs);mc.font=L.font;parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,g={w:w+L.pad*2,h:L.lh+L.pad*1.2,bx:L.pad+l.x+x0+w/2-L.W/2,by:L.pad*.6+l.y+L.lh/2-L.H/2,blur:L.fs*.5},pt=z=>c=>paint(c,z,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6,L.lh),fd=(ms,d)=>cl(Math.min(ms/220,(d-ms)/220),0,1),[p,q]=tm[i];
       if(id0===35){out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const k=cl((ms/d-p)/(q-p),0,1);return[fd(ms,d)*(k>0?1:0),1,0,0,0,Math.max(.001,k<1?(L.pad+k*w)/(w+L.pad*2):1),1,0];}});}
       else{const near=(ms,d)=>{const k=ms/d;return cl(Math.min((k-p)*d/90,(q-k)*d/90+1),0,1);};out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d)*(1-near(ms,d)),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const n=near(ms,d);return[fd(ms,d)*n,1+.12*Math.sin(cl((ms/d-p)*d/240,0,1)*PI*.5),0,0,0,1,1,0];}});}});return out;}
-  if(id0===28||id0===31||id0===34||id0===38)L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
-  else if(id0===23||id0===30||id0===32||id0===33||id0===39||legacy.has(o.font)&&!shaped(o.font,o.text).cut)words();
+  if([28,31,34,38,47,48,49,60,63].includes(id0))L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
+  else if(id0===23||id0===30||id0===32||id0===33||id0===39||[41,42,44,52,58,61,62].includes(id0)||legacy.has(o.font)&&!shaped(o.font,o.text).cut)words();
   else if(legacy.has(o.font)){const cut=shaped(o.font,o.text).cut;L.lines.forEach(l=>{let a=0;for(let i=1;i<=l.s.length;i++)if(i===l.s.length||cut.has(l.at+i)){if(l.s.slice(a,i).trim())parts.push({l,a,b:i});a=i;}});if(parts.length>60)words();}
   else{L.lines.forEach(l=>{let join=false;for(const g of seg.segment(l.s)){const e=g.index+g.segment.length,last=parts.at(-1);if(join&&last&&last.l===l)last.b=e;else if(g.segment.trim())parts.push({l,a:g.index,b:e});join=/[\u0C4D\u200D\u094D]$/.test(g.segment);}});if(parts.length>60)words();}
   const n=parts.length;space(mc,o,L.fs);mc.font=L.font;
   parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
     out.push({w:pw,h:ph,bx,by,blur:L.fs*.5,draw:c=>paint(c,o,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6-l.y*0,L.lh),own:(ms,d)=>{
-      const all=Math.min(o.sub?900:1500,d*.42),len=id0===20?1:(id0===25||n===1?all:id0===37||id0===40?all*.62:all*.5),step=n===1?0:(all-len)/(n-1);
+      const all=Math.min(o.sub?900:1500,d*.42),len=id0===20?1:([25,45,46,53,55,56,57,59,64,65].includes(id0)||n===1?all:id0===37||id0===40?all*.62:all*.5),step=n===1?0:(all-len)/(n-1);
       if(o.ain>=20&&ms<all+1)return letter(o.ain,cl((ms-step*i)/len,0,1),bx,ph,cw);
       if(o.aout>=20&&ms>d-all)return letter(o.aout,cl((d-ms-step*(n-1-i))/len,0,1),bx,ph,cw);return still;}});});
   return out;}
@@ -101,6 +107,18 @@ function letter(id,k,bx,hh,cw){const e=1-(1-k)**3,q=1-e,soon=Math.min(1,k*4);swi
   case 37:{const s=k*k*(3-2*k);return[s,1,0,0,0,1,1,(1-s)*1.1];}case 38:return[soon,1,0,q*hh*.5/cw,0,1,Math.max(.001,e),0];case 39:return[e,1+q*.22,0,q*.012,0,1,1,q*.9];
   case 40:{const s=k*k*(3-2*k);return[s,1,0,-(1-s)*.018,0,1,1,(1-s)*.35];}
   case 32:return[e,1+q*2.2,bx/cw*q*1.2,0,0,1,1,q*1.3];}
+  const s=k*k*(3-2*k),n=1-s,z=1-(1-k)**5,g=bx>=0?1:-1,rd=((Math.sin(bx*12.9898)*43758.5453)%1+1)%1,kr=cl(k*2.2-rd*1.2,0,1),er=1-(1-kr)**3;switch(id){
+  case 41:return[e,1,q*.16,0,0,1,1,q*.5];case 42:return[e,1,-q*.16,0,0,1,1,q*.5];case 43:return[soon,1,0,-q*.20,0,1,1,q*.4];case 44:return[e,1,0,q*.16,0,1,1,q*.6];
+  case 45:return[e,1,-bx/cw*(1-z),0,0,1,1,q*.35];case 46:return[e,1,bx/cw*(1-z)*1.6,0,0,1,1,q*.6];case 47:return[1,1,0,0,0,1,Math.max(.001,s),0];
+  case 48:return[s,.84+.16*s,0,0,0,1,1,n*.5];case 49:return[Math.min(1,k*2.5),1+(1-z)*2.6,0,0,0,1,1,(1-z)*1.2];case 50:return[e,1,0,q*.05,-q*.55,1,1,q*.2];
+  case 51:return[soon,1,0,0,Math.exp(-4*k)*Math.cos(k*11)*.7*(1-k),1,1,0];case 52:return[soon,Math.max(.01,1-Math.exp(-6*k)*Math.cos(k*13)*(1-k)),0,0,0,1,1,0];
+  case 53:return[k>=1?1:k<.12?0:(Math.sin(k*43+rd*9)*Math.sin(k*71+rd*5)>-.12+.5*(1-k)-.3?1:.12),1,0,0,0,1,1,k<1?.06:0];case 54:return[soon,1,0,Math.sin(k*PI*2)*(1-k)*-.05,0,1,1,0];
+  case 55:return[s,1+n*.35,bx/cw*n*.14,-n*.035,0,1,1,n*1.15];case 56:return[er,1,0,0,0,1,1,0];case 57:return[er,1+(1-er)*.12,0,0,0,1,1,(1-er)*1.2];
+  case 58:return[e,1,g*(1-z)*.34,0,0,1,1,q*.4];case 59:return[s,1,-bx/cw*n*.38,0,0,1,1,n*.35];
+  case 60:{const h=cl(k/.42,0,1),v=1-(1-h)**3,j=k>.42?Math.exp(-(k-.42)*13)*Math.sin((k-.42)*70)*.010:0;return[Math.min(1,h*3),1+(1-v)*1.5,j,j*.6,0,1,1,(1-v)*.4];}
+  case 61:return[soon,1,0,-q*hh*.45/cw,0,1,Math.max(.001,e),0];case 62:{const b=1+1.9*(k-1)**3+.9*(k-1)**2;return[e,1,0,(1-b)*.07,0,1,1,q*.25];}
+  case 63:return[s,1+n*.28,0,0,0,1,1,n*.7];case 64:return[e,Math.max(.01,z),-bx/cw*(1-z)*.6,Math.sin(k*PI)*g*-.05,(1-z)*g*1.3,1,1,0];
+  case 65:return[er,1,(rd-.5)*(1-er)*.12,(rd*7%1-.5)*(1-er)*.10,(rd-.5)*(1-er)*.9,1,1,(1-er)*.5];}
   return still;}
 
 function poseOf(o,ms){let a=o.alpha,s=1,dx=0,dy=0,r=0;const d=o.endMs-o.startMs,len=Math.min(450,d/2),t=ms/1000;
