@@ -7,7 +7,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
@@ -15,6 +15,21 @@ jobs:
         with: { node-version: 22 }
       - run: npm version --no-git-tag-version 1.0.${{ github.run_number }} && npm install --no-audit --no-fund
       - run: npx electron-builder --win nsis --x64 --publish never 2>&1 | tail -40 && ls -la dist
+      # for 32-bit Windows: the last Electron that still has a 32-bit version
+      - run: npx electron-builder --win nsis --ia32 --publish never -c.electronVersion=43.9.2 -c.directories.output=dist32 -c.nsis.artifactName=ProCut-Setup-32bit.exe -c.win.artifactName=ProCut-Setup-32bit.exe 2>&1 | tail -15 && ls -la dist32
+      - name: The 32-bit one, a short try
+        shell: pwsh
+        run: |
+          Start-Process -Wait dist32/ProCut-Setup-32bit.exe -ArgumentList '/S'
+          New-Item -ItemType Directory -Force C:\t32 | Out-Null
+          $env:PROCUT_TEST = 'C:\t32'
+          $env:PROCUT_SHORT = '1'
+          $env:PROCUT_FILES = (Get-ChildItem ci/media | ForEach-Object { $_.FullName }) -join '|'
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\ProCut\ProCut.exe" -PassThru -ArgumentList '--ignore-gpu-blocklist','--enable-unsafe-swiftshader'
+          if (!$p.WaitForExit(600000)) { $p.Kill(); 'TIME OVER' }
+          if (Test-Path C:\t32\result.txt) { Get-Content C:\t32\result.txt }
+          Get-Content C:\t32\console.log | Select-Object -Last 20
+          Start-Process -Wait "$env:LOCALAPPDATA\Programs\ProCut\Uninstall ProCut.exe" -ArgumentList '/S'; Start-Sleep 5
       - name: Install it like a person would, then use it
         shell: pwsh
         run: |
@@ -34,6 +49,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out; for f in /c/t/*.png /c/t/*.txt /c/t/*.log /c/t/ProCut/*.mp4 /c/t/ProCut/*.mp3; do [ -f "$f" ] && cp "$f" out/; done; ls -la out
+          for f in /c/t32/*.txt /c/t32/*.log; do [ -f "$f" ] && cp "$f" out/w32_$(basename "$f"); done
           cd out; git init -q -b procut-pc-logs; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com; echo "${{ github.sha }}" > SHA; git add -A; git commit -qm "test run"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" procut-pc-logs
       - uses: softprops/action-gh-release@v2
         with:
@@ -41,5 +57,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ProCut for Windows ${{ github.run_number }}
           body: Download ProCut-Setup.exe below and open it (Windows 10 or 11, 64-bit).
-          files: dist/ProCut-Setup.exe
+          files: |
+            dist/ProCut-Setup.exe
+            dist32/ProCut-Setup-32bit.exe
       - run: test "$(tail -1 out/result.txt)" = "END 0"

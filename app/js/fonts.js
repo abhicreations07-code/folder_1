@@ -12,12 +12,12 @@ if(!FONTS.some(x=>x.f==='NotoTelugu'))document.fonts.add(new FontFace('NotoTelug
 document.fonts.load('20px NotoTelugu','అ');
 export const mine=[];export const system=[];let sysP=null;
 const seen=new Map();
-async function own(api,l,g){const bad=[];for(const x of l){const f='my_'+x.family.replace(/["\\]/g,'')+(x.style&&!/^(regular|normal|book)$/i.test(x.style)?' '+x.style:'');if(seen.has(f))continue;const u=api.fontUrl?.(x.path)||api.url(x.path),ff=new FontFace(f,`url("${u}")`);try{await ff.load();document.fonts.add(ff);const e={f,n:f.slice(3),g,te:x.te,path:x.path};seen.set(f,e);(g==='My fonts'?mine:system).push(e);if(!x.te)legacy.add(f);if(x.sym)symbol.add(f);}catch(e){bad.push(x.family);console.warn('font',x.family,e?.message);}}return bad;}
+async function own(api,l,g){const bad=[];for(const x of l){const f='my_'+x.family.replace(/["\\]/g,'')+(x.style&&!/^(regular|normal|book)$/i.test(x.style)?' '+x.style:'');if(seen.has(f))continue;const u=api.fontUrl?.(x.path)||api.url(x.path),ff=new FontFace(f,`url("${u}")`);try{await ff.load();document.fonts.add(ff);const e={f,n:f.slice(3),g,te:x.te,anu:x.anu,path:x.path};seen.set(f,e);(g==='My fonts'?mine:system).push(e);if(!x.te)legacy.add(f);if(x.sym)symbol.add(f);}catch(e){bad.push(x.family);console.warn('font',x.family,e?.message);}}return bad;}
 /** Fonts that were added before. */
 export const loadMine=async api=>own(api,await api.myFonts?.()||[],'My fonts');
 export async function addFonts(api,files){const l=await(files?api.dropFont(files):api.addFont());return l.length?{n:l.length,bad:await own(api,l,'My fonts')}:null;}
 /** Every font that is installed on this computer, Anu fonts too. */
-export function loadSystem(api){return sysP??=(async()=>{const l=await api.sysFonts?.()||[],by=new Set();for(const x of l){if(!x.installed||by.has(x.family))continue;by.add(x.family);system.push({f:x.family,n:x.family,g:'This computer',te:x.te,anu:/^anu|anu\b/i.test(x.family)});if(!x.te)legacy.add(x.family);if(x.sym)symbol.add(x.family);}await own(api,l.filter(x=>!x.installed),'This computer');system.sort((a,b)=>(b.anu?1:0)-(a.anu?1:0)||(b.te?1:0)-(a.te?1:0)||a.n.localeCompare(b.n));return system;})();}
+export function loadSystem(api){return sysP??=(async()=>{const l=await api.sysFonts?.()||[],by=new Set();for(const x of l){if(!x.installed||by.has(x.family))continue;by.add(x.family);system.push({f:x.family,n:x.family,g:'This computer',te:x.te,anu:x.anu});if(!x.te)legacy.add(x.family);if(x.sym)symbol.add(x.family);}await own(api,l.filter(x=>!x.installed),'This computer');system.sort((a,b)=>(b.anu?1:0)-(a.anu?1:0)||(b.te?1:0)-(a.te?1:0)||a.n.localeCompare(b.n));return system;})();}
 export const info=f=>FONTS.find(x=>x.f===f)||mine.find(x=>x.f===f)||system.find(x=>x.f===f);
 /** Waits until the fonts of a project are there. */
 export const ready=p=>Promise.all([...new Set(p.overs.map(o=>o.font))].map(f=>document.fonts.load(`40px "${f}"`,'అAa').catch(()=>{})));

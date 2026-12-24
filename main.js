@@ -68,11 +68,13 @@ h('trash',async f=>{if(okFile(f)&&path.normalize(f).startsWith(path.normalize(ou
 
 // ---- fonts ----
 const FONT=/\.(ttf|otf|ttc)$/i;
+// families that come with Anu Script Manager
+const ANU=/^(anu|aaradhana|abhilasha|ajantha|akshara|amrutha|anjali|anusha|apoorva|apurupa|ashwini|avanthi|bapu|bhar?ghava|bhavya|brahma|chandrascript|charitha|deepika|dharani|dingbits|geetha|gowthami|harsha|hiranya|jyothi|kalaanjali|keerthi|kranthi|kusuma|maanasa|madhubala|meenascript|mohini|natyamayuri|neelima|padmini|pallavi|prabhava|pragathi|praveena|preethi|pridhvi|priyaanka|rachana|ramana ?(brush|script)|ravali|reshma|rohini|saagari|sanghavi|sowmya|sravya|srujana|suchithra|sujatha|suneetha|supriya|tejafont|telugu ?numbers|thripura|udayam|vaibhav|vasantha|vasundhara|veenaa|vikaas)/i;
 /** Family, style and whether it knows Telugu, read from the file itself. */
 async function fontInfo(f){const h=await fsp.open(f,'r');try{const rd=async(at,n)=>{const b=Buffer.alloc(n);const{bytesRead}=await h.read(b,0,n,at);return b.subarray(0,bytesRead);};let at=0,b=await rd(0,16);if(b.toString('latin1',0,4)==='ttcf'){at=b.readUInt32BE(12);b=await rd(at,12);}const n=b.readUInt16BE(4),d=await rd(at+12,n*16),T={};for(let i=0;i<n;i++)T[d.toString('latin1',i*16,i*16+4)]=[d.readUInt32BE(i*16+8),d.readUInt32BE(i*16+12)];if(!T.name||!T.cmap)return null;
     const N=await rd(T.name[0],Math.min(T.name[1],1<<17)),c=N.readUInt16BE(2),so=N.readUInt16BE(4),get=id=>{let r='';for(let i=0;i<c;i++){const o=6+i*12;if(N.readUInt16BE(o+6)!==id)continue;const p=N.readUInt16BE(o),lang=N.readUInt16BE(o+4),len=N.readUInt16BE(o+8),q=so+N.readUInt16BE(o+10),s=N.subarray(q,q+len),v=p===1?s.toString('latin1'):Buffer.from(s.subarray(0,len&~1)).swap16().toString('utf16le');if(p===3&&lang===0x409)return v;if(!r||p===3)r=v;}return r.replace(/\0/g,'').trim();};
     const C=await rd(T.cmap[0],Math.min(T.cmap[1],1<<18)),k=C.readUInt16BE(2);let te=false,sym=false,uni=false;for(let i=0;i<k&&!te;i++){if(C.readUInt16BE(4+i*8)===3){if(C.readUInt16BE(6+i*8)===0)sym=true;else uni=true;}const o=C.readUInt32BE(4+i*8+4);if(o+14>C.length)continue;const m=C.readUInt16BE(o);if(m===4){const s=C.readUInt16BE(o+6)/2;for(let j=0;j<s;j++){const e=o+14+j*2,g=e+s*2+2;if(g+2>C.length)break;if(C.readUInt16BE(e)>=0xC05){te=C.readUInt16BE(g)<=0xC05;break;}}}else if(m===12){const g=C.readUInt32BE(o+12);for(let j=0;j<g;j++){const e=o+16+j*12;if(e+8>C.length)break;if(C.readUInt32BE(e+4)>=0xC05){te=C.readUInt32BE(e)<=0xC05;break;}}}}
-    const family=get(1);return family?{family,style:get(2),te,sym:sym&&!uni,path:f}:null;}finally{await h.close();}}
+    const family=get(1);const by=[0,7,8,9,10,11,13].map(get).join(' ');return family?{family,style:get(2),anu:!te&&(/\banu\b|anu ?(graphics|fonts|script)/i.test(by)||ANU.test(family)||/[\\/][^\\/]*(\banu|script ?manager)[^\\/]*[\\/]/i.test(f)),te,sym:sym&&!uni,path:f}:null;}finally{await h.close();}}
 const fontsIn=async(d,deep)=>{const o=[];for(const e of await fsp.readdir(d,{withFileTypes:true}).catch(()=>[])){const f=path.join(d,e.name);if(e.isDirectory()){if(deep>0)o.push(...await fontsIn(f,deep-1));}else if(FONT.test(e.name))o.push(f);}return o;};
 const readFonts=async(l,installed)=>{const o=[];for(const f of l){try{const i=await fontInfo(f);if(i){allowed.add(path.normalize(f));o.push({...i,installed});}}catch{}}return o;};
 let sysF=null;h('sysFonts',()=>sysF??=(async()=>{const win1=path.join(process.env.WINDIR||'C:\\Windows','Fonts'),inst=new Set([...await fontsIn(win1,0),...await fontsIn(path.join(process.env.LOCALAPPDATA||'','Microsoft\\Windows\\Fonts'),0)]);
@@ -80,7 +82,13 @@ let sysF=null;h('sysFonts',()=>sysF??=(async()=>{const win1=path.join(process.en
   for(const k of['HKLM','HKCU'])await new Promise(r=>require('child_process').execFile('reg',['query',k+'\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts'],{windowsHide:true,maxBuffer:1<<24},(e,s)=>{for(const m of String(s||'').matchAll(/REG_SZ\s+([A-Za-z]:\\[^\r\n]+\.(?:ttf|otf|ttc))/gi))inst.add(m[1].trim());r();}));
   // Anu Script Manager can keep its fonts in its own folder
   const own=[];for(const b of[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],'C:\\',process.env.PUBLIC].filter(Boolean))for(const e of await fsp.readdir(b,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory()&&/\banu|script ?manager/i.test(e.name))own.push(...await fontsIn(path.join(b,e.name),4));
-  const a=await readFonts([...inst],true),names=new Set(a.map(x=>x.family+x.style));return[...a,...(await readFonts([...new Set(own)],false)).filter(x=>!names.has(x.family+x.style))];})().catch(e=>{sysF=null;throw e;}));
+  // where its shortcut points to, and where Windows says it is installed
+  const ps=c=>new Promise(r=>require('child_process').execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command','[Console]::OutputEncoding=[Text.Encoding]::UTF8;'+c],{windowsHide:true,maxBuffer:1<<24,timeout:20000},(e,s)=>r(String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))));
+  const[dirs,fam]=await Promise.all([ps("$s=New-Object -ComObject WScript.Shell;foreach($d in [Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('CommonDesktopDirectory'),[Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('CommonPrograms')){if($d){Get-ChildItem $d -Filter *.lnk -Recurse -ErrorAction SilentlyContinue|?{$_.Name -match 'anu|script manager'}|%{Split-Path ($s.CreateShortcut($_.FullName).TargetPath)}}};Get-ItemProperty 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue|?{$_.DisplayName -match '\\banu\\b|script manager' -and $_.InstallLocation}|%{$_.InstallLocation}"),ps("Add-Type -AssemblyName System.Drawing;(New-Object System.Drawing.Text.InstalledFontCollection).Families|%{$_.Name}")]);
+  for(const d of new Set(dirs))if(/^[a-z]:\\[^\\]/i.test(d)&&!/^[a-z]:\\windows/i.test(d))own.push(...await fontsIn(d,4));
+  const a=await readFonts([...inst],true),names=new Set(a.map(x=>x.family+x.style)),o=[...a,...(await readFonts([...new Set(own)],false)).filter(x=>!names.has(x.family+x.style)).map(x=>({...x,anu:!x.te}))],have=new Set(o.map(x=>x.family.toLowerCase()));
+  // fonts that a program has put into Windows only for now have no file here, but they can be used by name
+  return[...o,...fam.filter(n=>!have.has(n.toLowerCase())).map(n=>({family:n,style:'Regular',te:false,sym:false,path:'',installed:true,anu:ANU.test(n)}))];})().catch(e=>{sysF=null;throw e;}));
 const keepFonts=async l=>{const o=[];for(const f of l){if(!FONT.test(f))continue;try{if(!await fontInfo(f))continue;const to=path.join(dir('Fonts'),clean(path.basename(f)));await fsp.copyFile(f,to);o.push(...await readFonts([to],false));}catch(e){console.warn(e);}}return o;};
 h('addFont',async()=>{const r=await dialog.showOpenDialog(win,{title:'Add fonts',properties:['openFile','multiSelections'],filters:[{name:'Fonts',extensions:['ttf','otf','ttc']}]});return r.canceled?[]:keepFonts(r.filePaths);});h('dropFont',keepFonts);
 h('myFonts',async()=>readFonts(await fontsIn(dir('Fonts'),0),false));
@@ -100,7 +108,7 @@ h('win',w=>{if(w==='min')win.minimize();if(w==='max')win.isMaximized()?win.unmax
 h('testDone',(code,text)=>{if(!TEST)return;fs.writeFileSync(path.join(TEST,'result.txt'),text);app.exit(code);});
 h('testShot',async n=>{if(!TEST)return;const i=await win.webContents.capturePage();fs.writeFileSync(path.join(TEST,n+'.png'),i.toPNG());});
 
-let sure=false;
+let sure=false,ct;
 app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(null);
   win=new BrowserWindow({width:1440,height:900,minWidth:1080,minHeight:680,show:false,backgroundColor:'#0E0F12',title:'ProCut',icon:path.join(__dirname,'app/a/icon.png'),titleBarStyle:'hidden',titleBarOverlay:{color:'#0E0F12',symbolColor:'#C9CCD3',height:46},
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
@@ -110,7 +118,7 @@ app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(n
   win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();});
   if(TEST){win.webContents.on('console-message',e=>fs.appendFileSync(path.join(TEST,'console.log'),`${e.level}: ${e.message}\n`));win.webContents.on('render-process-gone',(e,d)=>{fs.appendFileSync(path.join(TEST,'console.log'),'GONE '+JSON.stringify(d));app.exit(9);});for(const f of(process.env.PROCUT_FILES||'').split('|'))if(f)allowed.add(path.normalize(f));}
   // the editor saves first, then the window closes
-  win.on('close',e=>{if(sure||TEST)return;e.preventDefault();tell('closing');setTimeout(()=>{sure=true;win.close();},2500);});h('closeNow',()=>{sure=true;win.close();});
-  win.loadURL('app://procut/index.html'+(TEST?'?test='+encodeURIComponent(process.env.PROCUT_FILES||''):''));});
+  win.on('close',e=>{if(sure||TEST)return;e.preventDefault();tell('closing');clearTimeout(ct);ct=setTimeout(()=>{sure=true;win.close();},2500);});h('closeNow',()=>{sure=true;win.close();});h('closeWait',()=>clearTimeout(ct));
+  win.loadURL('app://procut/index.html'+(TEST?'?'+(process.env.PROCUT_SHORT?'short=1&':'')+'test='+encodeURIComponent(process.env.PROCUT_FILES||''):''));});
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus();}});
 app.on('window-all-closed',()=>app.quit());
