@@ -73,10 +73,12 @@ object Pics {
         }
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(best, 0, best.size, o)
+        val t = if (u.scheme == "file") u.path!!.substringAfterLast('.').lowercase() else ctx.contentResolver.getType(u) ?: ""
+        val from = when { t.endsWith("jpeg") || t.endsWith("jpg") -> "jpg"; t.endsWith("png") -> "png"; t.endsWith("webp") -> "webp"; else -> null }
         // Already as small as it can be: the original is given back, never a bigger file.
-        val keep = want <= 0 && w == 0 && best.size >= before && before > 0 && (ctx.contentResolver.getType(u) ?: "").let { it.endsWith("jpeg") && kind == "jpg" || it.endsWith("webp") && kind == "webp" }
-        val out = File(File(ctx.cacheDir, "pics").apply { mkdirs() }, "p${System.nanoTime()}.$kind")
-        if (keep) out.outputStream().use { x -> ctx.contentResolver.openInputStream(u)!!.use { it.copyTo(x) } } else out.writeBytes(best)
+        val keep = want <= 0 && w == 0 && best.size >= before && before > 0 && from != null
+        val out = File(File(ctx.cacheDir, "pics").apply { mkdirs() }, "p${System.nanoTime()}.${if (keep) from else kind}")
+        if (keep) out.outputStream().use { x -> (if (u.scheme == "file") File(u.path!!).inputStream() else ctx.contentResolver.openInputStream(u)!!).use { it.copyTo(x) } } else out.writeBytes(best)
         return mapOf("path" to out.path, "uri" to Uri.fromFile(out).toString(), "before" to before, "bytes" to out.length(), "w" to o.outWidth, "h" to o.outHeight, "like" to if (keep) 1.0 else like)
     }
 

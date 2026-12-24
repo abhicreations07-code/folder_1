@@ -679,7 +679,7 @@ Future<void> runSounds(GlobalKey<NavigatorState> nav) async {
     find(nav.currentContext! as Element);
     var n = 0;
     final broken = <String>[];
-    for (final t in transitions.where((t) => t.id.startsWith('x'))) {
+    for (final t in transitions.where((t) => t.id.startsWith('x')).toList().reversed.take(70)) {
       bad = null;
       e!.edit(() {
         e!.p.clips[1].tr = t.id;

@@ -230,7 +230,7 @@ class Studio(private val ctx: Context, private val send: (Map<String, Any?>) -> 
                 if (j.optBoolean("even")) c.auto = level(j, true)
                 c.seek(fromMs * c.rate / 1000)
                 val fmt = AudioFormat.Builder().setSampleRate(c.rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).build()
-                val size = max(AudioTrack.getMinBufferSize(c.rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT), c.rate * 8 / 8)
+                val size = (max(AudioTrack.getMinBufferSize(c.rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT), c.rate) + 7) / 8 * 8   // whole frames only
                 t = AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     .setAudioFormat(fmt).setBufferSizeInBytes(size).build()
                 val b = FloatArray(Chain.BLOCK * 2)

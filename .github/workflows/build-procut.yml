@@ -17,6 +17,12 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-procut-1
       - name: Android project
         run: |
           flutter --version | tee ci-0.log
@@ -30,7 +36,11 @@ jobs:
       - name: Check the code
         run: flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-1.log; test ${PIPESTATUS[0]} -eq 0
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64,android-arm --build-number=$((1000 + ${{ github.run_number }})) --build-name=1.0.${{ github.run_number }} 2>&1 | tee ci-2.log; test ${PIPESTATUS[0]} -eq 0
+        run: |
+          for t in 1 2 3; do
+            flutter build apk --release --target-platform android-arm64,android-arm --build-number=$((1000 + ${{ github.run_number }})) --build-name=1.0.${{ github.run_number }} 2>&1 | tee ci-2.log; ok=${PIPESTATUS[0]}
+            [ $ok = 0 ] && break; grep -qE "status code (429|5[0-9][0-9])|Could not GET|Could not resolve" ci-2.log || break; sleep 60
+          done; exit $ok
       - run: cp build/app/outputs/flutter-apk/app-release.apk ProCut.apk && ls -la ProCut.apk
       - name: Test app for the test phone
         run: |
