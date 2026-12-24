@@ -260,7 +260,7 @@ const FULL=SLIDES.map(st=>({id:'s_'+st.n,n:st.n==='Automatic'?'Soft light':st.n,
 const ANI=[...SCENES.map(T=>({id:T.id,n:T.n,d:T.d,T})),...FULL],aniOf=id=>ANI.find(a=>a.id===id);
 const ORDER=['palace','memories','heart','royalgold','luxframe','ocean','cube','filmstrip','garden','spotlight','goldring','hanging','velvet','bluegallery','silk','couple','tunnel','mosaic','landscape','crystal','bride','wall','perspective','travel','floral','finale'];
 /** One photo with one animation. l are all photos: the scenes with several places show the next ones beside it. */
-function aniClip(a,l,i,ms,old){const m=l[i];let c;if(a.T){const n=Math.max(1,a.T.slots)+(a.T.album?3:a.T.comic?4:a.T.more||0),ph=Array.from({length:Math.min(n,l.length)},(_,k)=>l[(i+k)%l.length]);c=scClip(a.T,ph,ms);putLook(c,a.T.look?lookOf(a.T.look):null,{});strength(c,a.T.own?.0:a.T.album?1:a.T.comic?.35:.55);c.film=a.T.album||a.T.comic?.8:.5;}else{const st=a.st,q=m.w/m.h/aspect(S.p);c=shot({type:'image',uri:m.uri,name:m.name,w:m.w,h:m.h,srcMs:4000,outMs:ms,bg:1,sld:1,move:st.mv[i%st.mv.length],fx:st.fx,fxi:st.k});c.fit=q>.55&&q<1.85?'fill':'fit';if(c.fit==='fill'&&q<.9)c.oy=+Math.min(.10,(1/q-1)*.12).toFixed(3);putLook(c,lookOf(st.look),{});strength(c,.6);c.film=.5;}
+function aniClip(a,l,i,ms,old){const m=l[i];let c;if(a.T){const n=Math.max(1,a.T.slots)+(a.T.album?3:a.T.comic?4:a.T.more||0),ph=Array.from({length:Math.min(n,l.length)},(_,k)=>l[(i+k)%l.length]);c=scClip(a.T,ph,ms);putLook(c,a.T.look?lookOf(a.T.look):null,{});strength(c,a.T.own?a.T.look?.45:.0:a.T.album?1:a.T.comic?.35:.55);c.film=a.T.album||a.T.comic?.8:.5;}else{const st=a.st,q=m.w/m.h/aspect(S.p);c=shot({type:'image',uri:m.uri,name:m.name,w:m.w,h:m.h,srcMs:4000,outMs:ms,bg:1,sld:1,move:st.mv[i%st.mv.length],fx:st.fx,fxi:st.k});c.fit=q>.55&&q<1.85?'fill':'fit';if(c.fit==='fill'&&q<.9)c.oy=+Math.min(.10,(1/q-1)*.12).toFixed(3);putLook(c,lookOf(st.look),{});strength(c,.6);c.film=.5;}
   c.ani=a.id;if(old)for(const k of['id','tr','trMs','trp','trAl','vin','vout','startMs','lane'])if(old[k]!==undefined)c[k]=old[k];return c;}
 const aniMake=(a,l,i)=>async()=>{const V=l.length?l:[null];if(!V[0]){const q=new Image();q.src='a/th/none.webp';await q.decode();const B=await (await fetch('a/th/none.webp')).blob(),u=URL.createObjectURL(B);V[0]={uri:u,w:q.width,h:q.height,name:''};}const m=await Promise.all(V.slice(0,8).map(async m=>{const k=await thumbUrl(m);return{uri:k.u,w:k.w,h:k.h,name:m.name};})),x=((i||0)%m.length),ms=a.T?a.T.sec*1000:4200,im=await createImageBitmap(await(await fetch(m[x].uri)).blob()),c=aniClip(a,m,x,ms),clips=[c];if(!a.T){const o=structuredClone(c);o.id=newId();o.uri='b';clips.push(o);o.tr=a.st.tr[0];o.trMs=Math.min(1500,a.st.ms);c.outMs=2800;o.outMs=2800;}return{p:{...project('x','288x162'),clips},get:()=>({img:im,w:im.width,h:im.height,v:m[x].uri}),len:a.T?ms:5200};};
 // small copies of the photos for the moving pictures
@@ -270,6 +270,7 @@ const FILMS=[
  {id:'comic',n:'Comic Book',pic:'c_right',at:4900},
  {id:'album',n:'Vintage Album',pic:'v_one',at:1500},
  {id:'stack',n:'Photo Stack',pic:'p_card',s:['p_card'],open:'p_stack',at:4200},
+ {id:'leather',n:'Leather Album',pic:'l_page',s:['l_page'],open:'l_open',cut:1,at:6700},
  {id:'inkwed',n:'Ink Wedding',pic:'k_ink',s:['k_ink'],tr:['x_focus'],trMs:600,at:1500},
  {id:'ink',n:'Ink Photo',pic:'i_card',s:['i_card'],at:2200},
  {id:'water',n:'Watercolor',pic:'w_card',s:['w_card'],at:2200},
@@ -301,7 +302,7 @@ const sceneFor=(f,i)=>f.id==='comic'?COMI[i%COMI.length]:f.id==='album'?ALB.filt
 /** The clips of a film. len(animation, number of scenes, start) says how long a scene lasts. */
 function filmClips(f,l,len){const out=[],cv=(id,ms)=>{const c=aniClip(aniOf(id),l,0,ms);c.cv=1;return c;};let i=0,k=0;while(i<l.length){const left=l.length-i;let a,n=1;if(f.id==='collage'){n=Math.min(left,[4,3,2,3][k%4]);const L=ALB.filter(T=>T.slots===n);a=aniOf(L[k%L.length].id);}else{a=aniFor(f,k);n=Math.min(left,TAKE[a.id]||1);}out.push([a,i,n]);i+=n;k++;}
   const made=out.map(([a,at,n],k)=>{const c=aniClip(a,l,at,Math.round(len(a,out.length)));if(n>1)c.grp=n;if(k){const tr=a.st?a.st.tr:f.tr;if(tr){c.tr=tr[k%tr.length];c.trMs=Math.round(Math.min(f.trMs||a.st?.ms||1200,dur(c)*.35));}}if(c.sc)c.sc.v=k;return c;});
-  if(f.open){const c=cv(f.open,Math.round(aniOf(f.open).T.sec*820));made[0].tr='x_blurx';made[0].trMs=500;made.unshift(c);}if(f.end){const c=cv(f.end,Math.round(aniOf(f.end).T.sec*820));c.tr='x_focus';c.trMs=800;made.push(c);}
+  if(f.open){const c=cv(f.open,Math.round(aniOf(f.open).T.sec*820));if(!f.cut){made[0].tr='x_blurx';made[0].trMs=500;}made.unshift(c);}if(f.end){const c=cv(f.end,Math.round(aniOf(f.end).T.sec*820));c.tr='x_focus';c.trMs=800;made.push(c);}
   if(f.id==='comic'){const b=cv('c_cover',4600);b.tr='x_focus';b.trMs=900;made.unshift(cv('c_beam',4600),b);made.push(cv('c_close',4600));}for(const c of made)c.flm=f.id;return made;}
 const thumbsOf=async l=>Promise.all(l.map(async m=>{const k=await thumbUrl(m);return{uri:k.u,w:k.w,h:k.h,name:m.name};}));
 /** The photos that are shown in the templates as long as nobody has added own ones. */
