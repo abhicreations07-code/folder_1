@@ -18,11 +18,11 @@ export function balance(pics){const H=new Float64Array(256);let n=0,sat=0,gr=0,g
   if(gn>n*.04){const a=(gr+gg+gb)/gn/3;m[4]=r2(clamp(-(gr-gb)/gn/a*.55,-.22,.22));m[5]=r2(clamp((gg-(gr+gb)/2)/gn/a*1.1,-.18,.18));}return m;}
 const add=(c,x,k)=>{for(const[i,v]of Object.entries(x.adj))c.adj[i]=clamp((c.adj[i]||0)+v*k,-1,1);const w=c.wheel??={lift:[0,0,0],gam:[0,0,0],gain:[0,0,0],all:[0,0,0],hal:0};w.all??=[0,0,0];for(const n of['lift','gam','gain','all'])w[n]=w[n].map((v,i)=>v+(x.wheel?.[n]?.[i]||0)*k);w.hal=clamp((w.hal||0)+(x.wheel?.hal||0)*k,0,1);};
 /** Puts a look on a clip after bringing the picture itself in order. x null takes everything away. */
-export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;if(!x)return;for(const[i,v]of Object.entries(m||{}))c.adj[i]=v;add(c,x,1);c.lut=x.lut||'';c.luk=x.luk||0;}
+export function putLook(c,x,m){c.adj=Array.from({length:53},()=>0);c.wheel=null;c.rgb=null;if(!x)c.nl=c.nc=0;c.filter='';c.lut='';c.luk=0;c.grade=x?.name||'';c.gk=1;if(!x)return;for(const[i,v]of Object.entries(m||{}))c.adj[i]=v;add(c,x,1);c.lut=x.lut||'';c.luk=x.luk||0;}
 export const lookOf=n=>AUTOS.find(x=>x.name===n)||GRADES.find(x=>x.name===n);
 /** How strong the look is, without touching what was set by hand. */
 export function strength(c,k){const x=lookOf(c.grade);if(!x)return;add(c,x,k-(c.gk??1));c.gk=k;if(x.lut&&c.lut===x.lut)c.luk=clamp(x.luk*k,0,1);}
-export const copyLook=(q,c)=>{q.adj=[...c.adj];q.wheel=structuredClone(c.wheel);for(const k of['filter','fi','grade','gk','lut','luk'])q[k]=c[k];};
+export const copyLook=(q,c)=>{q.adj=[...c.adj];q.wheel=structuredClone(c.wheel);for(const k of['filter','fi','grade','gk','lut','luk','nl','nc'])q[k]=c[k];q.rgb=c.rgb?[...c.rgb]:null;};
 /** The three colours of the picture from left to right, as colourists read them. */
 const s0=typeof document==='undefined'?null:Object.assign(document.createElement('canvas'),{width:160,height:90});let sx=null;
 export function scope(cv,from){sx??=s0.getContext('2d',{willReadFrequently:true});sx.drawImage(from,0,0,160,90);const d=sx.getImageData(0,0,160,90).data,g=cv.getContext('2d'),W=cv.width,H=cv.height,im=g.createImageData(W,H),o=im.data,w=Math.floor((W-16)/3);for(let i=3;i<o.length;i+=4)o[i]=255;

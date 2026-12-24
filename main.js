@@ -8,7 +8,7 @@ if(!app.requestSingleInstanceLock())app.quit();
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 app.commandLine.appendSwitch('enable-features','PlatformHEVCDecoderSupport,PlatformHEVCEncoderSupport');
 
-const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',svg:'image/svg+xml',ttf:'font/ttf',mp4:'video/mp4',m4v:'video/mp4',mov:'video/mp4',mkv:'video/x-matroska',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac'};
+const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',svg:'image/svg+xml',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',mp4:'video/mp4',m4v:'video/mp4',mov:'video/mp4',mkv:'video/x-matroska',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac'};
 const typeOf=f=>TYPES[path.extname(f).slice(1).toLowerCase()]||'application/octet-stream';
 const MEDIA=/\.(mp4|m4v|mov|mkv|webm|avi|3gp|ts|mts|m2ts|mpg|mpeg|mp3|m4a|aac|wav|ogg|opus|flac|jpe?g|png|webp|gif|bmp|avif)$/i;
 // only files that the person chose, and the library, may be read by the editor
@@ -66,6 +66,25 @@ h('show',f=>okFile(f)?shell.showItemInFolder(path.normalize(f)):shell.openPath(o
 h('open',f=>okFile(f)&&/\.(mp4|mp3|m4a|wav)$/i.test(f)?shell.openPath(path.normalize(f)):null);
 h('trash',async f=>{if(okFile(f)&&path.normalize(f).startsWith(path.normalize(outDir())))await shell.trashItem(path.normalize(f));});
 
+// ---- fonts ----
+const FONT=/\.(ttf|otf|ttc)$/i;
+/** Family, style and whether it knows Telugu, read from the file itself. */
+async function fontInfo(f){const h=await fsp.open(f,'r');try{const rd=async(at,n)=>{const b=Buffer.alloc(n);const{bytesRead}=await h.read(b,0,n,at);return b.subarray(0,bytesRead);};let at=0,b=await rd(0,16);if(b.toString('latin1',0,4)==='ttcf'){at=b.readUInt32BE(12);b=await rd(at,12);}const n=b.readUInt16BE(4),d=await rd(at+12,n*16),T={};for(let i=0;i<n;i++)T[d.toString('latin1',i*16,i*16+4)]=[d.readUInt32BE(i*16+8),d.readUInt32BE(i*16+12)];if(!T.name||!T.cmap)return null;
+    const N=await rd(T.name[0],Math.min(T.name[1],1<<17)),c=N.readUInt16BE(2),so=N.readUInt16BE(4),get=id=>{let r='';for(let i=0;i<c;i++){const o=6+i*12;if(N.readUInt16BE(o+6)!==id)continue;const p=N.readUInt16BE(o),lang=N.readUInt16BE(o+4),len=N.readUInt16BE(o+8),q=so+N.readUInt16BE(o+10),s=N.subarray(q,q+len),v=p===1?s.toString('latin1'):Buffer.from(s.subarray(0,len&~1)).swap16().toString('utf16le');if(p===3&&lang===0x409)return v;if(!r||p===3)r=v;}return r.replace(/\0/g,'').trim();};
+    const C=await rd(T.cmap[0],Math.min(T.cmap[1],1<<18)),k=C.readUInt16BE(2);let te=false;for(let i=0;i<k&&!te;i++){const o=C.readUInt32BE(4+i*8+4);if(o+14>C.length)continue;const m=C.readUInt16BE(o);if(m===4){const s=C.readUInt16BE(o+6)/2;for(let j=0;j<s;j++){const e=o+14+j*2,g=e+s*2+2;if(g+2>C.length)break;if(C.readUInt16BE(e)>=0xC05){te=C.readUInt16BE(g)<=0xC05;break;}}}else if(m===12){const g=C.readUInt32BE(o+12);for(let j=0;j<g;j++){const e=o+16+j*12;if(e+8>C.length)break;if(C.readUInt32BE(e+4)>=0xC05){te=C.readUInt32BE(e)<=0xC05;break;}}}}
+    const family=get(1);return family?{family,style:get(2),te,path:f}:null;}finally{await h.close();}}
+const fontsIn=async(d,deep)=>{const o=[];for(const e of await fsp.readdir(d,{withFileTypes:true}).catch(()=>[])){const f=path.join(d,e.name);if(e.isDirectory()){if(deep>0)o.push(...await fontsIn(f,deep-1));}else if(FONT.test(e.name))o.push(f);}return o;};
+const readFonts=async(l,installed)=>{const o=[];for(const f of l){try{const i=await fontInfo(f);if(i){allowed.add(path.normalize(f));o.push({...i,installed});}}catch{}}return o;};
+let sysF=null;h('sysFonts',()=>sysF??=(async()=>{const win1=path.join(process.env.WINDIR||'C:\\Windows','Fonts'),inst=new Set([...await fontsIn(win1,0),...await fontsIn(path.join(process.env.LOCALAPPDATA||'','Microsoft\\Windows\\Fonts'),0)]);
+  // fonts that Windows was told about but that lie in another folder
+  for(const k of['HKLM','HKCU'])await new Promise(r=>require('child_process').execFile('reg',['query',k+'\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts'],{windowsHide:true,maxBuffer:1<<24},(e,s)=>{for(const m of String(s||'').matchAll(/REG_SZ\s+([A-Za-z]:\\[^\r\n]+\.(?:ttf|otf|ttc))/gi))inst.add(m[1].trim());r();}));
+  // Anu Script Manager can keep its fonts in its own folder
+  const own=[];for(const b of[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],'C:\\',process.env.PUBLIC].filter(Boolean))for(const e of await fsp.readdir(b,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory()&&/\banu|script ?manager/i.test(e.name))own.push(...await fontsIn(path.join(b,e.name),4));
+  const a=await readFonts([...inst],true),names=new Set(a.map(x=>x.family+x.style));return[...a,...(await readFonts([...new Set(own)],false)).filter(x=>!names.has(x.family+x.style))];})().catch(e=>{sysF=null;throw e;}));
+const keepFonts=async l=>{const o=[];for(const f of l){if(!FONT.test(f))continue;try{if(!await fontInfo(f))continue;const to=path.join(dir('Fonts'),clean(path.basename(f)));await fsp.copyFile(f,to);o.push(...await readFonts([to],false));}catch(e){console.warn(e);}}return o;};
+h('addFont',async()=>{const r=await dialog.showOpenDialog(win,{title:'Add fonts',properties:['openFile','multiSelections'],filters:[{name:'Fonts',extensions:['ttf','otf','ttc']}]});return r.canceled?[]:keepFonts(r.filePaths);});h('dropFont',keepFonts);
+h('myFonts',async()=>readFonts(await fontsIn(dir('Fonts'),0),false));
+
 // ---- writing finished files ----
 const open=new Map();let fid=0,block=null;
 h('freeName',(name,ext)=>{const b=clean(name);let f=path.join(outDir(),`${b}.${ext}`);for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${b} ${i}.${ext}`);return f;});
@@ -73,7 +92,7 @@ h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.n
 h('saveWrite',async(id,pos,data)=>{const o=open.get(id);const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);let n=0;while(n<b.length)n+=(await o.fd.write(b,n,b.length-n,pos+n)).bytesWritten;});
 h('saveEnd',async(id,ok)=>{const o=open.get(id);if(!o)return;open.delete(id);await o.fd.close();if(ok){await fsp.rename(o.t,o.f);allowed.add(o.f);}else await fsp.rm(o.t,{force:true});if(!open.size&&block!=null){powerSaveBlocker.stop(block);block=null;}});
 // light copies of videos for the preview
-const preOf=async u=>{const f=path.normalize(u),s=await fsp.stat(f);if(!okFile(f))throw new Error('place');return path.join(dir('Preview'),require('crypto').createHash('md5').update(f+s.size+Math.round(s.mtimeMs)).digest('hex').slice(0,22)+'.mp4');};
+const preOf=async u=>{const f=path.normalize(u),s=await fsp.stat(f);if(!okFile(f))throw new Error('place');return path.join(dir('Preview'),require('crypto').createHash('md5').update(f+s.size+Math.round(s.mtimeMs)).update('v2').digest('hex').slice(0,22)+'.mp4');};
 h('preview',async u=>{const f=await preOf(u),s=await fsp.stat(f).catch(()=>null);if(s)fsp.utimes(f,new Date(),new Date()).catch(()=>{});return{path:f,ready:!!s};});
 app.whenReady().then(async()=>{for(const n of await fsp.readdir(dir('Preview')).catch(()=>[])){const f=path.join(dir('Preview'),n),s=await fsp.stat(f).catch(()=>null);if(s&&(n.endsWith('.part')||Date.now()-s.mtimeMs>30*864e5))await fsp.rm(f,{force:true});}});
 h('snapshot',async(name,data)=>{let f=path.join(outDir(),clean(name)+'.png');for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${clean(name)} ${i}.png`);await fsp.writeFile(f,Buffer.from(data));allowed.add(f);return f;});

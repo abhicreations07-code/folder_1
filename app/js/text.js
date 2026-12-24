@@ -34,6 +34,8 @@ function paint(c,o,L,lines,x0,y0,h){
 const photoSize=(o,cw)=>[cw*.5*o.scale,cw*.5*o.scale/o.aspect];
 export function boxOf(o,cw){if(o.kind==='photo')return photoSize(o,cw);const L=layout(o,cw);return[L.W,L.H];}
 export const wholeWidth=(o,cw)=>boxOf(o,cw)[0];
+/** Fonts without Unicode Telugu (Anu fonts): their signs belong together, so words are never cut into letters. */
+export const legacy=new Set();
 const still=[1,1,0,0,0,1,1,0];
 const box=(c,o,L)=>{c.fillStyle=rgba(o.boxColor,o.boxA);c.beginPath();c.roundRect(0,0,L.W,L.H,L.fs*.22);c.fill();};
 
@@ -48,13 +50,18 @@ export function pieces(o,cw,im){
   // words or letters; a Telugu letter keeps all its marks
   const id0=o.ain>=20?o.ain:o.aout;let parts=[];
   const words=()=>{parts=[];L.lines.forEach(l=>{for(const m of l.s.matchAll(/\S+/g))parts.push({l,a:m.index,b:m.index+m[0].length});});};
-  if(id0===28||id0===31)L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
-  else if(id0===23||id0===30||id0===32)words();
+  const T0=d=>{const w=parts.map(q=>Math.max(2,q.b-q.a)),sum=w.reduce((a,b)=>a+b,0);let t=0;return w.map(x=>{const a=t/sum;t+=x;return[a*.94,t/sum*.94];});};
+  // the words light up one after another, as they are sung
+  if(id0===35||id0===36){words();const tm=T0(),hi={...o,color:o.hot||'#FFC93C',color2:'',color3:''};space(mc,o,L.fs);mc.font=L.font;parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width,w=mc.measureText(s).width,g={w:w+L.pad*2,h:L.lh+L.pad*1.2,bx:L.pad+l.x+x0+w/2-L.W/2,by:L.pad*.6+l.y+L.lh/2-L.H/2,blur:L.fs*.5},pt=z=>c=>paint(c,z,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6,L.lh),fd=(ms,d)=>cl(Math.min(ms/220,(d-ms)/220),0,1),[p,q]=tm[i];
+      if(id0===35){out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const k=cl((ms/d-p)/(q-p),0,1);return[fd(ms,d)*(k>0?1:0),1,0,0,0,Math.max(.001,k<1?(L.pad+k*w)/(w+L.pad*2):1),1,0];}});}
+      else{const near=(ms,d)=>{const k=ms/d;return cl(Math.min((k-p)*d/90,(q-k)*d/90+1),0,1);};out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d)*(1-near(ms,d)),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const n=near(ms,d);return[fd(ms,d)*n,1+.12*Math.sin(cl((ms/d-p)*d/240,0,1)*PI*.5),0,0,0,1,1,0];}});}});return out;}
+  if(id0===28||id0===31||id0===34||id0===38)L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
+  else if(id0===23||id0===30||id0===32||id0===33||id0===39||legacy.has(o.font))words();
   else{L.lines.forEach(l=>{let join=false;for(const g of seg.segment(l.s)){const e=g.index+g.segment.length,last=parts.at(-1);if(join&&last&&last.l===l)last.b=e;else if(g.segment.trim())parts.push({l,a:g.index,b:e});join=/[\u0C4D\u200D\u094D]$/.test(g.segment);}});if(parts.length>60)words();}
   const n=parts.length;space(mc,o,L.fs);mc.font=L.font;
   parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width,w=mc.measureText(s).width,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
     out.push({w:pw,h:ph,bx,by,blur:L.fs*.5,draw:c=>paint(c,o,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6-l.y*0,L.lh),own:(ms,d)=>{
-      const all=Math.min(o.sub?900:1500,d*.42),len=id0===20?1:(id0===25||n===1?all:all*.5),step=n===1?0:(all-len)/(n-1);
+      const all=Math.min(o.sub?900:1500,d*.42),len=id0===20?1:(id0===25||n===1?all:id0===37||id0===40?all*.62:all*.5),step=n===1?0:(all-len)/(n-1);
       if(o.ain>=20&&ms<all+1)return letter(o.ain,cl((ms-step*i)/len,0,1),bx,ph,cw);
       if(o.aout>=20&&ms>d-all)return letter(o.aout,cl((d-ms-step*(n-1-i))/len,0,1),bx,ph,cw);return still;}});});
   return out;}
@@ -66,7 +73,10 @@ function letter(id,k,bx,hh,cw){const e=1-(1-k)**3,q=1-e,soon=Math.min(1,k*4);swi
   case 26:{const b=k>=1?1:1+2.7*(k-1)**3+1.7*(k-1)**2;return[soon,Math.max(0,b),0,-Math.sin(k*PI)*.035,0,1,1,0];}
   case 27:return[soon,Math.max(.01,e),0,0,-q*2.4,1,1,0];case 28:return[1,1,0,0,0,Math.max(.001,k*k*(3-2*k)),1,0];case 30:return[Math.min(1,k*3),1+q*1.5,0,0,0,1,1,q*.5];
   // cinema: the whole line comes out of a wide blur while it slowly comes closer
-  case 31:return[e,1+q*.55,0,0,0,1,1,q*1.6];case 32:return[e,1+q*2.2,bx/cw*q*1.2,0,0,1,1,q*1.3];}
+  case 31:return[e,1+q*.55,0,0,0,1,1,q*1.6];case 33:return[e,1,0,q*.030,0,1,1,q*.45];case 34:{const s=k*k*(3-2*k);return[s,1+(1-s)*.10,0,0,0,1,1,(1-s)*.8];}
+  case 37:{const s=k*k*(3-2*k);return[s,1,0,0,0,1,1,(1-s)*1.1];}case 38:return[soon,1,0,q*hh*.5/cw,0,1,Math.max(.001,e),0];case 39:return[e,1+q*.22,0,q*.012,0,1,1,q*.9];
+  case 40:{const s=k*k*(3-2*k);return[s,1,0,-(1-s)*.018,0,1,1,(1-s)*.35];}
+  case 32:return[e,1+q*2.2,bx/cw*q*1.2,0,0,1,1,q*1.3];}
   return still;}
 
 function poseOf(o,ms){let a=o.alpha,s=1,dx=0,dy=0,r=0;const d=o.endMs-o.startMs,len=Math.min(450,d/2),t=ms/1000;

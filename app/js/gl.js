@@ -1,5 +1,6 @@
 // Draws one moment of the project. The same shaders as the phone app; the same code for the screen and for the saved video.
 import D from './data.js';
+import {FXHEAD} from './pro.js';
 import {dur,startOf,clipAt,FILTER,clamp,seen} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
@@ -14,9 +15,16 @@ const VERT3=`#version 300 es
 in vec4 aPos;out vec2 vUv;void main(){vUv=aPos.xy*0.5+0.5;gl_Position=aPos;}`,LUT=`#version 300 es
 precision highp float;precision highp sampler3D;in vec2 vUv;out vec4 o;uniform sampler2D uTex;uniform sampler3D uLut;uniform float uK;void main(){vec4 c=texture(uTex,vUv);o=vec4(mix(c.rgb,texture(uLut,clamp(c.rgb,0.0,1.0)*(32.0/33.0)+0.5/33.0).rgb,uK),c.a);}`;
 let lutData=null;export const lutsReady=typeof fetch==='undefined'?null:fetch(new URL('../a/luts.bin',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>{lutData=new Uint8Array(b);photoCb();}).catch(e=>console.warn('looks',e));
+const RAW=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;uniform float uN,uC;uniform float uR[15];
+vec3 bend(vec3 x,float c,vec3 a){vec3 t=clamp(1.-abs(x-c)*4.,0.,1.);return t*t*(3.-2.*t)*a;}
+void main(){vec4 q=texture2D(uTex,vUv);vec3 k=q.rgb;
+if(uN+uC>.001){float y0=dot(k,vec3(.299,.587,.114));vec3 s=vec3(0.),sc=vec3(0.);float w=0.,wc=0.;for(int i=0;i<24;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/24.);vec2 o=vec2(cos(a),sin(a))*r;vec3 c=texture2D(uTex,vUv+o*uPx*(1.5+uN*3.)).rgb;float y=dot(c,vec3(.299,.587,.114));float d=(y-y0)/(.012+.10*uN);float g=exp(-d*d)*(1.-.5*r);s+=c*g;w+=g;vec3 e=texture2D(uTex,vUv+o*uPx*(3.+uC*9.)).rgb;float ye=dot(e,vec3(.299,.587,.114));float h=exp(-abs(ye-y0)*9.);sc+=(e-ye)*h;wc+=h;}
+vec3 l=mix(k,(s+k)/(w+1.),clamp(uN*1.6,0.,1.));float yl=dot(l,vec3(.299,.587,.114));k=yl+mix(l-yl,(sc+(k-y0))/(wc+1.),clamp(uC*1.4,0.,1.));}
+k+=(bend(k,0.,vec3(uR[0],uR[5],uR[10]))+bend(k,.25,vec3(uR[1],uR[6],uR[11]))+bend(k,.5,vec3(uR[2],uR[7],uR[12]))+bend(k,.75,vec3(uR[3],uR[8],uR[13]))+bend(k,1.,vec3(uR[4],uR[9],uR[14])))*.25;
+gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,rawOn=c=>c.nl>0||c.nc>0||!!c.rgb?.some(x=>x);
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
 const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
-const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
+const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx>100?0:fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
 export function pose(c,t,still){
   const p={a:1,s:1,x:0,y:0,r:0},d=dur(c)/1000;
   if(c.move>0){const k=clamp(t/d,0,1),q=k-.5;[,()=>p.s*=1.02+.16*k,()=>p.s*=1.18-.16*k,()=>{p.s*=1.16;p.x-=.13*q;},()=>{p.s*=1.16;p.x+=.13*q;},()=>{p.s*=1.16;p.y-=.13*q;},()=>{p.s*=1.1+.12*k;p.r+=.05*q;}][c.move]?.();}
@@ -37,7 +45,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -63,17 +71,21 @@ export class Renderer{
   forget(){for(const t of this.tex.values())this.g.deleteTexture(t.tex);this.tex.clear();}
 
   clip(c,tx,W,H,t,dst,{still,layer,alpha=true}={}){
-    if(this.raw===c.id)c={...c,adj:new Array(53).fill(0),filter:''};const g=this.g,w=tx.w,h=tx.h,turned=c.rot90%2!==0,rw=turned?h:w,rh=turned?w:h,kx=W/rw,ky=H/rh;
+    const id0=c.id;if(this.raw===c.id)c={...c,adj:new Array(53).fill(0),filter:''};const g=this.g,w=tx.w,h=tx.h,turned=c.rot90%2!==0,rw=turned?h:w,rh=turned?w:h,kx=W/rw,ky=H/rh;
     const p=layer?{a:1,s:1,x:0,y:0,r:0}:pose(c,still?dur(c)/1000:t,still),bg=layer?0:c.bg;
     g.disable(g.BLEND);let bgT=null;
     if(bg===1){const s=48;bgT=this.target('bg',Math.max(8,W>H?Math.round(s*W/H):s),Math.max(8,H>W?Math.round(s*H/W):s));this.into(bgT);const q=this.prog(S.bg);q.use();q.tex('uTex',tx.tex,0);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);q.f('uAng',c.rot90*PI/2);q.f2('uMir',c.mx?-1:1,c.my?-1:1);q.f('uRot',turned?1:0);this.draw();}
     this.into(dst);
-    const q=this.ask(clipSrc(c.fx,hslOn(c),c.key,layer))||(this.late=true,this.prog(clipSrc(0,false,false,layer)));
+    const plain=this.raw===id0;const q=this.ask(clipSrc(c.fx,hslOn(c),c.key,layer))||(this.late=true,this.prog(clipSrc(0,false,false,layer)));
     q.use();q.tex('uTex',tx.tex,0);q.tex('uBg',bgT?bgT.tex:tx.tex,1);q.f2('uOut',W,H);q.f2('uSrc',w,h);q.f('uFlipY',1);
     q.f('uPx',(layer||c.fit==='fill'?Math.max(kx,ky):Math.min(kx,ky))*(layer?1:c.zoom)*p.s);
     q.f('uAng',c.rot90*PI/2+(layer?0:c.ang*PI/180)+p.r);q.f2('uOff',(layer?0:c.ox)+p.x,-((layer?0:c.oy)+p.y));q.f2('uMir',c.mx?-1:1,c.my?-1:1);
     q.f('uBgMode',bg);q.f3('uBgCol',c.bgCol);q.f('uAlpha',p.a);q.fv('uA',c.adj.slice(0,53));const F=FILTER[c.filter];q.fv('uF',F||new Array(16).fill(0));q.f('uFi',F?c.fi:0);
-    if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();}
+    if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();
+    if(!plain&&rawOn(c))this.pass(RAW,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1280)/W,Math.max(1,W/1280)/H);q.f('uN',c.nl||0);q.f('uC',c.nc||0);q.fv('uR',c.rgb||new Array(15).fill(0));});
+    if(!plain&&c.fx>100&&D.fxsrc[c.fx])this.pass(FXHEAD+D.fxsrc[c.fx],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t));q.f('uI',c.fxi);});}
+  /** One more step over a picture that is already drawn. */
+  pass(src,dst,W,H,set){if(!this.ask(src)){this.late=true;return;}const o=this.target('pass',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',dst.tex,0);this.draw();this.into(dst);q=this.prog(src);q.use();q.tex('uTex',o.tex,0);set(q);this.draw();}
 
   /** t in ms. get(shot, msInSource, role) gives {img,w,h,v} or null while it is still loading. */
   render(p,t,get,opt={}){

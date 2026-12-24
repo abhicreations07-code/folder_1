@@ -1,6 +1,7 @@
 // Saves the project as a file: every picture is drawn anew at full size, nothing is recorded from the screen.
 import * as MB from '../lib/mediabunny.mjs';
 import{api,input,schedule,limiter}from'./media.js';
+import{ready as fontsOf}from'./fonts.js';
 import{Renderer,lutsReady,loadPhoto,photo}from'./gl.js';
 import{dur,startOf,total,canvasSize}from'./model.js';
 const pause=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});
@@ -25,7 +26,7 @@ export async function saveVideo(p,o,tell,signal){
   const canvas=new OffscreenCanvas(W,H),r=new Renderer(canvas,true),feeds=new Map(),imgs=new Map();
   for(const c of[...p.clips,...p.layers])if(c.type==='image'&&!imgs.has(c.uri)){const b=await loadPhoto(c.uri);imgs.set(c.uri,{img:b,w:b.width,h:b.height,v:1});}
   for(const x of p.overs)if(x.kind==='photo'){photo(x.uri);for(let i=0;i<200&&!photo(x.uri);i++)await new Promise(r=>setTimeout(r,25));}
-  await document.fonts.ready;await lutsReady;
+  await fontsOf(p);await document.fonts.ready;await lutsReady;
   // the moments of its file that each video is asked for
   const plan=new Map(),ask=(c,k,ms)=>{if(c.type==='image')return;let l=plan.get(c.id);if(!l)plan.set(c.id,l={c,f:[],t:[]});if(l.f.at(-1)!==k){l.f.push(k);l.t.push(Math.max(l.t.at(-1)??0,ms));}};
   for(let k=0;k<N;k++){const t=k*1000/fps;moments(p,t,(c,ms)=>ask(c,k,ms));}

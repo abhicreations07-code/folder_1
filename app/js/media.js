@@ -23,19 +23,19 @@ export async function probe(f){
 // ---- pictures along a video ----
 const strips=new Map();export const stripEvents=new EventTarget();
 /** Small pictures, evenly over the file. */
-export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);queue.push(async()=>{const H=64;
+export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);queue.push(async()=>{const H=112;
     if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));return;}
     const t=await input(uri).getPrimaryVideoTrack();if(!t)return;const n=clamp(Math.ceil(srcMs/1500),3,90);s.step=srcMs/n;const sink=new MB.CanvasSink(t,{height:H,fit:'contain'});const first=await t.getFirstTimestamp();let k=0;
     for await(const f of sink.canvasesAtTimestamps(Array.from({length:n},(_,i)=>first+(i+.5)*s.step/1000))){if(f){s.pics[k]=f.canvas;s.w=f.canvas.width;s.h=H;}k++;if(k%4===0||k===n)stripEvents.dispatchEvent(new Event('new'));}});run();return s;}
 // ---- light copies for the preview: small, and every half second a whole picture, so that jumping and playing are quick ----
 const light=new Map(),todo=[];let making=false,hold=()=>false;export const holdWhile=f=>hold=f;export const lightEvents=new EventTarget();
 export const lightOf=u=>light.get(u)?.path||null;
-export function prepare(l){for(const m of l){if(m.type!=='video'||Math.min(m.w,m.h)<600||light.has(m.uri))continue;light.set(m.uri,{});todo.push(m.uri);}next();}
+export function prepare(l){for(const m of l){if(m.type!=='video'||Math.min(m.w,m.h)<400||light.has(m.uri))continue;light.set(m.uri,{});todo.push(m.uri);}next();}
 export const preparing=()=>{const n=[...light.values()].filter(x=>!x.path&&!x.bad);return n.length?{n:n.length,p:Math.max(0,...n.map(x=>x.p||0))}:null;};
 async function next(){if(making||!todo.length)return;making=true;const u=todo.shift(),me=light.get(u);try{const f=await api.preview?.(u);if(!f)me.bad=true;else if(f.ready)me.path=f.path;else me.path=await lighten(u,me);}catch(e){me.bad=true;console.warn('preview copy',e?.message||e);}making=false;lightEvents.dispatchEvent(new CustomEvent('new',{detail:u}));next();}
 const nap=t=>new Promise(r=>setTimeout(r,t));
-async function lighten(u,me){const t=await input(u).getPrimaryVideoTrack(),w=await t.getDisplayWidth(),z=await t.getDisplayHeight(),k=540/Math.min(w,z),W=Math.round(w*k/2)*2,H=Math.round(z*k/2)*2,T=await input(u).computeDuration(),o={width:W,height:H,bitrate:4.5e6};if(!await MB.canEncodeVideo('avc',o))throw new Error('no H.264');
-  const file=await api.saveStart('pre:'+u),out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:2<<20})}),vs=new MB.VideoSampleSource({codec:'avc',bitrate:o.bitrate,keyFrameInterval:.5,latencyMode:'realtime'});out.addVideoTrack(vs);
+async function lighten(u,me){const t=await input(u).getPrimaryVideoTrack(),w=await t.getDisplayWidth(),z=await t.getDisplayHeight(),k=Math.min(1,720/Math.min(w,z)),W=Math.round(w*k/2)*2,H=Math.round(z*k/2)*2,T=await input(u).computeDuration(),o={width:W,height:H,bitrate:9e6};if(!await MB.canEncodeVideo('avc',o))throw new Error('no H.264');
+  const file=await api.saveStart('pre:'+u),out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:2<<20})}),vs=new MB.VideoSampleSource({codec:'avc',bitrate:o.bitrate,keyFrameInterval:.2,latencyMode:'realtime'});out.addVideoTrack(vs);
   try{await out.start();let at=-1,said=0;for await(const f of new MB.CanvasSink(t,{width:W,height:H,fit:'fill',poolSize:2}).canvases()){while(hold())await nap(150);if(f.timestamp<0||f.timestamp<at)continue;at=f.timestamp+1/33;const s=new MB.VideoSample(f.canvas,{timestamp:f.timestamp,duration:Math.max(f.duration,1/30)});await vs.add(s);s.close();me.p=f.timestamp/T;const n=performance.now();if(n-said>500){said=n;lightEvents.dispatchEvent(new Event('step'));await nap(0);}}
     vs.close();await out.finalize();await api.saveEnd(file,true);return file.path;}catch(e){try{await out.cancel();}catch{}await api.saveEnd(file,false);throw e;}}
 
