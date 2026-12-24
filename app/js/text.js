@@ -10,28 +10,28 @@ export const family=o=>o.kind==='emoji'?'"Segoe UI Emoji","Noto Color Emoji",san
 const space=(c,o,fs)=>{c.letterSpacing=((o.letterGap||0)*fs).toFixed(2)+'px';c.wordSpacing=((o.wordGap||0)*fs).toFixed(2)+'px';};
 function layout(o,cw){
   const old7=o.kind!=='emoji'&&anu.has(o.font),fs=cw*(o.kind==='emoji'?.20:(o.sub?.055:.085))*o.scale*(old7?1.28:1),pad=fs*(o.boxA>0?.30:.45),font=`${fs}px ${family(o)}`;space(mc,o,fs);mc.font=font;
-  const maxW=Math.max(fs,cw*.92*Math.max(1,o.scale)-pad*2),lines=[];let at=0;
+  const wd=o.kind==='emoji'?1:o.wide||1,maxW=Math.max(fs,cw*.92*(o.boxW||1)*Math.max(1,o.scale)-pad*2)/wd,lines=[];let at=0;
   const old=legacy.has(o.font),empty=s=>old?!s.replace(/ /g,''):!s.trim(),trimE=s=>old?s.replace(/ +$/,''):s.trimEnd();
   for(const raw of(signs(o,o.text||' ')).split('\n')){let line='',from=at;const words=raw.split(old?/( +)/:/(\s+)/);let p=at;
     for(const w of words){if(!empty(line)&&!empty(w)&&mc.measureText(line+w).width>maxW){lines.push({s:trimE(line),at:from});line='';from=p;}line+=w;p+=w.length;}
     lines.push({s:line,at:from});at+=raw.length+1;}
   const m=mc.measureText('అగ్రిHg'),asc=m.fontBoundingBoxAscent*(old7?.9:1),desc=m.fontBoundingBoxDescent*(old7?.9:1),lh=Math.max(fs*(old7?1:1.25),(asc+desc)*(lines.length>1?.92:1))*(lines.length>1?(o.lineGap||1):1);
-  let w=0;for(const l of lines){l.w=mc.measureText(l.s).width;w=Math.max(w,l.w);}
+  let w=0;for(const l of lines){l.w=mc.measureText(l.s).width*wd;w=Math.max(w,l.w);}
   lines.forEach((l,i)=>{l.x=(w-l.w)*(o.align/2);l.y=i*lh;l.base=l.y+(lh-asc-desc)/2+asc;});
-  return{fs,pad,font,lines,w:w,h:lh*lines.length,lh,W:w+pad*2,H:lh*lines.length+pad*1.2};}
+  return{fs,wd,pad,font,lines,w:w,h:lh*lines.length,lh,W:w+pad*2,H:lh*lines.length+pad*1.2};}
 
 /** Paints text lines at (x0,y0): glow, shadow, outline, filling. */
 function paint(c,o,L,lines,x0,y0,h){
-  space(c,o,L.fs);c.font=L.font;c.textBaseline='alphabetic';c.lineJoin='round';
+  space(c,o,L.fs);c.font=L.font;c.textBaseline='alphabetic';c.lineJoin='round';const wd=L.wd,put=(k,s,x,y)=>{if(wd===1)return c[k](s,x,y);c.save();c.transform(wd,0,0,1,x*(1-wd),0);c[k](s,x,y);c.restore();};
   const each=f=>lines.forEach(l=>f(l.s,x0+l.x,y0+l.base)),sw=L.fs*o.stroke*2;
-  if(o.kind==='emoji'){each((s,x,y)=>c.fillText(s,x,y));return;}
+  if(o.kind==='emoji'){each((s,x,y)=>put('fillText',s,x,y));return;}
   // a blurred copy: the letters are painted far outside and only their shadow falls inside
-  const soft=(col,sig,dx,dy)=>{const T=c.getTransform(),k=T.a||1;c.save();c.shadowColor=col;c.shadowBlur=sig*2*k;c.shadowOffsetX=(5000+dx)*k;c.shadowOffsetY=dy*k;c.fillStyle=c.strokeStyle='#000';c.lineWidth=sw;each((s,x,y)=>{if(sw)c.strokeText(s,x-5000,y);c.fillText(s,x-5000,y);});c.restore();};
+  const soft=(col,sig,dx,dy)=>{const T=c.getTransform(),k=T.a||1;c.save();c.shadowColor=col;c.shadowBlur=sig*2*k;c.shadowOffsetX=(5000+dx)*k;c.shadowOffsetY=dy*k;c.fillStyle=c.strokeStyle='#000';c.lineWidth=sw;each((s,x,y)=>{if(sw)put('strokeText',s,x-5000,y);put('fillText',s,x-5000,y);});c.restore();};
   if(o.glow){soft(rgba(o.glow),L.fs*.20,0,0);soft(rgba(o.glow),L.fs*.09,0,0);soft(rgba(o.glow,.8),L.fs*.03,0,0);}
   if(o.shadow){const z=o.shadowSize??1;soft('rgba(0,0,0,.72)',L.fs*.045*z,L.fs*.02*z,L.fs*.05*z);if(z>1.2)soft('rgba(0,0,0,.6)',L.fs*.12*z,0,L.fs*.07*z);}
-  if(sw){c.lineWidth=sw;c.strokeStyle=o.strokeColor;each((s,x,y)=>c.strokeText(s,x,y));}
+  if(sw){c.lineWidth=sw;c.strokeStyle=o.strokeColor;each((s,x,y)=>put('strokeText',s,x,y));}
   if(o.color2){const g=c.createLinearGradient(0,y0,0,y0+h);g.addColorStop(0,o.color);if(o.color3)g.addColorStop(.5,o.color3);g.addColorStop(1,o.color2);c.fillStyle=g;}else c.fillStyle=o.color;
-  each((s,x,y)=>c.fillText(s,x,y));}
+  each((s,x,y)=>put('fillText',s,x,y));}
 
 const photoSize=(o,cw)=>[cw*.5*o.scale,cw*.5*o.scale/o.aspect];
 export function boxOf(o,cw){if(o.kind==='photo')return photoSize(o,cw);const L=layout(o,cw);return[L.W,L.H];}
@@ -75,7 +75,7 @@ export function pieces(o,cw,im){
   const words=()=>{parts=[];L.lines.forEach(l=>{for(const m of l.s.matchAll(legacy.has(o.font)?/[^ ]+/g:/\S+/g))parts.push({l,a:m.index,b:m.index+m[0].length});});};
   const T0=d=>{const w=parts.map(q=>Math.max(2,q.b-q.a)),sum=w.reduce((a,b)=>a+b,0);let t=0;return w.map(x=>{const a=t/sum;t+=x;return[a*.94,t/sum*.94];});};
   // the words light up one after another, as they are sung
-  if(id0===35||id0===36){words();const tm=T0(),hi={...o,color:o.hot||'#FFC93C',color2:'',color3:''};space(mc,o,L.fs);mc.font=L.font;parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width,w=mc.measureText(s).width,g={w:w+L.pad*2,h:L.lh+L.pad*1.2,bx:L.pad+l.x+x0+w/2-L.W/2,by:L.pad*.6+l.y+L.lh/2-L.H/2,blur:L.fs*.5},pt=z=>c=>paint(c,z,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6,L.lh),fd=(ms,d)=>cl(Math.min(ms/220,(d-ms)/220),0,1),[p,q]=tm[i];
+  if(id0===35||id0===36){words();const tm=T0(),hi={...o,color:o.hot||'#FFC93C',color2:'',color3:''};space(mc,o,L.fs);mc.font=L.font;parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,g={w:w+L.pad*2,h:L.lh+L.pad*1.2,bx:L.pad+l.x+x0+w/2-L.W/2,by:L.pad*.6+l.y+L.lh/2-L.H/2,blur:L.fs*.5},pt=z=>c=>paint(c,z,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6,L.lh),fd=(ms,d)=>cl(Math.min(ms/220,(d-ms)/220),0,1),[p,q]=tm[i];
       if(id0===35){out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const k=cl((ms/d-p)/(q-p),0,1);return[fd(ms,d)*(k>0?1:0),1,0,0,0,Math.max(.001,k<1?(L.pad+k*w)/(w+L.pad*2):1),1,0];}});}
       else{const near=(ms,d)=>{const k=ms/d;return cl(Math.min((k-p)*d/90,(q-k)*d/90+1),0,1);};out.push({...g,draw:pt(o),own:(ms,d)=>[fd(ms,d)*(1-near(ms,d)),1,0,0,0,1,1,0]},{...g,draw:pt(hi),own:(ms,d)=>{const n=near(ms,d);return[fd(ms,d)*n,1+.12*Math.sin(cl((ms/d-p)*d/240,0,1)*PI*.5),0,0,0,1,1,0];}});}});return out;}
   if(id0===28||id0===31||id0===34||id0===38)L.lines.forEach(l=>{if(l.s.trim())parts.push({l,a:0,b:l.s.length});});
@@ -83,7 +83,7 @@ export function pieces(o,cw,im){
   else if(legacy.has(o.font)){const cut=shaped(o.font,o.text).cut;L.lines.forEach(l=>{let a=0;for(let i=1;i<=l.s.length;i++)if(i===l.s.length||cut.has(l.at+i)){if(l.s.slice(a,i).trim())parts.push({l,a,b:i});a=i;}});if(parts.length>60)words();}
   else{L.lines.forEach(l=>{let join=false;for(const g of seg.segment(l.s)){const e=g.index+g.segment.length,last=parts.at(-1);if(join&&last&&last.l===l)last.b=e;else if(g.segment.trim())parts.push({l,a:g.index,b:e});join=/[\u0C4D\u200D\u094D]$/.test(g.segment);}});if(parts.length>60)words();}
   const n=parts.length;space(mc,o,L.fs);mc.font=L.font;
-  parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width,w=mc.measureText(s).width,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
+  parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
     out.push({w:pw,h:ph,bx,by,blur:L.fs*.5,draw:c=>paint(c,o,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6-l.y*0,L.lh),own:(ms,d)=>{
       const all=Math.min(o.sub?900:1500,d*.42),len=id0===20?1:(id0===25||n===1?all:id0===37||id0===40?all*.62:all*.5),step=n===1?0:(all-len)/(n-1);
       if(o.ain>=20&&ms<all+1)return letter(o.ain,cl((ms-step*i)/len,0,1),bx,ph,cw);

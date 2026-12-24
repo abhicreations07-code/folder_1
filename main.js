@@ -3,8 +3,9 @@ const{app,BrowserWindow,protocol,ipcMain,dialog,shell,Menu,powerSaveBlocker}=req
 const path=require('path'),fs=require('fs'),fsp=fs.promises,{Readable}=require('stream');
 const TEST=process.env.PROCUT_TEST||'';
 if(TEST)app.setPath('userData',path.join(TEST,'data'));
-protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true}}]);
+protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true,codeCache:true}}]);
 if(!app.requestSingleInstanceLock())app.quit();
+app.commandLine.appendSwitch('force_high_performance_gpu'); // laptops with two graphics cards: the strong one
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 app.commandLine.appendSwitch('enable-features','PlatformHEVCDecoderSupport,PlatformHEVCEncoderSupport');
 
@@ -82,7 +83,8 @@ async function fontInfo(f){const h=await fsp.open(f,'r');try{const rd=async(at,n
     const family=get(1);const by=[0,7,8,9,10,11,13].map(get).join(' ');return family?{family,style:get(2),anu:!te&&(/\banu\b|anu ?(graphics|fonts|script)/i.test(by)||ANU.test(family)||/[\\/][^\\/]*(\banu|script ?manager)[^\\/]*[\\/]/i.test(f)),te,sym:sym&&!uni,path:f}:null;}finally{await h.close();}}
 const fontsIn=async(d,deep)=>{const o=[];for(const e of await fsp.readdir(d,{withFileTypes:true}).catch(()=>[])){const f=path.join(d,e.name);if(e.isDirectory()){if(deep>0)o.push(...await fontsIn(f,deep-1));}else if(FONT.test(e.name))o.push(f);}return o;};
 const readFonts=async(l,installed)=>{const o=[];for(const f of l){try{const i=await fontInfo(f);if(i){allowed.add(path.normalize(f));o.push({...i,installed});}}catch{}}return o;};
-let sysF=null;h('sysFonts',()=>sysF??=(async()=>{const win1=path.join(process.env.WINDIR||'C:\\Windows','Fonts'),inst=new Set([...await fontsIn(win1,0),...await fontsIn(path.join(process.env.LOCALAPPDATA||'','Microsoft\\Windows\\Fonts'),0)]);
+const fontFile=()=>path.join(app.getPath('userData'),'fonts.json');let sysF=null;h('sysFonts',async()=>{if(TEST||sysF)return readSys();let old=null;try{old=JSON.parse(await fsp.readFile(fontFile(),'utf8'));}catch{}const now=()=>readSys().then(l=>{fsp.writeFile(fontFile(),JSON.stringify(l)).catch(()=>{});return l;});if(!old?.length)return now();for(const x of old)if(x.path)allowed.add(path.normalize(x.path));setTimeout(()=>now().catch(()=>{}),15000);return old.filter(x=>!x.path||fs.existsSync(x.path));});
+const readSys=()=>(sysF??=(async()=>{const win1=path.join(process.env.WINDIR||'C:\\Windows','Fonts'),inst=new Set([...await fontsIn(win1,0),...await fontsIn(path.join(process.env.LOCALAPPDATA||'','Microsoft\\Windows\\Fonts'),0)]);
   // fonts that Windows was told about but that lie in another folder
   for(const k of['HKLM','HKCU'])await new Promise(r=>require('child_process').execFile('reg',['query',k+'\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts'],{windowsHide:true,maxBuffer:1<<24},(e,s)=>{for(const m of String(s||'').matchAll(/REG_SZ\s+([A-Za-z]:\\[^\r\n]+\.(?:ttf|otf|ttc))/gi))inst.add(m[1].trim());r();}));
   // Anu Script Manager can keep its fonts in its own folder
@@ -115,10 +117,14 @@ h('testDone',(code,text)=>{if(!TEST)return;fs.writeFileSync(path.join(TEST,'resu
 h('testShot',async n=>{if(!TEST)return;const i=await win.webContents.capturePage();fs.writeFileSync(path.join(TEST,n+'.png'),i.toPNG());});
 
 let sure=false,ct;
+// a small window that is there at once, while the editor gets ready behind it
+let splash=null;const born=Date.now();if(!TEST)app.whenReady().then(()=>{splash=new BrowserWindow({width:640,height:380,frame:false,resizable:false,maximizable:false,minimizable:false,skipTaskbar:false,show:false,backgroundColor:'#0D1216',title:'ProCut',icon:path.join(__dirname,'app/a/icon.png'),webPreferences:{sandbox:true,contextIsolation:true}});splash.once('ready-to-show',()=>splash?.show());splash.loadFile(path.join(__dirname,'app/welcome.html'),{query:{v:app.getVersion()}});splash.on('closed',()=>splash=null);});
+let shown=false;function reveal(){if(shown||!win||win.isDestroyed())return;shown=true;setTimeout(()=>{if(win.isDestroyed())return;if(!TEST)win.maximize();win.show();win.focus();setTimeout(()=>{splash?.destroy();splash=null;},120);},TEST?0:Math.max(0,1100-(Date.now()-born)));}
+h('up',()=>reveal());
 app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(null);
   win=new BrowserWindow({width:1440,height:900,minWidth:1080,minHeight:680,show:false,backgroundColor:'#0E0F12',title:'ProCut',icon:path.join(__dirname,'app/a/icon.png'),titleBarStyle:'hidden',titleBarOverlay:{color:'#0E0F12',symbolColor:'#C9CCD3',height:46},
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
-  win.once('ready-to-show',()=>{if(!TEST)win.maximize();win.show();});
+  win.once('ready-to-show',()=>{if(TEST)reveal();else setTimeout(reveal,9000);});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
   win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(['media','fullscreen','clipboard-read','clipboard-sanitized-write'].includes(p)));
   win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();});
@@ -126,6 +132,6 @@ app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(n
   // the editor saves first, then the window closes
   win.on('close',e=>{if(sure||TEST)return;e.preventDefault();tell('closing');clearTimeout(ct);ct=setTimeout(()=>{sure=true;win.close();},2500);});h('closeNow',()=>{sure=true;win.close();});h('closeWait',()=>clearTimeout(ct));
   win.loadURL('app://procut/index.html'+(TEST?'?'+(process.env.PROCUT_SHORT?'short=1&':'')+'test='+encodeURIComponent(process.env.PROCUT_FILES||''):''));});
-app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus();}});
+app.on('second-instance',()=>{if(win&&shown){if(win.isMinimized())win.restore();win.focus();}});
 // a copy that is under way is finished first, without a window
 app.on('window-all-closed',async()=>{if(copying&&!TEST)await copying.catch(()=>{});app.quit();});

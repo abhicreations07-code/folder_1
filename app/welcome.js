@@ -1,0 +1,5 @@
+// the picture of the small window: layers of light, drawn once
+document.getElementById('v').textContent='Version '+(new URLSearchParams(location.search).get('v')||'');
+const c=document.getElementById('c'),g=c.getContext('2d'),W=1280,H=760;const s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,'#101b26');s.addColorStop(.5,'#1d4046');s.addColorStop(1,'#0d1216');g.fillStyle=s;g.fillRect(0,0,W,H);
+g.globalCompositeOperation='screen';for(const[x,y,r,k]of[[980,250,520,'#ff8f6b'],[760,330,430,'#c46bd0'],[420,210,480,'#2fb7a4'],[1130,120,300,'#ffd28a']]){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,k+'9a');q.addColorStop(1,k+'00');g.fillStyle=q;g.fillRect(0,0,W,H);}
+g.globalCompositeOperation='source-over';for(let l=0;l<5;l++){g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=8){const n=Math.sin(x*.0042*(1+l*.34)+l*2.1)*46+Math.sin(x*.011+l*4)*18+Math.sin(x*.027+l)*6;g.lineTo(x,330+l*62-n);}g.lineTo(W,H);g.closePath();const q=g.createLinearGradient(0,280+l*60,0,H);q.addColorStop(0,['#5a5f7ccc','#41506bd8','#2b4052e4','#1a2b38f0','#101a22'][l]);q.addColorStop(1,'#0d1216');g.fillStyle=q;g.fill();}

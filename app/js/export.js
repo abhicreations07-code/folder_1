@@ -10,20 +10,23 @@ async function coders(){if(ready)return;ready=true;try{if(!(await MB.canEncodeAu
   try{if(!(await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:192000})))(await import('../lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();}catch(e){console.warn('aac',e);}}
 /** Windows writes AAC at a few fixed rates only: the best one it takes, up to [want]. */
 async function aacRate(want,codec='aac'){for(const b of[320000,256000,192000,160000,128000,96000])if(b<=want&&await MB.canEncodeAudio(codec,{numberOfChannels:2,sampleRate:48000,bitrate:b}).catch(()=>false))return b;return 128000;}
-export const bitrate=(w,h,fps,q,codec)=>Math.round(w*h*fps*[.055,.105,.19][q]*(codec==='hevc'?.62:1));
+export const bitrate=(w,h,fps,q,codec)=>Math.round(w*h*fps*[.075,.135,.23][q]*Math.min(1.5,Math.max(.8,(2073600/(w*h))**.3))*(codec==='hevc'?.62:1)); // a smaller picture gets more for every point, so that it stays as clear
 /** Which video types this computer can write at this size. */
 export async function codecs(w,h,fps,q){const o={};for(const c of['avc','hevc','vp9','av1'])o[c]=await MB.canEncodeVideo(c,{width:w,height:h,bitrate:bitrate(w,h,fps,q,c),frameRate:fps}).catch(()=>false);return o;}
 
 /** Pictures of one clip in rising order. */
-class Feed{constructor(c,times){this.c=c;this.it=(async function*(){const t=await input(c.uri).getPrimaryVideoTrack(),first=await t.getFirstTimestamp();yield*new MB.CanvasSink(t,{poolSize:3}).canvasesAtTimestamps(times.map(x=>Math.max(first,x/1000+(first>0&&first<.2?first:0))));})();this.n=0;}
-  async next(){const r=await this.it.next();if(!r.done&&r.value){this.now={img:r.value.canvas,w:r.value.canvas.width,h:r.value.canvas.height,v:++this.n};}return this.now;}
-  end(){this.it.return?.().catch(()=>{});}}
+class Feed{constructor(c,times){this.c=c;this.it=(async function*(){const t=await input(c.uri).getPrimaryVideoTrack(),first=await t.getFirstTimestamp();const at=times.map(x=>Math.max(first,x/1000+(first>0&&first<.2?first:0)));
+    // straight from the decoder to the graphics card; turned videos take the longer way
+    if(await t.getRotation?.()??t.rotation)yield*new MB.CanvasSink(t,{poolSize:4}).canvasesAtTimestamps(at);else yield*new MB.VideoSampleSink(t).samplesAtTimestamps(at);})();this.n=0;this.ask();}
+  ask(){this.p=this.it.next();this.p.catch(()=>{});}
+  async next(){const r=await this.p;if(!r.done)this.ask();if(!r.done&&r.value){const o=this.now;if(r.value.canvas)this.now={img:r.value.canvas,w:r.value.canvas.width,h:r.value.canvas.height,v:++this.n};else{const f=r.value.toVideoFrame();r.value.close();this.now={img:f,w:f.displayWidth,h:f.displayHeight,v:++this.n,vf:f};}o?.vf?.close();}return this.now;}
+  end(){this.now?.vf?.close();this.now=null;this.p?.then(r=>r.value?.close?.()).catch(()=>{});this.it.return?.().catch(()=>{});}}
 
 export async function saveVideo(p,o,tell,signal){
   await coders();p=structuredClone(p);const T=total(p);if(T<50)throw new Error('The project is empty.');
   const[W,H]=canvasSize(p,o.short),fps=o.fps,N=Math.max(1,Math.round(T/1000*fps)),br=bitrate(W,H,fps,o.q,o.codec);
   const can=await codecs(W,H,fps,o.q),codec=can[o.codec]?o.codec:['avc','hevc','vp9','av1'].find(c=>can[c]);if(!codec)throw new Error('This computer cannot write video of this size. Choose 1080p or 720p.');
-  const canvas=new OffscreenCanvas(W,H),r=new Renderer(canvas,true),feeds=new Map(),imgs=new Map();
+  const canvas=new OffscreenCanvas(W,H),r=new Renderer(canvas,true,false),feeds=new Map(),imgs=new Map();
   for(const c of[...p.clips,...p.layers])if(c.type==='image'&&!imgs.has(c.uri)){const b=await loadPhoto(c.uri);imgs.set(c.uri,{img:b,w:b.width,h:b.height,v:1});}
   for(const x of p.overs)if(x.kind==='photo'){photo(x.uri);for(let i=0;i<200&&!photo(x.uri);i++)await new Promise(r=>setTimeout(r,25));}
   await fontsOf(p);await document.fonts.ready;await lutsReady;
@@ -32,7 +35,8 @@ export async function saveVideo(p,o,tell,signal){
   for(let k=0;k<N;k++){const t=k*1000/fps;moments(p,t,(c,ms)=>ask(c,k,ms));}
   const file=await api.saveStart(o.path);
   const out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:4<<20})});
-  const vs=new MB.CanvasSource(canvas,{codec,bitrate:br,keyFrameInterval:2,latencyMode:'quality',contentHint:'detail'});out.addVideoTrack(vs,{frameRate:fps});
+  const hw=await MB.canEncodeVideo(codec,{width:W,height:H,bitrate:br,frameRate:fps,hardwareAcceleration:'prefer-hardware',latencyMode:'quality'}).catch(()=>false);
+  const vs=new MB.CanvasSource(canvas,{codec,bitrate:br,keyFrameInterval:2,latencyMode:'quality',...(hw?{hardwareAcceleration:'prefer-hardware'}:{contentHint:'detail'})});out.addVideoTrack(vs,{frameRate:fps});
   const any=p.clips.some(c=>c.hasAudio)||p.layers.length||p.audio.length;let as=null;const ac=await MB.getFirstEncodableAudioCodec(['aac','opus'],{numberOfChannels:2,sampleRate:48000,bitrate:192000});
   if(any&&ac){as=new MB.AudioBufferSource({codec:ac,bitrate:await aacRate(256000,ac)});out.addAudioTrack(as);}
   try{await out.start();
@@ -41,10 +45,10 @@ export async function saveVideo(p,o,tell,signal){
     for(let k=0;k<N;k++){if(signal.aborted)throw new Error('stopped');const t=k*1000/fps,have=new Map();
       const jobs=[];moments(p,t,c=>{if(c.type==='image'){have.set(c.id,imgs.get(c.uri));return;}const l=plan.get(c.id);let i=pos.get(c.id)||0;if(l.f[i]===k){let f=feeds.get(c.id);if(!f)feeds.set(c.id,f=new Feed(c,l.t));pos.set(c.id,i+1);jobs.push(f.next().then(x=>have.set(c.id,x)));}});
       await Promise.all(jobs);r.render(p,t,c=>have.get(c.id)||feeds.get(c.id)?.now||null,{playing:true});
-      const err=r.g.getError();if(err)throw new Error('The graphics card ran out of memory. Choose a smaller size.');
+      if(k%90===5||k===N-1){const err=r.g.getError();if(err)throw new Error('The graphics card ran out of memory. Choose a smaller size.');}
       await vs.add(k/fps,1/fps);for(const[id,f]of feeds)if((pos.get(id)||0)>=plan.get(id).f.length){f.end();feeds.delete(id);}
-      if(k%4===0){const q=(k+1)/N,s=(performance.now()-begin)/1000;tell(3+q*96,'video',k>10?s/q*(1-q):null);await pause();}}
-    vs.close();await out.finalize();await api.saveEnd(file,true);tell(100,'done');return{path:file.path,w:W,h:H,codec,audio:as?ac:null,frames:N,ms:T};
+      if(k%8===0){const q=(k+1)/N,s=(performance.now()-begin)/1000;tell(3+q*96,'video',k>10?s/q*(1-q):null);await pause();}}
+    vs.close();await out.finalize();await api.saveEnd(file,true);tell(100,'done');return{path:file.path,w:W,h:H,codec,audio:as?ac:null,frames:N,ms:T,hw};
   }catch(e){try{await out.cancel();}catch{}await api.saveEnd(file,false);throw e;}finally{feeds.forEach(f=>f.end());r.g.getExtension('WEBGL_lose_context')?.loseContext();}}
 
 /** Which clips are seen at t, and at which moment of their file. Same rule as Renderer.render. */

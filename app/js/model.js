@@ -10,7 +10,7 @@ export function shot(m){
   if(s.outMs==null)s.outMs=s.type==='image'?4000:s.srcMs;
   s.adj=Array.from({length:53},(_,i)=>(m.adj&&m.adj[i])||0); return s;}
 export const sound=m=>({id:newId(),name:'Audio',kind:'music',srcMs:0,startMs:0,inMs:0,outMs:m.srcMs,fadeIn:0,fadeOut:0,fic:0,foc:0,snd:0,nr:0,speed:1,volume:1,...structuredClone(m)});
-export const over=m=>({id:newId(),kind:'text',text:'',font:'Ramabhadra',uri:'',x:.5,y:.5,scale:1,rot:0,aspect:1,stroke:0,boxA:0,alpha:1,startMs:0,endMs:3000,color:'#FFFFFF',color2:'',strokeColor:'#000000',boxColor:'#000000',glow:'',ain:0,aout:0,loop:0,align:1,deco:0,decoColor:'#FFC247',frame:0,shadow:false,shadowSize:1,lineGap:1,letterGap:0,wordGap:0,sub:false,...structuredClone(m)});
+export const over=m=>({id:newId(),kind:'text',text:'',font:'Ramabhadra',uri:'',x:.5,y:.5,scale:1,rot:0,aspect:1,stroke:0,boxA:0,alpha:1,startMs:0,endMs:3000,color:'#FFFFFF',color2:'',strokeColor:'#000000',boxColor:'#000000',glow:'',ain:0,aout:0,loop:0,align:1,deco:0,decoColor:'#FFC247',frame:0,shadow:false,shadowSize:1,lineGap:1,letterGap:0,wordGap:0,wide:1,boxW:1,sub:false,...structuredClone(m)});
 export const dur=s=>s.kind&&s.endMs!=null&&!s.outMs?s.endMs-s.startMs:s.type==='image'?s.outMs-s.inMs:Math.round((s.outMs-s.inMs)/(s.speed||1));
 export const total=p=>Math.max(p.clips.reduce((a,c)=>a+dur(c),p.clips.length?p.lead||0:0),p.clips.length?0:Math.max(0,...p.layers.map(l=>l.startMs+dur(l)),...p.overs.map(o=>o.endMs),...p.audio.map(a=>a.startMs+dur(a))));
 export const startOf=(p,i)=>{let t=p.lead||0;for(let k=0;k<i;k++)t+=dur(p.clips[k]);return t;};

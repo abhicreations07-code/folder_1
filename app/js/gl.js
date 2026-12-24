@@ -22,6 +22,17 @@ if(uN+uC>.001){float y0=dot(k,vec3(.299,.587,.114));vec3 s=vec3(0.),sc=vec3(0.);
 vec3 l=mix(k,(s+k)/(w+1.),clamp(uN*1.6,0.,1.));float yl=dot(l,vec3(.299,.587,.114));k=yl+mix(l-yl,(sc+(k-y0))/(wc+1.),clamp(uC*1.4,0.,1.));}
 k+=(bend(k,0.,vec3(uR[0],uR[5],uR[10]))+bend(k,.25,vec3(uR[1],uR[6],uR[11]))+bend(k,.5,vec3(uR[2],uR[7],uR[12]))+bend(k,.75,vec3(uR[3],uR[8],uR[13]))+bend(k,1.,vec3(uR[4],uR[9],uR[14])))*.25;
 gl_FragColor=vec4(clamp(k,0.,1.),q.a);}`,rawOn=c=>c.nl>0||c.nc>0||!!c.rgb?.some(x=>x);
+// clear edges without halos: strong where the picture is calm, careful where it already has contrast; flat places stay as they are
+const SHARP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;uniform float uS;
+float Y(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){vec4 q=texture2D(uTex,vUv);vec3 e=q.rgb,a=texture2D(uTex,vUv+vec2(0.,-uPx.y)).rgb,b=texture2D(uTex,vUv+vec2(-uPx.x,0.)).rgb,c=texture2D(uTex,vUv+vec2(uPx.x,0.)).rgb,d=texture2D(uTex,vUv+vec2(0.,uPx.y)).rgb;
+vec3 f=texture2D(uTex,vUv+uPx*vec2(-1.,-1.)).rgb,g=texture2D(uTex,vUv+uPx*vec2(1.,-1.)).rgb,h=texture2D(uTex,vUv+uPx*vec2(-1.,1.)).rgb,i=texture2D(uTex,vUv+uPx).rgb;
+float ye=Y(e),mn=min(min(min(Y(a),Y(b)),min(Y(c),Y(d))),ye),mx=max(max(max(Y(a),Y(b)),max(Y(c),Y(d))),ye);
+float room=sqrt(clamp(min(mn,1.-mx)/max(mx,.001),0.,1.)),edge=smoothstep(.012,.06,mx-mn);
+vec3 low=(a+b+c+d)*.15+(f+g+h+i)*.10;vec3 k=e+(e-low)*uS*(.9+1.5*room)*edge;
+float yk=clamp(Y(k),mn-.10*uS,mx+.10*uS);
+vec3 far=vec3(0.);for(int n=0;n<8;n++){float t=float(n)*.7854;far+=texture2D(uTex,vUv+vec2(cos(t),sin(t))*uPx*7.).rgb;}float micro=(ye-Y(far)*.125)*uS*.22*(1.-abs(ye-.5)*1.4);
+gl_FragColor=vec4(clamp(e+(yk-ye)+micro,0.,1.),q.a);}`;
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
 const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
 const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx>100?0:fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
@@ -45,7 +56,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&D.tr[c.tr])a(S.tr_head+D.tr[c.tr]+S.tr_tail);if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -65,7 +76,9 @@ export class Renderer{
   upload(key,src){const g=this.g;let t=this.tex.get(key);if(!t){t={tex:this.newTex(),v:null,w:1,h:1,used:0};this.tex.set(key,t);}
     t.used=performance.now();
     if(src&&src.img&&(t.v!==src.v||src.v==null)){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,t.tex);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-      try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src.img);t.v=src.v;t.w=src.w;t.h=src.h;t.ok=true;}catch(e){console.warn('texture',e);}}
+      try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src.img);t.v=src.v;t.w=src.w;t.h=src.h;t.ok=true;
+        // a much larger picture is made small in good steps, otherwise fine lines flicker
+        const mip=g.generateMipmap&&!this.live&&Math.min(src.w/this.c.width,src.h/this.c.height)>1.35;if(mip)g.generateMipmap(g.TEXTURE_2D);if(!!t.mip!==!!mip){g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);t.mip=mip;}}catch(e){console.warn('texture',e);}}
     return t.ok?t:null;}
   tidy(){const n=performance.now(),g=this.g;for(const[k,t]of this.tex)if(n-t.used>9000){g.deleteTexture(t.tex);this.tex.delete(k);}}
   forget(){for(const t of this.tex.values())this.g.deleteTexture(t.tex);this.tex.clear();}
@@ -83,6 +96,7 @@ export class Renderer{
     q.f('uBgMode',bg);q.f3('uBgCol',c.bgCol);q.f('uAlpha',p.a);q.fv('uA',c.adj.slice(0,53));const F=FILTER[c.filter];q.fv('uF',F||new Array(16).fill(0));q.f('uFi',F?c.fi:0);
     if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();
     if(!plain&&rawOn(c))this.pass(RAW,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1280)/W,Math.max(1,W/1280)/H);q.f('uN',c.nl||0);q.f('uC',c.nc||0);q.fv('uR',c.rgb||new Array(15).fill(0));});
+    if(!plain&&c.sh>0)this.pass(SHARP,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1920)/W,Math.max(1,W/1920)/H);q.f('uS',c.sh);});
     if(!plain&&c.fx>100&&D.fxsrc[c.fx])this.pass(FXHEAD+D.fxsrc[c.fx],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t+(c.fxt||0)));q.f('uI',c.fxi);});}
   /** One more step over a picture that is already drawn. */
   pass(src,dst,W,H,set){if(!this.ask(src)){this.late=true;return;}const o=this.target('pass',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',dst.tex,0);this.draw();this.into(dst);q=this.prog(src);q.use();q.tex('uTex',o.tex,0);set(q);this.draw();}
