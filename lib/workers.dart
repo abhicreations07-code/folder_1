@@ -550,9 +550,11 @@ class _WorkersPageState extends State<WorkersPage> {
                                 style: const TextStyle(color: Color(0xFF5B6780), fontSize: 14)),
                           ])),
                           const SizedBox(height: 11),
-                          Wrap(spacing: 5, runSpacing: 9, children: [
-                            for (final w in ws.list) _StaffDot(w, w.att[t]),
-                          ]),
+                          LayoutBuilder(
+                            builder: (_, k) => Wrap(spacing: k.maxWidth > 168 ? 16 : 8, runSpacing: 11, children: [
+                              for (final w in ws.list) _StaffDot(w, w.att[t]),
+                            ]),
+                          ),
                         ]),
                       ),
                     ]),
@@ -714,7 +716,7 @@ class _DateBoxPainter extends CustomPainter {
   bool shouldRepaint(_DateBoxPainter o) => false;
 }
 
-/// A worker's photo in a round line: green for present, red for absent, with a tick or a cross, and the name.
+/// First letters of a worker's name in a round line: green for present, red for absent, with a tick or a cross.
 class _StaffDot extends StatelessWidget {
   final Worker w;
   final String? v;
@@ -727,48 +729,32 @@ class _StaffDot extends StatelessWidget {
       'A' => Icons.cancel_rounded,
       _ => null,
     };
-    final name = w.name.trim();
+    final l = w.name.trim().isEmpty ? '?' : w.name.trim().characters.first.toUpperCase();
     return SizedBox(
-      width: 53,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        SizedBox(
-          width: 49,
-          height: 47,
-          child: Stack(children: [
-            Container(
-              width: 46,
-              height: 46,
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: attColor(v), width: 2),
-                boxShadow: const [BoxShadow(color: Color(0x1C0B2A6B), blurRadius: 9, offset: Offset(0, 4))],
-              ),
-              child: ClipOval(
-                child: w.photo != null
-                    ? Image.memory(w.photo!, fit: BoxFit.cover, width: 40, height: 40, gaplessPlayback: true)
-                    : const ColoredBox(
-                        color: Color(0xFFE4ECFB),
-                        child: Center(child: Icon(Icons.person_rounded, size: 30, color: Color(0xFF8FA9DB)))),
-              ),
-            ),
-            if (sign != null)
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: Icon(sign, size: 18, color: attColor(v)),
-                ),
-              ),
-          ]),
+      width: 46,
+      height: 46,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(
+          width: 46,
+          height: 46,
+          padding: const EdgeInsets.all(2.5),
+          decoration: BoxDecoration(
+              color: Colors.white, shape: BoxShape.circle, border: Border.all(color: attColor(v), width: 2)),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: Color(0xFFE8EFFC), shape: BoxShape.circle),
+            child: Text(l, style: const TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w600, color: C.nv)),
+          ),
         ),
-        const SizedBox(height: 5),
-        Text(name.isEmpty ? 'No name' : name.split(RegExp(r'\s+')).first,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, color: C.mute)),
+        if (sign != null)
+          Positioned(
+            right: -4,
+            bottom: -3,
+            child: Container(
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: Icon(sign, size: 18, color: attColor(v)),
+            ),
+          ),
       ]),
     );
   }
@@ -835,7 +821,7 @@ class _WorkerCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Column(children: [
               Row(children: [
-                WPhoto(w, width: 50),
+                WPhoto(w, width: 72),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
