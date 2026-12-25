@@ -806,6 +806,9 @@ class _StaffRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = todayStr().substring(0, 7);
+    // advances, borrows and borrow cuts, newest first
+    final tx = w.tx.where((t) => t.kind != 'sal').toList()..sort((a, b) => b.date.compareTo(a.date));
     Widget line(String l, String t) => Padding(
           padding: const EdgeInsets.only(top: 9),
           child: Row(children: [
@@ -857,8 +860,48 @@ class _StaffRow extends StatelessWidget {
         line('Phone', w.phone.isEmpty ? 'Not added' : w.phone),
         line('Monthly salary', inr0(w.salary)),
         line('UPI', w.upi.isEmpty ? 'Not added' : w.upi),
-        if (w.loanLeft > 0) line('Borrow left', inr0(w.loanLeft)),
+        const Padding(padding: EdgeInsets.only(top: 13, bottom: 3), child: Divider(height: 1, color: Color(0xFFE1E7F1))),
+        line('Advance · ${monFull[int.parse(m.substring(5)) - 1]}', inr0(w.sum('adv', m))),
+        line('Borrow taken', inr0(w.sum('loan'))),
+        line('Borrow left', inr0(w.loanLeft)),
+        if (tx.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 13),
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+            decoration: BoxDecoration(color: const Color(0xFFF3F6FC), borderRadius: BorderRadius.circular(14)),
+            child: Column(children: [
+              for (final t in tx.take(3))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    SizedBox(width: 92, child: Text(nice(t.date), style: const TextStyle(fontSize: 13, color: C.ink))),
+                    Expanded(
+                      child: Text(
+                          switch (t.kind) { 'adv' => 'Advance', 'loan' => 'Borrow', _ => 'Borrow cut' },
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink)),
+                    ),
+                    Text('${t.kind == 'rep' ? '− ' : ''}${inr0(t.amt)}',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
+                  ]),
+                ),
+              if (tx.length > 3)
+                InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 2),
+                    child: Text('See all ${tx.length}',
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.nv)),
+                  ),
+                ),
+            ]),
+          ),
         const SizedBox(height: 14),
+        Row(children: [
+          btn('Advance', Icons.add_rounded, C.nv, const Color(0xFFE8EFFC), () => _payWorker(context, w, 'adv', m)),
+          const SizedBox(width: 10),
+          btn('Borrow', Icons.add_rounded, C.nv, const Color(0xFFE8EFFC), () => _payWorker(context, w, 'loan', m)),
+        ]),
+        const SizedBox(height: 10),
         Row(children: [
           btn('Edit', Icons.edit_outlined, C.nv, const Color(0xFFF1F5FC), () => editWorker(context, w)),
           const SizedBox(width: 10),
@@ -1348,13 +1391,13 @@ class _WorkerPageState extends State<WorkerPage> {
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
-                  child: _act(Icons.payments_outlined, 'Pay salary', C.nv, () => _pay(context, w, 'sal', mm))),
+                  child: _act(Icons.payments_outlined, 'Pay salary', C.nv, () => _payWorker(context, w, 'sal', m))),
               const SizedBox(width: 10),
-              Expanded(child: _act(Icons.bolt_rounded, 'Give advance', _amber, () => _pay(context, w, 'adv', mm))),
+              Expanded(child: _act(Icons.bolt_rounded, 'Give advance', _amber, () => _payWorker(context, w, 'adv', m))),
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: _act(Icons.account_balance_outlined, 'Give borrow', _red, () => _pay(context, w, 'loan', mm))),
+              Expanded(child: _act(Icons.account_balance_outlined, 'Give borrow', _red, () => _payWorker(context, w, 'loan', m))),
               const SizedBox(width: 10),
               Expanded(
                   child: _act(Icons.content_cut_rounded, 'Borrow cut', const Color(0xFF0E7490),
@@ -1582,75 +1625,6 @@ class _WorkerPageState extends State<WorkerPage> {
     }
   }
 
-  Future<void> _pay(BuildContext context, Worker w, String kind, WMonth mm) async {
-    final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give borrow' };
-    final suggest = kind == 'sal' ? max(0.0, mm.left) : 0.0;
-    final amt = TextEditingController(text: suggest > 0 ? trimNum(suggest.roundToDouble()) : '');
-    final note = TextEditingController(
-        text: kind == 'sal' ? '${monFull[int.parse(m.substring(5)) - 1]} salary' : (kind == 'adv' ? 'Advance' : 'Borrow'));
-    var useUpi = w.upi.trim().isNotEmpty;
-    final go = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('$title · ${w.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
-                if (kind == 'sal' && mm.cut == 0 && w.loanLeft > 0 && w.emi > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text('Tip: use "Borrow cut" first to cut ${inr0(min(w.emi, w.loanLeft))} from salary.',
-                        style: const TextStyle(fontSize: 12.5, color: _red)),
-                  ),
-                const SizedBox(height: 14),
-                _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
-                _tf(note, 'Note'),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: useUpi,
-                  onChanged: w.upi.trim().isEmpty ? null : (v) => set(() => useUpi = v),
-                  title: const Text('Pay by PhonePe', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(w.upi.trim().isEmpty ? 'Add UPI ID in Edit worker to pay by UPI' : 'Opens your UPI app · ${w.upi}',
-                      style: const TextStyle(fontSize: 12)),
-                ),
-                const SizedBox(height: 6),
-                PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', onTap: () => Navigator.pop(c, true)),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-    final a = numOf(amt.text);
-    if (go != true || a <= 0 || !context.mounted) return;
-    if (useUpi) {
-      await openUpiPay(_upiLink(w, a, note.text));
-      if (!context.mounted) return;
-      final done = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Payment done?'),
-          content: Text('Did ${inr0(a)} go to ${w.name} successfully?'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, paid')),
-          ],
-        ),
-      );
-      if (done != true) return;
-    }
-    final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
-    w.tx.add(WTx(d, kind, a, '${note.text}${useUpi ? ' · UPI' : ' · Cash'}'));
-    await ws.put(w);
-    if (context.mounted) toast(context, 'Saved');
-  }
-
   Widget _sumBox(IconData ic, Color c, String v, String l) => Expanded(
         child: Column(children: [
           Icon(ic, color: c, size: 26),
@@ -1675,6 +1649,77 @@ class _WorkerPageState extends State<WorkerPage> {
           label: Text(l, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         ),
       );
+}
+
+/// Pay salary, give an advance or give a borrow; [m] is the month it belongs to.
+Future<void> _payWorker(BuildContext context, Worker w, String kind, String m) async {
+  final mm = w.month(m);
+  final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give borrow' };
+  final suggest = kind == 'sal' ? max(0.0, mm.left) : 0.0;
+  final amt = TextEditingController(text: suggest > 0 ? trimNum(suggest.roundToDouble()) : '');
+  final note = TextEditingController(
+      text: kind == 'sal' ? '${monFull[int.parse(m.substring(5)) - 1]} salary' : (kind == 'adv' ? 'Advance' : 'Borrow'));
+  var useUpi = w.upi.trim().isNotEmpty;
+  final go = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('$title · ${w.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+              if (kind == 'sal' && mm.cut == 0 && w.loanLeft > 0 && w.emi > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Tip: use "Borrow cut" first to cut ${inr0(min(w.emi, w.loanLeft))} from salary.',
+                      style: const TextStyle(fontSize: 12.5, color: _red)),
+                ),
+              const SizedBox(height: 14),
+              _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
+              _tf(note, 'Note'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: useUpi,
+                onChanged: w.upi.trim().isEmpty ? null : (v) => set(() => useUpi = v),
+                title: const Text('Pay by PhonePe', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(w.upi.trim().isEmpty ? 'Add UPI ID in Edit staff to pay by UPI' : 'Opens your UPI app · ${w.upi}',
+                    style: const TextStyle(fontSize: 12)),
+              ),
+              const SizedBox(height: 6),
+              PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', onTap: () => Navigator.pop(c, true)),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+  final a = numOf(amt.text);
+  if (go != true || a <= 0 || !context.mounted) return;
+  if (useUpi) {
+    await openUpiPay(_upiLink(w, a, note.text));
+    if (!context.mounted) return;
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Payment done?'),
+        content: Text('Did ${inr0(a)} go to ${w.name} successfully?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, paid')),
+        ],
+      ),
+    );
+    if (done != true) return;
+  }
+  final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
+  w.tx.add(WTx(d, kind, a, '${note.text}${useUpi ? ' · UPI' : ' · Cash'}'));
+  await ws.put(w);
+  if (context.mounted) toast(context, 'Saved');
 }
 
 Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
