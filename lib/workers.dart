@@ -522,55 +522,83 @@ class _WorkersPageState extends State<WorkersPage> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: CustomPaint(
-                  painter: const _TicketPainter(),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFE),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: const Color(0xFFE6ECF7)),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 4, offset: Offset(0, 2)),
+                      BoxShadow(color: Color(0x380B2A6B), blurRadius: 30, spreadRadius: -12, offset: Offset(0, 16)),
+                    ],
+                  ),
                   child: Column(children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                      child: IntrinsicHeight(
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          const SizedBox(width: 126, child: _BigDate()),
-                          const SizedBox(width: 18),
-                          Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text('Present today', style: TextStyle(color: C.mute, fontSize: 13)),
-                                  Text('$present / ${ws.list.length}',
-                                      style: const TextStyle(
-                                          color: Color(0xFF0F7A3A), fontSize: 27, height: 1.25, fontWeight: FontWeight.w600)),
-                                  const SizedBox(height: 10),
-                                  Wrap(spacing: 6, runSpacing: 6, children: [
-                                    for (final w in ws.list) _StaffDot(w, w.att[t]),
-                                  ]),
-                                ]),
-                          ),
+                    Row(children: [
+                      const SizedBox(width: 4),
+                      const _DateDial(),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text.rich(TextSpan(children: [
+                            TextSpan(
+                                text: '$present',
+                                style: const TextStyle(color: C.nv, fontSize: 33, height: 1.15, fontWeight: FontWeight.w500)),
+                            TextSpan(
+                                text: '  of ${ws.list.length} present',
+                                style: const TextStyle(color: Color(0xFF5B6780), fontSize: 14)),
+                          ])),
+                          const SizedBox(height: 11),
+                          Wrap(spacing: 5, runSpacing: 9, children: [
+                            for (final w in ws.list) _StaffDot(w, w.att[t]),
+                          ]),
                         ]),
                       ),
-                    ),
-                    // the part under the dotted line
-                    SizedBox(
-                      height: _TicketPainter.foot,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        child: Row(children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: const BoxDecoration(color: Color(0xFFEEF3FF), shape: BoxShape.circle),
-                            child: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: C.nv),
+                    ]),
+                    const SizedBox(height: 18),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(17),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x2E0B2A6B), blurRadius: 16, spreadRadius: -8, offset: Offset(0, 8)),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(17), side: const BorderSide(color: Color(0xFFE9EFF9))),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => _toPaySheet(context, m),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 11, 14, 12),
+                            child: Row(children: [
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                                      style: const TextStyle(color: Color(0xFF5B6780), fontSize: 12.5)),
+                                  Text(inr0(totLeft),
+                                      style: const TextStyle(
+                                          color: C.nv, fontSize: 24, height: 1.3, fontWeight: FontWeight.w500)),
+                                ]),
+                              ),
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: const Color(0xFFE2E9F6)),
+                                  boxShadow: const [
+                                    BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 12, offset: Offset(0, 6)),
+                                  ],
+                                ),
+                                child: const Icon(Icons.chevron_right_rounded, size: 21, color: C.nv),
+                              ),
+                            ]),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: C.mute, fontSize: 13)),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(inr0(totLeft), style: const TextStyle(color: C.nv, fontSize: 22, fontWeight: FontWeight.w600)),
-                        ]),
+                        ),
                       ),
                     ),
                   ]),
@@ -621,110 +649,153 @@ class _WorkersPageState extends State<WorkersPage> {
   }
 }
 
-/// A white card like a ticket: round bites at the sides, a dotted line, and rings in printing colours in the corner.
-class _TicketPainter extends CustomPainter {
-  const _TicketPainter();
-  static const double foot = 60;
-  @override
-  void paint(Canvas c, Size s) {
-    final y = s.height - foot;
-    final card = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(20)));
-    final bites = Path()
-      ..addOval(Rect.fromCircle(center: Offset(0, y), radius: 10))
-      ..addOval(Rect.fromCircle(center: Offset(s.width, y), radius: 10));
-    final p = Path.combine(PathOperation.difference, card, bites);
-    c.drawPath(
-        p.shift(const Offset(0, 4)),
-        Paint()
-          ..color = const Color(0x1A0B2A6B)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
-    c.drawPath(p, Paint()..color = Colors.white);
-    c.save();
-    c.clipPath(p);
-    const rings = [
-      (26.0, Color(0xFF1D4ED8)),
-      (42.0, Color(0xFF00A6D6)),
-      (58.0, Color(0xFFD6168B)),
-      (74.0, Color(0xFFF5B400)),
-    ];
-    for (final (r, col) in rings) {
-      c.drawCircle(
-          Offset(s.width, 0),
-          r,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 7
-            ..color = col.withAlpha(40));
-    }
-    c.restore();
-    final dot = Paint()..color = const Color(0xFFB9C6DD);
-    for (var x = 20.0; x < s.width - 18; x += 8) {
-      c.drawCircle(Offset(x, y), 1.3, dot);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TicketPainter o) => false;
+/// What each worker still gets this month; a tap opens the worker.
+void _toPaySheet(BuildContext context, String m) {
+  sheet<void>(context, title: '${monFull[int.parse(m.substring(5)) - 1]} salary to pay', children: [
+    for (final w in ws.list)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: WAvatar(w, size: 42),
+        title: Text(w.name.isEmpty ? 'No name' : w.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: C.ink)),
+        subtitle: Text('Salary ${inr0(w.salary)}', style: const TextStyle(fontSize: 12.5, color: C.mute)),
+        trailing: Text(inr0(max(0, w.month(m).left)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
+        onTap: () {
+          final nav = Navigator.of(context);
+          nav.pop();
+          nav.push(MaterialPageRoute(builder: (_) => WorkerPage(id: w.id)));
+        },
+      ),
+  ]);
 }
 
-/// Today as a leaf of a wall calendar: two rings, the month, a big date, the day of the week.
-class _BigDate extends StatelessWidget {
-  const _BigDate();
+/// Today in a white dial: raised at the rim, sunk in the middle.
+class _DateDial extends StatelessWidget {
+  const _DateDial();
   @override
   Widget build(BuildContext context) {
     final d = DateTime.now();
-    Widget ring() => Container(
-        width: 6, height: 15, decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(3)));
-    return Stack(clipBehavior: Clip.none, children: [
-      Container(
-        margin: const EdgeInsets.only(top: 6),
-        padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(16)),
+    return SizedBox(
+      width: 130,
+      height: 130,
+      child: CustomPaint(
+        painter: const _DialPainter(),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('${monFull[d.month - 1]} ${d.year}',
-              maxLines: 1, style: const TextStyle(color: C.mute, fontSize: 12, fontWeight: FontWeight.w400)),
-          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 58, height: 1.15, fontWeight: FontWeight.w600)),
           Text(_wkFull[d.weekday - 1],
-              maxLines: 1, style: const TextStyle(color: C.nv, fontSize: 15, fontWeight: FontWeight.w500)),
+              style: const TextStyle(color: Color(0xFF5B6780), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
+          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 42, height: 1.12, fontWeight: FontWeight.w600)),
+          Text('${_mShort[d.month - 1]} ${d.year}',
+              style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 12, height: 1.3, fontWeight: FontWeight.w500)),
         ]),
       ),
-      Positioned(left: 28, top: 0, child: ring()),
-      Positioned(right: 28, top: 0, child: ring()),
-    ]);
+    );
   }
 }
 
-/// A worker's photo with a small sign: came, half day, absent, not marked yet.
+class _DialPainter extends CustomPainter {
+  const _DialPainter();
+  @override
+  void paint(Canvas c, Size s) {
+    final o = s.center(Offset.zero), r = s.width / 2, i = r - 13;
+    Paint soft(Color k, double b) => Paint()
+      ..color = k
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, b);
+    c.drawCircle(o + const Offset(7, 9), r - 2, soft(const Color(0x330B2A6B), 9));
+    c.drawCircle(o + const Offset(-5, -5), r - 2, soft(Colors.white, 7));
+    final box = Rect.fromCircle(center: o, radius: r);
+    c.drawCircle(
+        o,
+        r,
+        Paint()
+          ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Colors.white, Color(0xFFEBF0FA)]).createShader(box));
+    final well = Path()..addOval(Rect.fromCircle(center: o, radius: i));
+    c.drawPath(
+        well,
+        Paint()
+          ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFEEF3FB), Colors.white]).createShader(box));
+    // the shadow inside the rim falls from the top left
+    c.save();
+    c.clipPath(well);
+    c.drawCircle(
+        o + const Offset(3, 4),
+        i + 4,
+        soft(const Color(0x260B2A6B), 4)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8);
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter o) => false;
+}
+
+/// A worker's photo in a round line: green for present, red for absent, with a tick or a cross, and the name.
 class _StaffDot extends StatelessWidget {
   final Worker w;
   final String? v;
   const _StaffDot(this.w, this.v);
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 46,
-        height: 44,
-        child: Stack(children: [
-          WAvatar(w, size: 42),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Icon(
-                  switch (v) {
-                    'P' => Icons.check_circle_rounded,
-                    'H' => Icons.timelapse_rounded,
-                    'A' => Icons.cancel_rounded,
-                    _ => Icons.radio_button_unchecked_rounded,
-                  },
-                  size: 19,
-                  color: attColor(v)),
+  Widget build(BuildContext context) {
+    final sign = switch (v) {
+      'P' => Icons.check_circle_rounded,
+      'H' => Icons.timelapse_rounded,
+      'A' => Icons.cancel_rounded,
+      _ => null,
+    };
+    final name = w.name.trim();
+    return SizedBox(
+      width: 53,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          width: 49,
+          height: 47,
+          child: Stack(children: [
+            Container(
+              width: 46,
+              height: 46,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: attColor(v), width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x1C0B2A6B), blurRadius: 9, offset: Offset(0, 4))],
+              ),
+              child: ClipOval(
+                child: w.photo != null
+                    ? Image.memory(w.photo!, fit: BoxFit.cover, width: 40, height: 40, gaplessPlayback: true)
+                    : const ColoredBox(
+                        color: Color(0xFFE4ECFB),
+                        child: Center(child: Icon(Icons.person_rounded, size: 30, color: Color(0xFF8FA9DB)))),
+              ),
             ),
-          ),
-        ]),
-      );
+            if (sign != null)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: Icon(sign, size: 18, color: attColor(v)),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 5),
+        Text(name.isEmpty ? 'No name' : name.split(RegExp(r'\s+')).first,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, color: C.mute)),
+      ]),
+    );
+  }
 }
 
 class _WorkerCard extends StatelessWidget {
