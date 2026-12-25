@@ -435,3 +435,8 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .mtop .tabs button.on:after,.stabs button.on:after,.cn button.on:before{background:#8F99A8!important}.exp7 button.on{background:#222934}.tbar .ib.on,.mbar2 .ib.on{background:#2F3641!important;box-shadow:inset 0 0 0 1px #465060!important}
 .four .btn.lit,.btn.lit,.cf .btn.lit{background:#2F3641!important;color:#fff!important;box-shadow:inset 0 0 0 1px #465060!important}
 .trb .bx,.jt.has,.trb.on .bx{background:#39424F!important;color:#fff!important;box-shadow:0 0 0 1px #0008,0 0 0 2px #6B758433!important}
+/* tools without boxes: only the chosen one has one */
+.tbar .ib{background:none!important;box-shadow:none!important}.tbar .ib:hover{background:#ffffff0f!important}.tbar .ib.on{background:#2F3641!important;box-shadow:inset 0 0 0 1px #465060!important}.tbar .stb{background:none!important;box-shadow:none!important;border-color:transparent!important}.tbar .stb:hover{background:#ffffff0f!important}
+/* names of the tracks: one quiet colour, sound only a little different */
+.names{background:#11151C!important;border-right:1px solid #232A35!important}.names .n{background:#161B24!important;box-shadow:none!important;padding-left:12px!important}.names .n:before{display:none!important}.names .n.k-audio{background:#171D29!important}.names .n.k-overs{background:#141921!important}
+.names .n span{color:#D3D8DF!important;font-weight:400!important}.names .n>.ic,.names .n.k-audio>.ic{color:#A3ABB8!important}.names .n button{background:none!important;box-shadow:none!important}.names .n button:hover{background:#ffffff12!important}.names .n .kb.on{background:#2F3641!important;box-shadow:inset 0 0 0 1px #465060!important}
