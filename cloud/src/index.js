@@ -8,6 +8,7 @@
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const FACE_OK = 0.55; // likeness needed between today's face and the registered one
+const FACE_RESET = 0.6; // a little stricter for choosing a new password
 const MAX_BODY = 3_500_000;
 
 class Err extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -121,6 +122,29 @@ async function dropPhotos(env, prefix) {
   if (l.objects.length) await env.BUCKET.delete(l.objects.map((o) => o.key));
 }
 
+// A Google sign-in is good only if Google signed it, for this app, and the email is a checked one.
+let gKeys = null, gUntil = 0;
+async function googleEmail(env, t) {
+  const [h, p, s] = String(t || '').split('.');
+  if (!h || !p || !s) throw new Err(400, 'Google login did not finish.');
+  const bytes = (x) => Uint8Array.from(unb64u(x), (c) => c.charCodeAt(0));
+  let head, body;
+  try { head = JSON.parse(dec.decode(bytes(h))); body = JSON.parse(dec.decode(bytes(p))); } catch { throw new Err(400, 'Google login did not finish.'); }
+  if (!gKeys || Date.now() > gUntil || !gKeys.some((k) => k.kid === head.kid)) {
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+    if (!r.ok) throw new Err(503, 'Google is not answering. Try again.');
+    gKeys = (await r.json()).keys; gUntil = Date.now() + 3600e3;
+  }
+  const jwk = gKeys.find((k) => k.kid === head.kid), now = Date.now() / 1000;
+  const bad = new Err(403, 'Google login is not correct.');
+  if (!jwk || head.alg !== 'RS256') throw bad;
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, bytes(s), enc.encode(h + '.' + p)))) throw bad;
+  if (body.aud !== env.GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(body.iss)) throw bad;
+  if (!(body.exp > now) || body.email_verified !== true || !body.email) throw bad;
+  return String(body.email).toLowerCase();
+}
+
 // India time
 const day = (ms = Date.now()) => new Date(ms + 19800e3).toISOString().slice(0, 10);
 const monthIn = (s) => (/^\d{4}-\d{2}$/.test(s || '') ? s : day().slice(0, 7));
@@ -153,6 +177,24 @@ const R = {
     const id = String(b.id || '').trim(), m = Object.hasOwn(sh.members, id) ? sh.members[id] : null;
     await guard(env, req, 'staff' + id, async () => !!m && same(await hashPw(pw, m.salt), m.hash));
     return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
+  },
+
+  'POST /owner/google': async (req, env, b) => {
+    const email = await googleEmail(env, b.idToken), o = (await shop(env)).owner;
+    if (!o) throw new Err(404, 'First open the owner account once with the shop code.');
+    if (email !== o.email) throw new Err(403, 'This Google account is not the owner of the shop.');
+    return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
+  },
+
+  // Staff who forgot the password choose a new one themselves: ID, their email and their own face.
+  'POST /forgot': async (req, env, b) => {
+    const id = String(b.id || '').trim(), email = String(b.email || '').trim().toLowerCase(), pw = pwIn(b.password);
+    if (!vecOk(b.emb)) throw new Err(400, 'Face is not clear.');
+    const e = unit(b.emb), sh = await shop(env), m = Object.hasOwn(sh.members, id) ? sh.members[id] : null;
+    await guard(env, req, 'forgot' + id, async () => !!m && m.email === email && Math.max(...m.emb.map((x) => like(x, e))) >= FACE_RESET);
+    const p = await newPw(pw), ver = rnd(6);
+    await editShop(env, (s) => { Object.assign(s.members[id], p, { ver }); });
+    return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, ver) });
   },
 
   'POST /register': async (req, env, b) => {

@@ -137,6 +137,9 @@ class Cloud extends ChangeNotifier {
       _keep(await api('POST', '/owner/setup', {'code': code, 'email': email, 'password': pw}));
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
+  Future<void> ownerGoogle(String idToken) async => _keep(await api('POST', '/owner/google', {'idToken': idToken}));
+  Future<void> forgot(String id, String email, String pw, List<double> emb) async =>
+      _keep(await api('POST', '/forgot', {'id': id, 'email': email, 'password': pw, 'emb': emb}));
   Future<void> staffLogin(String id, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'staff', 'id': id, 'password': pw}));
   Future<void> register(Map<String, dynamic> who, List<Uint8List> photos, List<List<double>> emb) async =>
