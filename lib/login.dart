@@ -510,8 +510,12 @@ class _StaffHomeState extends State<StaffHome> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => _DonePage(kind: kind, name: '${me!['name']}', id: cloud.id ?? '', ms: ms)));
       }
     } on CloudErr catch (e) {
-      if (mounted) setState(() => err = e.msg);
+      HapticFeedback.heavyImpact();
       _load();
+      if (mounted) {
+        setState(() => busy = false);
+        if (await _failSheet(context, e) && mounted) Future.microtask(() => _mark(kind));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -686,6 +690,54 @@ class DayLine extends StatelessWidget {
   }
 }
 
+/// Says why the face login did not work and what to do; true = try again now.
+Future<bool> _failSheet(BuildContext context, CloudErr e) async {
+  final face = e.status == 422, net = e.status == 0, again = face || net || e.status >= 500;
+  Widget tip(IconData ic, String t) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(children: [
+          Icon(ic, size: 21, color: C.nv),
+          const SizedBox(width: 12),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 14.5, height: 1.35, color: C.ink))),
+        ]),
+      );
+  final r = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 26, 24, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 74,
+            height: 74,
+            decoration: const BoxDecoration(color: Color(0xFFFDF0F0), shape: BoxShape.circle),
+            child: Icon(face ? Icons.face_retouching_off_rounded : net ? Icons.wifi_off_rounded : Icons.info_outline_rounded,
+                size: 38, color: const Color(0xFFDC2626)),
+          ),
+          const SizedBox(height: 16),
+          Text(face ? 'Face did not match' : net ? 'No internet' : 'Not done',
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: C.ink)),
+          const SizedBox(height: 6),
+          if (face) ...[
+            tip(Icons.wb_sunny_outlined, 'Stand where light falls on your face'),
+            tip(Icons.remove_red_eye_outlined, 'Remove cap, mask or dark glasses'),
+            tip(Icons.support_agent_rounded, 'Still not working? The owner can mark you present'),
+          ] else
+            Text(net ? 'Your attendance is not saved yet. Turn on the internet and try again.' : e.msg,
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.45, color: C.ink)),
+          const SizedBox(height: 22),
+          BigBtn(again ? 'Try again' : 'OK', onTap: () => Navigator.pop(c, again)),
+          if (again) TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Close', style: TextStyle(color: C.ink))),
+        ]),
+      ),
+    ),
+  );
+  return r == true;
+}
+
 class _DonePage extends StatelessWidget {
   final String kind, name, id;
   final int ms;
@@ -700,14 +752,32 @@ class _DonePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(26, 20, 26, 26),
           child: Column(children: [
             const Spacer(),
-            Container(
-              width: 112,
-              height: 112,
-              decoration: const BoxDecoration(color: kGreen, shape: BoxShape.circle),
-              child: const Icon(Icons.check_rounded, size: 70, color: Colors.white),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.elasticOut,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 150,
+                height: 150,
+                padding: const EdgeInsets.all(15),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3FAF5),
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: Color(0x240E8439), blurRadius: 16, offset: Offset(0, 6))],
+                ),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17A04A), kGreen, Color(0xFF0A6E2F)]),
+                  ),
+                  child: const Icon(Icons.check_rounded, size: 74, color: Colors.white),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
-            Text(kind == 'in' ? 'Present' : 'Logout done', style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w600, color: kGreen)),
+            Text(kind == 'in' ? 'You are present' : 'Logout done', style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w600, color: kGreen)),
             const SizedBox(height: 6),
             Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: C.ink)),
             const SizedBox(height: 26),

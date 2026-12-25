@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
 import 'package:flutter_litert/flutter_litert.dart';
@@ -178,7 +179,9 @@ class FaceScanPage extends StatefulWidget {
   State<FaceScanPage> createState() => _FaceScanPageState();
 }
 
-class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver {
+class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+  bool ok = false; // the scan is complete
   CameraController? cam;
   final det = FaceDetector(
       options: FaceDetectorOptions(
@@ -239,6 +242,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     WidgetsBinding.instance.removeObserver(this);
     done = true;
     _late?.cancel();
+    sweep.dispose();
     cam?.dispose();
     det.close();
     super.dispose();
@@ -246,6 +250,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   void _tell(String s, double p) {
     if (!mounted || (say == s && part == p)) return;
+    if (p > part) HapticFeedback.selectionClick();
     setState(() {
       say = s;
       part = p;
@@ -359,11 +364,17 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (done) return;
     done = true;
     _late?.cancel();
-    _tell('Done', 1);
+    HapticFeedback.mediumImpact();
+    sweep.stop();
+    setState(() {
+      ok = true;
+      say = 'Done';
+      part = 1;
+    });
     try {
       await cam?.stopImageStream();
     } catch (_) {}
-    await Future.delayed(const Duration(milliseconds: 450));
+    await Future.delayed(const Duration(milliseconds: 950));
     if (mounted) Navigator.pop(context, FaceShots(emb, photos));
   }
 
@@ -382,11 +393,18 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
             SizedBox(
               width: size,
               height: size,
-              child: CustomPaint(
-                painter: _RingPainter(part),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: part),
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
+                builder: (_, p, child) => AnimatedBuilder(
+                  animation: sweep,
+                  builder: (_, __) => CustomPaint(painter: _RingPainter(p, ok || k == null ? null : sweep.value), child: child),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(28),
-                  child: ClipOval(
+                  child: Stack(fit: StackFit.expand, children: [
+                  ClipOval(
                     child: ColoredBox(
                       color: const Color(0xFFE8EFFC),
                       child: k == null || !k.value.isInitialized
@@ -404,15 +422,32 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                             ),
                     ),
                   ),
+                  if (ok)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 520),
+                      curve: Curves.easeOutBack,
+                      builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * v, child: child)),
+                      child: Container(
+                        decoration: const BoxDecoration(color: Color(0xE60E8439), shape: BoxShape.circle),
+                        child: const Icon(Icons.check_rounded, size: 120, color: Colors.white),
+                      ),
+                    ),
+                  ]),
                 ),
               ),
             ),
             const SizedBox(height: 30),
             SizedBox(
               height: 60,
-              child: Text(problem ?? say,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: problem == null ? 20 : 16, height: 1.35, fontWeight: FontWeight.w600, color: C.ink)),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Text(problem ?? say,
+                    key: ValueKey(problem ?? say),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: problem == null ? 20 : 16, height: 1.35, fontWeight: FontWeight.w600, color: ok ? kGreen : C.ink)),
+              ),
             ),
             const Spacer(flex: 2),
             if (widget.register)
@@ -448,7 +483,8 @@ const kGreen = Color(0xFF0E8439);
 
 class _RingPainter extends CustomPainter {
   final double part;
-  _RingPainter(this.part);
+  final double? sweep; // a light that goes round while the face is being looked for
+  _RingPainter(this.part, this.sweep);
   @override
   void paint(Canvas c, Size s) {
     final m = s.center(Offset.zero), r = s.width / 2;
@@ -459,15 +495,17 @@ class _RingPainter extends CustomPainter {
     for (var i = 0; i < 72; i++) {
       final a = i * 2 * pi / 72 - pi / 2, on = i < (part * 72).round();
       final d = Offset(cos(a), sin(a));
+      final gap = sweep == null ? 1.0 : (sweep! - i / 72) % 1.0;
+      final glow = on || gap > .22 ? 0.0 : 1 - gap / .22;
       c.drawLine(m + d * (r - 20), m + d * (r - 9), Paint()
-        ..color = on ? kGreen : const Color(0xFFB9C6DD)
-        ..strokeWidth = on ? 2.8 : 1.4
+        ..color = on ? kGreen : Color.lerp(const Color(0xFFC5D0E3), C.nv, glow)!
+        ..strokeWidth = on ? 2.8 : 1.4 + glow
         ..strokeCap = StrokeCap.round);
     }
   }
 
   @override
-  bool shouldRepaint(_RingPainter o) => o.part != part;
+  bool shouldRepaint(_RingPainter o) => o.part != part || o.sweep != sweep;
 }
 
 /// A white page's top: a round back button and the title in the middle.
