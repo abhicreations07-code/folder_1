@@ -50,12 +50,12 @@ jobs:
           python3 ci/files_patch.py
           printf '\nkotlin.jvm.target.validation.mode=ignore\n' >> android/gradle.properties
           # the face model's optional parts are not in the app
-          printf '%s\n' '-dontwarn org.tensorflow.lite.gpu.**' '-keep class org.tensorflow.lite.** { *; }' '-dontwarn com.google.mlkit.**' > android/app/proguard-rules.pro
+          printf '%s\n' '-dontwarn org.tensorflow.lite.**' '-dontwarn com.google.ai.edge.litert.**' '-dontwarn com.google.mlkit.**' > android/app/proguard-rules.pro
           cp assets/img/owner.jpg android/app/src/main/res/drawable/owner_photo.jpg
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
           for g in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$g" ] && sed -i -E 's/applicationId( =)? "[^"]*"/applicationId\1 "com.abhicreations.maniraj"/' "$g" && grep -n applicationId "$g"
-            [ -f "$g" ] && sed -i -E 's/minSdk( =|Version)? *flutter\.minSdkVersion/minSdk = 26/' "$g" && grep -n minSdk "$g"
+            [ -f "$g" ] && sed -i -E 's/minSdk( =|Version)? *flutter\.minSdkVersion/minSdk = 24/' "$g" && grep -n minSdk "$g"
           done
 
       - name: Black launch screen
