@@ -524,7 +524,7 @@ class _WorkersPageState extends State<WorkersPage> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Container(
                   width: double.infinity,
-                  // As high as the white box on the home page: 126 above the line, 47 below it.
+                  // As high as the white box on the home page: 119 above the line, 53 below it.
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFE),
                     borderRadius: BorderRadius.circular(24),
@@ -536,7 +536,7 @@ class _WorkersPageState extends State<WorkersPage> {
                   ),
                   child: Column(children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 13, 0, 13),
+                      padding: const EdgeInsets.fromLTRB(16, 13, 0, 16),
                       child: Row(children: [
                         const _DateBox(),
                         const SizedBox(width: 18),
@@ -573,8 +573,8 @@ class _WorkersPageState extends State<WorkersPage> {
                       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
                       onTap: () => _toPaySheet(context, m),
                       child: Container(
-                        constraints: const BoxConstraints(minHeight: 46),
-                        padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                        constraints: const BoxConstraints(minHeight: 52),
+                        padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
                         child: Row(children: [
                           Expanded(
                             child: Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
@@ -668,16 +668,16 @@ class _DateBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = DateTime.now();
     return SizedBox(
-      width: 100,
-      height: 100,
+      width: 90,
+      height: 90,
       child: CustomPaint(
         painter: const _DateBoxPainter(),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
-              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 11, height: 1.25, fontWeight: FontWeight.w500)),
-          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 39, height: 1.1, fontWeight: FontWeight.w600)),
+              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 10.5, height: 1.25, fontWeight: FontWeight.w500)),
+          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 34, height: 1.1, fontWeight: FontWeight.w600)),
           Text('${_mShort[d.month - 1]} ${d.year}',
-              style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 11, height: 1.3, fontWeight: FontWeight.w500)),
+              style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w500)),
         ]),
       ),
     );
