@@ -327,6 +327,9 @@ const R = {
     const key = `db/owner/bill/${m}.json`, none = { ver: 0, items: {} };
     const reply = (s, mine, also) => ({ ver: s.ver, items: Object.entries(s.items).filter(([i, x]) => also?.has(i) || (x.v > since && !mine.has(i))).map(([id, x]) => (x.d ? { id, d: 1 } : { id, b: x.b })) });
     if (!put.length && !del.length) return json(reply((await read(env, key, none)).v, new Set()));
+    // before the first change of a day, the file as it was is put aside and never touched again
+    const old = await env.BUCKET.get(key);
+    if (old) await env.BUCKET.put(`db/owner/old/bill/${m}/${day()}.json`, await old.arrayBuffer(), { onlyIf: { etagDoesNotMatch: '*' } });
     return json(await change(env, key, none, (s) => {
       const v = ++s.ver, mine = new Set(), also = new Set();
       for (const { b: bill, n } of put) {
