@@ -1,6 +1,6 @@
 // Files: details, pictures for the timeline, decoded sound.
 import * as MB from '../lib/mediabunny.mjs';
-import{clamp,dur,bend,ramped,vAt}from'./model.js';
+import{level,pointsOf,srcOf,clamp,dur,bend,ramped,vAt}from'./model.js';
 import{setUrl}from'./gl.js';
 export const api=window.pc||await(await import('./dev.js')).default();
 export const url=u=>/^a\//.test(u)?u:api.url(u);setUrl(url);
@@ -95,9 +95,10 @@ export function sounds(p){const l=[];let t=p.lead||0;for(const c of p.clips){con
   for(const c of p.layers)if(c.type==='video'&&c.hasAudio&&!c.mute&&c.volume>0)l.push({it:c,startMs:c.startMs,ms:dur(c)});for(const a of p.audio)if(!a.mute&&a.volume>0)l.push({it:a,startMs:a.startMs,ms:dur(a)});return l;}
 /** Puts one ready sound on the clock: fromMs of the project is heard at context time [at]. */
 function put(x,dest,s,q,fromMs,at,nodes){const late=Math.max(0,fromMs-s.startMs)/1000,len=s.ms/1000,begin=at+Math.max(0,s.startMs-fromMs)/1000,n=x.createBufferSource(),g=x.createGain(),v=s.it.volume,fi=Math.min(len,(s.it.fadeIn||0)/1000),fo=Math.min(len,(s.it.fadeOut||0)/1000);n.buffer=q.buf;
-  const T=k=>begin+(k-late),lv=k=>{let y=v;if(fi&&k<fi)y*=bend(k/fi,s.it.fic);if(fo&&k>len-fo)y*=bend((len-k)/fo,s.it.foc);return y;},to=k=>{if(k>late+.003&&k<len-.003)g.gain.linearRampToValueAtTime(lv(k),T(k));};
+  const T=k=>begin+(k-late),K=!!s.it.vk?.length,lv=k=>{let y=v;if(K)y*=level(s.it,srcOf(s.it,k*1000));if(fi&&k<fi)y*=bend(k/fi,s.it.fic);if(fo&&k>len-fo)y*=bend((len-k)/fo,s.it.foc);return y;},to=k=>{if(k>late+.003&&k<len-.003)g.gain.linearRampToValueAtTime(lv(k),T(k));};
   // two milliseconds at each end, so that a cut does not click
-  g.gain.setValueAtTime(0,Math.max(0,begin));g.gain.linearRampToValueAtTime(lv(late+.002),begin+.002);if(fi)for(let i=1;i<=12;i++)to(fi*i/12);const l=Math.max(late+.003,len-Math.max(fo,.003));if(l<len)g.gain.setValueAtTime(lv(l),T(l));if(fo)for(let i=1;i<12;i++)to(len-fo+fo*i/12);g.gain.linearRampToValueAtTime(0,T(Math.max(len,late+.006)));
+  g.gain.setValueAtTime(0,Math.max(0,begin));g.gain.linearRampToValueAtTime(lv(late+.002),begin+.002);if(K){/* volume points: every point, some steps between them and the fades, in the order of time */const E=.003,S=new Set([len-E]),add=(a,z,n)=>{for(let i=0;i<=n;i++)S.add(a+(z-a)*i/n);},P=[0,...pointsOf(s.it).map(q=>q[1]/1000),len];for(let i=1;i<P.length;i++)add(P[i-1],P[i],s.it.ramp?12:4);if(fi)add(0,fi,16);if(fo)add(len-fo,len,16);for(const k of[...S].sort((a,b)=>a-b))if(k>late+E&&k<=len-E)g.gain.linearRampToValueAtTime(lv(k),T(k));g.gain.linearRampToValueAtTime(0,T(Math.max(len,late+.006)));}else{
+  if(fi)for(let i=1;i<=12;i++)to(fi*i/12);const l=Math.max(late+.003,len-Math.max(fo,.003));if(l<len)g.gain.setValueAtTime(lv(l),T(l));if(fo)for(let i=1;i<12;i++)to(len-fo+fo*i/12);g.gain.linearRampToValueAtTime(0,T(Math.max(len,late+.006)));}
   let end=g;if(s.it.duck?.length){const k=x.createGain(),low=.24;k.gain.setValueAtTime(1,Math.max(0,begin-.01));let was=late;for(const[a,z]of s.it.duck){const A=a/1000-.22,Z=z/1000+.45;if(Z<=late)continue;if(A>was){k.gain.setValueAtTime(1,T(Math.max(late,A)));k.gain.linearRampToValueAtTime(low,T(Math.max(late+.02,A+.22)));}else k.gain.setValueAtTime(low,Math.max(begin,T(Math.max(late,was))));if(Z<len){k.gain.setValueAtTime(low,T(Math.max(late+.03,Z-.4)));k.gain.linearRampToValueAtTime(1,T(Math.max(late+.05,Z)));}was=Z;}g.connect(k);nodes.push(k);end=k;}
   n.connect(effect(x,s.it.snd|0,g,begin));end.connect(dest);n.start(begin,q.off+late,Math.max(.01,len-late));nodes.push(n,g);}
 const quiet=nodes=>nodes.forEach(n=>{try{n.stop?.();}catch{}n.disconnect();});
@@ -106,4 +107,4 @@ export async function schedule(x,dest,p,fromMs,at,endMs=1e12){const nodes=[];awa
 /** For listening: starts at once; a sound that is still being prepared joins at the right place when it is ready. */
 export function listen(x,dest,p,fromMs,at){const nodes=[];let off=false;for(const s of sounds(p)){if(s.startMs+s.ms<=fromMs)continue;piece(s.it).then(q=>{if(off||!q)return;const n=Math.max(at,x.currentTime+.015),f=fromMs+(n-at)*1000;if(s.startMs+s.ms>f+20)put(x,dest,s,q,f,n,nodes);}).catch(e=>console.warn('sound',s.it.name,e));}return{at,stop(){off=true;quiet(nodes);}};}
 /** Changes only when what is heard changes. */
-export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.ramp,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr,i.duck]));
+export const heard=p=>JSON.stringify(sounds(p).map(({it:i,startMs,ms})=>[i.uri,i.inMs,i.outMs,startMs,ms,i.speed,i.ramp,i.volume,i.fadeIn,i.fadeOut,i.fic,i.foc,i.snd,i.nr,i.duck,i.vk]));

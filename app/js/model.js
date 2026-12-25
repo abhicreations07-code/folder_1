@@ -9,6 +9,12 @@ export function shot(m){
     zoom:1,ox:0,oy:0,ang:0,fi:.85,fxi:.7,aind:.5,aoutd:.5,fit:'fit',filter:'',lut:'',luk:0,tr:'',rot90:0,bg:1,fx:0,ain:0,aout:0,move:0,combo:0,comboI:1,trMs:0,fadeIn:0,fadeOut:0,vin:0,vout:0,fic:0,foc:0,bgCol:[0,0,0],...structuredClone(m)};
   if(s.outMs==null)s.outMs=s.type==='image'?4000:s.srcMs;
   s.adj=Array.from({length:53},(_,i)=>(m.adj&&m.adj[i])||0); return s;}
+/** Volume points: [[moment in the source file, level], ...], straight between them. The level is counted times the volume. Kept in source time, so they stay on their word when the sound is cut, moved or made faster. */
+export function level(x,src){const l=x.vk;if(!l?.length)return 1;if(src<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(src<l[i][0]){const[a,p]=l[i-1],[b,q]=l[i];return p+(q-p)*(src-a)/Math.max(1,b-a);}return l.at(-1)[1];}
+/** Puts a point at this moment; the sound stays as it was until the point is moved. Gives its number. */
+export function setPoint(x,src,g){src=Math.round(src);const l=x.vk??=[],j=l.findIndex(q=>Math.abs(q[0]-src)<25);if(j>=0){if(g!=null)l[j][1]=g;return j;}const v=g??level(x,src);let i=l.findIndex(q=>q[0]>src);if(i<0)i=l.length;l.splice(i,0,[src,v]);return i;}
+/** The points that can be seen: [number, ms from the beginning of the clip, level]. */
+export const pointsOf=x=>(x.vk||[]).map(([s,g],i)=>[i,ltOf(x,s),g]).filter(q=>q[1]>=-1&&q[1]<=dur(x)+1);
 export const sound=m=>({id:newId(),name:'Audio',kind:'music',srcMs:0,startMs:0,inMs:0,outMs:m.srcMs,fadeIn:0,fadeOut:0,fic:0,foc:0,snd:0,nr:0,speed:1,volume:1,...structuredClone(m)});
 export const over=m=>({id:newId(),kind:'text',text:'',font:'Ramabhadra',uri:'',x:.5,y:.5,scale:1,rot:0,aspect:1,stroke:0,boxA:0,alpha:1,startMs:0,endMs:3000,color:'#FFFFFF',color2:'',strokeColor:'#000000',boxColor:'#000000',glow:'',ain:0,aout:0,loop:0,align:1,deco:0,decoColor:'#FFC247',frame:0,shadow:false,shadowSize:1,lineGap:1,letterGap:0,wordGap:0,wide:1,boxW:1,bold:0,slant:0,sub:false,...structuredClone(m)});
 // ---- speed that changes on the way: ramp = [[moment in the file in ms, speed], ...], smooth between the points

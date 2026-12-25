@@ -390,3 +390,18 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .tile .im.snd{background:#1B212A!important;color:#AEB6C0}.im.snd>.ic{position:absolute;left:8px;top:8px;width:15px;height:15px}.im.snd canvas{position:absolute;left:10%;top:32%;width:80%;height:36%;opacity:.85}
 .jus.list .im.snd canvas{display:none}.jus.list .im.snd>.ic{position:static}
 .mrow{min-height:40px!important;padding-top:3px!important;padding-bottom:3px!important}.mrow b{font-size:12.5px!important;font-weight:500!important}.mrow i{font-size:11px!important}.mrow .pl{width:28px!important;height:28px!important}
+
+/* volume line and its points */
+.vp{position:absolute;z-index:4;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:#C9CFD8;border-radius:1.5px;transform:rotate(45deg);box-shadow:0 0 0 1px #000a;cursor:move}.vp:before{content:"";position:absolute;inset:-6px}.vp:hover{background:#fff;transform:rotate(45deg) scale(1.25)}.vp.on{background:#fff;box-shadow:0 0 0 1.5px #0E1116,0 0 0 2.5px #fff}.it.drag .vp{display:none}
+.in.online,.in.online .it{cursor:ns-resize!important}.vtip{position:fixed;z-index:999;pointer-events:none;background:#0B0E13F2;color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;box-shadow:0 0 0 1px #ffffff26;white-space:pre}
+.vpb{margin:9px 0 12px}
+
+/* the names of the tracks: a box for each, video and audio apart */
+.names{background:#0C1016!important;border-right:2px solid #2B3340!important}
+.names .n{background:#1D242F!important;border-radius:0!important;box-shadow:inset 0 1px 0 #343D4B,inset 0 -1px 0 #343D4B;padding-left:13px!important}.names .n:before{display:block!important;left:0;top:0;height:100%;width:3px;margin:0;border-radius:0;background:#C9CFD8}
+.names .n.k-audio{background:#19202E!important}.names .n.k-audio:before{background:#7F90B8}.names .n.k-overs{background:#171C25!important}.names .n.k-overs:before{background:#5C6675}
+.names .n span{color:#EDF0F4!important;font-weight:500}.names .n.k-audio>.ic{color:#A9B6D6}.names .n>.ic{color:#D5DAE2}
+.sepl{position:absolute;left:0;right:0;height:1.5px;background:#465062;z-index:2;pointer-events:none}.lane{border-radius:0!important;box-shadow:inset 0 1px 0 #262D39,inset 0 -1px 0 #262D39}.lane.grow{box-shadow:none!important}
+
+.names .n .kb.on,.tbar .ib.on[aria-label^="Volume points"]{background:#E6EAEE!important;color:#11151C!important;opacity:1}.in.kmode .it.audio{cursor:crosshair}.names .n{gap:5px!important}
+.names{width:152px}

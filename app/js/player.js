@@ -1,7 +1,7 @@
 // Playing on the screen: video elements follow the sound clock; every picture is drawn by gl.js.
 import{AC,listen,heard,limiter,url,lightOf,lightEvents}from'./media.js';
 import{Renderer,loadPhoto,onPhoto}from'./gl.js';
-import{dur,startOf,clipAt,total,reach,canvasSize,clamp,trAt,vAt,smooth}from'./model.js';
+import{trLen,trPre,srcAt,dur,startOf,clipAt,total,reach,canvasSize,clamp,trAt,vAt,smooth}from'./model.js';
 const images=new Map();
 export function image(uri,cb){let i=images.get(uri);if(!i){i={img:null};images.set(uri,i);loadPhoto(uri).then(b=>{i.img=b;i.w=b.width;i.h=b.height;i.v=1;cb&&cb();}).catch(e=>{i.bad=true;console.warn('photo',uri,e);});if(images.size>30){const k=images.keys().next().value;if(k!==uri)images.delete(k);}}return i;}
 export class Player extends EventTarget{
@@ -13,8 +13,8 @@ export class Player extends EventTarget{
   el(c,ms){const src=this.file(c);let e=this.v.get(c.id);if(e&&(e.uri!==c.uri||e.src!==src&&!this.on)){this.drop(c.id);e=null;}
     // after a cut the second part goes on in the same player, without a stop
     if(!e&&ms!=null)for(const[id,o]of this.v)if(o.src===src&&!this.vis.has(id)&&o.v.readyState>=2&&Math.abs(o.v.currentTime*1000-ms)<300){this.v.delete(id);this.v.set(c.id,o);e=o;break;}
-    if(!e){const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;v.src=url(src);e={v,uri:c.uri,src,n:0,used:0};const up=()=>{e.n++;e.seeking=false;e.has=v.currentTime;this.dirty=true;this.last0=0;};v.addEventListener('seeked',up);v.addEventListener('loadeddata',up);v.addEventListener('error',()=>{if(!e.dead){e.bad=true;console.warn('video',src,v.error?.message);}});
-      const f=(_,q)=>{e.n++;e.m=q?.mediaTime;if(!e.dead)v.requestVideoFrameCallback(f);};v.requestVideoFrameCallback?.(f);this.v.set(c.id,e);}e.used=performance.now();return e;}
+    if(!e){const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;v.src=url(src);e={v,uri:c.uri,src,n:0,used:0,rid:'r'+(this.rn=(this.rn||0)+1)};const up=()=>{e.n++;e.seeking=false;e.has=v.currentTime;this.dirty=true;this.last0=0;};v.addEventListener('seeked',up);v.addEventListener('loadeddata',up);v.addEventListener('error',()=>{if(!e.dead){e.bad=true;console.warn('video',src,v.error?.message);}});
+      const f=(_,q)=>{e.n++;{const m=q?.mediaTime,d=m-e.m;if(d>.004&&d<.12)e.fd=e.fd?Math.min(e.fd*1.02,d):d;e.m=m;}if(!e.dead)v.requestVideoFrameCallback(f);};v.requestVideoFrameCallback?.(f);this.v.set(c.id,e);}e.used=performance.now();return e;}
   drop(id){const e=this.v.get(id);if(e){e.dead=true;this.v.delete(id);e.v.pause();e.v.removeAttribute('src');e.v.load();}}
   go(e,t){e.seeking=true;e.t0=performance.now();e.v.currentTime=t;}
   /** When the playhead rests, the picture is taken from the original file, in full size. */
@@ -24,12 +24,18 @@ export class Player extends EventTarget{
   /** The picture of a clip at a moment of its file. */
   get=(c,ms,role)=>{const r=this.pic(c,ms,role);if(!r&&!this.v.get(c.id)?.bad)this.miss=true;return r;};
   pic=(c,ms,role)=>{if(c.type==='image')return image(c.uri,()=>this.dirty=true);const e=this.el(c,ms),v=e.v,t=Math.max(0,Math.min(ms,c.srcMs-30))/1000;if(v.readyState<1)return null;
-    if(this.on&&this.started){const gap=v.currentTime-t;if(role==='tail'&&ms>=c.srcMs-61){if(!v.paused)v.pause();}else if(role==='head'&&ms<=1){if(!v.paused)v.pause();if(gap>.04&&!e.seeking)this.go(e,0);}else if(v.paused&&!e.seeking){if(Math.abs(gap)>.04)this.go(e,t+.03);v.playbackRate=clamp(vAt(c,ms),.1,16);v.play().catch(()=>{});}
-      else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else v.playbackRate=clamp(vAt(c,ms)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
+    if(this.on&&this.started){const slow=smooth(c)&&vAt(c,ms)<.9,/* a slow video runs a little ahead, so that the next picture is there before it is needed */lead=slow?this.lead(e):0,gap=v.currentTime-t-lead;if(role==='tail'&&ms>=c.srcMs-61){if(!v.paused)v.pause();}else if(role==='head'&&ms<=1){if(!v.paused)v.pause();if(gap>.04&&!e.seeking)this.go(e,0);}else if(v.paused&&!e.seeking&&!v.ended){if(slow?Math.abs(gap+lead)>.2:Math.abs(gap)>.04)this.go(e,t+.03);v.playbackRate=clamp(vAt(c,ms),.1,16);v.play().catch(()=>{});}
+      else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else if(slow){const q=clamp(vAt(c,ms)-gap*6,.1,3);if(Math.abs(q-v.playbackRate)>.03)v.playbackRate=Math.round(q*50)/50;}else v.playbackRate=clamp(vAt(c,ms)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
     else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking||performance.now()-e.t0>7000)this.go(e,t);else{this.wait??=setTimeout(()=>{this.wait=null;this.dirty=true;},120);}}
       if(e.src!==c.uri&&!e.seeking&&performance.now()-this.seekT>130){const f=this.rest(c,ms);if(f)return f;}}
-    if(this.on&&v.readyState>=2&&e.m!=null&&!e.seeking&&!v.paused&&vAt(c,ms)<.9&&smooth(c))return{img:v,w:v.videoWidth,h:v.videoHeight,v:'s'+e.m,m:e.m,at:v.currentTime};
+    if(this.on&&v.readyState>=2&&e.m!=null&&!e.seeking&&!v.paused&&vAt(c,ms)<.9&&smooth(c))return{img:v,w:v.videoWidth,h:v.videoHeight,v:'s'+e.m,m:e.m,at:t,rid:e.rid};
     return v.readyState>=2?{img:v,w:v.videoWidth,h:v.videoHeight,v:this.on?e.n+'p':e.n+'_'+v.currentTime}:null;};
+  lead(e){return clamp((e.fd||.034)*1.7,.03,.1);}
+  /** When the video after the next cut is first needed (a transition needs it earlier), and where its player waits: a player that has just been started shows nothing new for a moment, so it starts early, a little before its place. */
+  next(p,i){const q=p.clips[i+1],c=p.clips[i];if(!q||q.type!=='video')return null;const pr=trLen(p,i+1)*trPre(q),ms=srcAt(q,-pr),sp=clamp(vAt(q,ms),.1,8),pre=Math.min(ms/1000,.3*sp,1);return{q,at:startOf(p,i+1)-pr,sp,pre,pos:ms/1000-pre,same:q.uri===c.uri&&!q.tr&&Math.abs(q.inMs-c.outMs)<60};}
+  early(){const p=this.s.p,t=this.t;if(t<(p.lead||0))return;const N=this.next(p,clipAt(p,t));if(!N)return;const{q,sp,pre}=N,left=N.at-t,e=this.v.get(q.id);if(!e||left<0)return;if(N.same){if(left<700)this.drop(q.id);return;}if(e.v.readyState<3||e.seeking)return;
+    const slow=smooth(q)&&sp<.9;if(left>(pre+(slow?this.lead(e):0))/sp*1000+(pre<.29*sp?slow?120:60:0))return;e.used=performance.now();if(e.v.paused&&Math.abs(e.v.currentTime-N.pos)<.06){if(slow&&e.m!=null)this.r.keep(e.rid,this.shot(e));e.v.playbackRate=clamp(sp,.1,16);e.v.play().catch(()=>{});}else if(slow&&e.m!=null)this.r.keep(e.rid,this.shot(e));}
+  shot(e){return{img:e.v,w:e.v.videoWidth,h:e.v.videoHeight,v:'s'+e.m,m:e.m};}
   /** Which clips are seen now. */
   see(p,t){const s=new Set(),i=p.clips.length?clipAt(p,t):-1;if(i>=0){const c=p.clips[i];s.add(c.id);const x=trAt(p,t);if(x){s.add(p.clips[x.a].id);s.add(p.clips[x.b].id);}}for(const c of p.layers)if(t>=c.startMs&&t<c.startMs+dur(c))s.add(c.id);return s;}
   vis=new Set();
@@ -37,21 +43,21 @@ export class Player extends EventTarget{
   now(){if(!this.on||!this.started)return this.t;const a=(AC.currentTime-this.at)*1000-(AC.outputLatency||0)*1000,b=performance.now()-this.p0;if(!this.mute&&b>700&&a<b-450){this.mute=true;console.warn('no sound device, ordinary clock');}return this.from+(this.mute?b:a);}
   /** On a slow computer the picture gets coarser while it plays, not slower. The saved video is not touched. */
   pace(){const n=performance.now();if(!this.f0||n-this.f0>4000){this.f0=n;this.c0=this.frames;return;}if(n-this.f0>900){const fps=(this.frames-this.c0)/(n-this.f0)*1000;this.f0=n;this.c0=this.frames;if(fps<22&&(this.lim||this.short)>300){this.lim=Math.max(300,Math.round(Math.min(this.lim||1e4,this.short)*.7));this.fit();}}}
-  tick(){const T=this.on?this.end:total(this.s.p);if(this.on&&this.started){this.t=clamp(this.now(),0,T);if(this.t>=T-1){this.pause();this.t=T;this.dispatchEvent(new Event('time'));return;}this.dispatchEvent(new Event('time'));this.pace();}
+  tick(){const T=this.on?this.end:total(this.s.p);if(this.on&&this.started){this.t=clamp(this.now(),0,T);if(this.t>=T-1){this.pause();this.t=T;this.dispatchEvent(new Event('time'));return;}this.dispatchEvent(new Event('time'));this.pace();this.early();}
     if(!this.on&&!this.dirty)return;/* while the hand moves the playhead or a clip, the hand comes first: a slow computer draws the picture less often, never the movement */const n0=performance.now();if(!this.on&&n0-this.seekT<220&&this.cost>12&&n0-this.last0<Math.min(this.cost,50)*1.8)return;this.last0=n0;this.dirty=false;this.miss=false;/* behind the last video the picture is black */const T1=total(this.s.p),past=this.t>T1+1&&this.s.p.clips.length,pj=past?{...this.s.p,clips:[],lead:0}:this.s.p;this.vis=this.see(pj,this.t);
     try{this.r.render(pj,past?this.t:Math.min(this.t,Math.max(0,T1-1)),this.get,{show:this.s.sel?.kind==='overs'&&!this.on?this.s.sel.id:null,playing:this.on,hold:this.had});if(this.r.late)this.dirty=true;this.had=true;this.frames=(this.frames||0)+1;this.cost=(this.cost||0)*.6+(performance.now()-n0)*.4;}catch(e){if(this.last!==String(e)){this.last=String(e);console.error(e);this.dispatchEvent(new CustomEvent('bad',{detail:e}));}}
     // a video that was not ready yet is asked for again, also while nothing moves
     if(this.miss&&!this.on&&!this.mt)this.mt=setTimeout(()=>{this.mt=0;this.dirty=true;},240);
     if(++this.n%30===0||!this.on)this.near();}
   /** Opens what comes next and closes what is far away. */
-  near(){const p=this.s.p,t=this.t;if(this.on){const i=clipAt(p,t),q=p.clips[i+1];const c=p.clips[i];if(q&&startOf(p,i+1)-t<3200&&!(q.uri===c.uri&&!q.tr&&q.speed===c.speed&&!q.ramp&&!c.ramp&&Math.abs(q.inMs-c.outMs)<60))this.ready(q);if(t<(p.lead||0)&&c)this.ready(c);for(const c of p.layers)if(c.startMs>t&&c.startMs-t<2500)this.ready(c);}
+  near(){const p=this.s.p,t=this.t;if(this.on){const i=clipAt(p,t),c=p.clips[i],N=c&&this.next(p,i);if(N){if(N.at-t<3200&&N.at>t&&!N.same)this.ready(N.q,N.pos);}else if(p.clips[i+1]&&startOf(p,i+1)-t<3200)this.ready(p.clips[i+1]);if(t<(p.lead||0)&&c)this.ready(c);for(const c of p.layers)if(c.startMs>t&&c.startMs-t<2500)this.ready(c);}
     if(this.r.warm(p))setTimeout(()=>this.dirty=true,60);const n=performance.now();for(const[id,e]of this.v)if(n-e.used>6000&&this.v.size>3)this.drop(id);if(this.n%240===0)this.r.tidy();
     if(this.fine)for(const[id,e]of this.fine)if(n-e.used>4000||this.on&&n-e.used>300){this.shut(e);this.fine.delete(id);}
     if(!this.on&&this.n%6===0){const i=clipAt(p,t);for(const c of[p.clips[i+1],p.clips[i-1]])if(c&&this.v.size<4&&n-this.seekT<4000&&!this.v.has(c.id))this.ready(c);}
     const ids=new Set([...p.clips,...p.layers].map(c=>c.id));for(const id of this.v.keys())if(!ids.has(id))this.drop(id);
     // elements that are not shown now must not run on
     if(this.on)for(const[id,e]of this.v)if(n-e.used>200&&!e.v.paused)e.v.pause();}
-  ready(c){if(c.type==='image'){image(c.uri);return;}const had=this.v.has(c.id),e=this.el(c);if(!had||(e.v.paused&&e.v.readyState>=1&&!e.seeking&&Math.abs(e.v.currentTime-c.inMs/1000)>.02&&performance.now()-(e.shown||0)>1000)){e.shown=performance.now();this.go(e,c.inMs/1000);}}
+  ready(c,pos=c.inMs/1000){if(c.type==='image'){image(c.uri);return;}const had=this.v.has(c.id),e=this.el(c);if(!had||(e.v.paused&&e.v.readyState>=1&&!e.seeking&&Math.abs(e.v.currentTime-pos)>.02&&performance.now()-(e.shown||0)>1000)){e.shown=performance.now();this.go(e,pos);}}
   /** The film ends with its last video; started behind it, what lies there (a longer song) is played to its end. */
   get end(){return this.far?reach(this.s.p):total(this.s.p);}
   play(){if(this.on||!total(this.s.p))return;const T=total(this.s.p),Z=reach(this.s.p);this.far=this.t>T+30&&this.t<Z-30;if(this.t>=T-30&&!this.far)this.t=0;this.on=true;this.dispatchEvent(new Event('state'));this.sound();this.p0=performance.now()+20;this.f0=0;this.started=true;this.fit();if(AC.state!=='running')AC.resume().then(()=>{if(this.on&&this.quiet){this.from=this.now();this.p0=performance.now();this.sound();}}).catch(()=>{});}

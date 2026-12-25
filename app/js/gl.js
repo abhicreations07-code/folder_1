@@ -135,7 +135,12 @@ export class Renderer{
         const mip=g.generateMipmap&&!this.live&&Math.min(src.w/this.c.width,src.h/this.c.height)>1.35;if(mip)g.generateMipmap(g.TEXTURE_2D);if(!!t.mip!==!!mip){g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);t.mip=mip;}}catch(e){console.warn('texture',e);}}
     return t.ok?t:null;}
   /** The picture of a video. In slow motion src.m is the moment of this picture in the file and src.at the moment that is wanted, in seconds: what lies between two pictures is made here. */
-  frame(id,src){if(!src||src.m==null)return this.upload(id,src);const s=(this.slow??=new Map()).get(id)||{slot:0,m:[null,null],v:[null,null]};this.slow.set(id,s);
+  /** Keeps the last pictures of a slow video while it plays, so that there is always one before and one after the moment that is shown. */
+  keep(rid,src){const M=this.ring??=new Map();let R=M.get(rid);if(!R){R={l:[],n:0};M.set(rid,R);}R.used=performance.now();for(const[q,o]of M)if(R.used-o.used>5000)M.delete(q);const z=R.l.at(-1);if(z&&z.v===src.v)return R;if(z&&(src.m<=z.m||src.m-z.m>.3)){if(src.m===z.m)return R;R.l=[];}
+    const k=R.n++%6;R.l=R.l.filter(q=>q.k!==k);if(this.upload(rid+'~'+k,src))R.l.push({k,m:src.m,v:src.v});return R;}
+  frame(id,src){if(!src||src.m==null)return this.upload(id,src);
+    if(src.rid){const R=this.keep(src.rid,src),T=q=>this.upload(src.rid+'~'+q.k,null),l=R.l;if(!l.length)return null;const at=src.at;let i=l.length-1;while(i>0&&l[i].m>at)i--;const a=l[i],b=l[i+1];if(!b||at<=a.m)return T(a);const k=clamp((at-a.m)/(b.m-a.m),0,1),A=T(a),B=T(b);if(!A||!B||k<.02||A.w!==B.w)return A;if(k>.98)return B;this.flow??=new Flow(this);return this.flow.mid(src.rid,a.v+'|'+b.v,A,B,k)||(k<.5?A:B);}
+    const s=(this.slow??=new Map()).get(id)||{slot:0,m:[null,null],v:[null,null]};this.slow.set(id,s);
     const put=(x,k)=>{const t=this.upload(id+'~'+k,x);if(t){s.m[k]=x.m;s.v[k]=x.v;}return t;};
     if(src.a&&s.v[0]!==src.a.v&&s.v[1]!==src.a.v){s.slot^=1;put(src.a,s.slot);}
     if(s.v[s.slot]!==src.v){if(s.v[s.slot^1]===src.v)s.slot^=1;else{s.slot^=1;if(!put(src,s.slot))return null;}}
