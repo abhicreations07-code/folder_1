@@ -547,7 +547,7 @@ class _WorkersPageState extends State<WorkersPage> {
                                 style: const TextStyle(color: C.nv, fontSize: 33, height: 1.15, fontWeight: FontWeight.w500)),
                             TextSpan(
                                 text: '  of ${ws.list.length} present',
-                                style: const TextStyle(color: Color(0xFF1F2A3D), fontSize: 14)),
+                                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14)),
                           ])),
                           const SizedBox(height: 11),
                           LayoutBuilder(
@@ -570,7 +570,7 @@ class _WorkersPageState extends State<WorkersPage> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                                  style: const TextStyle(color: Color(0xFF1F2A3D), fontSize: 13)),
+                                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13)),
                               Text(inr0(totLeft),
                                   style: const TextStyle(
                                       color: C.nv, fontSize: 27, height: 1.3, fontWeight: FontWeight.w800)),
@@ -664,7 +664,7 @@ class _DateBox extends StatelessWidget {
         painter: const _DateBoxPainter(),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
-              style: const TextStyle(color: Color(0xFF1F2A3D), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
+              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
           Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 52, height: 1.1, fontWeight: FontWeight.w600)),
           Text('${_mShort[d.month - 1]} ${d.year}',
               style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 12, height: 1.3, fontWeight: FontWeight.w500)),
@@ -723,6 +723,7 @@ class _StaffDot extends StatelessWidget {
   const _StaffDot(this.w, this.v);
   @override
   Widget build(BuildContext context) {
+    final ring = v == 'P' ? _WorkerCard._deep : attColor(v);
     final sign = switch (v) {
       'P' => Icons.check_circle_rounded,
       'H' => Icons.timelapse_rounded,
@@ -739,7 +740,7 @@ class _StaffDot extends StatelessWidget {
           height: 46,
           padding: const EdgeInsets.all(2.5),
           decoration: BoxDecoration(
-              color: Colors.white, shape: BoxShape.circle, border: Border.all(color: attColor(v), width: 2)),
+              color: Colors.white, shape: BoxShape.circle, border: Border.all(color: ring, width: 2)),
           child: Container(
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: Color(0xFFE8EFFC), shape: BoxShape.circle),
@@ -752,7 +753,7 @@ class _StaffDot extends StatelessWidget {
             bottom: -3,
             child: Container(
               decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Icon(sign, size: 18, color: attColor(v)),
+              child: Icon(sign, size: 18, color: ring),
             ),
           ),
       ]),
@@ -765,7 +766,8 @@ class _WorkerCard extends StatelessWidget {
   final String today, month;
   const _WorkerCard(this.w, {required this.today, required this.month});
 
-  static const _soft = Color(0xFF1F2A3D);
+  static const _deep = Color(0xFF05662B); // deep green
+  static const _soft = Color(0xFF0F172A);
 
   @override
   Widget build(BuildContext context) {
@@ -787,12 +789,12 @@ class _WorkerCard extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? attColor(k) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: on ? (k == 'P' ? _deep : attColor(k)) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (on) ...[Icon(ic, size: 16, color: Colors.white), const SizedBox(width: 5)],
               Text(l,
                   style: TextStyle(
-                      fontSize: 14, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? Colors.white : _soft)),
+                      fontSize: 13, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? Colors.white : _soft)),
             ]),
           ),
         ),
@@ -801,11 +803,11 @@ class _WorkerCard extends StatelessWidget {
 
     Widget fact(String l, String t, Color c) => Expanded(
           child: Column(children: [
-            Text(l, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: _soft)),
+            Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _soft)),
             const SizedBox(height: 2),
             FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c))),
+                child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c))),
           ]),
         );
 
@@ -832,7 +834,7 @@ class _WorkerCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                     const SizedBox(height: 2),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: _soft)),
+                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _soft)),
                     if (w.phone.isNotEmpty)
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -861,7 +863,7 @@ class _WorkerCard extends StatelessWidget {
               Row(children: [
                 fact('Salary', inr0(w.salary), C.ink),
                 line,
-                fact('Present', '${trimNum(mm.p + mm.h / 2)} days', const Color(0xFF0F7A3A)),
+                fact('Present', '${trimNum(mm.p + mm.h / 2)} days', _deep),
                 line,
                 if (w.loanLeft > 0) ...[fact('Borrow', inr0(w.loanLeft), _red), line],
                 fact('To pay', inr0(max(0, mm.left)), C.nv),
