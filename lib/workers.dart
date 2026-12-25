@@ -547,7 +547,7 @@ class _WorkersPageState extends State<WorkersPage> {
                                 style: const TextStyle(color: C.nv, fontSize: 33, height: 1.15, fontWeight: FontWeight.w500)),
                             TextSpan(
                                 text: '  of ${ws.list.length} present',
-                                style: const TextStyle(color: Color(0xFF5B6780), fontSize: 14)),
+                                style: const TextStyle(color: Color(0xFF1F2A3D), fontSize: 14)),
                           ])),
                           const SizedBox(height: 11),
                           LayoutBuilder(
@@ -570,7 +570,7 @@ class _WorkersPageState extends State<WorkersPage> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                                  style: const TextStyle(color: Color(0xFF5B6780), fontSize: 13)),
+                                  style: const TextStyle(color: Color(0xFF1F2A3D), fontSize: 13)),
                               Text(inr0(totLeft),
                                   style: const TextStyle(
                                       color: C.nv, fontSize: 27, height: 1.3, fontWeight: FontWeight.w800)),
@@ -664,7 +664,7 @@ class _DateBox extends StatelessWidget {
         painter: const _DateBoxPainter(),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
-              style: const TextStyle(color: Color(0xFF5B6780), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
+              style: const TextStyle(color: Color(0xFF1F2A3D), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
           Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 52, height: 1.1, fontWeight: FontWeight.w600)),
           Text('${_mShort[d.month - 1]} ${d.year}',
               style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 12, height: 1.3, fontWeight: FontWeight.w500)),
@@ -765,7 +765,7 @@ class _WorkerCard extends StatelessWidget {
   final String today, month;
   const _WorkerCard(this.w, {required this.today, required this.month});
 
-  static const _soft = Color(0xFF5B6780);
+  static const _soft = Color(0xFF1F2A3D);
 
   @override
   Widget build(BuildContext context) {
@@ -792,7 +792,7 @@ class _WorkerCard extends StatelessWidget {
               if (on) ...[Icon(ic, size: 16, color: Colors.white), const SizedBox(width: 5)],
               Text(l,
                   style: TextStyle(
-                      fontSize: 13, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? Colors.white : _soft)),
+                      fontSize: 14, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? Colors.white : _soft)),
             ]),
           ),
         ),
@@ -801,11 +801,11 @@ class _WorkerCard extends StatelessWidget {
 
     Widget fact(String l, String t, Color c) => Expanded(
           child: Column(children: [
-            Text(l, style: const TextStyle(fontSize: 12, color: _soft)),
+            Text(l, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: _soft)),
             const SizedBox(height: 2),
             FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c))),
+                child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c))),
           ]),
         );
 
@@ -832,7 +832,7 @@ class _WorkerCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                     const SizedBox(height: 2),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 14, color: _soft)),
+                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: _soft)),
                     if (w.phone.isNotEmpty)
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -855,7 +855,7 @@ class _WorkerCard extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0xFF94A3B8)),
+                const Icon(Icons.chevron_right_rounded, size: 24, color: C.nv),
               ]),
               const SizedBox(height: 16),
               Row(children: [
