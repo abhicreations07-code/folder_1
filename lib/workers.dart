@@ -999,7 +999,7 @@ class _WorkerCardState extends State<_WorkerCard> {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(children: [
-              Row(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 WPhoto(w, width: 72),
                 const SizedBox(width: 15),
                 Expanded(
@@ -1032,6 +1032,30 @@ class _WorkerCardState extends State<_WorkerCard> {
                   ]),
                 ),
                 const SizedBox(width: 6),
+                if (v != null)
+                  Icon(
+                    switch (v) {
+                      'P' => Icons.check_circle_rounded,
+                      'H' => Icons.timelapse_rounded,
+                      _ => Icons.cancel_rounded,
+                    },
+                    size: 27,
+                    color: v == 'P' ? _deep : attColor(v),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              Row(children: [
+                  Expanded(child: Container(
+                    height: 40,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(color: const Color(0xFFF1F5FC), borderRadius: BorderRadius.circular(13)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      part('P', 'Present', Icons.check_rounded),
+                      part('H', 'Half', Icons.timelapse_rounded),
+                      part('A', 'Absent', Icons.close_rounded),
+                    ]),
+                  )),
+                const SizedBox(width: 12),
                 AnimatedRotation(
                   turns: open ? .5 : 0,
                   duration: const Duration(milliseconds: 200),
@@ -1043,17 +1067,6 @@ class _WorkerCardState extends State<_WorkerCard> {
                   ),
                 ),
               ]),
-              const SizedBox(height: 16),
-              Container(
-                height: 40,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: const Color(0xFFF1F5FC), borderRadius: BorderRadius.circular(13)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  part('P', 'Present', Icons.check_rounded),
-                  part('H', 'Half', Icons.timelapse_rounded),
-                  part('A', 'Absent', Icons.close_rounded),
-                ]),
-              ),
               AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
