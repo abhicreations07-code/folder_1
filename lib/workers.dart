@@ -525,10 +525,11 @@ class _WorkersPageState extends State<WorkersPage> {
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: cardDeco(18),
-                  child: IntrinsicHeight(
+                  child: Column(children: [
+                    IntrinsicHeight(
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const _BigDate(),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 126, child: _BigDate()),
+                      const VerticalDivider(width: 29, thickness: 1, color: C.line),
                       Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -568,7 +569,11 @@ class _WorkersPageState extends State<WorkersPage> {
                             ]),
                       ),
                     ]),
-                  ),
+                    ),
+                    const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: C.line)),
+                    const _WeekRow(),
+                  ]),
                 ),
               ),
             ]),
@@ -616,41 +621,48 @@ class _WorkersPageState extends State<WorkersPage> {
   }
 }
 
-/// Today as a leaf of a wall calendar: month, a big date, the day of the week.
+/// Today: the day of the week, a big date, the month. No box around it.
 class _BigDate extends StatelessWidget {
   const _BigDate();
   @override
   Widget build(BuildContext context) {
     final d = DateTime.now();
-    return Container(
-      width: 122,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFD5DDEA))),
-      child: Column(children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          alignment: Alignment.center,
-          color: const Color(0xFFD61F26),
-          child: Text('${monFull[d.month - 1]} ${d.year}',
-              maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
-        ),
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Text(_wkFull[d.weekday - 1], style: const TextStyle(color: C.nv, fontSize: 16, fontWeight: FontWeight.w600)),
+      Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 68, height: 1.12, fontWeight: FontWeight.w700)),
+      Text('${monFull[d.month - 1]} ${d.year}',
+          style: const TextStyle(color: C.mute, fontSize: 13, fontWeight: FontWeight.w400)),
+    ]);
+  }
+}
+
+/// The seven days of this week; today is in a blue circle.
+class _WeekRow extends StatelessWidget {
+  const _WeekRow();
+  @override
+  Widget build(BuildContext context) {
+    final n = DateTime.now();
+    return Row(children: [
+      for (var i = 1; i <= 7; i++)
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 6, 9),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('${d.day}',
-                  style: const TextStyle(color: C.nv, fontSize: 58, height: 1.12, fontWeight: FontWeight.w700)),
-              Text(_wkFull[d.weekday - 1],
-                  maxLines: 1, style: const TextStyle(color: C.ink, fontSize: 15, fontWeight: FontWeight.w500)),
-            ]),
-          ),
+          child: Column(children: [
+            Text(_wkShort[i - 1],
+                style: TextStyle(fontSize: 11.5, color: i == n.weekday ? C.nv : const Color(0xFF64748B))),
+            const SizedBox(height: 4),
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: i == n.weekday ? C.nv : Colors.transparent),
+              child: Text('${DateTime(n.year, n.month, n.day - n.weekday + i).day}',
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: i == n.weekday ? FontWeight.w600 : FontWeight.w400,
+                      color: i == n.weekday ? Colors.white : C.ink)),
+            ),
+          ]),
         ),
-      ]),
-    );
+    ]);
   }
 }
 
