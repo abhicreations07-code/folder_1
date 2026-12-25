@@ -766,7 +766,7 @@ class _WorkerCard extends StatelessWidget {
   final String today, month;
   const _WorkerCard(this.w, {required this.today, required this.month});
 
-  static const _deep = Color(0xFF05662B); // deep green
+  static const _deep = Color(0xFF0E8439); // medium green
   static const _soft = Color(0xFF0F172A);
 
   @override
