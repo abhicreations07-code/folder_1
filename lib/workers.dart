@@ -799,54 +799,82 @@ class _WorkerCard extends StatelessWidget {
       );
     }
 
-    Widget fact(String l, String t, Color c) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l, style: const TextStyle(fontSize: 12, color: _soft)),
-            const SizedBox(height: 2),
-            FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c))),
+    Widget fact(String l, String t, Color c) => Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Row(children: [
+            Text(l, style: const TextStyle(fontSize: 13, color: _soft)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: c))),
+            ),
           ]),
         );
 
+    // The photo fills the left half of the box.
+    final photo = w.photo != null
+        ? Image.memory(w.photo!, fit: BoxFit.cover, alignment: const Alignment(0, -.5), gaplessPlayback: true)
+        : Container(
+            color: const Color(0xFFE8EFFC),
+            alignment: Alignment.center,
+            child: Text(w.name.trim().isEmpty ? '?' : w.name.trim().characters.first.toUpperCase(),
+                style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w600, color: C.nv)),
+          );
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: cardDeco(18),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
             child: Column(children: [
-              Row(children: [
-                WPhoto(w, width: 72),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(w.name.isEmpty ? 'No name' : w.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink)),
-                    const SizedBox(height: 3),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 13.5, color: _soft)),
-                  ]),
+              Stack(children: [
+                Positioned.fill(
+                  child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: .5, child: photo),
                 ),
-                if (w.phone.isNotEmpty) callBtn(w.phone, size: 36),
-                const SizedBox(width: 6),
-                const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0xFF94A3B8)),
+                Row(children: [
+                  const Expanded(child: SizedBox()),
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 206),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Row(children: [
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(w.name.isEmpty ? 'No name' : w.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
+                                const SizedBox(height: 2),
+                                Text(w.role.isEmpty ? 'Worker' : w.role,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.5, color: _soft)),
+                              ]),
+                            ),
+                            if (w.phone.isNotEmpty) callBtn(w.phone, size: 36),
+                          ]),
+                          const Padding(padding: EdgeInsets.only(top: 12, bottom: 3), child: Divider(height: 1, color: C.line)),
+                          fact('Salary', inr0(w.salary), C.ink),
+                          fact('Present', '${trimNum(mm.p + mm.h / 2)} days', const Color(0xFF0F7A3A)),
+                          if (w.loanLeft > 0) fact('Borrow', inr0(w.loanLeft), _red),
+                          fact('To pay', inr0(max(0, mm.left)), C.nv),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ]),
               ]),
-              const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: C.line)),
-              Row(children: [
-                fact('Salary', inr0(w.salary), C.ink),
-                fact('Present', '${trimNum(mm.p + mm.h / 2)} days', const Color(0xFF0F7A3A)),
-                if (w.loanLeft > 0) fact('Borrow', inr0(w.loanLeft), _red),
-                fact('To pay', inr0(max(0, mm.left)), C.nv),
-              ]),
-              const SizedBox(height: 13),
               Container(
-                height: 40,
+                height: 42,
+                margin: const EdgeInsets.all(10),
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(color: const Color(0xFFF1F5FC), borderRadius: BorderRadius.circular(13)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
