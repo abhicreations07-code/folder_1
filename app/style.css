@@ -472,3 +472,7 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .cb.none0{flex:1;display:flex;padding:14px!important;min-height:0}.drop.bigd{flex:1;width:100%;height:100%;justify-content:center;gap:10px}.drop.bigd b{font-size:15px!important}.drop.bigd span{font-size:12.5px}
 .row.two{gap:8px;flex:1}.row.two>.btn{flex:1!important;width:auto!important;margin:0!important;height:34px!important}
 .in:not(.blade) .jt,.in:not(.blade) .jt *,.in:not(.blade) .trb,.in:not(.blade) .trb *{cursor:pointer!important}
+
+/* like Final Cut and Filmora: no dotted line, the whole panel is the place. An edge shows only while files are held over it */
+.cb.none0{padding:0!important}.drop.bigd,button.drop.bigd{border:0!important;border-radius:0 0 9px 9px!important;gap:14px}button.drop.bigd:hover{background:none!important}button.drop.bigd.over{background:#ffffff08!important;box-shadow:inset 0 0 0 1px #6F7987}
+.drop.bigd b.imp{height:32px;line-height:32px;padding:0 20px;border-radius:7px;background:#262D38;color:#C6CDD7!important;font-size:13px!important}button.drop.bigd:hover b.imp{background:#323B48;color:#fff!important}
