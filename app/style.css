@@ -476,3 +476,5 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 /* like Final Cut and Filmora: no dotted line, the whole panel is the place. An edge shows only while files are held over it */
 .cb.none0{padding:0!important}.drop.bigd,button.drop.bigd{border:0!important;border-radius:0 0 9px 9px!important;gap:14px}button.drop.bigd:hover{background:none!important}button.drop.bigd.over{background:#ffffff08!important;box-shadow:inset 0 0 0 1px #6F7987}
 .drop.bigd b.imp{height:32px;line-height:32px;padding:0 20px;border-radius:7px;background:#262D38;color:#C6CDD7!important;font-size:13px!important}button.drop.bigd:hover b.imp{background:#323B48;color:#fff!important}
+/* where panels are pulled: no line and no handle, the mouse sign says it. The magnet works without a line too */
+.vs,.vs:hover,.vs:active,.ed>.split,.ed>.split:hover,.ed>.split:active,.names .rs:hover{background:none!important;box-shadow:none!important}.vs:before,.vs:after{background:none!important;box-shadow:none!important}.ed>.split:after{display:none!important}.vs{cursor:col-resize!important}.snap{display:none!important}
