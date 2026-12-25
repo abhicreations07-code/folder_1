@@ -556,49 +556,24 @@ class _WorkersPageState extends State<WorkersPage> {
                         ]),
                       ),
                     ]),
-                    const SizedBox(height: 18),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(17),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x2E0B2A6B), blurRadius: 16, spreadRadius: -8, offset: Offset(0, 8)),
-                        ],
-                      ),
-                      child: Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(17), side: const BorderSide(color: Color(0xFFE9EFF9))),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _toPaySheet(context, m),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 11, 14, 12),
-                            child: Row(children: [
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                                      style: const TextStyle(color: Color(0xFF5B6780), fontSize: 12.5)),
-                                  Text(inr0(totLeft),
-                                      style: const TextStyle(
-                                          color: C.nv, fontSize: 24, height: 1.3, fontWeight: FontWeight.w500)),
-                                ]),
-                              ),
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFFE2E9F6)),
-                                  boxShadow: const [
-                                    BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 12, offset: Offset(0, 6)),
-                                  ],
-                                ),
-                                child: const Icon(Icons.chevron_right_rounded, size: 21, color: C.nv),
-                              ),
+                    const SizedBox(height: 14),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _toPaySheet(context, m),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 6, 4, 4),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                                  style: const TextStyle(color: Color(0xFF5B6780), fontSize: 13)),
+                              Text(inr0(totLeft),
+                                  style: const TextStyle(
+                                      color: C.nv, fontSize: 27, height: 1.3, fontWeight: FontWeight.w800)),
                             ]),
                           ),
-                        ),
+                          const Icon(Icons.chevron_right_rounded, size: 26, color: C.nv),
+                        ]),
                       ),
                     ),
                   ]),
