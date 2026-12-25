@@ -86,6 +86,13 @@ jobs:
           curl -fsSL -o assets/fonts/Ramabhadra-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ramabhadra/Ramabhadra-Regular.ttf
           ls -la assets/fonts
 
+      - name: Google's own sign-in button picture
+        run: |
+          curl -fsSL -o /tmp/g.zip https://developers.google.com/static/identity/images/signin-assets.zip
+          unzip -q -o /tmp/g.zip -d /tmp/g
+          f=$(find /tmp/g -path '*Android*@4x*' -name 'Theme=Light, Show text=No, Shape=Square*.png' | head -1); echo "icon: $f"; test -n "$f"
+          cp "$f" assets/img/google.png; file assets/img/google.png
+
       - name: Get packages
         run: |
           sed -i 's/^dev_dependencies:/dev_dependencies:\n  integration_test:\n    sdk: flutter\n  flutter_test:\n    sdk: flutter/' pubspec.yaml && sed -i 's#    - assets/face/#    - assets/face/\n    - assets/t/#' pubspec.yaml && git clone -q --depth 1 https://github.com/serengil/deepface /tmp/df && mkdir -p assets/t && for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 16 17 20 21; do cp /tmp/df/tests/unit/dataset/img$n.jpg assets/t/ || true; done && cp /tmp/df/tests/unit/dataset/master.csv assets/t/ && flutter pub get 2>&1 | tee ci-pub.log; test ${PIPESTATUS[0]} -eq 0

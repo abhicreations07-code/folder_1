@@ -495,6 +495,14 @@ class _WorkersPageState extends State<WorkersPage> {
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
         titleSpacing: 0,
         title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
+        actions: [
+          if (cloud.owner)
+            IconButton(
+                tooltip: 'Face Attendance',
+                onPressed: () => faceAttendance(context),
+                icon: const Icon(Icons.face_rounded, color: Colors.white, size: 26)),
+          const SizedBox(width: 6),
+        ],
       ),
       // Adding is on the My Staff page; the button is here only while there is nobody yet.
       floatingActionButton: ListenableBuilder(

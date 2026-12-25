@@ -118,7 +118,7 @@ class _LoginPageState extends State<LoginPage> {
                       boxShadow: const [BoxShadow(color: Color(0x260B2A6B), blurRadius: 28, offset: Offset(0, 12))],
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Image.asset('assets/img/logo.png', height: 66),
+                      Image.asset('assets/img/logo.png', height: 50),
                       const SizedBox(height: 24),
                       Container(
                         height: 46,
@@ -144,9 +144,14 @@ class _LoginPageState extends State<LoginPage> {
                                         ? const [BoxShadow(color: Color(0x240B2A6B), blurRadius: 6, offset: Offset(0, 2))]
                                         : null,
                                   ),
-                                  child: Text(s ? 'Staff' : 'Owner',
-                                      style: TextStyle(
-                                          fontSize: 14.5, fontWeight: FontWeight.w600, color: staff == s ? C.nv : const Color(0xFF475569))),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(s ? Icons.person_rounded : Icons.storefront_rounded,
+                                        size: 18, color: staff == s ? C.nv : const Color(0xFF64748B)),
+                                    const SizedBox(width: 7),
+                                    Text(s ? 'Staff' : 'Owner',
+                                        style: TextStyle(
+                                            fontSize: 13.5, fontWeight: FontWeight.w500, color: staff == s ? C.nv : const Color(0xFF475569))),
+                                  ]),
                                 ),
                               ),
                             ),
@@ -154,47 +159,72 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 7),
                       staff
-                          ? LoginField(sid, 'Staff ID', Icons.badge_outlined, key: const ValueKey('id'), kb: TextInputType.number)
+                          ? LoginField(sid, 'Staff ID', Icons.person_outline_rounded, key: const ValueKey('id'), kb: TextInputType.number)
                           : LoginField(email, 'Email', Icons.mail_outline_rounded, key: const ValueKey('em'), kb: TextInputType.emailAddress),
                       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => Navigator.push(
+                              context, MaterialPageRoute(builder: (_) => staff ? ForgotPage(id: sid.text.trim()) : const ShopCodePage())),
+                          child: const Padding(
+                            padding: EdgeInsets.fromLTRB(10, 11, 3, 8),
+                            child: Text('Forgot password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: C.nv)),
+                          ),
+                        ),
+                      ),
                       if (err != null) ErrLine(err!),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 8),
                       Row(children: [
                         Expanded(child: BigBtn('Login', busy: busy, onTap: _login)),
                         if (!staff) ...[
                           const SizedBox(width: 11),
                           Tooltip(
                             message: 'Login with Google',
-                            child: SizedBox(
-                              width: 58,
-                              height: 52,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    backgroundColor: Colors.white,
-                                    side: const BorderSide(color: Color(0xFFCFD9E8)),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                                onPressed: busy ? null : _google,
-                                child: const Text('G', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: C.nv)),
-                              ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: busy ? null : _google,
+                              // Google's own button picture, put in by the build
+                              child: Image.asset('assets/img/google.png',
+                                  height: 48,
+                                  width: 48,
+                                  semanticLabel: 'Login with Google',
+                                  errorBuilder: (_, __, ___) => const SizedBox(
+                                      width: 48,
+                                      child: Center(child: Text('Google', style: TextStyle(fontSize: 12.5, color: C.nv))))),
                             ),
                           ),
                         ],
                       ]),
                       const SizedBox(height: 8),
                       if (staff) ...[
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: kGreen,
+                                side: const BorderSide(color: Color(0xFFBFE0CB)),
+                                backgroundColor: const Color(0xFFF4FBF6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                            onPressed: busy ? null : () => faceAttendance(context),
+                            icon: const Icon(Icons.face_rounded, size: 22),
+                            label: const Text('Face Attendance', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         _link('New staff?  ', 'Create ID',
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage()))),
-                        _link('', 'Forgot password?',
-                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPage(id: sid.text.trim())))),
                       ] else
-                        _link('First time / forgot?  ', 'Shop code',
-                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage()))),
+                        _link('New here?  ', 'Sign up',
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage(signUp: true)))),
                       if (!staff && cloud.hadApp)
                         TextButton(
                           onPressed: () => Navigator.of(context)
                               .pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const Shell()), (_) => false),
-                          child: const Text('Open without login', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink)),
+                          child: const Text('Open without login', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: C.ink)),
                         ),
                     ]),
                   ),
@@ -209,11 +239,11 @@ class _LoginPageState extends State<LoginPage> {
         onPressed: f,
         child: Text.rich(
             TextSpan(children: [
-              TextSpan(text: a, style: const TextStyle(color: C.ink, fontWeight: FontWeight.w500)),
-              TextSpan(text: b, style: const TextStyle(color: C.nv, fontWeight: FontWeight.w600)),
+              TextSpan(text: a, style: const TextStyle(color: C.ink, fontWeight: FontWeight.w400)),
+              TextSpan(text: b, style: const TextStyle(color: C.nv, fontWeight: FontWeight.w500)),
             ]),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14)),
+            style: const TextStyle(fontSize: 13)),
       );
 }
 
@@ -291,10 +321,10 @@ class _LoginFieldState extends State<LoginField> {
         textCapitalization: widget.cap,
         textInputAction: widget.onDone == null ? TextInputAction.next : TextInputAction.done,
         onSubmitted: widget.onDone == null ? null : (_) => widget.onDone!(),
-        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink),
+        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w400, color: C.ink),
         decoration: InputDecoration(
           labelText: widget.l,
-          labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Color(0xFF334155)),
+          labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, color: Color(0xFF334155)),
           fillColor: const Color(0xFFF6F8FC),
           prefixIcon: Icon(widget.ic, size: 21, color: C.nv),
           suffixIcon: widget.secret
@@ -330,7 +360,7 @@ class BigBtn extends StatelessWidget {
         ),
         child: SizedBox(
           width: double.infinity,
-          height: 52,
+          height: 48,
           child: TextButton(
             style: TextButton.styleFrom(
                 foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
@@ -339,7 +369,7 @@ class BigBtn extends StatelessWidget {
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                 : Row(mainAxisSize: MainAxisSize.min, children: [
                     if (ic != null) ...[Icon(ic, size: 21, color: Colors.white), const SizedBox(width: 9)],
-                    Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
+                    Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white)),
                   ]),
           ),
         ),
@@ -349,7 +379,8 @@ class BigBtn extends StatelessWidget {
 /* ---------------- OWNER: SHOP CODE ---------------- */
 
 class ShopCodePage extends StatefulWidget {
-  const ShopCodePage({super.key});
+  final bool signUp; // the first time; otherwise a forgotten password
+  const ShopCodePage({super.key, this.signUp = false});
   @override
   State<ShopCodePage> createState() => _ShopCodePageState();
 }
@@ -366,7 +397,8 @@ class _ShopCodePageState extends State<ShopCodePage> {
       err = null;
     });
     try {
-      await cloud.ownerSetup(code.text, email.text.trim(), pw.text);
+      if (!widget.signUp && code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
+      await cloud.ownerSetup(widget.signUp ? '' : code.text, email.text.trim(), pw.text);
       if (mounted) _goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -378,17 +410,20 @@ class _ShopCodePageState extends State<ShopCodePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
-        appBar: whiteBar(context, 'Owner account'),
+        appBar: whiteBar(context, widget.signUp ? 'Owner sign up' : 'New password'),
         body: ListView(padding: const EdgeInsets.fromLTRB(26, 10, 26, 30), children: [
-          const Text('Type the shop code once. Then choose your own email and password.',
-              style: TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
+          Text(
+              widget.signUp
+                  ? 'Choose your email and password. This opens the shop on the server and saves your bills there.'
+                  : 'Type the shop code that you kept safe, then choose a new password.',
+              style: const TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
           const SizedBox(height: 8),
-          LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
+          if (!widget.signUp) LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
           LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
           LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
           if (err != null) ErrLine(err!),
           const SizedBox(height: 22),
-          BigBtn('Save and open', busy: busy, onTap: _go),
+          BigBtn(widget.signUp ? 'Sign up' : 'Save and open', busy: busy, onTap: _go),
         ]),
       );
 }
@@ -570,6 +605,7 @@ class _StaffHomeState extends State<StaffHome> {
   @override
   void initState() {
     super.initState();
+    FaceNet.load().ignore(); // so that the scan opens at once
     _load();
     t = Timer.periodic(const Duration(seconds: 12), (_) {
       if (me?['status'] != 'ok') _load();
@@ -796,6 +832,58 @@ class DayLine extends StatelessWidget {
         Text(mins == null ? '' : '${mins ~/ 60}h ${mins % 60}m', style: s),
       ]),
     );
+  }
+}
+
+/// Nothing to type: the face says who it is, and the login or logout is saved. The phone does not stay signed in.
+Future<void> faceAttendance(BuildContext context) async {
+  final nav = Navigator.of(context);
+  final s = await nav.push<FaceShots>(
+      MaterialPageRoute(builder: (_) => const FaceScanPage(register: false, title: 'Face Attendance')));
+  if (s == null || !context.mounted) return;
+  showDialog<void>(
+      context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)));
+  var wait = true;
+  void close() {
+    if (wait) nav.pop();
+    wait = false;
+  }
+
+  try {
+    final r = await cloud.api('POST', '/face', {'emb': s.emb.first});
+    final rec = r['rec'] as Map, name = '${r['name']}', pass = '${r['token']}';
+    var kind = 'in';
+    if (rec['out'] != null) {
+      close();
+      throw CloudErr(409, '$name, your login and logout are already done today.');
+    }
+    if (rec['in'] != null) {
+      close();
+      if (!context.mounted) return;
+      final out = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          content: Text('Login was at ${clock((rec['in'] as num).toInt())}. Logout now?', style: const TextStyle(fontSize: 15)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
+          ],
+        ),
+      );
+      if (out != true) return;
+      kind = 'out';
+    }
+    final a = await cloud.api('POST', '/att', {'kind': kind, 'emb': s.emb.first}, pass);
+    close();
+    if (cloud.owner) cloud.sync();
+    await nav.push(MaterialPageRoute(
+        builder: (_) => _DonePage(kind: kind, name: name, id: '${r['id']}', ms: ((a['rec'] as Map)[kind] as num).toInt())));
+  } on CloudErr catch (e) {
+    close();
+    HapticFeedback.heavyImpact();
+    if (context.mounted && await _failSheet(context, e) && context.mounted) await faceAttendance(context);
   }
 }
 

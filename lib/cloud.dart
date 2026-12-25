@@ -97,7 +97,8 @@ class Cloud extends ChangeNotifier {
 
   Map<String, String> get authHeader => {'authorization': 'Bearer ${token ?? ''}'};
 
-  Future<Uint8List> _raw(String method, String path, [Object? body]) async {
+  Future<Uint8List> _raw(String method, String path, [Object? body, String? pass]) async {
+    final token = pass ?? this.token;
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
       final rq = await c.openUrl(method, Uri.parse('$kCloud$path'));
@@ -129,8 +130,8 @@ class Cloud extends ChangeNotifier {
     }
   }
 
-  Future<Map> api(String method, String path, [Object? body]) async =>
-      jsonDecode(utf8.decode(await _raw(method, path, body))) as Map;
+  Future<Map> api(String method, String path, [Object? body, String? pass]) async =>
+      jsonDecode(utf8.decode(await _raw(method, path, body, pass))) as Map;
 
   // ---- logins ----
   Future<void> ownerSetup(String code, String email, String pw) async =>

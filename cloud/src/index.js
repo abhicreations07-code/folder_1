@@ -9,6 +9,7 @@
 const enc = new TextEncoder(), dec = new TextDecoder();
 const ID = /^(?!__proto__$)[^\u0000-\u001f]{1,80}$/;
 const FACE_OK = 0.55; // likeness needed between today's face and the registered one
+const FACE_ANY = 0.62; // to be picked out of everybody, without an ID
 const FACE_RESET = 0.6; // a little stricter for choosing a new password
 const MAX_BODY = 3_500_000;
 
@@ -62,8 +63,8 @@ async function sign(env, body) {
   const key = await crypto.subtle.importKey('raw', unhex(await secret(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', key, enc.encode(body)));
 }
-async function token(env, r, id, ver) {
-  const b = b64u(JSON.stringify({ r, id, ver, exp: Date.now() + 400 * 86400e3 }));
+async function token(env, r, id, ver, ms = 400 * 86400e3) {
+  const b = b64u(JSON.stringify({ r, id, ver, exp: Date.now() + ms }));
   return b + '.' + (await sign(env, b));
 }
 // who is asking; ver changes when a password is changed, which ends older logins
@@ -80,9 +81,9 @@ async function who(req, env, role) {
 }
 
 // Wrong passwords: eight from one place, or eighty from everywhere, close that login for ten minutes.
-async function guard(env, req, name, tryIt) {
+async function guard(env, req, name, tryIt, few = 8, many = 80) {
   const ip = req.headers.get('cf-connecting-ip') || '-';
-  const slots = await Promise.all([[name + '|' + ip, 8], [name, 80]].map(async ([n, max]) => {
+  const slots = await Promise.all([[name + '|' + ip, few], [name, many]].map(async ([n, max]) => {
     const key = 'db/fail/' + (await sha(n)).slice(0, 24) + '.json';
     const f = (await read(env, key, { n: 0, at: 0 })).v;
     return { key, max, n: Date.now() - f.at < 600e3 ? f.n : 0, old: f.n };
@@ -167,13 +168,17 @@ const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'bi
 const R = {
   'GET /ping': async () => json({ ok: true, app: 'maniraj' }),
 
-  // The owner's account is opened (or its password changed) only with the shop code.
+  'GET /open': async (req, env) => json({ owner: !!(await shop(env)).owner }),
+
+  // The first sign up makes the owner. After that only the shop code (kept for a forgotten password) can change the account.
   'POST /owner/setup': async (req, env, b) => {
     const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const email = mailIn(b.email), pw = pwIn(b.password);
-    await guard(env, req, 'setup', async () => same(await sha(code), env.SETUP_HASH));
+    if (code) await guard(env, req, 'setup', async () => same(await sha(code), env.SETUP_HASH));
     const p = await newPw(pw), ver = rnd(6);
-    await editShop(env, (s) => { s.owner = { email, ...p, ver, at: Date.now() }; });
+    await editShop(env, (s) => {
+      if (!code && s.owner) throw new Err(409, 'The owner account is already made. Login with email and password.');
+      s.owner = { email, ...p, ver, at: Date.now() }; });
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
   },
 
@@ -195,6 +200,25 @@ const R = {
     if (!o) throw new Err(404, 'First open the owner account once with the shop code.');
     if (email !== o.email) throw new Err(403, 'This Google account is not the owner of the shop.');
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
+  },
+
+  // Face attendance without typing anything: whose face is it? The pass works for ten minutes.
+  'POST /face': async (req, env, b) => {
+    if (!vecOk(b.emb)) throw new Err(400, 'Face is not clear.');
+    const e = unit(b.emb), sh = await shop(env); let hit = null;
+    try {
+      await guard(env, req, 'face', async () => {
+        const all = Object.entries(sh.members).filter(([, m]) => m.status === 'ok')
+          .map(([id, m]) => ({ id, m, s: Math.max(...m.emb.map((x) => like(x, e))) })).sort((a, c) => c.s - a.s);
+        if (all.length && all[0].s >= FACE_ANY && (all.length < 2 || all[0].s - all[1].s >= 0.08)) hit = all[0];
+        return !!hit;
+      }, 40, 400);
+    } catch (x) {
+      if (x.status !== 403) throw x;
+      throw new Err(422, 'Face is not known. Come to the light, or use your ID.');
+    }
+    const d = day(), rec = ((await read(env, `db/att/${d.slice(0, 7)}.json`, {})).v[d] || {})[hit.id] || {};
+    return json({ id: hit.id, name: hit.m.name, day: d, rec, token: await token(env, 'staff', hit.id, hit.m.ver, 600e3) });
   },
 
   // Staff who forgot the password choose a new one themselves: ID, their email and their own face.
