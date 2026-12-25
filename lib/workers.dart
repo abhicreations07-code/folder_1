@@ -859,9 +859,32 @@ class _WorkerCard extends StatelessWidget {
                                     style: const TextStyle(fontSize: 13.5, color: _soft)),
                               ]),
                             ),
-                            if (w.phone.isNotEmpty) callBtn(w.phone, size: 36),
                           ]),
-                          const Padding(padding: EdgeInsets.only(top: 12, bottom: 3), child: Divider(height: 1, color: C.line)),
+                          if (w.phone.isNotEmpty)
+                            GestureDetector(
+                              onTap: () => openUrl('tel:${w.phone}'),
+                              child: Container(
+                                height: 40,
+                                margin: const EdgeInsets.only(top: 10),
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(12)),
+                                child: Row(children: [
+                                  const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+                                  const SizedBox(width: 7),
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(w.phone,
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                              fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: .3, color: Colors.white)),
+                                    ),
+                                  ),
+                                ]),
+                              ),
+                            ),
+                          const SizedBox(height: 4),
                           fact('Salary', inr0(w.salary), C.ink),
                           fact('Present', '${trimNum(mm.p + mm.h / 2)} days', const Color(0xFF0F7A3A)),
                           if (w.loanLeft > 0) fact('Borrow', inr0(w.loanLeft), _red),
