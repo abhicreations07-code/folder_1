@@ -99,8 +99,7 @@ jobs:
         run: |
           curl -fsSL -o /tmp/g.zip https://developers.google.com/static/identity/images/signin-assets.zip
           unzip -q -o /tmp/g.zip -d /tmp/g
-          find /tmp/g -name '*.png' ! -path '*__MACOSX*' | sort > /tmp/g.txt; grep -i android /tmp/g.txt | grep -i light | head -40 || head -60 /tmp/g.txt
-          f=$(grep -i android /tmp/g.txt | grep -i light | grep -iE '_na[@._]|_na$|icon' | grep -iE '4x|3x' | grep -iE 'sq|square' | sort -r | head -1); echo "icon: $f"; test -n "$f"
+          f=$(find /tmp/g -path '*Android*@4x*' -name 'Theme=Light, Show text=No, Shape=Square*.png' | head -1); echo "icon: $f"; test -n "$f"
           cp "$f" assets/img/google.png; file assets/img/google.png
 
       - name: Get packages
