@@ -523,39 +523,52 @@ class _WorkersPageState extends State<WorkersPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+                  padding: const EdgeInsets.all(14),
                   decoration: cardDeco(18),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
-                      child: Row(children: [
-                        const Icon(Icons.calendar_month_rounded, size: 22, color: C.nv),
-                        const SizedBox(width: 10),
-                        Text(_todayLong(), style: const TextStyle(color: C.nv, fontSize: 14, fontWeight: FontWeight.w600)),
-                      ]),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Present', style: TextStyle(color: C.mute, fontSize: 12.5)),
-                        const SizedBox(height: 4),
-                        Text('$present / ${ws.list.length}',
-                            style: const TextStyle(color: Color(0xFF0F7A3A), fontSize: 22, fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
-                    Container(width: 1, height: 50, color: C.line),
-                    const SizedBox(width: 16),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                          style: const TextStyle(color: C.mute, fontSize: 12.5)),
-                      const SizedBox(height: 10),
-                      Text(inr0(totLeft), style: const TextStyle(color: C.nv, fontSize: 22, fontWeight: FontWeight.w700)),
+                  child: IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const _BigDate(),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text.rich(TextSpan(children: [
+                                const TextSpan(text: 'Present  ', style: TextStyle(color: C.mute, fontSize: 13)),
+                                TextSpan(
+                                    text: '$present / ${ws.list.length}',
+                                    style: const TextStyle(
+                                        color: Color(0xFF0F7A3A), fontSize: 16, fontWeight: FontWeight.w600)),
+                              ])),
+                              const SizedBox(height: 7),
+                              // one sign for every worker: came, half day, absent, not marked yet
+                              Wrap(spacing: 5, runSpacing: 5, children: [
+                                for (final w in ws.list)
+                                  Icon(
+                                      switch (w.att[t]) {
+                                        'P' => Icons.check_circle_rounded,
+                                        'H' => Icons.timelapse_rounded,
+                                        'A' => Icons.cancel_rounded,
+                                        _ => Icons.radio_button_unchecked_rounded,
+                                      },
+                                      size: 25,
+                                      color: attColor(w.att[t])),
+                              ]),
+                              const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
+                              Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                                  style: const TextStyle(color: C.mute, fontSize: 12.5)),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(inr0(totLeft),
+                                    style: const TextStyle(color: C.nv, fontSize: 23, fontWeight: FontWeight.w600)),
+                              ),
+                            ]),
+                      ),
                     ]),
-                    ]),
-                  ]),
+                  ),
                 ),
               ),
             ]),
@@ -599,6 +612,44 @@ class _WorkersPageState extends State<WorkersPage> {
           ]);
         },
       ),
+    );
+  }
+}
+
+/// Today as a leaf of a wall calendar: month, a big date, the day of the week.
+class _BigDate extends StatelessWidget {
+  const _BigDate();
+  @override
+  Widget build(BuildContext context) {
+    final d = DateTime.now();
+    return Container(
+      width: 122,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD5DDEA))),
+      child: Column(children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          alignment: Alignment.center,
+          color: const Color(0xFFD61F26),
+          child: Text('${monFull[d.month - 1]} ${d.year}',
+              maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 9),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('${d.day}',
+                  style: const TextStyle(color: C.nv, fontSize: 58, height: 1.12, fontWeight: FontWeight.w700)),
+              Text(_wkFull[d.weekday - 1],
+                  maxLines: 1, style: const TextStyle(color: C.ink, fontSize: 15, fontWeight: FontWeight.w500)),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -1500,11 +1551,6 @@ Future<void> shareWorkerReport(Worker w, String m) async {
 const _wkFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _wkShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _mShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-String _todayLong() {
-  final d = DateTime.now();
-  return '${_wkFull[d.weekday - 1]}, ${d.day} ${_mShort[d.month - 1]} ${d.year}';
-}
-
 String _todayShort() {
   final d = DateTime.now();
   return '${_wkShort[d.weekday - 1]} ${d.day} ${_mShort[d.month - 1]}';
