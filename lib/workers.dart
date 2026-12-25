@@ -857,7 +857,21 @@ class _StaffRow extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 5),
-        line('Phone', w.phone.isEmpty ? 'Not added' : w.phone),
+        if (w.phone.isEmpty)
+          line('Phone', 'Not added')
+        else
+          InkWell(
+            onTap: () => openUrl('tel:${w.phone}'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: Row(children: [
+                const Expanded(child: Text('Phone', style: TextStyle(fontSize: 14, color: C.ink))),
+                const Icon(Icons.call_outlined, size: 19, color: C.nv),
+                const SizedBox(width: 7),
+                Text(w.phone, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
+              ]),
+            ),
+          ),
         line('Monthly salary', inr0(w.salary)),
         line('UPI', w.upi.isEmpty ? 'Not added' : w.upi),
         const Padding(padding: EdgeInsets.only(top: 13, bottom: 3), child: Divider(height: 1, color: Color(0xFFE1E7F1))),
