@@ -2,7 +2,7 @@
 import{h,icon,menu,$}from'./dom.js';
 import{dur,startOf,total,clamp,mmss,newId,shot,sound,bend,trLen,trPre,srcOf,ramped,clipAt,plan,settle,lay,gapOf}from'./model.js';
 import{strip,wave,stripEvents}from'./media.js';
-let HT={overs:28,layers:50,clips:66,audio:38};try{HT={...HT,...JSON.parse(localStorage.tracks||'{}')};}catch{}const GAP=4,TOP=32;
+let HT={overs:34,layers:74,clips:104,audio:72};try{HT={...HT,...JSON.parse(localStorage.tracks2||'{}')};}catch{}/* until somebody drags a row, the rows fill the half of the screen that the timeline has */const HT0={...HT};let own=false;try{own=!!localStorage.tracks2;}catch{}const GAP=4,TOP=32;
 export class Timeline{
   constructor(root,store,player,ui){this.s=store;this.pl=player;this.ui=ui;this.px=.08;this.magnet=true;this.els=new Map();
     this.zoomI=h('input',{type:'range',min:0,max:100,value:50,title:'Zoom','aria-label':'Zoom',oninput:e=>this.zoom(.0025*Math.pow(400,e.target.value/100))});
@@ -17,7 +17,7 @@ export class Timeline{
     this.scr.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();this.zoom(this.px*Math.exp(-e.deltaY*.0022),e.clientX);}else if(e.shiftKey||(!e.deltaX&&this.scr.scrollHeight<=this.scr.clientHeight)){e.preventDefault();this.glide(e.deltaY*(e.deltaMode===1?40:1));}},{passive:false});
     this.scr.addEventListener('dragover',e=>{if(![...e.dataTransfer.types].some(t=>t==='Files'||t==='text/procut'))return;e.preventDefault();if([...e.dataTransfer.types].includes('Files'))e.dataTransfer.dropEffect='copy';this.inn.classList.add('dropin');this.ghost(this.where(e));});
     const out=()=>{this.inn.classList.remove('dropin');this.insL.hidden=true;this.unghost();};this.scr.addEventListener('dragleave',e=>{if(!this.scr.contains(e.relatedTarget))out();});this.scr.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();out();ui.dropped(e.dataTransfer,this.where(e));});
-    new ResizeObserver(()=>this.paint()).observe(this.scr);let q=0;stripEvents.addEventListener('new',()=>{if(!q)q=requestAnimationFrame(()=>{q=0;for(const e of this.els.values())e.key='';this.paint();});});this.pad=5;}
+    let h0=0;new ResizeObserver(()=>{const z=this.scr.clientHeight;if(Math.abs(z-h0)>3&&this.s.p&&!this.drag){h0=z;this.build();}this.paint();}).observe(this.scr);let q=0;stripEvents.addEventListener('new',()=>{if(!q)q=requestAnimationFrame(()=>{q=0;for(const e of this.els.values())e.key='';this.paint();});});this.pad=5;}
   unghost(){this.gh?.remove();this.gh=null;this.slide(null);}
   /** The neighbours make room while something is held: L is where they will lie, null brings them back. */
   slide(L,skip){const w=L?new Map(L.map(q=>[q.c.id,q.at])):null;for(const[id,e]of this.els){if(e.k!=='clips'||skip?.has(id))continue;const d=w?.has(id)?(w.get(id)-e.at)*this.px:0,v=Math.abs(d)<.5?'':`translate3d(${d}px,0,0)`;if(e.sl!==v){e.sl=v;e.el.style.transition=L?'transform .13s cubic-bezier(.2,.8,.3,1)':'none';e.el.style.transform=v;}}this.inn.classList.toggle('sliding',!!L);}
@@ -32,7 +32,7 @@ export class Timeline{
   rows(){const p=this.s.p,r=[],subs=p.overs.filter(o=>o.sub),tx=p.overs.filter(o=>!o.sub),a=this.lanes(tx),b=this.lanes(subs);a.reverse().forEach((q,i)=>r.push({k:'overs',g:'t',n:'Text'+(a.length>1?' '+(a.length-i):''),...q}));b.reverse().forEach(q=>r.push({k:'overs',g:'s',n:'Subtitles',...q}));
     // a higher row lies over the ones below it
     this.lanes(p.layers,false,p.vtr||0).map((q,i)=>({k:'layers',n:'Video '+(i+2),...q})).reverse().forEach(q=>r.push(q));
-    r.push({k:'clips',n:'Video 1',l:p.clips});const au=this.lanes(p.audio,true,p.atr||0);(au.length?au:[{l:[],lane:0}]).forEach((q,i)=>r.push({k:'audio',n:'Audio '+(i+1),...q}));let y=TOP,v=false;for(const q of r){if(!v&&(q.k==='layers'||q.k==='clips')){v=true;this.addV=y;y+=22;}q.y=y;q.h=HT[q.k];y+=q.h+GAP;if(q.k==='clips')y+=3;}this.addA=y;y+=26;this.R=r;this.H=y;return r;}
+    r.push({k:'clips',n:'Video 1',l:p.clips});const au=this.lanes(p.audio,true,p.atr||0);(au.length?au:[{l:[],lane:0}]).forEach((q,i)=>r.push({k:'audio',n:'Audio '+(i+1),...q}));if(!own&&this.scr.clientHeight){const free=this.scr.clientHeight-TOP-62-r.length*GAP,k=clamp(free/r.reduce((a,q)=>a+HT0[q.k],0),.6,1.5);for(const q in HT0)HT[q]=q==='overs'?HT0[q]:Math.round(HT0[q]*k);}let y=TOP,v=false;for(const q of r){if(!v&&(q.k==='layers'||q.k==='clips')){v=true;this.addV=y;y+=22;}q.y=y;q.h=HT[q.k];y+=q.h+GAP;if(q.k==='clips')y+=3;}this.addA=y;y+=26;this.R=r;this.H=y;return r;}
   rowY(k){return this.R.find(r=>r.k===k)?.y??TOP;}
   start(k,x){return k==='clips'?startOf(this.s.p,this.s.p.clips.indexOf(x)):x.startMs;}
   build(){const p=this.s.p;this.stkB.classList.toggle('on',!p.free);this.stkB.replaceChildren(icon(p.free?'unstick':'stick',17));this.stkB.title=p.free?'Clips lie freely. Click: they hold together':'Clips hold together. Click: put them anywhere';const R=this.rows(),T=total(p),W=Math.max(this.scr.clientWidth,T*this.px+this.scr.clientWidth*.55);this.inn.style.width=W+'px';this.inn.style.height=Math.max(this.H+20,this.scr.clientHeight)+'px';this.ph.style.setProperty('--h',Math.max(this.H,this.scr.clientHeight)-12+'px');
@@ -75,7 +75,7 @@ export class Timeline{
     // fades, bent as they will be
     const W=dur(x)*this.px,F=(len,out,c,y0,h)=>{if(len<3)return;const X=u=>(out?W-u*len:u*len)-a,Y=u=>y0+h*(1-bend(u,c));g.fillStyle='#0008';g.beginPath();g.moveTo(X(0),y0);for(let q=0;q<=24;q++)g.lineTo(X(q/24),Y(q/24));g.lineTo(X(1),y0);g.fill();g.strokeStyle='#F2F2F2';g.lineWidth=1.2;g.beginPath();for(let q=0;q<=24;q++)g.lineTo(X(q/24),Y(q/24));g.stroke();};
     if(e.k==='audio'){F((x.fadeIn||0)*this.px,0,x.fic,1,H-2);F((x.fadeOut||0)*this.px,1,x.foc,1,H-2);}else{F((x.vin||0)*this.px,0,x.fic,1,H-2);F((x.vout||0)*this.px,1,x.foc,1,H-2);}}
-  tall(e,k){e.preventDefault();const t=e.currentTarget.closest('.names'),y=e.clientY,h0=HT[k],m=ev=>{HT[k]=clamp(Math.round(h0+ev.clientY-y),k==='overs'?22:28,260);for(const q of this.els.values())q.key='';this.build();};addEventListener('pointermove',m);addEventListener('pointerup',()=>{removeEventListener('pointermove',m);try{localStorage.tracks=JSON.stringify(HT);}catch{}},{once:true});}
+  tall(e,k){e.preventDefault();const t=e.currentTarget.closest('.names'),y=e.clientY,h0=HT[k],m=ev=>{own=true;HT[k]=clamp(Math.round(h0+ev.clientY-y),k==='overs'?22:28,260);for(const q of this.els.values())q.key='';this.build();};addEventListener('pointermove',m);addEventListener('pointerup',()=>{removeEventListener('pointermove',m);try{localStorage.tracks2=JSON.stringify(HT);}catch{}},{once:true});}
   /** The row of its own kind at this height; above or below all of them a new row begins. */
   laneAt(y,k,x){const g=x.sub?'s':'t',R=this.R.filter(r=>r.k===k&&(k!=='overs'||r.g===g));if(!R.length)return 0;const max=Math.max(...R.map(r=>r.lane)),hit=R.find(r=>y>=r.y-GAP/2&&y<r.y+r.h+GAP/2);if(hit)return hit.lane;if(k==='audio')return y>R.at(-1).y?max+1:R[0].lane;return y<R[0].y?max+1:R.at(-1).lane;}
   at(e){const r=this.inn.getBoundingClientRect();return{ms:Math.max(0,(e.clientX-r.left-this.pad)/this.px),y:e.clientY-r.top};}

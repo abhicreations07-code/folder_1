@@ -23,7 +23,7 @@ export async function probe(f){
 // ---- pictures along a video ----
 const strips=new Map();export const stripEvents=new EventTarget();
 /** Small pictures, evenly over the file. */
-export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);queue.push(async()=>{const H=112;
+export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);queue.push(async()=>{const H=144;
     if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.done=true;s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));return;}
     const t=await input(uri).getPrimaryVideoTrack();if(!t)return;const n=clamp(Math.ceil(srcMs/1500),3,90);s.step=srcMs/n;const sink=new MB.CanvasSink(t,{height:H,fit:'contain'});const first=await t.getFirstTimestamp();let k=0;
     // one picture first, so that every new clip shows something at once; the rest follows behind the other clips
