@@ -618,7 +618,7 @@ class _WorkersPageState extends State<WorkersPage> {
             ),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
-                for (final w in ws.list) _WorkerCard(w, today: t, month: m),
+                for (final w in ws.list) _WorkerCard(w, key: ValueKey(w.id), today: t, month: m),
               ]),
             ),
           ]);
@@ -761,17 +761,27 @@ class _StaffDot extends StatelessWidget {
   }
 }
 
-class _WorkerCard extends StatelessWidget {
+class _WorkerCard extends StatefulWidget {
   final Worker w;
   final String today, month;
-  const _WorkerCard(this.w, {required this.today, required this.month});
+  const _WorkerCard(this.w, {super.key, required this.today, required this.month});
 
   static const _deep = Color(0xFF0E8439); // medium green
+
+  @override
+  State<_WorkerCard> createState() => _WorkerCardState();
+}
+
+class _WorkerCardState extends State<_WorkerCard> {
+  static const _deep = _WorkerCard._deep;
   static const _soft = Color(0xFF0F172A);
+  bool open = false;
 
   @override
   Widget build(BuildContext context) {
-    final mm = w.month(month);
+    final w = widget.w;
+    final today = widget.today;
+    final mm = w.month(widget.month);
     final v = w.att[today];
     Widget part(String k, String l, IconData ic) {
       final on = v == k;
@@ -801,17 +811,17 @@ class _WorkerCard extends StatelessWidget {
       );
     }
 
-    Widget fact(String l, String t, Color c) => Expanded(
-          child: Column(children: [
-            Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _soft)),
-            const SizedBox(height: 2),
-            FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c))),
+    // One line of the dropdown.
+    Widget line(String l, String t, {Color c = C.ink, bool big = false}) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6EBF4)))),
+          child: Row(children: [
+            Expanded(
+                child: Text(l,
+                    style: TextStyle(fontSize: 14.5, fontWeight: big ? FontWeight.w600 : FontWeight.w500, color: _soft))),
+            Text(t, style: TextStyle(fontSize: big ? 20 : 15.5, fontWeight: big ? FontWeight.w700 : FontWeight.w600, color: c)),
           ]),
         );
-
-    const line = SizedBox(width: 13, height: 30, child: VerticalDivider(width: 13, thickness: 1, color: Color(0xFFE1E7F1)));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -820,7 +830,7 @@ class _WorkerCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
+          onTap: () => setState(() => open = !open),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(children: [
@@ -857,16 +867,16 @@ class _WorkerCard extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.chevron_right_rounded, size: 24, color: C.nv),
-              ]),
-              const SizedBox(height: 16),
-              Row(children: [
-                fact('Salary', inr0(w.salary), C.ink),
-                line,
-                fact('Present', '${trimNum(mm.p + mm.h / 2)} days', _deep),
-                line,
-                if (w.loanLeft > 0) ...[fact('Borrow', inr0(w.loanLeft), C.ink), line],
-                fact('To pay', inr0(max(0, mm.left)), C.nv),
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(color: Color(0xFFF1F5FC), shape: BoxShape.circle),
+                    child: const Icon(Icons.keyboard_arrow_down_rounded, size: 25, color: C.nv),
+                  ),
+                ),
               ]),
               const SizedBox(height: 16),
               Container(
@@ -878,6 +888,43 @@ class _WorkerCard extends StatelessWidget {
                   part('H', 'Half', Icons.timelapse_rounded),
                   part('A', 'Absent', Icons.close_rounded),
                 ]),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: !open
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Column(children: [
+                          line('Monthly salary', inr0(w.salary)),
+                          line('Days came', '${trimNum(mm.p + mm.h / 2)} days', c: _deep),
+                          if (mm.h > 0) line('Half days', '${mm.h}'),
+                          line('Absent', '${mm.a} days'),
+                          line('Earned this month', inr0(mm.earned)),
+                          if (mm.adv > 0) line('Advance taken', '− ${inr0(mm.adv)}'),
+                          if (mm.cut > 0) line('Borrow cut', '− ${inr0(mm.cut)}'),
+                          if (mm.paid > 0) line('Salary paid', '− ${inr0(mm.paid)}'),
+                          if (w.loanLeft > 0) line('Borrow left', inr0(w.loanLeft)),
+                          line('To pay', inr0(max(0, mm.left)), c: C.nv, big: true),
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 46,
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xFFF1F5FC),
+                                foregroundColor: C.nv,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                              ),
+                              onPressed: () =>
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
+                              child: const Text('Full details', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                        ]),
+                      ),
               ),
             ]),
           ),
