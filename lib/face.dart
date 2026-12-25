@@ -320,7 +320,10 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     emb.add(e);
     photos.add(_photo(f, face.boundingBox));
     step++;
-    if (step == 3) return _finish();
+    if (step == 3) {
+      _finish();
+      return;
+    }
     _tell(_reg[step], step / 3);
   }
 
@@ -339,7 +342,8 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (max(l, r) < .3) eyesShut = true;
     if ((eyesShut && min(l, r) > .55) || yaw.abs() > 20) {
       emb.add(FaceNet.unit(sum!));
-      return _finish();
+      _finish();
+      return;
     }
     _late ??= Timer(const Duration(seconds: 5), () => _tell('Blink slowly, or turn your head a little', .75));
     if (say != 'Blink slowly, or turn your head a little') _tell('Now blink', .75);
