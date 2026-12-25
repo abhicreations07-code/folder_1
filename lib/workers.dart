@@ -663,7 +663,7 @@ class _DateBox extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
               style: const TextStyle(color: Color(0xFF5B6780), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
-          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 42, height: 1.12, fontWeight: FontWeight.w600)),
+          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 52, height: 1.1, fontWeight: FontWeight.w600)),
           Text('${_mShort[d.month - 1]} ${d.year}',
               style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 12, height: 1.3, fontWeight: FontWeight.w500)),
         ]),
@@ -677,8 +677,8 @@ class _DateBoxPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final box = Offset.zero & s;
-    final outer = RRect.fromRectAndRadius(box, const Radius.circular(28));
-    final inner = RRect.fromRectAndRadius(box.deflate(11), const Radius.circular(19));
+    final outer = RRect.fromRectAndRadius(box, const Radius.circular(24));
+    final inner = RRect.fromRectAndRadius(box.deflate(4.5), const Radius.circular(20));
     Paint soft(Color k, double b) => Paint()
       ..color = k
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, b);
