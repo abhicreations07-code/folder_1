@@ -6,7 +6,8 @@ if(TEST)app.setPath('userData',path.join(TEST,'data'));
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true,codeCache:true}}]);
 if(!app.requestSingleInstanceLock())app.quit();
 app.commandLine.appendSwitch('force_high_performance_gpu'); // laptops with two graphics cards: the strong one
-app.commandLine.appendSwitch('ignore-gpu-blocklist');app.commandLine.appendSwitch('enable-gpu-rasterization'); // older graphics cards draw too, the processor alone is far too slow
+/* a real graphics card that Chromium does not trust (older ones) is used all the same; a computer without one is left alone. Found out at the first start, used from the next. */const gpuF=()=>path.join(app.getPath('userData'),'graphics.txt');try{if(fs.readFileSync(gpuF(),'utf8')==='use'){app.commandLine.appendSwitch('ignore-gpu-blocklist');app.commandLine.appendSwitch('enable-gpu-rasterization');}}catch{}
+app.whenReady().then(()=>setTimeout(async()=>{try{const i=await app.getGPUInfo('basic'),real=(i.gpuDevice||[]).some(d=>d.vendorId&&d.vendorId!==0x1414&&d.vendorId!==0xffff),st=app.getGPUFeatureStatus(),off=/disabled|software/.test(st.gpu_compositing+st.webgl);const was=(()=>{try{return fs.readFileSync(gpuF(),'utf8');}catch{return '';}})();if(!was)fs.writeFileSync(gpuF(),real&&off?'use':'as it is');else if(was==='use'&&off)fs.writeFileSync(gpuF(),'as it is');}catch(e){console.warn(e);}},8000));
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 app.commandLine.appendSwitch('enable-features','PlatformHEVCDecoderSupport,PlatformHEVCEncoderSupport');
 

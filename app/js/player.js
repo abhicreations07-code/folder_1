@@ -55,7 +55,7 @@ export class Player extends EventTarget{
     if(hand){const c=Math.max(this.cost||0,this.gpu||0);if(this.hand?n0-this.last0<Math.max(32,Math.min(c,60)*3):c>9&&n0-this.last0<Math.min(c,70)*1.9)return;const small=c>22;if(small!==!!this.small){this.small=small;if(small)this.fit();}}this.last0=n0;this.dirty=false;this.miss=false;/* behind the last video the picture is black */const T1=total(this.s.p),past=this.t>T1+1&&this.s.p.clips.length,pj=past?{...this.s.p,clips:[],lead:0}:this.s.p;this.vis=this.see(pj,this.t);
     try{this.r.render(pj,past?this.t:Math.min(this.t,Math.max(0,T1-1)),this.get,{show:this.s.sel?.kind==='overs'&&!this.on?this.s.sel.id:null,playing:this.on,hold:this.had});if(this.r.late)this.dirty=true;this.had=true;this.frames=(this.frames||0)+1;{const g=this.r.g;if(!this.fence&&g.fenceSync){this.fence0=performance.now();this.fence=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();}}this.cost=(this.cost||0)*.6+(performance.now()-n0)*.4;}catch(e){if(this.last!==String(e)){this.last=String(e);console.error(e);this.dispatchEvent(new CustomEvent('bad',{detail:e}));}}
     // a video that was not ready yet is asked for again, also while nothing moves
-    if(this.miss&&!this.on&&!this.mt)this.mt=setTimeout(()=>{this.mt=0;this.dirty=true;},this.hand?90:120);
+    if(this.miss&&!this.on&&!this.mt&&(/* a video that is on its way tells by itself when it is there */![...this.vis].some(i=>this.v.get(i)?.seeking)||(this.tries=(this.tries||0)+1)<=2))this.mt=setTimeout(()=>{this.mt=0;this.dirty=true;},this.hand?90:120);
     if(++this.n%30===0||!this.on)this.near();}
   /** Opens what comes next and closes what is far away. */
   near(){const p=this.s.p,t=this.t;if(this.on){const i=clipAt(p,t),c=p.clips[i],N=c&&this.next(p,i);if(N){if(N.at-t<3200&&N.at>t&&!N.same)this.ready(N.q,N.pos);}else if(p.clips[i+1]&&startOf(p,i+1)-t<3200)this.ready(p.clips[i+1]);if(t<(p.lead||0)&&c)this.ready(c);for(const c of p.layers)if(c.startMs>t&&c.startMs-t<2500)this.ready(c);}
@@ -75,7 +75,7 @@ export class Player extends EventTarget{
   /** Waits until the picture at this moment is complete, from the original files. */
   async still(){this.sharp=true;this.pause();for(let i=0;i<120;i++){this.dirty=true;await new Promise(r=>setTimeout(r,50));if(!this.r.late&&[...this.vis].every(id=>{const e=this.v.get(id);return!e||e.bad||!e.seeking&&e.v.readyState>=2;})&&i>4)break;}}
   toggle(){this.on?this.pause():this.play();}
-  seek(t){const was=this.on;if(was)this.pause();this.t=clamp(t||0,0,216e5);this.seekT=performance.now();clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.on){this.small=false;this.fit();this.dirty=true;}},this.hand?450:150);this.dirty=true;this.dispatchEvent(new Event('time'));if(was)this.play();}
+  seek(t){const was=this.on;if(was)this.pause();this.t=clamp(t||0,0,216e5);this.tries=0;this.seekT=performance.now();clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.on){this.small=false;this.fit();this.dirty=true;}},this.hand?450:150);this.dirty=true;this.dispatchEvent(new Event('time'));if(was)this.play();}
   /** The project changed. */
   changed(){this.fit();if(this.on){if(heard(this.s.p)!==this.ear){const t=this.now();this.sound();this.from=t;this.p0=performance.now();}if(this.t>this.end)this.pause();}else if(!reach(this.s.p)&&this.t)this.seek(0);this.dirty=true;}
 }
