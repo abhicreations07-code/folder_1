@@ -2,6 +2,7 @@
 import D from './data.js';
 import{TX}from'./trans.js';
 import cine from'./cine.js';
+import MOREFX from'./more.js';
 // ---- shared pieces of the transitions ----
 const LIB=`
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -175,4 +176,4 @@ for(const t of D.transitions){if(wed.test(t.name)&&/Premium|Festive|Light/.test(
 const order=['Cinema','Film','Studio','Cinematic blur','Professional','Wedding','Cinematic','Camera','Premium','Light','Basic','Liquid','Glitch','3D','Action','Festive','Shapes','More'];
 for(const t of PRO)D.tr[t.id]=t.src;
 D.transitions=[...TX.map(t=>({id:t.id,name:t.name,group:t.group,x:1})),...[...PRO.map(({src,...t})=>({...t,pro:1})),...D.transitions].sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))];
-D.effects=[...PROFX.map(({src,...t})=>({...t,pro:1})),...D.effects];D.fxsrc=Object.fromEntries(PROFX.map(f=>[f.id,f.src]));
+{const ALL=[...PROFX,...MOREFX],go=['Cinema','HDR, detail','Trend','Wedding','Light','Stylize','Distort','Blur','Motion','Tiles','Basic','Retro','Particles','Smoke','Festive','Split'];D.effects=[...ALL.map(({src,...t})=>({...t,pro:1})),...D.effects].map(e=>e.group==='Split'?{...e,group:'Tiles'}:e).sort((a,b)=>go.indexOf(a.group)-go.indexOf(b.group));D.fxsrc=Object.fromEntries(ALL.map(f=>[f.id,f.src]));}

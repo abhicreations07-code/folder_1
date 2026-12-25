@@ -1,0 +1,9 @@
+// Records the screen or the camera into a file of the library.
+import*as MB from'../lib/mediabunny.mjs';
+import{codecs,bitrate}from'./export.js';
+import{api}from'./media.js';
+export async function record(kind){const cam=kind==='cam',st=cam?await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({video:true})):await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30}},audio:true}).catch(()=>navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30}}}));
+  const v=st.getVideoTracks()[0],a=st.getAudioTracks()[0],q=v.getSettings(),W=q.width||1920,H=q.height||1080,can=await codecs(W,H,30,2),codec=['avc','hevc','vp9','av1'].find(x=>can[x]);if(!codec)throw new Error('This computer cannot make a video of this size.');
+  const file=await api.saveStart(`lib:${cam?'Camera':'Screen'} recording.mp4`),out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target:new MB.StreamTarget(new WritableStream({write:c=>api.saveWrite(file,c.position,c.data)}),{chunked:true,chunkSize:1<<20})});
+  const vs=new MB.MediaStreamVideoTrackSource(v,{codec,bitrate:bitrate(W,H,30,1.4,codec),keyFrameInterval:1,sizeChangeBehavior:'contain'});out.addVideoTrack(vs,{frameRate:30});if(a)out.addAudioTrack(new MB.MediaStreamAudioTrackSource(a,{codec:'aac',bitrate:192000}));
+  let bad=null;vs.errorPromise?.catch(e=>bad=e);await out.start();const t0=performance.now();return{stream:st,ms:()=>performance.now()-t0,onend:f=>v.addEventListener('ended',f),async stop(keep){for(const t of st.getTracks())t.stop();if(!keep||bad){await out.cancel().catch(()=>{});await api.saveEnd(file,false);if(bad)throw bad;return null;}await out.finalize();await api.saveEnd(file,true);return file.path;}};}

@@ -1,5 +1,5 @@
 // ProCut for Windows: the window, the files, the library. The editor itself is in app/.
-const{app,BrowserWindow,protocol,ipcMain,dialog,shell,Menu,powerSaveBlocker}=require('electron');
+const{desktopCapturer,app,BrowserWindow,protocol,ipcMain,dialog,shell,Menu,powerSaveBlocker}=require('electron');
 const path=require('path'),fs=require('fs'),fsp=fs.promises,{Readable}=require('stream');
 const TEST=process.env.PROCUT_TEST||'';
 if(TEST)app.setPath('userData',path.join(TEST,'data'));
@@ -120,7 +120,7 @@ h('myFonts',async()=>readFonts(await fontsIn(dir('Fonts'),0),false));
 // ---- writing finished files ----
 const open=new Map();let fid=0,block=null;
 h('freeName',(name,ext)=>{const b=clean(name);let f=path.join(outDir(),`${b}.${ext}`);for(let i=2;fs.existsSync(f);i++)f=path.join(outDir(),`${b} ${i}.${ext}`);return f;});
-h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else if(f.startsWith('pre:'))f=await preOf(f.slice(4));else f=path.normalize(f);if(!(granted.has(f)||f.startsWith(path.normalize(dir('Preview'))+path.sep)||f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mov|mp3|m4a|wav|jpg|cube)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
+h('saveStart',async f=>{if(f.startsWith('lib:')){f=path.join(dir('Media'),Date.now().toString(36)+'_'+clean(f.slice(4,-4))+f.slice(-4));}else if(f.startsWith('pre:'))f=await preOf(f.slice(4));else f=path.normalize(f);if(!(granted.has(f)||f.startsWith(path.normalize(dir('Preview'))+path.sep)||f.startsWith(path.normalize(outDir())+path.sep)||f.startsWith(path.normalize(dir('Media'))+path.sep))||!/\.(mp4|mov|mp3|m4a|wav|jpg|png|srt|cube)$/i.test(f))throw new Error('place');const t=f+'.part';const fd=await fsp.open(t,'w');const id=++fid;open.set(id,{fd,t,f});block??=powerSaveBlocker.start('prevent-app-suspension');return{id,path:f};});
 h('saveWrite',async(id,pos,data)=>{const o=open.get(id);const b=Buffer.from(data.buffer,data.byteOffset,data.byteLength);let n=0;while(n<b.length)n+=(await o.fd.write(b,n,b.length-n,pos+n)).bytesWritten;});
 h('saveEnd',async(id,ok)=>{const o=open.get(id);if(!o)return;open.delete(id);await o.fd.close();if(ok){await fsp.rename(o.t,o.f);allowed.add(o.f);}else await fsp.rm(o.t,{force:true});if(!open.size&&block!=null){powerSaveBlocker.stop(block);block=null;}});
 // light copies of videos for the preview
@@ -147,7 +147,8 @@ app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(n
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   win.once('ready-to-show',()=>{if(TEST)reveal();else setTimeout(reveal,9000);});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
-  win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(['media','fullscreen','clipboard-read','clipboard-sanitized-write'].includes(p)));
+  /* only after Record the screen was pressed */win.webContents.session.setDisplayMediaRequestHandler((q,cb)=>desktopCapturer.getSources({types:['screen']}).then(l=>cb(l[0]?{video:l[0],audio:process.platform==='win32'?'loopback':undefined}:{})).catch(()=>cb({})));
+  win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(['media','display-capture','fullscreen','clipboard-read','clipboard-sanitized-write'].includes(p)));
   win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();});
   if(TEST){win.webContents.on('console-message',e=>fs.appendFileSync(path.join(TEST,'console.log'),`${e.level}: ${e.message}\n`));win.webContents.on('render-process-gone',(e,d)=>{fs.appendFileSync(path.join(TEST,'console.log'),'GONE '+JSON.stringify(d));app.exit(9);});for(const f of(process.env.PROCUT_FILES||'').split('|'))if(f)allowed.add(path.normalize(f));}
   // the editor saves first, then the window closes

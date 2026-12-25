@@ -1,0 +1,19 @@
+// A steady hand: how the camera moved is measured from picture to picture; the slow part of the way stays, the shaking goes.
+import*as MB from'../lib/mediabunny.mjs';
+import{input}from'./media.js';
+const W=192;
+/** How picture b lies against picture a: [x, y, turn], in parts of the width. Small squares are looked up again, the odd ones do not count. */
+export function shift(a,b,H,g){const N=12,R=9,P=[];for(let gy=0;gy<4;gy++)for(let gx=0;gx<6;gx++){const cx=Math.round(R+N+(W-2*(R+N))*gx/5),cy=Math.round(R+N+(H-2*(R+N))*gy/3);/* a flat place says nothing */let mn=255,mx=0;for(let y=-N;y<N;y+=3)for(let x=-N;x<N;x+=3){const v=a[(cy+y)*W+cx+x];if(v<mn)mn=v;if(v>mx)mx=v;}if(mx-mn<22)continue;
+  const sad=(dx,dy)=>{let s=0;for(let y=-N;y<N;y+=2){let p=(cy+y)*W+cx-N,q=(cy+y+dy)*W+cx-N+dx;for(let x=0;x<2*N;x+=2)s+=Math.abs(a[p+x]-b[q+x]);}return s;};
+  let bx=clampR(Math.round(g[0]),R),by=clampR(Math.round(g[1]),R),best=sad(bx,by);for(const st of[4,2,1]){let go=true,n=0;while(go&&n++<5){go=false;for(const[x,y]of[[st,0],[-st,0],[0,st],[0,-st],[st,st],[-st,-st],[st,-st],[-st,st]]){const nx=bx+x,ny=by+y;if(Math.abs(nx)>R||Math.abs(ny)>R)continue;const v=sad(nx,ny);if(v<best){best=v;bx=nx;by=ny;go=true;}}}}
+  const sub=(l,c,r)=>{const d=l-2*c+r;return d>0?(l-r)/(2*d):0;},fx=Math.abs(bx)<R?sub(sad(bx-1,by),best,sad(bx+1,by)):0,fy=Math.abs(by)<R?sub(sad(bx,by-1),best,sad(bx,by+1)):0;P.push([cx-W/2,cy-H/2,bx+fx,by+fy]);}
+  if(P.length<4)return[0,0,0];let use=P,r=[0,0,0];for(let k=0;k<3;k++){let mx=0,my=0,cx=0,cy=0;for(const q of use){cx+=q[0];cy+=q[1];mx+=q[2];my+=q[3];}const n=use.length;cx/=n;cy/=n;mx/=n;my/=n;let s=0,d=0;for(const q of use){const x=q[0]-cx,y=q[1]-cy;s+=x*(q[3]-my)-y*(q[2]-mx);d+=x*x+y*y;}const t=d?s/d:0;r=[mx+t*cy,my-t*cx,t];const e=P.map(q=>Math.hypot(q[2]-(r[0]-t*q[1]),q[3]-(r[1]+t*q[0]))),m=[...e].sort((a,b)=>a-b)[e.length>>1];use=P.filter((q,i)=>e[i]<=Math.max(.6,m*1.6));if(use.length<4)break;}return r;}
+const clampR=(v,r)=>Math.max(-r,Math.min(r,v));
+export async function measure(uri,from,to,tell=()=>{},signal){const t=await input(uri).getPrimaryVideoTrack();if(!t)throw new Error('There is no video in this file.');const dw=t.displayWidth,dh=t.displayHeight,H=Math.max(80,Math.round(W*dh/dw)),cv=new OffscreenCanvas(W,H),g=cv.getContext('2d',{willReadFrequently:true}),t1=await t.getFirstTimestamp();
+  const T=[],P=[];let last=null,p=[0,0,0],v=[0,0],said=0;for await(const s of new MB.VideoSampleSink(t).samples(t1+from/1000,t1+to/1000)){if(signal?.aborted){s.close();return null;}const ms=(s.timestamp-t1)*1000;if(T.length&&ms-T.at(-1)<15){s.close();continue;}s.draw(g,0,0,W,H);s.close();const d=g.getImageData(0,0,W,H).data,b=new Uint8Array(W*H);for(let i=0;i<b.length;i++)b[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+    if(last){const m=shift(last,b,H,v);v=[m[0],m[1]];p=[p[0]+m[0]/W,p[1]+m[1]/H,p[2]+m[2]];}T.push(ms);P.push(p);last=b;const n=performance.now();if(n-said>120){said=n;tell(Math.min(99,(ms-from)/(to-from)*100));await new Promise(r=>setTimeout(r,0));}}
+  if(T.length<4)throw new Error('This video is too short.');return{T,P,as:dw/dh};}
+/** What has to be moved at every step so that the way is smooth. soft: seconds over which the way is made even. */
+export function even({T,P},soft=.9){const n=T.length,st=Math.max(8,(T[n-1]-T[0])/(n-1)),Q=P,s=soft*1000/st,R=Math.ceil(s*2.5),d=[];let z=0;for(let i=0;i<n;i++){const m=[0,0,0];let w=0;for(let k=-R;k<=R;k++){const q=i+k,e=Math.exp(-k*k/(2*s*s)),v=q<0?Q[0].map((x,a)=>2*x-Q[Math.min(n-1,-q)][a]):q>=n?Q[n-1].map((x,a)=>2*x-Q[Math.max(0,2*(n-1)-q)][a]):Q[q];for(let a=0;a<3;a++)m[a]+=v[a]*e;w+=e;}
+    const c=[0,1,2].map(a=>Math.max(-.12,Math.min(.12,Q[i][a]-m[a]/w)));d.push(c.map(x=>+x.toFixed(4)));z=Math.max(z,Math.abs(c[0])*2,Math.abs(c[1])*2,Math.abs(c[2])*1.9);}
+  /* one entry for every picture of the video: [moment, x, y, turn] */return{on:true,d:d.map((c,i)=>[Math.round(T[i]),...c]),z:+Math.min(.30,z).toFixed(4),k:1};}

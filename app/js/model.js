@@ -40,6 +40,14 @@ export function sizeFrom(p,m){const a=m.w/m.h,r=Object.entries(RATIOS).find(([k,
 /** A fade: x from 0 to 1. Always a round curve, bent further by c from -1 (late) to 1 (early). */
 export const bend=(x,c)=>x<=0?0:x>=1?1:Math.sin(Math.pow(x,Math.pow(3.2,-(c||0)))*Math.PI/2);
 /** How much of the picture is seen at lt ms of a clip. */
+/** Keyframes: size, place, turn and opacity change between points. c.kf={zoom:[[moment in the source, value],...],...}. */
+export const KFK=['zoom','ox','oy','ang','alpha'];
+export function kfVal(c,key,src){const l=c.kf?.[key];if(!l?.length)return c[key]??1;if(src<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(src<l[i][0]){const[a,p]=l[i-1],[b,q]=l[i],k=(src-a)/Math.max(1,b-a);return p+(q-p)*k*k*(3-2*k);}return l.at(-1)[1];}
+export function kfSet(c,key,src,v){src=Math.round(src);const l=(c.kf??={})[key]??=[],i=l.findIndex(q=>Math.abs(q[0]-src)<25);if(i>=0)l[i][1]=v;else{l.push([src,v]);l.sort((a,b)=>a[0]-b[0]);}}
+/** The clip as it is at one moment: keyframes and the steady hand are worked in. */
+export function atMoment(c,lt){if(!c.kf&&!c.stab)return c;const s=srcOf(c,lt),o={...c};if(c.kf)for(const k of KFK)if(c.kf[k]?.length)o[k]=kfVal(c,k,s);
+  if(c.stab?.on&&c.stab.d?.length){/* the picture that is shown began at the last entry; in slow motion there are pictures between */const S=c.stab,l=S.d;let a=0,b=l.length-1;while(a<b){const m=(a+b+1)>>1;l[m][0]<=s+3?a=m:b=m-1;}const n=l[Math.min(l.length-1,a+1)],k=vAt(c,s)<.95&&n[0]>l[a][0]?Math.max(0,Math.min(1,(s-l[a][0])/(n[0]-l[a][0]))):0,K=S.k??1,q=i=>(l[a][i]+(n[i]-l[a][i])*k)*K;o._st=[q(1),q(2),q(3),1+(S.z||0)*K];}return o;}
+export const cropW=c=>c.crop?c.w*(1-c.crop[0]-c.crop[2]):c.w,cropH=c=>c.crop?c.h*(1-c.crop[1]-c.crop[3]):c.h;
 export const seen=(c,lt)=>{let k=1;const d=dur(c);if(c.vin>0&&lt<c.vin)k*=bend(lt/c.vin,c.fic);if(c.vout>0&&lt>d-c.vout)k*=bend((d-lt)/c.vout,c.foc);return k;};
 /** Length of the transition before clip i. */
 export const trLen=(p,i)=>{const c=p.clips[i];if(!i||!c?.tr)return 0;const m=Math.min(c.trMs||0,dur(c)*.9,dur(p.clips[i-1])*.9);return m>20?m:0;};

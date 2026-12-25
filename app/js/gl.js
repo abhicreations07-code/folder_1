@@ -7,7 +7,7 @@ import {cubeOf} from './grade.js';
 import {Stage,moment} from './studio.js';
 import {TXM,setTx,way} from './trans.js';
 const trSrc=id=>TXM.get(id)?.src||(D.tr[id]?S.tr_head+D.tr[id]+S.tr_tail:null);
-import {dur,startOf,clipAt,FILTER,clamp,seen,trAt,srcAt,srcOf} from './model.js';
+import {dur,startOf,clipAt,FILTER,clamp,seen,atMoment,trAt,srcAt,srcOf} from './model.js';
 import {pieces,pieceAt,wholeWidth} from './text.js';
 const S=D.shaders, PI=Math.PI;
 const JOIN=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform float uAlpha;uniform vec2 uE;void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));vec2 e=min(vUv,1.0-vUv)/max(uE,vec2(1e-5));float a=c.a*uAlpha*clamp(min(e.x,e.y),0.0,1.0);gl_FragColor=vec4(c.rgb*a,a);}`;
@@ -87,6 +87,23 @@ const UNP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;void ma
 const DARK=`precision highp float;uniform float uAlpha;void main(){gl_FragColor=vec4(0.0,0.0,0.0,uAlpha);}`;
 const CALM=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uPx;void main(){vec3 a=vec3(0.);float w=0.;for(int i=0;i<81;i++){vec2 d=vec2(mod(float(i),9.)-4.,floor(float(i)/9.)-4.);float g=exp(-dot(d,d)/9.);a+=texture2D(uTex,vUv+d*uPx).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`;
 const CROSS=`precision highp float;varying vec2 vUv;uniform sampler2D uFrom;uniform sampler2D uTo;uniform float progress;void main(){gl_FragColor=mix(texture2D(uFrom,vUv),texture2D(uTo,vUv),progress);}`;
+// a part of the picture only; upside down; a shape; colours of two pictures together
+const CROPS=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec4 uC;void main(){gl_FragColor=texture2D(uTex,uC.xy+vUv*uC.zw);}`,FLIP=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;void main(){gl_FragColor=vec4(texture2D(uTex,vec2(vUv.x,1.-vUv.y)).rgb,1.);}`;
+const STEADY=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec4 uS;uniform float uAs;void main(){vec2 c=(vUv-.5)*vec2(uAs,1.)/uS.w;float a=cos(uS.z),b=sin(uS.z);c=vec2(a*c.x-b*c.y,b*c.x+a*c.y);vec2 p=c/vec2(uAs,1.)+.5+uS.xy;p=1.-abs(1.-abs(p));gl_FragColor=texture2D(uTex,p);}`;
+const TILT=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uV;uniform float uL;void main(){vec2 c=vUv-.5;float w=1.+c.x*uV.x+c.y*uV.y;vec2 p=c/max(w,.05)+.5;vec2 e=smoothstep(vec2(0.),vec2(.0016),p)*smoothstep(vec2(0.),vec2(.0016),1.-p);vec4 k=texture2D(uTex,clamp(p,0.,1.));float m=e.x*e.y;gl_FragColor=uL>.5?vec4(k.rgb,k.a*m):vec4(k.rgb*m,1.);}`;
+const MASK=`precision highp float;varying vec2 vUv;uniform sampler2D uTex;uniform vec4 uB;uniform float uT,uA,uF,uI,uAs,uL,uR;
+float seg(vec2 p,float n,float m){float an=3.14159265/n,en=3.14159265/m;vec2 ac=vec2(cos(an),sin(an)),ec=vec2(cos(en),sin(en));float b=mod(atan(p.x,p.y),2.*an)-an;p=length(p)*vec2(cos(b),abs(sin(b)));p-=ac;p+=ec*clamp(-dot(p,ec),0.,ac.y/ec.y);return length(p)*sign(p.x);}
+float heart(vec2 p){p.x=abs(p.x);p.y+=.55;p*=.95;if(p.y+p.x>1.)return sqrt(dot(p-vec2(.25,.75),p-vec2(.25,.75)))-.35355;return sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)),dot(p-.5*max(p.x+p.y,0.),p-.5*max(p.x+p.y,0.))))*sign(p.x-p.y);}
+void main(){vec4 k=texture2D(uTex,vUv);vec2 c=(vUv-vec2(uB.x,1.-uB.y))*vec2(uAs,1.);float a=cos(uA),b=sin(uA);c=vec2(a*c.x-b*c.y,b*c.x+a*c.y);vec2 h=max(uB.zw*vec2(uAs,1.)*.5,vec2(.002));float s=min(h.x,h.y),d;
+if(uT<1.5)d=(length(c/h)-1.)*s;else if(uT<2.5){float r=uR*s;vec2 q=abs(c)-h+r;d=length(max(q,0.))+min(max(q.x,q.y),0.)-r;}else if(uT<3.5)d=-c.y;else if(uT<4.5)d=abs(c.y)-h.y;else if(uT<5.5)d=heart(c/h*.62)*s/.62;else d=seg(c/h,5.,3.2)*s;
+float f=max(uF*.45,.0016);float m=smoothstep(f*.5,-f*.5,d);if(uI>.5)m=1.-m;gl_FragColor=uL>.5?vec4(k.rgb,k.a*m):vec4(k.rgb*m,1.);}`;
+export const MASKS=['None','Circle','Box','Line','Band','Heart','Star'];
+export const BLENDS=['Normal','Screen','Multiply','Overlay','Soft light','Hard light','Add','Lighten','Darken','Colour dodge','Colour burn','Difference','Exclusion'];
+const JOINB=`precision highp float;varying vec2 vUv;uniform sampler2D uTex,uBase;uniform float uAlpha,uMode;uniform vec2 uE,uRes;
+float sl(float b,float s){return s<.5?b-(1.-2.*s)*b*(1.-b):b+(2.*s-1.)*((b<.25?((16.*b-12.)*b+4.)*b:sqrt(b))-b);}
+void main(){vec4 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y));vec2 e=min(vUv,1.0-vUv)/max(uE,vec2(1e-5));float a=c.a*uAlpha*clamp(min(e.x,e.y),0.0,1.0);vec3 s=c.rgb,b=texture2D(uBase,gl_FragCoord.xy/uRes).rgb,r=s;
+if(uMode<1.5)r=1.-(1.-b)*(1.-s);else if(uMode<2.5)r=b*s;else if(uMode<3.5)r=mix(2.*b*s,1.-2.*(1.-b)*(1.-s),step(.5,b));else if(uMode<4.5)r=vec3(sl(b.r,s.r),sl(b.g,s.g),sl(b.b,s.b));else if(uMode<5.5)r=mix(2.*b*s,1.-2.*(1.-b)*(1.-s),step(.5,s));else if(uMode<6.5)r=b+s;else if(uMode<7.5)r=max(b,s);else if(uMode<8.5)r=min(b,s);else if(uMode<9.5)r=b/max(1.-s,.004);else if(uMode<10.5)r=1.-(1.-b)/max(s,.004);else if(uMode<11.5)r=abs(b-s);else r=b+s-2.*b*s;
+r=clamp(r,0.,1.);gl_FragColor=vec4(r*a,a);}`;
 const clipSrc=(fx,hsl,key,layer)=>`#define FX ${fx>100?0:fx|0}\n#define HSL ${hsl?1:0}\n#define KEY ${key?1:0}\n#define LAYER ${layer?1:0}\n`+S.clip,hslOn=c=>c.adj.slice(18,42).some(x=>x);
 export function pose(c,t,still){
   const p={a:1,s:1,x:0,y:0,r:0},d=dur(c)/1000;
@@ -108,7 +125,7 @@ export class Renderer{
   ask(frag){let p=this.progs.get(frag);if(p)return p;if(!this.live||!this.par)return this.prog(frag);const g=this.g;let w=this.making.get(frag);if(!w){this.making.set(frag,w=this.link(frag));return null;}
     if(!g.getProgramParameter(w.id,this.par.COMPLETION_STATUS_KHR))return null;this.making.delete(frag);return this.wrap(frag,w);}
   /** Builds beforehand what this project will need. */
-  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&trSrc(c.tr))a(trSrc(c.tr));if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(proOn(c))a(PRO);if(c.cube)a(LUT);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
+  warm(p){if(!this.live)return false;let busy=false;const a=f=>{if(!this.ask(f))busy=true;};for(const[l,y]of[[p.clips,0],[p.layers,1]])for(const c of l){a(clipSrc(c.fx,hslOn(c),c.key,y));if(!y&&c.tr&&trSrc(c.tr))a(trSrc(c.tr));if(c.wheel)a(WHEEL);if(c.lut)a(LUT);if(rawOn(c))a(RAW);if(c.film>0)a(FILMC);if(proOn(c))a(PRO);if(c.cube)a(LUT);if(c.sh>0)a(SHARP);if(c.fx>100&&D.fxsrc[c.fx])a(FXHEAD+D.fxsrc[c.fx]);if(c.fxs)for(const x of c.fxs)a(x.id>100?FXHEAD+(D.fxsrc[x.id]||D.fxsrc[101]):clipSrc(x.id,false,false,y));if(c.mask?.t)a(MASK);if(c.stab?.on)a(STEADY);if(c.tilt)a(TILT);for(const x of[caOf(c.ain),caOf(c.aout),coOf(c.combo)])if(x)a(x.src);}return busy;}
   prog(frag,vert=S.vert){return this.progs.get(frag)||this.wrap(frag,this.link(frag,vert));}
   link(frag,vert=S.vert){if(frag===LUT)vert=VERT3;const g=this.g,mk=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);return x;};
     const id=g.createProgram(),v=mk(g.VERTEX_SHADER,vert),f=mk(g.FRAGMENT_SHADER,frag);g.attachShader(id,v);g.attachShader(id,f);g.bindAttribLocation(id,0,'aPos');g.linkProgram(id);return{id,f};}
@@ -170,7 +187,16 @@ export class Renderer{
     if(c.key){q.f3('uKeyCol',c.keyCol);q.f3('uKey',c.keySet);}q.f('uFxI',c.fxi);q.f('uT',Math.max(0,t));this.draw();
     if(!plain&&rawOn(c))this.pass(RAW,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1280)/W,Math.max(1,W/1280)/H);q.f('uN',c.nl||0);q.f('uC',c.nc||0);q.fv('uR',c.rgb||new Array(15).fill(0));});
     if(!plain&&c.sh>0)this.pass(SHARP,dst,W,H,q=>{q.f2('uPx',Math.max(1,W/1920)/W,Math.max(1,W/1920)/H);q.f('uS',c.sh);});
-    if(!plain&&c.fx>100&&D.fxsrc[c.fx])this.pass(FXHEAD+D.fxsrc[c.fx],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t+(c.fxt||0)));q.f('uI',c.fxi);});}
+    if(!plain&&c.fx>100&&D.fxsrc[c.fx])this.pass(FXHEAD+D.fxsrc[c.fx],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t+(c.fxt||0)));q.f('uI',c.fxi);});
+    if(!plain&&c.fxs)for(const x of c.fxs)this.again(x,dst,W,H,t,layer);}
+  /** One more effect on top of the first one. */
+  again(x,dst,W,H,t,layer){if(!x.id||x.off)return;if(x.id>100){if(D.fxsrc[x.id])this.pass(FXHEAD+D.fxsrc[x.id],dst,W,H,q=>{q.f2('uR',W,H);q.f('uT',Math.max(0,t));q.f('uI',x.k);});return;}
+    this.pass(clipSrc(x.id,false,false,layer),dst,W,H,q=>{const o=this.targets.get('pass');q.tex('uBg',o.tex,1);q.f2('uOut',W,H);q.f2('uSrc',W,H);q.f('uFlipY',0);q.f('uPx',1);q.f('uAng',0);q.f2('uOff',0,0);q.f2('uMir',1,1);q.f('uBgMode',0);q.f3('uBgCol',[0,0,0]);q.f('uAlpha',1);q.fv('uA',new Array(53).fill(0));q.fv('uF',new Array(16).fill(0));q.f('uFi',0);q.f('uFxI',x.k);q.f('uT',Math.max(0,t));});}
+  /** The part of the picture that was chosen with Crop, and a steady hand: before everything else. */
+  part(c,tx){const g=this.g;if(c._st){const s=c._st,o=this.target('steady',tx.w,tx.h);this.into(o);g.disable(g.BLEND);const q=this.ask(STEADY);if(q){q.use();q.tex('uTex',tx.tex,0);g.uniform4f(g.getUniformLocation(g.getParameter(g.CURRENT_PROGRAM),'uS'),s[0],s[1],s[2],s[3]);q.f('uAs',tx.w/tx.h);this.draw();tx={tex:o.tex,w:tx.w,h:tx.h};}else this.late=true;}
+    const k=c.crop;if(!k||!k.some(v=>v>.0005))return tx;const w=Math.max(2,Math.round(tx.w*(1-k[0]-k[2]))),h=Math.max(2,Math.round(tx.h*(1-k[1]-k[3]))),o=this.target('crop',w,h);this.into(o);g.disable(g.BLEND);const q=this.prog(CROPS);q.use();q.tex('uTex',tx.tex,0);g.uniform4f(g.getUniformLocation(g.getParameter(g.CURRENT_PROGRAM),'uC'),k[0],k[1],1-k[0]-k[2],1-k[1]-k[3]);this.draw();return{tex:o.tex,w,h};}
+  /** A shape and a lean in depth, over the finished picture. */
+  shape(c,dst,W,H,layer){const t=c.tilt;if(t&&(t[0]||t[1]))this.pass(TILT,dst,W,H,q=>{q.f2('uV',t[0],t[1]);q.f('uL',layer?1:0);});const m=c.mask;if(m?.t)this.pass(MASK,dst,W,H,q=>{const g=this.g;g.uniform4f(g.getUniformLocation(g.getParameter(g.CURRENT_PROGRAM),'uB'),m.x,m.y,m.w,m.h);q.f('uT',m.t);q.f('uA',(m.a||0)*PI/180);q.f('uF',m.f||0);q.f('uI',m.inv?1:0);q.f('uAs',W/H);q.f('uL',layer?1:0);q.f('uR',m.r||0);});}
   /** One more step over a picture that is already drawn. */
   pass(src,dst,W,H,set){if(!this.ask(src)){this.late=true;return;}const o=this.target('pass',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',dst.tex,0);this.draw();this.into(dst);q=this.prog(src);q.use();q.tex('uTex',o.tex,0);set(q);this.draw();}
 
@@ -181,22 +207,23 @@ export class Renderer{
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
-    const one=(c,lt,role,dst)=>{if(c.hid){this.into(dst);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);return;}const tx=c.sc?this.scene(c,clamp(lt,0,dur(c)),W,H):this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
-      const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
+    const one=(c,lt,role,dst)=>{if(c.hid){this.into(dst);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);return;}let tx=c.sc?this.scene(c,clamp(lt,0,dur(c)),W,H):this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));c=atMoment(c,L);tx=this.part(c,tx);this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}if(this.raw!==c.id)this.shape(c,dst,W,H);this.anim(c,dst,W,H,L/1000,lt>dur(c));
+      const k=seen(c,L)*(c.alpha??1);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
       if(x&&trSrc(p.clips[x.b].tr)){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
         this.into(base);const f=this.ask(trSrc(B.tr))||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);const tm=TXM.get(B.tr);f.f('progress',tm?way(B.trp,k):/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);if(tm)setTx(f,tm,B.trp);f.f('ratio',W/H);this.draw();
       }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
-    for(const c of p.layers){const lt=t-c.startMs;if(c.hid||lt<0||lt>=dur(c))continue;const tx=c.sc?this.scene(c,lt,W,H):this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
+    for(let c of p.layers){const lt=t-c.startMs;if(c.hid||lt<0||lt>=dur(c))continue;let tx;if(c.adjl){/* an adjustment layer changes everything under it */tx=this.target('under',W,H);this.into(tx);g.disable(g.BLEND);const q=this.prog(FLIP);q.use();q.tex('uTex',base.tex,0);this.draw();}else tx=c.sc?this.scene(c,lt,W,H):this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;c=atMoment(c,lt);tx=this.part(c,tx);
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
-      if(c.sc?.bg?.clear){this.into(tg);const u=this.prog(UNP);u.use();u.tex('uTex',tx.tex,0);this.draw();}else{this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id){this.film(c,tg,tg.w,tg.h);this.pro(c,tg,tg.w,tg.h);}}this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
-      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);const j=this.prog(JOIN,S.ov_vert);j.use();
+      if(c.sc?.bg?.clear){this.into(tg);const u=this.prog(UNP);u.use();u.tex('uTex',tx.tex,0);this.draw();}else{this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id){this.film(c,tg,tg.w,tg.h);this.pro(c,tg,tg.w,tg.h);}}if(this.raw!==c.id)this.shape(c,tg,tg.w,tg.h,true);this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
+      const bm=c.bm>0?this.target('base2',W,H):null;if(bm){this.into(bm);g.disable(g.BLEND);const q=this.prog(S.copy);q.use();q.tex('uTex',base.tex,0);this.draw();}
+      this.into(base);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);let j=this.prog(JOIN,S.ov_vert);j.use();
       const mv=c.m3,mk=clamp(lt/dur(c),0,1),ei=mv?.i?(1-clamp(lt/(mv.it||950),0,1))**3:0,eo=mv?.o?(1-clamp((dur(c)-lt)/(mv.ot||600),0,1))**3:0,at=(q,k)=>(q?q[0]+(q[1]-q[0])*mk:0)+(k&&mv?(mv.i?.[k]||0)*ei+(mv.o?.[k]||0)*eo:0),mz=mv?at(mv.z,'z'):1,X=.5+c.ox+ps.x+at(mv?.dx,'dx'),Y=.5+c.oy+ps.y+at(mv?.dy,'dy'),LW=fw*c.zoom*ps.s*mz,LH=fh*c.zoom*ps.s*mz,LR=c.ang*PI/180+ps.r+at(mv?.a,'a')*PI/180,put=(w,h,dy=0)=>j.f2('uE',c.brd||mv||c.ang?1.4/w:0,c.brd||mv||c.ang?1.4/h:0)||j.m4('uM',place(W,H,X,Y+dy/H,w,h,LR,clamp(at(mv?.y,'y'),-.75,.75),clamp(at(mv?.x,'x'),-.75,.75)));
       // a soft shadow and a paper frame behind the picture
       if(c.shd||c.brd){const aa=clamp(ps.a*c.alpha*seen(c,lt),0,1),b=(c.brd?.[0]||0)*Math.min(W,H)*ps.s,lo=(c.brd?.[2]||0)*Math.min(W,H)*ps.s;if(c.shd){j.tex('uTex',this.soft(),0);j.f('uAlpha',.72*aa);const e=1.26;put((LW+2*b)*e,(LH+2*b+lo)*e,lo/2+H*.026);this.draw();}if(c.brd){j.tex('uTex',this.flat(c.brd[1]),0);j.f('uAlpha',aa);put(LW+2*b,LH+2*b+lo,lo/2);this.draw();}}
-      put(LW,LH);j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
+      if(bm){j=this.prog(JOINB,S.ov_vert);j.use();j.tex('uBase',bm.tex,1);j.f('uMode',c.bm);j.f2('uRes',W,H);}put(LW,LH);j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
     // texts, stickers, photos
     const live=new Set();
     for(const o of p.overs){const on=t>=o.startMs&&t<o.endMs;if(o.hid||!on&&!(opt.show===o.id))continue;live.add(o.id);const L=this.textures(o,W);if(!L)continue;const whole=wholeWidth(o,W);
