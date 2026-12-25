@@ -851,14 +851,24 @@ class _WorkerCard extends StatelessWidget {
               const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
               Row(children: [
                 if (w.phone.isNotEmpty) ...[
-                  callBtn(w.phone, size: 34),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(w.phone,
-                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .4)),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => openUrl('tel:${w.phone}'),
+                      child: SizedBox(
+                        height: 40,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(children: [
+                            const Icon(Icons.call_outlined, size: 21, color: C.ink),
+                            const SizedBox(width: 9),
+                            Text(w.phone,
+                                style: const TextStyle(
+                                    fontSize: 20, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: .4)),
+                          ]),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
