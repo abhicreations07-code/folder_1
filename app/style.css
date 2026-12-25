@@ -290,3 +290,4 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .cb .grid,.cb .mots{align-items:start}.cb .tile{display:block}.cb .tile .im{background-repeat:no-repeat;background-origin:border-box;background-position:center}.jus .tile{align-self:flex-start}
 .cb .grid,.cb .grid.med,.tall .cb .grid,.tall .cb .grid.med{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 9px}
 .cb .im{transition:transform .14s,box-shadow .14s}.cb .grid .tile:hover .im{transform:translateY(-1px);box-shadow:0 6px 18px #000a}.lkt .st{z-index:4}.ch .search{background:#1D1D1F!important}
+.sw.more{position:relative!important;width:24px;height:24px;border:0!important;border-radius:50%!important}
