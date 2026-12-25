@@ -181,14 +181,14 @@ export class Renderer{
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
-    const one=(c,lt,role,dst)=>{const tx=c.sc?this.scene(c,clamp(lt,0,dur(c)),W,H):this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
+    const one=(c,lt,role,dst)=>{if(c.hid){this.into(dst);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);return;}const tx=c.sc?this.scene(c,clamp(lt,0,dur(c)),W,H):this.frame(c.id,get(c,srcAt(c,lt),role));if(!tx){this.into(dst);g.clear(g.COLOR_BUFFER_BIT);return;}const L=clamp(lt,0,dur(c));this.clip(c,tx,W,H,L/1000,dst,{still:lt>dur(c)});if(this.raw!==c.id){if(c.wheel)this.wheel(c.wheel,dst,W,H);this.film(c,dst,W,H);this.pro(c,dst,W,H);if(this.split?.id===c.id){const o=this.raw,b=this.target('split',W,H);this.raw=c.id;this.clip(c,tx,W,H,L/1000,b,{still:lt>dur(c)});this.raw=o;this.into(dst);g.enable(g.SCISSOR_TEST);g.scissor(0,0,Math.round(W*this.split.x),H);const q=this.prog(S.copy);q.use();q.tex('uTex',b.tex,0);this.draw();g.disable(g.SCISSOR_TEST);}}this.anim(c,dst,W,H,L/1000,lt>dur(c));
       const k=seen(c,L);if(k<.999&&role==='now'){this.into(dst);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);const q=this.prog(DARK);q.use();q.f('uAlpha',1-k);this.draw();g.disable(g.BLEND);}};
     if(i>=0){const c=p.clips[i],st=startOf(p,i),lt=t-st,x=trAt(p,t);
       if(x&&trSrc(p.clips[x.b].tr)){const A=p.clips[x.a],B=p.clips[x.b],a=this.target('from',W,H),b=this.target('to',W,H);one(A,dur(A)+t-x.cut,t<x.cut?'now':'tail',a);one(B,t-x.cut,t<x.cut?'head':'now',b);
         this.into(base);const f=this.ask(trSrc(B.tr))||(this.late=true,this.prog(CROSS)),k=clamp(x.k,0,1);f.use();f.tex('uFrom',a.tex,0);f.tex('uTo',b.tex,1);const tm=TXM.get(B.tr);f.f('progress',tm?way(B.trp,k):/^(p|w|hf)_/.test(B.tr)?k:k*.45+k*k*(3-2*k)*.55);if(tm)setTx(f,tm,B.trp);f.f('ratio',W/H);this.draw();
       }else if(lt>=0&&lt<dur(c)+1)one(c,lt,'now',base);}
     // videos over the main one
-    for(const c of p.layers){const lt=t-c.startMs;if(lt<0||lt>=dur(c))continue;const tx=c.sc?this.scene(c,lt,W,H):this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
+    for(const c of p.layers){const lt=t-c.startMs;if(c.hid||lt<0||lt>=dur(c))continue;const tx=c.sc?this.scene(c,lt,W,H):this.frame(c.id,get(c,srcOf(c,lt),'now'));if(!tx)continue;
       const turned=c.rot90%2!==0,rw=turned?tx.h:tx.w,rh=turned?tx.w:tx.h,k=Math.min(W/rw,H/rh),ps=pose(c,lt/1000),fw=Math.max(2,Math.round(rw*k)),fh=Math.max(2,Math.round(rh*k)),q=Math.min(1,Math.max(.25,c.zoom*ps.s*1.05)),up=Math.max(1,Math.min(2,c.zoom));
       const tg=this.target('layer',Math.max(2,Math.round(fw*(c.zoom>1?up:q>.5?1:.5))),Math.max(2,Math.round(fh*(c.zoom>1?up:q>.5?1:.5))));
       if(c.sc?.bg?.clear){this.into(tg);const u=this.prog(UNP);u.use();u.tex('uTex',tx.tex,0);this.draw();}else{this.clip(c,tx,tg.w,tg.h,lt/1000,tg,{layer:true});if(c.wheel&&this.raw!==c.id)this.wheel(c.wheel,tg,tg.w,tg.h);if(this.raw!==c.id){this.film(c,tg,tg.w,tg.h);this.pro(c,tg,tg.w,tg.h);}}this.anim(c,tg,tg.w,tg.h,lt/1000,false,true);
@@ -199,7 +199,7 @@ export class Renderer{
       put(LW,LH);j.tex('uTex',tg.tex,0);j.f('uAlpha',clamp(ps.a*c.alpha*seen(c,lt),0,1));this.draw();g.disable(g.BLEND);}
     // texts, stickers, photos
     const live=new Set();
-    for(const o of p.overs){const on=t>=o.startMs&&t<o.endMs;if(!on&&!(opt.show===o.id))continue;live.add(o.id);const L=this.textures(o,W);if(!L)continue;const whole=wholeWidth(o,W);
+    for(const o of p.overs){const on=t>=o.startMs&&t<o.endMs;if(o.hid||!on&&!(opt.show===o.id))continue;live.add(o.id);const L=this.textures(o,W);if(!L)continue;const whole=wholeWidth(o,W);
       for(const x of L){const still=opt.show===o.id&&!opt.playing||!on,v=pieceAt(o,x.p,clamp(t-o.startMs,0,o.endMs-o.startMs),W,whole,still);if(v[0]<.004||v[1]<=0)continue;
         const fw=x.p.w+x.m*2,fh=x.p.h+x.m*2,s=v[1];
         g.enable(g.BLEND);g.blendFunc(g.ONE,x.p.add?g.ONE:g.ONE_MINUS_SRC_ALPHA);const q=this.prog(S.ov_frag,S.ov_vert);q.use();q.m4('uM',place(W,H,o.x+v[2],o.y+v[3]*W/H,fw*s,fh*s,o.rot+v[4]));

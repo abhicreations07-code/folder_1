@@ -415,9 +415,15 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 @media(max-height:760px){.exv{height:160px}.exs{max-height:160px}.exrow{min-height:39px}.exr,.exl{padding:16px 20px}}
 
 .tbar .ib.on[aria-label^="Blade"]{background:#E6EAEE!important;color:#11151C!important}
-.in.blade .it,.in.blade .it *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M13 1v24' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M13 1v24' stroke='%23fff' stroke-width='1.200'/%3E%3Cpath d='M14 3h9v7l-9 6z' fill='%23fff' stroke='%23000'/%3E%3C/svg%3E") 13 13,crosshair!important}
+.in.blade .it,.in.blade .it *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M3 1v28' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M3 1v28' stroke='%23fff' stroke-width='1.2'/%3E%3Cpath d='M7 8h2V6h16v2h3v5h-1.500v2H28v5h-3v2H9v-2H7v-5h1v-2H7z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M12 14h3M20 14h3' stroke='%23000' stroke-width='1.600'/%3E%3Ccircle cx='17.500' cy='14' r='1.800' fill='%23000'/%3E%3C/svg%3E") 3 14,crosshair!important}
 .in.blade .jt,.in.blade .fd,.in.blade .h,.in.blade .trb{pointer-events:none}.bld{position:absolute;width:0;border-left:1.5px dashed #fff;z-index:13;pointer-events:none}.bld b{position:absolute;left:8px;top:4px;font-size:11px;font-weight:500;background:#0B0E13F0;color:#fff;padding:3px 7px;border-radius:5px;white-space:nowrap}
 
 /* small to large, for every list with pictures */
 .szb{display:flex;align-items:center;gap:8px;height:38px;flex:none;padding:0 10px;background:#151A23;border-top:1px solid #222936}.szb input{flex:1;max-width:260px}.szb .ib{width:26px;height:26px;color:#AEB6C2}
 .side.sz .grid,.side.sz .cb .grid,.side.sz .cb .grid.med,.side.sz.tall .cb .grid,.side.sz.tall .cb .grid.med,.side.sz .cb .mots,.side.sz .films,.side.sz .films.sm,.side.sz .autos,.side.sz .autos.two,.side.sz .stys,.side.sz .wall,.side.sz .wall.films2{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--gz)*1px)),1fr))!important}
+
+/* a small gap between video and audio, no lines through the timeline */
+.lane{box-shadow:none!important}.names .n .ey.off{color:#E9A15B!important}.names .n .ey{opacity:.95}.it.hid{opacity:.32}
+.tbar .ib.on[aria-label^="Move tool"]{background:#E6EAEE!important;color:#11151C!important}
+/* the names over the left box are never cut off */
+.mtop .tabs button{flex:1 0 auto!important;padding:0 2px!important}@container sd (max-width:600px){.mtop .tabs button{font-size:9.200px!important;letter-spacing:-.1px!important}}@container sd (max-width:430px){.mtop .tabs button{font-size:8.200px!important;padding:0!important}}
