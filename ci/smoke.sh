@@ -20,5 +20,9 @@ tap 'Shop code'; shot 3_code; adb shell input keyevent 4; sleep 2
 tap 'Staff'; tap 'Create ID'; shot 4_create
 F=$(adb shell wm size)
 adb logcat -d | grep -E "FATAL|flutter|AndroidRuntime" | tail -60 > out/log.txt
+(cd ci && npm init -y >/dev/null 2>&1; npm i miniflare@4 >/dev/null 2>&1; node srv.mjs > ../out/srv.txt 2>&1 &)
+sleep 25; cat out/srv.txt
+flutter test integration_test/bills_test.dart -d emulator-5554 --dart-define=CLOUD=http://10.0.2.2:8787 > out/bills.txt 2>&1 || true
+tail -40 out/bills.txt
 flutter test integration_test/face_test.dart -d emulator-5554 > out/face.txt 2>&1 || true
 tail -60 out/face.txt
