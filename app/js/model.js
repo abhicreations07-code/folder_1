@@ -57,9 +57,14 @@ export function plan(p,M,ptr){const own=new Set(M.map(m=>m.c)),R=lay(p).filter(q
   if(!hit())return[...R,...N].sort((a,b)=>a.at-b.at);
   const l=p.clips.filter(c=>!own.has(c)),to=R.find(r=>ptr<r.at+r.d/2)?.c;let i=to?l.indexOf(to):l.length;l.splice(i,0,...N.sort((a,b)=>a.at-b.at).map(n=>n.c));let t=own.has(p.clips[0])&&!own.has(l[0])?0:p.lead||0;const o=[];for(const c of l){const d=dur(c);if(!c.gap)o.push({c,at:t,d});t+=d;}return o;}
 /** Writes such an arrangement into the project. */
-export function settle(p,L){if(!p.free){let t=0;L=L.map(q=>{const d=dur(q.c),r={c:q.c,at:t,d};t+=d;return r;});}const o=[];let t=L.length?Math.max(0,Math.round(L[0].at)):0;p.lead=t<20?0:t;t=p.lead;const was=new Map(p.clips.map((c,i)=>[c,i?p.clips[i-1]:null]));L.forEach(({c,at,d},i)=>{const g=Math.round(at)-t;if(i&&g>=20){o.push(gapOf(g));t+=g;}if(was.has(c)&&was.get(c)!==(o.at(-1)||null))c.tr='';o.push(c);t+=d;});p.clips=o;tidy(p);}
+export function settle(p,L){placed=true;if(!p.free){let t=0;L=L.map(q=>{const d=dur(q.c),r={c:q.c,at:t,d};t+=d;return r;});}const o=[];let t=L.length?Math.max(0,Math.round(L[0].at)):0;p.lead=t<20?0:t;t=p.lead;const was=new Map(p.clips.map((c,i)=>[c,i?p.clips[i-1]:null]));L.forEach(({c,at,d},i)=>{const g=Math.round(at)-t;if(i&&g>=20){o.push(gapOf(g));t+=g;}if(was.has(c)&&was.get(c)!==(o.at(-1)||null))c.tr='';o.push(c);t+=d;});p.clips=o;tidy(p);}
 /** Empty stretches: joined, never at the end, without looks and transitions. */
 export function tidy(p){if(!p.clips.some(c=>c.gap))return;const o=[];for(const c of p.clips){if(c.gap){const d=dur(c);if(d<20)continue;if(o.at(-1)?.gap){o.at(-1).outMs+=d;continue;}if(!o.length){p.lead=(p.lead||0)+d;continue;}const g=gapOf(d);g.id=c.id;o.push(g);}else{if(o.at(-1)?.gap)c.tr='';o.push(c);}}while(o.at(-1)?.gap)o.pop();p.clips=o;if(!o.length)p.lead=0;}
+/** While the clips lie freely, nothing slides together by itself: what is cut, shortened or taken away leaves its place empty, and every other clip stays where it was. */
+let placed=false;export const placing=()=>{placed=true;};
+export function hold(p,b){if(!p.free||placed||!b?.free||!p.clips.length)return;const old=new Map(),ord=[];for(const q of lay(b)){old.set(q.c.id,q);ord.push(q.c.id);}const L=p.clips.filter(c=>!c.gap),k=L.filter(c=>old.has(c.id)).map(c=>ord.indexOf(c.id));if(k.some((x,i)=>i&&x<k[i-1]))return;
+  let t=0;const o=[];for(const c of L){const d=dur(c),q=old.get(c.id);let at=q?q.at:t;/* shortened from its beginning: the end stays */if(q&&c.inMs!==q.c.inMs&&c.outMs===q.c.outMs||q&&c.type==='image'&&c._l)at=q.at+q.d-d;at=Math.max(t,Math.round(at));o.push({c,at,d});t=at+d;}
+  const now=lay(p);if(now.length===o.length&&now.every((q,i)=>q.c===o[i].c&&Math.abs(q.at-o[i].at)<20))return;const tr=new Map(p.clips.map(c=>[c,c.tr]));settle(p,o);const l=p.clips;l.forEach((c,i)=>{if(!c.gap&&i&&!l[i-1].gap&&tr.get(c)&&ord.indexOf(c.id)>0)c.tr=c.tr||tr.get(c);});placed=false;}
 export class Store extends EventTarget{
   constructor(p){super();this.p=p;this.sel=null;this.many=[];this.undoL=[];this.redoL=[];this.before=null;}
   get item(){if(!this.sel)return null;return this.p[this.sel.kind]?.find(x=>x.id===this.sel.id)||null;}
@@ -71,8 +76,8 @@ export class Store extends EventTarget{
   /** What is chosen now as [{kind,x}]. */
   get chosen(){return(this.many.length?this.many:this.sel?[this.sel]:[]).map(m=>({kind:m.kind,x:this.p[m.kind].find(x=>x.id===m.id)})).filter(m=>m.x);}
   fire(n,d){this.dispatchEvent(new CustomEvent(n,{detail:d}));}
-  begin(){this.before??=JSON.stringify(this.p);}
-  commit(){tidy(this.p);const b=this.before;this.before=null;if(b&&b!==JSON.stringify(this.p)){this.undoL.push(b);if(this.undoL.length>100)this.undoL.shift();this.redoL=[];this.p.updated=Date.now();this.fire('change');}else this.fire('live');}
+  begin(){if(this.before==null){this.before=JSON.stringify(this.p);placed=false;}}
+  commit(){const b=this.before;if(this.p.free&&b)hold(this.p,JSON.parse(b));placed=false;tidy(this.p);for(const c of this.p.clips)delete c._l;this.before=null;if(b&&b!==JSON.stringify(this.p)){this.undoL.push(b);if(this.undoL.length>100)this.undoL.shift();this.redoL=[];this.p.updated=Date.now();this.fire('change');}else this.fire('live');}
   edit(f){this.begin();f(this.p);if(this.p.clips[0])this.p.clips[0].tr='';this.commit();}
   live(){this.fire('live');}
   back(a,b){if(!a.length)return;b.push(JSON.stringify(this.p));this.p=JSON.parse(a.pop());if(this.sel&&!this.item)this.sel=null;this.many=this.many.filter(m=>this.p[m.kind].some(x=>x.id===m.id));this.fire('change');this.fire('select');}
