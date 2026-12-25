@@ -48,6 +48,7 @@ jobs:
           printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@drawable/ic_bg"/>\n<foreground android:drawable="@drawable/ic_fg"/>\n</adaptive-icon>\n' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           python3 ci/notif_patch.py
           python3 ci/files_patch.py
+          printf '\nkotlin.jvm.target.validation.mode=ignore\n' >> android/gradle.properties
           # the face model's optional parts are not in the app
           printf '%s\n' '-dontwarn org.tensorflow.lite.gpu.**' '-keep class org.tensorflow.lite.** { *; }' '-dontwarn com.google.mlkit.**' > android/app/proguard-rules.pro
           cp assets/img/owner.jpg android/app/src/main/res/drawable/owner_photo.jpg
