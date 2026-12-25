@@ -7,6 +7,7 @@
 // The bucket is private: nothing in it can be opened without a login.
 
 const enc = new TextEncoder(), dec = new TextDecoder();
+const ID = /^(?!__proto__$)[^\u0000-\u001f]{1,80}$/;
 const FACE_OK = 0.55; // likeness needed between today's face and the registered one
 const FACE_RESET = 0.6; // a little stricter for choosing a new password
 const MAX_BODY = 3_500_000;
@@ -32,12 +33,12 @@ async function read(env, key, dflt) {
   return o ? { v: await o.json(), tag: o.etag } : { v: dflt, tag: null };
 }
 // Reads, changes and writes back; if somebody else wrote in between, starts again.
-async function change(env, key, dflt, fn) {
+async function change(env, key, dflt, fn, meta) {
   for (let i = 0; i < 8; i++) {
     const { v, tag } = await read(env, key, structuredClone(dflt));
     const out = await fn(v);
     const cond = tag ? { etagMatches: tag } : { etagDoesNotMatch: '*' };
-    const ok = await env.BUCKET.put(key, JSON.stringify(v), { onlyIf: cond, httpMetadata: { contentType: 'application/json' } });
+    const ok = await env.BUCKET.put(key, JSON.stringify(v), { onlyIf: cond, httpMetadata: { contentType: 'application/json' }, customMetadata: meta ? meta(v) : undefined });
     if (ok) return out;
     await new Promise((r) => setTimeout(r, 40 + Math.random() * 160));
   }
@@ -151,6 +152,16 @@ const monthIn = (s) => (/^\d{4}-\d{2}$/.test(s || '') ? s : day().slice(0, 7));
 
 const pub = (id, m) => ({ id, name: m.name, role: m.role, phone: m.phone, email: m.email, status: m.status, at: m.at, since: m.since || null, again: !!m.again, againAt: m.again?.at || null });
 
+// name -> version of every file under a folder, without opening the files
+async function versions(env, prefix) {
+  const out = {}; let cursor;
+  do {
+    const l = await env.BUCKET.list({ prefix, include: ['customMetadata'], cursor });
+    for (const o of l.objects) out[o.key.slice(prefix.length, -5)] = +(o.customMetadata?.ver || 0);
+    cursor = l.truncated ? l.cursor : null;
+  } while (cursor);
+  return out;
+}
 const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base']);
 
 const R = {
@@ -259,7 +270,8 @@ const R = {
   'GET /owner/state': async (req, env, b, q) => {
     const { sh } = await who(req, env, 'owner');
     const m = monthIn(q.get('month'));
-    return json({ today: day(), now: Date.now(), month: m, members: Object.entries(sh.members).map(([i, x]) => pub(i, x)), att: (await read(env, `db/att/${m}.json`, {})).v });
+    const [bills, parts] = await Promise.all([versions(env, 'db/owner/bill/'), versions(env, 'db/owner/part/')]);
+    return json({ today: day(), now: Date.now(), month: m, bills, parts, members: Object.entries(sh.members).map(([i, x]) => pub(i, x)), att: (await read(env, `db/att/${m}.json`, {})).v });
   },
   'GET /owner/photo': async (req, env, b, q) => {
     await who(req, env, 'owner');
@@ -305,7 +317,51 @@ const R = {
     await dropPhotos(env, `photo/${id}/`);
     return json({ ok: true });
   },
-  // The shop's own books, one file for each part. The last copy of every earlier day is kept too.
+  // Bills, one file for each month. Every bill has the number of the change that touched it last, so that
+  // each phone gets only what it has not seen. A deleted bill is marked, never thrown away.
+  'POST /owner/bills': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const m = String(b.m || ''), since = +b.since || 0, put = b.put || [], del = b.del || [];
+    if (!/^(\d{4}-\d{2}|old)$/.test(m) || !Array.isArray(put) || !Array.isArray(del)) throw new Err(400, 'Bills?');
+    if (!put.every((x) => x && x.b && typeof x.b === 'object' && ID.test(x.b.id)) || !del.every((x) => ID.test(x))) throw new Err(400, 'Bills?');
+    const key = `db/owner/bill/${m}.json`, none = { ver: 0, items: {} };
+    const reply = (s, mine, also) => ({ ver: s.ver, items: Object.entries(s.items).filter(([i, x]) => also?.has(i) || (x.v > since && !mine.has(i))).map(([id, x]) => (x.d ? { id, d: 1 } : { id, b: x.b })) });
+    if (!put.length && !del.length) return json(reply((await read(env, key, none)).v, new Set()));
+    return json(await change(env, key, none, (s) => {
+      const v = ++s.ver, mine = new Set(), also = new Set();
+      for (const { b: bill, n } of put) {
+        const old = Object.hasOwn(s.items, bill.id) ? s.items[bill.id] : null;
+        // a phone that never saw the server's copy must not write over it
+        if (n && old && !old.d && JSON.stringify(old.b) !== JSON.stringify(bill)) { also.add(bill.id); continue; }
+        s.items[bill.id] = { v, b: bill }; mine.add(bill.id);
+      }
+      for (const id of del) if (Object.hasOwn(s.items, id)) { s.items[id] = { v, d: 1, b: s.items[id].b }; mine.add(id); }
+      return reply(s, mine, also);
+    }, (s) => ({ ver: String(s.ver) })));
+  },
+
+  // Everything else (staff, stock, rent ...): a list sent by a phone that has not seen the newest one is refused, and it joins the two.
+  'POST /owner/part': async (req, env, b) => {
+    await who(req, env, 'owner');
+    if (!PARTS.has(b.key) || typeof b.data !== 'string') throw new Err(400, 'Part?');
+    const old = await env.BUCKET.get(`db/owner/part/${b.key}.json`), was = old ? await old.json() : null;
+    if (was && (day(was.at) < day() || b.data.length < was.data.length * 0.8)) {
+      await env.BUCKET.put(`db/owner/old/${b.key}/${was.ver}.json`, JSON.stringify(was));
+    }
+    const ver = await change(env, `db/owner/part/${b.key}.json`, { ver: 0, data: '' }, (s) => {
+      if (s.ver !== (+b.base || 0)) throw new Err(409, 'Newer on the server');
+      s.ver++; s.at = Date.now(); s.data = b.data; return s.ver;
+    }, (s) => ({ ver: String(s.ver) }));
+    return json({ ver });
+  },
+  'GET /owner/part': async (req, env, b, q) => {
+    await who(req, env, 'owner');
+    if (!PARTS.has(q.get('key'))) throw new Err(400, 'Part?');
+    const s = (await read(env, `db/owner/part/${q.get('key')}.json`, { ver: 0, data: null })).v;
+    return json({ ver: s.ver, data: s.data });
+  },
+
+  // (older app) The shop's own books, one file for each part. The last copy of every earlier day is kept too.
   'POST /owner/backup': async (req, env, b) => {
     await who(req, env, 'owner');
     if (!PARTS.has(b.key) || b.data == null) throw new Err(400, 'Backup?');
@@ -333,7 +389,7 @@ export default {
       let b = {};
       if (req.method === 'POST') {
         const t = await req.text();
-        const max = u.pathname === '/owner/backup' ? 20_000_000 : MAX_BODY;
+        const max = /^\/owner\/(backup|part|bills)$/.test(u.pathname) ? 20_000_000 : MAX_BODY;
         if (t.length > max) throw new Err(413, 'Too big');
         try { b = JSON.parse(t); } catch { throw new Err(400, 'Bad request'); }
         if (!b || typeof b !== 'object') throw new Err(400, 'Bad request');

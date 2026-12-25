@@ -10,7 +10,7 @@ import 'biz.dart';
 import 'data.dart';
 import 'workers.dart';
 
-const kCloud = 'https://maniraj-cloud.chinnari-app.workers.dev';
+const kCloud = String.fromEnvironment('CLOUD', defaultValue: 'https://maniraj-cloud.chinnari-app.workers.dev');
 
 /// What the server answered; [msg] can be shown as it is.
 class CloudErr implements Exception {
@@ -55,7 +55,9 @@ class Cloud extends ChangeNotifier {
   bool online = true;
   List<Member> members = [];
   Timer? _poll, _backup;
-  bool _busy = false, _mayBackup = false;
+  bool _busy = false, _again = false;
+  CloudErr? problem; // why the last saving did not work
+  DateTime? saved; // when everything was last safe on the server
   final Set<String> _monthsDone = {};
 
   List<Member> get waiting => members.where((m) => m.waiting).toList();
@@ -87,9 +89,7 @@ class Cloud extends ChangeNotifier {
     stop();
     role = token = id = name = null;
     members = [];
-    _mayBackup = false;
     final sp = await SharedPreferences.getInstance();
-    await sp.remove('cloud_shop');
     for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name']) {
       await sp.remove(k);
     }
@@ -149,9 +149,11 @@ class Cloud extends ChangeNotifier {
 
   // ---- owner's phone ----
   void start() {
-    if (!owner) return;
-    ws.onSave = _saveLater;
-    _poll ??= Timer.periodic(const Duration(seconds: 15), (_) => sync());
+    if (!owner || _poll != null) return;
+    Store.i.addListener(_soon);
+    bz.addListener(_soon);
+    ws.addListener(_soon);
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) => sync());
     sync();
   }
 
@@ -159,19 +161,32 @@ class Cloud extends ChangeNotifier {
     _poll?.cancel();
     _poll = null;
     _backup?.cancel();
-    ws.onSave = null;
+    Store.i.removeListener(_soon);
+    bz.removeListener(_soon);
+    ws.removeListener(_soon);
+  }
+
+  /// Something changed on this phone: save it in two seconds, without waiting for the next round.
+  void _soon() {
+    _backup?.cancel();
+    _backup = Timer(const Duration(seconds: 2), sync);
   }
 
   Future<void> sync() async {
-    if (!owner || _busy) return;
+    if (!owner) return;
+    if (_busy) {
+      _again = true;
+      return;
+    }
     _busy = true;
     try {
       await ws.load();
-      if (!_mayBackup) await _restore();
-      await _saveShop();
+      await bz.load();
       final t = todayStr(), m = t.substring(0, 7);
       final s = await api('GET', '/owner/state?month=$m');
       members = ((s['members'] as List?) ?? []).map((e) => Member(e as Map)).toList();
+      await _syncParts((s['parts'] as Map?) ?? {});
+      await _syncBills((s['bills'] as Map?) ?? {});
       var changed = _merge((s['att'] as Map?) ?? {}, m);
       // the end of last month may have come in while this app was closed
       final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5));
@@ -185,13 +200,21 @@ class Cloud extends ChangeNotifier {
         }
       }
       if (changed) await ws.save();
-      online = true;
+      problem = null;
+      saved = DateTime.now();
     } on CloudErr catch (e) {
-      online = e.status != 0;
+      problem = e;
       if (e.status == 401) members = [];
+    } catch (e) {
+      problem = CloudErr(1, 'Could not save. $e');
     } finally {
       _busy = false;
+      online = problem?.status != 0;
       notifyListeners();
+      if (_again) {
+        _again = false;
+        _soon();
+      }
     }
   }
 
@@ -252,40 +275,6 @@ class Cloud extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---- backup of salary, advances and borrows ----
-  void _saveLater() {
-    if (!_mayBackup) return;
-    _backup?.cancel();
-    _backup = Timer(const Duration(seconds: 4), () async {
-      try {
-        await api('POST', '/owner/backup', {'key': 'workers', 'data': ws.list.map((e) => e.toJson()).toList()});
-      } catch (_) {
-        _saveLater(); // no internet now; try again
-      }
-    });
-  }
-
-  /// On a new phone the staff come back from the server; a phone with its own staff keeps them.
-  Future<void> _restore() async {
-    final b = await api('GET', '/owner/backup?key=workers');
-    final data = b['data'];
-    final onlyDemo = ws.list.every((w) => w.id.startsWith('demo') && w.code.isEmpty);
-    if (data is List && data.isNotEmpty && onlyDemo) {
-      ws.list = data.map((e) => Worker.fromJson(e as Map)).toList();
-      await ws.save();
-    }
-    await _restoreShop();
-    _mayBackup = true;
-    _saveLater();
-  }
-
-  // ---- bills, shop details, stock, labour, rent, supplier ----
-  static const _parts = [
-    'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', //
-    'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base', 'bills'
-  ];
-  DateTime? saved; // when the bills were last safe on the server
-
   static String _sum(String s) {
     var h = 0x811c9dc5;
     for (var i = 0; i < s.length; i++) {
@@ -294,63 +283,186 @@ class Cloud extends ChangeNotifier {
     return '${s.length}.$h';
   }
 
+  // ---- bills: only what changed goes and comes, so two phones never write over each other ----
+
+  /// The month file a bill lives in; it never changes for a bill.
+  static String _box(Bill b) =>
+      b.created <= 0 ? 'old' : ymd(DateTime.fromMillisecondsSinceEpoch(b.created, isUtc: true)).substring(0, 7);
+
+  Future<void> _syncBills(Map server) async {
+    final sp = await SharedPreferences.getInstance();
+    // what the server is known to have: bill id -> [file, sum]
+    final known = (jsonDecode(sp.getString('cb_sum') ?? '{}') as Map).map((k, v) => MapEntry('$k', (v as List).map((e) => '$e').toList()));
+    final vers = (jsonDecode(sp.getString('cb_ver') ?? '{}') as Map).map((k, v) => MapEntry('$k', (v as num).toInt()));
+    // a server file that went back or vanished gets everything again
+    for (final k in vers.keys.toList()) {
+      if (((server[k] as num?)?.toInt() ?? 0) < vers[k]!) {
+        vers.remove(k);
+        known.removeWhere((_, v) => v[0] == k);
+      }
+    }
+    final sums = <String, String>{}, put = <String, List<Map>>{}, del = <String, List<String>>{};
+    for (final b in Store.i.bills) {
+      if (b.id.isEmpty) continue;
+      final j = b.toJson(), h = _sum(jsonEncode(j));
+      sums[b.id] = h;
+      if (known[b.id]?[1] == h) continue;
+      (put[known[b.id]?[0] ?? _box(b)] ??= []).add({'b': j, if (!known.containsKey(b.id)) 'n': 1});
+    }
+    if (!Store.i.damaged) {
+      known.forEach((id, v) {
+        if (!sums.containsKey(id)) (del[v[0]] ??= []).add(id);
+      });
+    }
+    final files = {
+      ...put.keys,
+      ...del.keys,
+      for (final e in server.entries)
+        if ((e.value as num).toInt() > (vers['${e.key}'] ?? 0)) '${e.key}'
+    };
+    for (final f in files) {
+      final all = put[f] ?? const <Map>[], gone = del[f] ?? const <String>[];
+      // many bills at once (the first time) go in smaller lots
+      for (var i = 0; i == 0 || i < all.length; i += 150) {
+        final lot = all.skip(i).take(150).toList(), out = i == 0 ? gone : const <String>[];
+        final r = await api('POST', '/owner/bills', {'m': f, 'since': vers[f] ?? 0, 'put': lot, 'del': out});
+        final items = (r['items'] as List).cast<Map>();
+        final got = {for (final x in items) '${x['id']}'};
+        for (final p in lot) {
+          final id = '${(p['b'] as Map)['id']}';
+          if (!got.contains(id)) known[id] = [f, sums[id]!];
+        }
+        out.forEach(known.remove);
+        final take = <Bill>[], drop = <String>{};
+        for (final x in items) {
+          final id = '${x['id']}', here = Store.i.byId(id);
+          if (here == null && sums.containsKey(id)) continue; // deleted here just now
+          // changed here while the answer was on its way: this phone's change goes next time
+          if (here != null && _sum(jsonEncode(here.toJson())) != (sums[id] ?? '')) continue;
+          if (x['d'] == 1) {
+            drop.add(id);
+            known.remove(id);
+          } else {
+            final b = Bill.fromJson(x['b'] as Map);
+            take.add(b);
+            known[id] = [f, _sum(jsonEncode(b.toJson()))];
+          }
+        }
+        await Store.i.applyCloud(take, drop);
+        vers[f] = (r['ver'] as num).toInt();
+        await sp.setString('cb_sum', jsonEncode(known));
+        await sp.setString('cb_ver', jsonEncode(vers));
+      }
+    }
+  }
+
+  // ---- staff, shop details, stock, labour, rent, supplier ----
+  static const _parts = [
+    'workers', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', //
+    'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base'
+  ];
+
   static String? _part(SharedPreferences sp, String k) {
     final v = sp.get(k);
-return v is List ? jsonEncode(v) : v?.toString();
+    return v is List ? jsonEncode(v) : v?.toString();
   }
 
-  /// Sends only the parts that changed since the last time.
-  Future<void> _saveShop() async {
-    final sp = await SharedPreferences.getInstance();
-    for (final k in _parts) {
-      final v = _part(sp, k);
-      if (v == null) continue;
-      final h = _sum(v);
-      if (sp.getString('cloud_sum_$k') != h) {
-        await api('POST', '/owner/backup', {'key': k, 'data': v});
-        await sp.setString('cloud_sum_$k', h);
-      }
+  static Future<void> _setPart(SharedPreferences sp, String k, String v) async {
+    switch (k) {
+      case 'stock_counted':
+        await sp.setStringList(k, (jsonDecode(v) as List).map((e) => '$e').toList());
+      case 'stock_used' || 'stock_used_ink':
+        await sp.setDouble(k, double.tryParse(v) ?? 0);
+      case 'stock_base':
+        await sp.setBool(k, v == 'true');
+      default:
+        await sp.setString(k, v);
     }
-    saved = DateTime.now();
   }
 
-  /// First login on this phone: what it does not have comes from the server; what it has stays.
-  Future<void> _restoreShop() async {
+  Future<void> _syncParts(Map server) async {
     final sp = await SharedPreferences.getInstance();
-    if (sp.getBool('cloud_shop') == true) return;
-    await bz.load();
-    final fresh = Store.i.bills.isEmpty && bz.of('stock').isEmpty;
-    String? bills;
+    final empty = bz.of('stock').isEmpty && Store.i.bills.isEmpty; // a new phone
+    final onlyDemo = ws.list.every((w) => w.id.startsWith('demo') && w.code.isEmpty);
+    var shop = false, stock = false, staff = false;
     for (final k in _parts) {
-      final v = (await api('GET', '/owner/backup?key=$k'))['data'];
-      if (v is! String) continue;
-      if (k == 'bills') {
-        bills = v;
+      final sv = (server[k] as num?)?.toInt() ?? 0;
+      var seen = sp.getInt('cp_ver_$k') ?? 0;
+      final mine = _part(sp, k), sum = mine == null ? '' : _sum(mine);
+      final first = seen == 0;
+      if (sv < seen) seen = 0;
+      final changed = mine != null && sp.getString('cp_sum_$k') != sum;
+      String? take; // what this phone should hold now
+      var base = seen;
+      if (sv > seen) {
+        final r = await api('GET', '/owner/part?key=$k');
+        final theirs = r['data'] as String;
+        base = (r['ver'] as num).toInt();
+        final blank = mine == null || mine.length < 3 || (first && (k == 'workers' ? onlyDemo : k.startsWith('stock_') && empty));
+        take = !changed || blank ? theirs : _join(k, mine, theirs);
+        if (take != mine) {
+          if (_part(sp, k) != mine) continue; // changed meanwhile; next time
+          await _setPart(sp, k, take);
+          if (k == 'workers') {
+            staff = true;
+          } else if (k == 'shop') {
+            shop = true;
+          } else {
+            stock = true;
+          }
+        }
+        if (take == theirs) {
+          await sp.setString('cp_sum_$k', _sum(take));
+          await sp.setInt('cp_ver_$k', base);
+          continue;
+        }
+      } else if (!changed && seen > 0) {
         continue;
       }
-      if (!fresh && (_part(sp, k) ?? '').length > 2) continue;
-      if (!fresh && k.startsWith('stock_')) continue; // these numbers belong together
-      switch (k) {
-        case 'stock_counted':
-          await sp.setStringList(k, (jsonDecode(v) as List).map((e) => '$e').toList());
-        case 'stock_used' || 'stock_used_ink':
-          await sp.setDouble(k, double.tryParse(v) ?? 0);
-        case 'stock_base':
-          await sp.setBool(k, v == 'true');
-        default:
-          await sp.setString(k, v);
+      final send = take ?? mine;
+      if (send == null) continue;
+      try {
+        final r = await api('POST', '/owner/part', {'key': k, 'data': send, 'base': base});
+        await sp.setString('cp_sum_$k', _sum(send));
+        await sp.setInt('cp_ver_$k', (r['ver'] as num).toInt());
+      } on CloudErr catch (e) {
+        if (e.status != 409) rethrow; // 409: the other phone was faster; joined in the next round
       }
     }
-    // stock first, so that bills coming back are not cut from it a second time
-    bz.loaded = false;
-    await bz.load();
-    await Store.i.load();
-    if (bills != null) {
-      final have = Store.i.bills.map((b) => b.id).toSet();
-      final add = (jsonDecode(bills) as List).where((e) => !have.contains('${(e as Map)['id']}')).toList();
-      if (add.isNotEmpty) await Store.i.importJson(jsonEncode(add));
+    if (staff) {
+      ws.loaded = false;
+      await ws.load();
     }
-    await sp.setBool('cloud_shop', true);
+    if (stock) {
+      bz.loaded = false;
+      await bz.load();
+    }
+    if (shop) await Store.i.load();
+  }
+
+  /// Both phones changed the same list: nothing of either is lost; where one entry differs, this phone's counts.
+  static String _join(String k, String mine, String theirs) {
+    try {
+      final a = jsonDecode(mine), b = jsonDecode(theirs);
+      if (k == 'stock_counted') return jsonEncode({...a as List, ...b as List}.toList());
+      if (a is! List || b is! List) return mine;
+      final there = {for (final e in b) '${(e as Map)['id']}': e};
+      final out = <Object?>[];
+      for (final e in a) {
+        final m = Map<String, dynamic>.from(e as Map), o = there.remove('${m['id']}');
+        if (o != null && k == 'workers') {
+          m['att'] = {...?(o['att'] as Map?), ...?(m['att'] as Map?)};
+          m['times'] = {...?(o['times'] as Map?), ...?(m['times'] as Map?)};
+          if ('${m['code'] ?? ''}'.isEmpty) m['code'] = o['code'];
+          final tx = <String>{...((m['tx'] as List?) ?? []).map(jsonEncode), ...((o['tx'] as List?) ?? []).map(jsonEncode)};
+          m['tx'] = tx.map(jsonDecode).toList();
+        }
+        out.add(m);
+      }
+      return jsonEncode([...out, ...there.values]);
+    } catch (_) {
+      return mine;
+    }
   }
 }
 

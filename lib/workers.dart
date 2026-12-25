@@ -114,7 +114,6 @@ class WStore extends ChangeNotifier {
   WStore._();
   List<Worker> list = [];
   bool loaded = false;
-  void Function()? onSave; // the owner's cloud copy
   Worker? byCode(String c) => list.where((w) => w.code == c).firstOrNull;
 
   Future<void> load() async {
@@ -149,7 +148,6 @@ class WStore extends ChangeNotifier {
   Future<void> save() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('workers', jsonEncode(list.map((e) => e.toJson()).toList()));
-    onSave?.call();
     notifyListeners();
   }
 

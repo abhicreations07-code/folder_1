@@ -1051,3 +1051,36 @@ class _AskState extends State<_Ask> {
     );
   }
 }
+
+/// A small cloud on the home page: are the bills safe on the server?
+class SavedSign extends StatelessWidget {
+  const SavedSign({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: cloud,
+        builder: (_, __) {
+          final p = cloud.problem;
+          final (ic, col, msg) = !cloud.owner
+              ? (Icons.cloud_off_rounded, const Color(0xFFFFC9C9), 'Bills are only on this phone. Login as owner to save them on the server.')
+              : p == null && cloud.saved == null
+                  ? (Icons.cloud_sync_rounded, Colors.white, 'Saving...')
+                  : p == null
+                      ? (Icons.cloud_done_rounded, const Color(0xFF9BE8B4), 'All bills are saved on the server · ${clock(cloud.saved!.millisecondsSinceEpoch)}')
+                      : p.status == 0
+                          ? (Icons.cloud_off_rounded, const Color(0xFFFFE08A), 'No internet. Bills are safe on this phone and go to the server when internet comes.')
+                          : (Icons.cloud_off_rounded, const Color(0xFFFFC9C9), p.status == 401 ? 'Please login again to save bills on the server.' : p.msg);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (!cloud.owner || p?.status == 401) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+              } else {
+                cloud.sync();
+              }
+              toast(context, msg);
+            },
+            child: Padding(padding: const EdgeInsets.all(5), child: Icon(ic, size: 23, color: col)),
+          );
+        },
+      );
+}
