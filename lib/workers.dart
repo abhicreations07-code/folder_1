@@ -528,7 +528,7 @@ class _WorkersPageState extends State<WorkersPage> {
                   child: IntrinsicHeight(
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       const SizedBox(width: 126, child: _BigDate()),
-                      const VerticalDivider(width: 29, thickness: 1, color: C.line),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,18 +542,8 @@ class _WorkersPageState extends State<WorkersPage> {
                                         color: Color(0xFF0F7A3A), fontSize: 16, fontWeight: FontWeight.w600)),
                               ])),
                               const SizedBox(height: 7),
-                              // one sign for every worker: came, half day, absent, not marked yet
-                              Wrap(spacing: 5, runSpacing: 5, children: [
-                                for (final w in ws.list)
-                                  Icon(
-                                      switch (w.att[t]) {
-                                        'P' => Icons.check_circle_rounded,
-                                        'H' => Icons.timelapse_rounded,
-                                        'A' => Icons.cancel_rounded,
-                                        _ => Icons.radio_button_unchecked_rounded,
-                                      },
-                                      size: 25,
-                                      color: attColor(w.att[t])),
+                              Wrap(spacing: 6, runSpacing: 6, children: [
+                                for (final w in ws.list) _StaffDot(w, w.att[t]),
                               ]),
                               const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
@@ -616,19 +606,64 @@ class _WorkersPageState extends State<WorkersPage> {
   }
 }
 
-/// Today: the day of the week, a big date, the month. No box around it.
+/// Today as a leaf of a wall calendar: two rings, the month, a big date, the day of the week.
 class _BigDate extends StatelessWidget {
   const _BigDate();
   @override
   Widget build(BuildContext context) {
     final d = DateTime.now();
-    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(_wkFull[d.weekday - 1], style: const TextStyle(color: C.nv, fontSize: 16, fontWeight: FontWeight.w600)),
-      Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 68, height: 1.12, fontWeight: FontWeight.w700)),
-      Text('${monFull[d.month - 1]} ${d.year}',
-          style: const TextStyle(color: C.mute, fontSize: 13, fontWeight: FontWeight.w400)),
+    Widget ring() => Container(
+        width: 6, height: 15, decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(3)));
+    return Stack(clipBehavior: Clip.none, children: [
+      Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(16)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('${monFull[d.month - 1]} ${d.year}',
+              maxLines: 1, style: const TextStyle(color: C.mute, fontSize: 12, fontWeight: FontWeight.w400)),
+          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 58, height: 1.15, fontWeight: FontWeight.w600)),
+          Text(_wkFull[d.weekday - 1],
+              maxLines: 1, style: const TextStyle(color: C.nv, fontSize: 15, fontWeight: FontWeight.w500)),
+        ]),
+      ),
+      Positioned(left: 28, top: 0, child: ring()),
+      Positioned(right: 28, top: 0, child: ring()),
     ]);
   }
+}
+
+/// A worker's photo with a small sign: came, half day, absent, not marked yet.
+class _StaffDot extends StatelessWidget {
+  final Worker w;
+  final String? v;
+  const _StaffDot(this.w, this.v);
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 46,
+        height: 44,
+        child: Stack(children: [
+          WAvatar(w, size: 42),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: Icon(
+                  switch (v) {
+                    'P' => Icons.check_circle_rounded,
+                    'H' => Icons.timelapse_rounded,
+                    'A' => Icons.cancel_rounded,
+                    _ => Icons.radio_button_unchecked_rounded,
+                  },
+                  size: 19,
+                  color: attColor(v)),
+            ),
+          ),
+        ]),
+      );
 }
 
 class _WorkerCard extends StatelessWidget {
