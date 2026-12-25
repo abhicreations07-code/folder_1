@@ -440,3 +440,10 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 /* names of the tracks: one quiet colour, sound only a little different */
 .names{background:#11151C!important;border-right:1px solid #232A35!important}.names .n{background:#161B24!important;box-shadow:none!important;padding-left:12px!important}.names .n:before{display:none!important}.names .n.k-audio{background:#171D29!important}.names .n.k-overs{background:#141921!important}
 .names .n span{color:#D3D8DF!important;font-weight:400!important}.names .n>.ic,.names .n.k-audio>.ic{color:#A3ABB8!important}.names .n button{background:none!important;box-shadow:none!important}.names .n button:hover{background:#ffffff12!important}.names .n .kb.on{background:#2F3641!important;box-shadow:inset 0 0 0 1px #465060!important}
+/* chosen: small and neat, a medium ash */
+.tbar{gap:7px!important}.tbar .ib{width:28px!important;height:28px!important;border-radius:6px!important}.tbar .ib.on,.mbar2 .ib.on,.names .n .kb.on{background:#46505F!important;color:#fff!important;box-shadow:none!important}
+.mbar2 .ib{width:28px!important;height:28px!important;border-radius:6px!important}.names .n button{width:22px!important;height:22px!important;border-radius:5px!important}
+.seg button.on,.chip.on,.four .btn.lit,.btn.lit,.cf .btn.lit{background:#3E4755!important;box-shadow:none!important;color:#fff!important}.cn button.on{background:#2C343F!important;border-radius:6px!important}
+.it.on:after{border-color:#C2C9D3!important}.it.on .h:before{background:#C2C9D3!important}.cb .tile.on .im,.tile.pk .im,.mots .tile.on .im{border-color:#B4BCC8!important}.exp7 button.on{background:#2A323E;box-shadow:inset 0 0 0 1px #8F99A8}
+.mtop .tabs button.on:after,.stabs button.on:after,.cn button.on:before{background:#B4BCC8!important}.mtop .tabs button.on:after{left:30%!important;right:30%!important}
+.tbar .ib.on[aria-label^="Move tool"],.tbar .ib.on[aria-label^="Split"],.tbar .ib.on[aria-label^="Volume points"]{background:#46505F!important;color:#fff!important;box-shadow:none!important}
