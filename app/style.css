@@ -455,3 +455,6 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .drop,button.drop{border:1px dashed #2E3744!important;background:none!important;color:#6F7987!important}.drop b{color:#8690A0!important;font-weight:400!important;font-size:14px!important}.drop span,.drop{font-size:12px}.drop .ic{color:#6F7987!important;opacity:.8}button.drop:hover{background:#ffffff06!important;border-color:#465060!important}button.drop:hover b{color:#B4BCC8!important}
 /* the moving parts have their own layers: nothing around them is painted again */
 .time{contain:layout paint style;will-change:transform;min-width:150px;white-space:nowrap}.ph{contain:layout style;pointer-events:none}.stage canvas{will-change:transform}.tl,.rp,.pan.side{contain:layout style}
+
+/* the playhead: a thin red line */
+.ph:after{width:1px!important;left:-.5px!important;background:#FF3B30!important}.ph:before{background:#FF3B30!important;left:-6px!important;width:12px!important;height:13px!important}

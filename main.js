@@ -6,6 +6,7 @@ if(TEST)app.setPath('userData',path.join(TEST,'data'));
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true,codeCache:true}}]);
 if(!app.requestSingleInstanceLock())app.quit();
 app.commandLine.appendSwitch('force_high_performance_gpu'); // laptops with two graphics cards: the strong one
+app.commandLine.appendSwitch('ignore-gpu-blocklist');app.commandLine.appendSwitch('enable-gpu-rasterization'); // older graphics cards draw too, the processor alone is far too slow
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 app.commandLine.appendSwitch('enable-features','PlatformHEVCDecoderSupport,PlatformHEVCEncoderSupport');
 
