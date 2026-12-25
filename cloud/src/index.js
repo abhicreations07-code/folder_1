@@ -127,6 +127,8 @@ const monthIn = (s) => (/^\d{4}-\d{2}$/.test(s || '') ? s : day().slice(0, 7));
 
 const pub = (id, m) => ({ id, name: m.name, role: m.role, phone: m.phone, email: m.email, status: m.status, at: m.at, since: m.since || null, again: !!m.again, againAt: m.again?.at || null });
 
+const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base']);
+
 const R = {
   'GET /ping': async () => json({ ok: true, app: 'maniraj' }),
 
@@ -261,15 +263,23 @@ const R = {
     await dropPhotos(env, `photo/${id}/`);
     return json({ ok: true });
   },
+  // The shop's own books, one file for each part. The last copy of every earlier day is kept too.
   'POST /owner/backup': async (req, env, b) => {
     await who(req, env, 'owner');
-    if (b.key !== 'workers' || !Array.isArray(b.data)) throw new Err(400, 'Backup?');
-    await env.BUCKET.put('db/owner/workers.json', JSON.stringify({ at: Date.now(), data: b.data }));
+    if (!PARTS.has(b.key) || b.data == null) throw new Err(400, 'Backup?');
+    const key = `db/owner/${b.key}.json`, old = await env.BUCKET.get(key);
+    if (old) {
+      const v = await old.json(), d = day(v.at || 0);
+      if (d < day()) await env.BUCKET.put(`db/owner/old/${b.key}/${d}.json`, JSON.stringify(v));
+    }
+    await env.BUCKET.put(key, JSON.stringify({ at: Date.now(), data: b.data }));
     return json({ ok: true });
   },
-  'GET /owner/backup': async (req, env) => {
+  'GET /owner/backup': async (req, env, b, q) => {
     await who(req, env, 'owner');
-    return json((await read(env, 'db/owner/workers.json', { at: 0, data: null })).v);
+    const key = q.get('key') || 'workers';
+    if (!PARTS.has(key)) throw new Err(400, 'Backup?');
+    return json((await read(env, `db/owner/${key}.json`, { at: 0, data: null })).v);
   },
 };
 

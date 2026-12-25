@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'biz.dart';
 import 'data.dart';
 import 'workers.dart';
 
@@ -88,6 +89,7 @@ class Cloud extends ChangeNotifier {
     members = [];
     _mayBackup = false;
     final sp = await SharedPreferences.getInstance();
+    await sp.remove('cloud_shop');
     for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name']) {
       await sp.remove(k);
     }
@@ -163,6 +165,7 @@ class Cloud extends ChangeNotifier {
     try {
       await ws.load();
       if (!_mayBackup) await _restore();
+      await _saveShop();
       final t = todayStr(), m = t.substring(0, 7);
       final s = await api('GET', '/owner/state?month=$m');
       members = ((s['members'] as List?) ?? []).map((e) => Member(e as Map)).toList();
@@ -261,15 +264,90 @@ class Cloud extends ChangeNotifier {
 
   /// On a new phone the staff come back from the server; a phone with its own staff keeps them.
   Future<void> _restore() async {
-    final b = await api('GET', '/owner/backup');
+    final b = await api('GET', '/owner/backup?key=workers');
     final data = b['data'];
     final onlyDemo = ws.list.every((w) => w.id.startsWith('demo') && w.code.isEmpty);
     if (data is List && data.isNotEmpty && onlyDemo) {
       ws.list = data.map((e) => Worker.fromJson(e as Map)).toList();
       await ws.save();
     }
+    await _restoreShop();
     _mayBackup = true;
     _saveLater();
+  }
+
+  // ---- bills, shop details, stock, labour, rent, supplier ----
+  static const _parts = [
+    'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', //
+    'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base', 'bills'
+  ];
+  DateTime? saved; // when the bills were last safe on the server
+
+  static String _sum(String s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      h = ((h ^ s.codeUnitAt(i)) * 0x01000193) & 0xffffffff;
+    }
+    return '${s.length}.$h';
+  }
+
+  static String? _part(SharedPreferences sp, String k) {
+    final v = sp.get(k);
+return v is List ? jsonEncode(v) : v?.toString();
+  }
+
+  /// Sends only the parts that changed since the last time.
+  Future<void> _saveShop() async {
+    final sp = await SharedPreferences.getInstance();
+    for (final k in _parts) {
+      final v = _part(sp, k);
+      if (v == null) continue;
+      final h = _sum(v);
+      if (sp.getString('cloud_sum_$k') != h) {
+        await api('POST', '/owner/backup', {'key': k, 'data': v});
+        await sp.setString('cloud_sum_$k', h);
+      }
+    }
+    saved = DateTime.now();
+  }
+
+  /// First login on this phone: what it does not have comes from the server; what it has stays.
+  Future<void> _restoreShop() async {
+    final sp = await SharedPreferences.getInstance();
+    if (sp.getBool('cloud_shop') == true) return;
+    await bz.load();
+    final fresh = Store.i.bills.isEmpty && bz.of('stock').isEmpty;
+    String? bills;
+    for (final k in _parts) {
+      final v = (await api('GET', '/owner/backup?key=$k'))['data'];
+      if (v is! String) continue;
+      if (k == 'bills') {
+        bills = v;
+        continue;
+      }
+      if (!fresh && (_part(sp, k) ?? '').length > 2) continue;
+      if (!fresh && k.startsWith('stock_')) continue; // these numbers belong together
+      switch (k) {
+        case 'stock_counted':
+          await sp.setStringList(k, (jsonDecode(v) as List).map((e) => '$e').toList());
+        case 'stock_used' || 'stock_used_ink':
+          await sp.setDouble(k, double.tryParse(v) ?? 0);
+        case 'stock_base':
+          await sp.setBool(k, v == 'true');
+        default:
+          await sp.setString(k, v);
+      }
+    }
+    // stock first, so that bills coming back are not cut from it a second time
+    bz.loaded = false;
+    await bz.load();
+    await Store.i.load();
+    if (bills != null) {
+      final have = Store.i.bills.map((b) => b.id).toSet();
+      final add = (jsonDecode(bills) as List).where((e) => !have.contains('${(e as Map)['id']}')).toList();
+      if (add.isNotEmpty) await Store.i.importJson(jsonEncode(add));
+    }
+    await sp.setBool('cloud_shop', true);
   }
 }
 
