@@ -86,7 +86,8 @@ jobs:
           ls -la assets/fonts
 
       - name: Get packages
-        run: sed -i 's/^dev_dependencies:/dev_dependencies:\n  integration_test:\n    sdk: flutter\n  flutter_test:\n    sdk: flutter/' pubspec.yaml && sed -i 's#    - assets/face/#    - assets/face/\n    - assets/t/#' pubspec.yaml && git clone -q --depth 1 https://github.com/serengil/deepface /tmp/df && mkdir -p assets/t && for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 16 17 20 21; do cp /tmp/df/tests/unit/dataset/img$n.jpg assets/t/ || true; done && cp /tmp/df/tests/unit/dataset/master.csv assets/t/ && flutter pub get 2>&1 | tee ci-pub.log; test ${PIPESTATUS[0]} -eq 0
+        run: |
+          sed -i 's/^dev_dependencies:/dev_dependencies:\n  integration_test:\n    sdk: flutter\n  flutter_test:\n    sdk: flutter/' pubspec.yaml && sed -i 's#    - assets/face/#    - assets/face/\n    - assets/t/#' pubspec.yaml && git clone -q --depth 1 https://github.com/serengil/deepface /tmp/df && mkdir -p assets/t && for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 16 17 20 21; do cp /tmp/df/tests/unit/dataset/img$n.jpg assets/t/ || true; done && cp /tmp/df/tests/unit/dataset/master.csv assets/t/ && flutter pub get 2>&1 | tee ci-pub.log; test ${PIPESTATUS[0]} -eq 0
 
       - name: KVM
         run: |
