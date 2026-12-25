@@ -3,7 +3,13 @@ name: Build Maniraj APK
 on:
   push:
     branches: [maniraj]
+    paths-ignore: ['cloud/**', '.github/workflows/deploy-maniraj-cloud.yml']
   workflow_dispatch:
+
+# a newer push stops the older build
+concurrency:
+  group: maniraj-apk
+  cancel-in-progress: true
 
 permissions:
   contents: write

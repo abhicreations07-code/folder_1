@@ -1,0 +1,12 @@
+name = "maniraj-cloud"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+# SHA-256 of the owner's one-time shop code (the code itself is not in this repository)
+SETUP_HASH = "cf59ef6f8431798a7b7ed9423571ac8786a88eb3e2fc9042185eec598b05e5f9"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "maniraj"

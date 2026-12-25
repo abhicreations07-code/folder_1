@@ -1,0 +1,296 @@
+// Maniraj Flex: owner and staff logins, face registration, approvals, attendance. Everything is kept in R2.
+//   db/secret.json            signing key for logins, made on first use
+//   db/shop.json              owner and staff accounts (passwords only as salted hashes)
+//   db/att/YYYY-MM.json       { "YYYY-MM-DD": { "<id>": { in: ms, out: ms } } }
+//   db/owner/<key>.json       the owner's own backup (salary, advances, borrows)
+//   photo/<id>/<set>/<n>.jpg  face photos; set = "now" (approved or first) or "new" (waiting after registering again)
+// The bucket is private: nothing in it can be opened without a login.
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+const FACE_OK = 0.55; // likeness needed between today's face and the registered one
+const MAX_BODY = 3_500_000;
+
+class Err extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const unhex = (s) => new Uint8Array((s.match(/../g) || []).map((x) => parseInt(x, 16)));
+const rnd = (n) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
+const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+const b64u = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
+async function hashPw(pw, salt) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations: 25000 }, k, 256));
+}
+async function newPw(pw) { const salt = rnd(16); return { salt, hash: await hashPw(pw, salt) }; }
+
+async function read(env, key, dflt) {
+  const o = await env.BUCKET.get(key);
+  return o ? { v: await o.json(), tag: o.etag } : { v: dflt, tag: null };
+}
+// Reads, changes and writes back; if somebody else wrote in between, starts again.
+async function change(env, key, dflt, fn) {
+  for (let i = 0; i < 8; i++) {
+    const { v, tag } = await read(env, key, structuredClone(dflt));
+    const out = await fn(v);
+    const cond = tag ? { etagMatches: tag } : { etagDoesNotMatch: '*' };
+    const ok = await env.BUCKET.put(key, JSON.stringify(v), { onlyIf: cond, httpMetadata: { contentType: 'application/json' } });
+    if (ok) return out;
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 160));
+  }
+  throw new Err(503, 'Server is busy. Try again.');
+}
+const SHOP = { owner: null, next: 101, members: {} };
+const shop = async (env) => (await read(env, 'db/shop.json', structuredClone(SHOP))).v;
+const editShop = (env, fn) => change(env, 'db/shop.json', SHOP, fn);
+
+let secretMem = null;
+async function secret(env) {
+  if (secretMem) return secretMem;
+  let { v } = await read(env, 'db/secret.json', null);
+  if (!v) {
+    await env.BUCKET.put('db/secret.json', JSON.stringify({ k: rnd(32) }), { onlyIf: { etagDoesNotMatch: '*' } });
+    v = (await read(env, 'db/secret.json', null)).v;
+  }
+  return (secretMem = v.k);
+}
+async function sign(env, body) {
+  const key = await crypto.subtle.importKey('raw', unhex(await secret(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(body)));
+}
+async function token(env, r, id, ver) {
+  const b = b64u(JSON.stringify({ r, id, ver, exp: Date.now() + 400 * 86400e3 }));
+  return b + '.' + (await sign(env, b));
+}
+// who is asking; ver changes when a password is changed, which ends older logins
+async function who(req, env, role) {
+  const t = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
+  const [b, s] = t.split('.');
+  if (!b || !s || !same(s, await sign(env, b))) throw new Err(401, 'Please login again.');
+  const p = JSON.parse(unb64u(b));
+  if (p.exp < Date.now() || p.r !== role) throw new Err(401, 'Please login again.');
+  const sh = await shop(env);
+  const me = role === 'owner' ? sh.owner : Object.hasOwn(sh.members, p.id) ? sh.members[p.id] : null;
+  if (!me || me.ver !== p.ver) throw new Err(401, 'Please login again.');
+  return { sh, me };
+}
+
+// Wrong passwords: eight from one place, or eighty from everywhere, close that login for ten minutes.
+async function guard(env, req, name, tryIt) {
+  const ip = req.headers.get('cf-connecting-ip') || '-';
+  const slots = await Promise.all([[name + '|' + ip, 8], [name, 80]].map(async ([n, max]) => {
+    const key = 'db/fail/' + (await sha(n)).slice(0, 24) + '.json';
+    const f = (await read(env, key, { n: 0, at: 0 })).v;
+    return { key, max, n: Date.now() - f.at < 600e3 ? f.n : 0, old: f.n };
+  }));
+  if (slots.some((x) => x.n >= x.max)) throw new Err(429, 'Too many wrong tries. Try again after 10 minutes.');
+  if (await tryIt()) { if (slots[0].old) await env.BUCKET.delete(slots[0].key); return; }
+  await Promise.all(slots.map((x) => env.BUCKET.put(x.key, JSON.stringify({ n: x.n + 1, at: Date.now() }))));
+  throw new Err(403, 'Wrong details. Check and try again.');
+}
+
+const str = (v, max, what, min = 1) => {
+  const s = String(v ?? '').trim();
+  if (s.length < min || s.length > max) throw new Err(400, what);
+  return s;
+};
+const pwIn = (v) => { const s = String(v ?? ''); if (s.length < 6 || s.length > 100) throw new Err(400, 'Password must have 6 letters or more.'); return s; };
+const mailIn = (v) => { const s = str(v, 120, 'Enter the email.').toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) throw new Err(400, 'Email is not correct.'); return s; };
+
+function faceIn(b) {
+  if (!Array.isArray(b.emb) || b.emb.length !== 3 || !b.emb.every(vecOk)) throw new Err(400, 'Face photos are not complete.');
+  if (!Array.isArray(b.photos) || b.photos.length !== 3) throw new Err(400, 'Face photos are not complete.');
+  const jpgs = b.photos.map((p) => {
+    const raw = atob(String(p)); const u = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+    if (u.length < 500 || u.length > 700_000 || u[0] !== 0xff || u[1] !== 0xd8) throw new Err(400, 'Photo is not correct.');
+    return u;
+  });
+  return { emb: b.emb.map(unit), jpgs };
+}
+const vecOk = (v) => Array.isArray(v) && v.length === 128 && v.every((x) => Number.isFinite(x)) && Math.hypot(...v) > 1e-6;
+const unit = (v) => { const n = Math.hypot(...v); return v.map((x) => +(x / n).toFixed(5)); };
+const like = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+async function savePhotos(env, id, set, jpgs) {
+  await Promise.all(jpgs.map((u, i) => env.BUCKET.put(`photo/${id}/${set}/${i}.jpg`, u, { httpMetadata: { contentType: 'image/jpeg' } })));
+}
+async function dropPhotos(env, prefix) {
+  const l = await env.BUCKET.list({ prefix });
+  if (l.objects.length) await env.BUCKET.delete(l.objects.map((o) => o.key));
+}
+
+// India time
+const day = (ms = Date.now()) => new Date(ms + 19800e3).toISOString().slice(0, 10);
+const monthIn = (s) => (/^\d{4}-\d{2}$/.test(s || '') ? s : day().slice(0, 7));
+
+const pub = (id, m) => ({ id, name: m.name, role: m.role, phone: m.phone, email: m.email, status: m.status, at: m.at, since: m.since || null, again: !!m.again, againAt: m.again?.at || null });
+
+const R = {
+  'GET /ping': async () => json({ ok: true, app: 'maniraj' }),
+
+  // The owner's account is opened (or its password changed) only with the shop code.
+  'POST /owner/setup': async (req, env, b) => {
+    const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const email = mailIn(b.email), pw = pwIn(b.password);
+    await guard(env, req, 'setup', async () => same(await sha(code), env.SETUP_HASH));
+    const p = await newPw(pw), ver = rnd(6);
+    await editShop(env, (s) => { s.owner = { email, ...p, ver, at: Date.now() }; });
+    return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
+  },
+
+  'POST /login': async (req, env, b) => {
+    const sh = await shop(env), pw = String(b.password || '');
+    if (b.as === 'owner') {
+      const email = String(b.email || '').trim().toLowerCase(), o = sh.owner;
+      if (!o) throw new Err(404, 'Owner account is not made yet. Tap "First time".');
+      await guard(env, req, 'owner', async () => same(await hashPw(pw, o.salt), o.hash) && email === o.email);
+      return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
+    }
+    const id = String(b.id || '').trim(), m = Object.hasOwn(sh.members, id) ? sh.members[id] : null;
+    await guard(env, req, 'staff' + id, async () => !!m && same(await hashPw(pw, m.salt), m.hash));
+    return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
+  },
+
+  'POST /register': async (req, env, b) => {
+    if (b.agree !== true) throw new Err(400, 'Please agree to save the face photos.');
+    const name = str(b.name, 60, 'Enter the name.'), role = str(b.role, 30, 'Choose the work.');
+    const phone = str(b.phone, 16, 'Enter the phone number.', 8).replace(/[^\d+]/g, '');
+    const email = mailIn(b.email), p = await newPw(pwIn(b.password)), { emb, jpgs } = faceIn(b);
+    const ver = rnd(6);
+    const id = await editShop(env, (s) => {
+      if (!s.owner) throw new Err(409, 'The owner has not opened the shop account yet.');
+      const all = Object.values(s.members);
+      if (all.some((m) => m.email === email)) throw new Err(409, 'This email already has an ID.');
+      if (all.filter((m) => m.status === 'pending').length >= 20) throw new Err(429, 'Too many new staff are waiting for the owner.');
+      const n = String(s.next++);
+      s.members[n] = { name, role, phone, email, ...p, ver, status: 'pending', at: Date.now(), emb };
+      return n;
+    });
+    await savePhotos(env, id, 'now', jpgs);
+    return json({ role: 'staff', id, name, token: await token(env, 'staff', id, ver) });
+  },
+
+  // ---- staff ----
+  'GET /me': async (req, env, b, q) => {
+    const { me } = await who(req, env, 'staff');
+    const p = JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0]));
+    const m = monthIn(q.get('month')), att = (await read(env, `db/att/${m}.json`, {})).v, days = {};
+    for (const [d, r] of Object.entries(att)) if (r[p.id]) days[d] = r[p.id];
+    return json({ ...pub(p.id, me), today: day(), now: Date.now(), days });
+  },
+  'POST /att': async (req, env, b) => {
+    const { me } = await who(req, env, 'staff');
+    const id = JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0])).id;
+    if (me.status !== 'ok') throw new Err(403, 'The owner has not approved you yet.');
+    if (b.kind !== 'in' && b.kind !== 'out') throw new Err(400, 'Login or logout?');
+    if (!vecOk(b.emb)) throw new Err(400, 'Face is not clear.');
+    const e = unit(b.emb), score = Math.max(...me.emb.map((x) => like(x, e)));
+    if (score < FACE_OK) throw new Err(422, 'Face does not match this ID. Come to the light and try again.');
+    const now = Date.now(), d = day(now);
+    const rec = await change(env, `db/att/${d.slice(0, 7)}.json`, {}, (a) => {
+      const r = ((a[d] ??= {})[id] ??= {});
+      if (b.kind === 'in') { if (r.in) throw new Err(409, 'Login is already done today.'); r.in = now; }
+      else { if (!r.in) throw new Err(409, 'Login first.'); if (r.out) throw new Err(409, 'Logout is already done today.'); r.out = now; }
+      return r;
+    });
+    return json({ day: d, rec });
+  },
+  'POST /reregister': async (req, env, b) => {
+    await who(req, env, 'staff');
+    const id = JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0])).id;
+    const { emb, jpgs } = faceIn(b);
+    const first = await editShop(env, (s) => {
+      const m = s.members[id];
+      // before the first approval the new photos simply replace the old ones
+      if (m.status !== 'ok') { m.emb = emb; m.status = 'pending'; m.at = Date.now(); return true; }
+      m.again = { at: Date.now(), emb }; return false;
+    });
+    await savePhotos(env, id, first ? 'now' : 'new', jpgs);
+    return json({ ok: true });
+  },
+
+  // ---- owner ----
+  'GET /owner/state': async (req, env, b, q) => {
+    const { sh } = await who(req, env, 'owner');
+    const m = monthIn(q.get('month'));
+    return json({ today: day(), now: Date.now(), month: m, members: Object.entries(sh.members).map(([i, x]) => pub(i, x)), att: (await read(env, `db/att/${m}.json`, {})).v });
+  },
+  'GET /owner/photo': async (req, env, b, q) => {
+    await who(req, env, 'owner');
+    const id = q.get('id'), set = q.get('set') === 'new' ? 'new' : 'now', n = q.get('n');
+    if (!/^\d{1,6}$/.test(id || '') || !/^[0-2]$/.test(n || '')) throw new Err(400, 'Photo?');
+    const o = await env.BUCKET.get(`photo/${id}/${set}/${n}.jpg`);
+    if (!o) throw new Err(404, 'No photo');
+    return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store' } });
+  },
+  'POST /owner/approve': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const id = String(b.id);
+    const what = await editShop(env, (s) => {
+      const m = Object.hasOwn(s.members, id) ? s.members[id] : null;
+      if (!m) throw new Err(404, 'This staff is not here.');
+      if (m.again) { const a = m.again; delete m.again; if (b.ok) { m.emb = a.emb; return 'swap'; } return 'dropnew'; }
+      if (b.ok) { m.status = 'ok'; m.since ??= day(); return 'ok'; }
+      m.status = 'rejected'; return 'no';
+    });
+    if (what === 'swap') for (let i = 0; i < 3; i++) {
+      const o = await env.BUCKET.get(`photo/${id}/new/${i}.jpg`);
+      if (o) await env.BUCKET.put(`photo/${id}/now/${i}.jpg`, await o.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+    }
+    if (what === 'swap' || what === 'dropnew') await dropPhotos(env, `photo/${id}/new/`);
+    return json({ ok: true });
+  },
+  'POST /owner/reset': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const p = await newPw(pwIn(b.password));
+    await editShop(env, (s) => {
+      const m = Object.hasOwn(s.members, String(b.id)) ? s.members[String(b.id)] : null;
+      if (!m) throw new Err(404, 'This staff is not here.');
+      Object.assign(m, p, { ver: rnd(6) });
+    });
+    return json({ ok: true });
+  },
+  // Deleting removes the account, the face photos and the face numbers; old attendance times stay.
+  'POST /owner/delete': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const id = String(b.id);
+    if (!/^\d{1,6}$/.test(id)) throw new Err(400, 'ID?');
+    await editShop(env, (s) => { delete s.members[id]; });
+    await dropPhotos(env, `photo/${id}/`);
+    return json({ ok: true });
+  },
+  'POST /owner/backup': async (req, env, b) => {
+    await who(req, env, 'owner');
+    if (b.key !== 'workers' || !Array.isArray(b.data)) throw new Err(400, 'Backup?');
+    await env.BUCKET.put('db/owner/workers.json', JSON.stringify({ at: Date.now(), data: b.data }));
+    return json({ ok: true });
+  },
+  'GET /owner/backup': async (req, env) => {
+    await who(req, env, 'owner');
+    return json((await read(env, 'db/owner/workers.json', { at: 0, data: null })).v);
+  },
+};
+
+export default {
+  async fetch(req, env) {
+    try {
+      const u = new URL(req.url), k = req.method + ' ' + u.pathname;
+      if (!Object.hasOwn(R, k)) return json({ error: 'Not found' }, 404);
+      let b = {};
+      if (req.method === 'POST') {
+        const t = await req.text();
+        const max = u.pathname === '/owner/backup' ? 20_000_000 : MAX_BODY;
+        if (t.length > max) throw new Err(413, 'Too big');
+        try { b = JSON.parse(t); } catch { throw new Err(400, 'Bad request'); }
+        if (!b || typeof b !== 'object') throw new Err(400, 'Bad request');
+      }
+      return await R[k](req, env, b, u.searchParams);
+    } catch (e) {
+      if (e instanceof Err) return json({ error: e.message }, e.status);
+      console.log(e.stack || String(e));
+      return json({ error: 'Server problem. Try again.' }, 500);
+    }
+  },
+};
