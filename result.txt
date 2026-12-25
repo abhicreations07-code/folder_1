@@ -1,0 +1,426 @@
+PASS files copied into the library 8
+PASS files opened green.mp4 video 1080x1920 6000 false | lips.mp4 video 720x1280 12037 true | logo.png image 600x240 4000 false | p1.jpg image 512x400 4000 false | song.mp3 audio 0x0 30016 true | v1.mp4 video 1080x1920 5000 true | v2.mp4 video 1080x1920 4000 true | v3.mp4 video 1920x1080 8000 false
+PASS rows 
+PASS picture 0/false/false/0 0/true/false/0 0/false/false/0 2 2684 ms
+PASS plays HD at 5942 ms after 6 s, 47.8 pictures/s, longest wait 374 ms
+PASS plays Good at 5953 ms after 6 s, 45.1 pictures/s, longest wait 354 ms
+PASS light copies ready
+PASS light copies used C:\t\ProCut Library\Preview\82cef8f83c3c9b9068bce0.mp4,C:\t\ProCut Library\Preview\e32dc7ec7fe570042c381c.mp4,C:\t\ProCut Library\Preview\b7e96cfea659c2523cde95.mp4
+FAIL jumping shows the picture 12 2248 2536 1638 1310 867 737 1154 1345 1351 1283 773 875 1123 ms
+PASS plays at once after a cut first picture after 17 ms, 1401 ms played
+PASS plays at once after an effect first picture after 9 ms, 1456 ms played
+PASS select all 
+PASS copies of all 
+PASS split 
+PASS undo 
+PASS freeze frame 
+PASS backwards 5013
+PASS unlink 
+PASS auto colour 
+PASS look Premium Beauty Glow 
+PASS look Luxury Golden Beauty 
+PASS look Crystal Clear Pro 
+PASS look Hollywood Beauty Cinema 
+PASS look Indian Wedding Glow 
+PASS look Soft Pastel Beauty 
+PASS look Rich Contrast Pro 
+PASS look Natural Daylight Master 
+PASS look Sunset Film Beauty 
+PASS look Ultimate Camera Raw Master 
+PASS look Indian Cinema Bright 
+PASS look Golden Movie Tone 
+PASS look Teal Orange Cinema 
+PASS look Romantic Movie Look 
+PASS look Village Cinema Look 
+PASS look Epic Movie Look 
+PASS look Festival Color Look 
+PASS look Emotional Drama Look 
+PASS look Cool Blue Cinema 
+PASS look Sunset Cinema 
+PASS look Premium Rich Cinema 
+PASS look Soft Pastel Cinema 
+PASS look Super Vibrant Cinema 
+PASS look Indian Skin Tone Pro 
+PASS look Theatrical Movie Master 
+PASS look Golden film light 
+PASS look Warm story 
+PASS look Rich print 
+PASS look Teal evening 
+PASS look Forest film 
+PASS look Soft morning 
+PASS look Deep drama 
+PASS look Cool mist 
+PASS look Moon film 
+PASS look Vintage reel 
+PASS look Cinema hall 
+PASS look Movie teal 
+PASS look Hollywood 
+PASS look Blockbuster teal 
+PASS look Superhero 
+PASS look Space epic 
+PASS look Spy thriller 
+PASS look Desert war 
+PASS look Romantic film 
+PASS look City night 
+PASS look Oscar drama 
+PASS look Future blue 
+PASS look Mojo 
+PASS look Mojo soft 
+PASS look Mojo strong 
+PASS look Mojo warm 
+PASS look Mojo cool 
+PASS look Mojo matte 
+PASS look Mojo night 
+PASS look Mojo skin 
+PASS look Golden village light 
+PASS look Mass action 
+PASS look Village story 
+PASS look Temple gold 
+PASS look Song shoot 
+PASS look Coastal green 
+PASS look Royal film 
+PASS look Natural 
+PASS look Bright cinema 
+PASS look Clean white 
+PASS look Crystal clear 
+PASS look Daylight 
+PASS look Fresh vlog 
+PASS look Ad film 
+PASS look Pearl 
+PASS look Dark cinema 
+PASS look Black gold 
+PASS look Night movie 
+PASS look Thriller 
+PASS look Coal and silver 
+PASS look Horror green 
+PASS look Rain day 
+PASS look Deep forest 
+PASS look Red and black 
+PASS look Wedding glow 
+PASS look Soft pastel 
+PASS look Bridal white 
+PASS look Haldi 
+PASS look Reception night 
+PASS look Candid 
+PASS look Cinematic wedding 
+PASS look Rich nature 
+PASS look Sunset 
+PASS look Drone view 
+PASS look Blue sea 
+PASS look Mountain mist 
+PASS look Monsoon 
+PASS look Evening film 
+PASS look Seventies 
+PASS look Super 8 
+PASS look Black and white 
+PASS look Silver screen 
+PASS look Soft grey 
+PASS look Vintage Memories 
+PASS animation Black fade 
+PASS animation White fade 
+PASS animation Black and white 
+PASS animation Black, then colour 
+PASS animation Blur fade 
+PASS animation Warm fade 
+PASS animation Shadows first 
+PASS animation Dark edges 
+PASS animation Slow bloom 
+PASS animation Focus pull 
+PASS animation Zoom blur 
+PASS animation Pull back blur 
+PASS animation Dreamy focus 
+PASS animation Tilt focus 
+PASS animation Colour split 
+PASS animation Lens squeeze 
+PASS animation Whip left 
+PASS animation Whip right 
+PASS animation Whip up 
+PASS animation Whip down 
+PASS animation Spin blur 
+PASS animation Camera roll 
+PASS animation Slow settle 
+PASS animation Dolly in 
+PASS animation Crash zoom 
+PASS animation Hit and shake 
+PASS animation Bounce 
+PASS animation Tilt in 3D 
+PASS animation Fold up 3D 
+PASS animation Flash 
+PASS animation Camera flashes 
+PASS animation Light leak 
+PASS animation Sun flare 
+PASS animation Film burn 
+PASS animation Light rays 
+PASS animation Neon outline 
+PASS animation Cinema bars 
+PASS animation Curtain 
+PASS animation Round opening 
+PASS animation Projector start 
+PASS animation Film roll 
+PASS animation Old television 
+PASS animation Smoke 
+PASS animation Ink 
+PASS animation Dust 
+PASS animation Glitch 
+PASS animation Digital blocks 
+PASS animation Pixels 
+PASS animation Bad signal 
+PASS animation Diagonal wipe 
+PASS animation Blinds 
+PASS animation Slices 
+PASS animation Split doors 
+PASS animation Heart 
+PASS animation Ripple 
+PASS animation Water wave 
+PASS animation Pendulum 
+PASS animation Swing from the left 
+PASS animation Swing from the right 
+PASS animation Rock side to side 
+PASS animation Rock up and down 
+PASS animation Wiggle 
+PASS animation Jelly 
+PASS animation Rubber 
+PASS animation Turn in left 
+PASS animation Turn in right 
+PASS animation Whirl 
+PASS animation Roll in 
+PASS animation Turn from a corner 
+PASS animation Turn and grow 
+PASS animation Quarter turn 
+PASS animation Flip across 
+PASS animation Flip up 
+PASS animation Double flip 
+PASS animation Open like a door 
+PASS animation Card falls 
+PASS animation Small zoom 
+PASS animation Elastic zoom 
+PASS animation Zoom from a corner 
+PASS animation Zoom twice 
+PASS animation Zoom and turn 
+PASS animation Stretch wide 
+PASS animation Stretch tall 
+PASS animation Squash 
+PASS animation Slide up, soft 
+PASS animation Slide down, soft 
+PASS animation Slide and bounce 
+PASS animation Drop 
+PASS animation Slip and slide 
+PASS animation From the corner 
+PASS animation Slide in 3D 
+PASS animation Funny mirror 
+PASS animation Flower 
+PASS animation Diamond 
+PASS animation Clock 
+PASS animation Checkerboard 
+PASS animation Growing tiles 
+PASS animation Zigzag 
+PASS animation Torn paper 
+PASS animation Honeycomb 
+PASS animation Rising strips 
+PASS animation Blink 
+PASS animation Rainbow shine 
+PASS animation Laser scan 
+PASS animation Lightning 
+PASS animation Hand camera 
+PASS animation Breathing zoom 
+PASS animation Heartbeat 
+PASS animation Beat zoom 
+PASS animation Swing 
+PASS animation Strong shake 
+PASS animation Drift 
+PASS animation Slow push in 
+PASS animation Slow pull out 
+PASS animation Slow turn 
+PASS animation 3D sway 
+PASS animation Pulse of light 
+PASS animation Moving light 
+PASS animation Warm leaks 
+PASS animation Old lamp 
+PASS animation Party lights 
+PASS animation Dream edges 
+PASS animation Moving focus 
+PASS animation Colour edges 
+PASS animation Under water 
+PASS animation Old projector 
+PASS animation Glitch now and then 
+PASS animation Mirror 
+PASS animation Pendulum 
+PASS animation Rock side to side 
+PASS animation Rock up and down 
+PASS animation Jelly 
+PASS animation Lean left and right 
+PASS animation Zoom in, then out 
+PASS animation Zoom out, then in 
+PASS animation Zoom in jumps 
+PASS animation Turn and grow 
+PASS animation Turn and shrink 
+PASS animation Dolly zoom 
+PASS animation Go across 
+PASS animation Go up 
+PASS animation From corner to corner 
+PASS animation Come, stay, go 
+PASS animation Turn now and then 
+PASS animation Going round in 3D 
+PASS animation Whirl slowly 
+PASS animation Blinking lights 
+PASS animation Flash on the beat 
+PASS animation Rainbow 
+PASS animation Glow on the beat 
+PASS animation Shake on the beat 
+PASS animation Colour split on the beat 
+PASS animation Water 
+PASS animations undone 
+PASS auto adjust 
+PASS adjust Raw 
+PASS adjust Looks 
+PASS adjust Wheels 
+PASS adjust Mixer 
+PASS adjust Curve 
+PASS LUT, skin and balance are drawn 
+PASS ten beauty models 
+PASS beauty Premium Beauty Glow 
+PASS beauty Luxury Golden Beauty 
+PASS beauty Crystal Clear Pro 
+PASS beauty Hollywood Beauty Cinema 
+PASS beauty Indian Wedding Glow 
+PASS beauty Soft Pastel Beauty 
+PASS beauty Rich Contrast Pro 
+PASS beauty Natural Daylight Master 
+PASS beauty Sunset Film Beauty 
+PASS beauty Ultimate Camera Raw Master 
+PASS scene Photo Stack 
+PASS scene Photo Stack Opening 
+PASS scene Ink Photo 
+PASS scene Watercolor 
+PASS scene Photo Tree 
+PASS scene Photo Tree End 
+PASS scene Depth Cards 
+PASS scene Large Photo 
+PASS scene Ink Wedding 
+PASS scene Leather Album Opening 
+PASS scene Leather Album 
+PASS scene White Gallery 
+PASS scene Fast Beat 
+PASS scene Comic Panel 
+PASS scene Comic Left Page 
+PASS scene Comic Turned Page 
+PASS scene Comic Reading 
+PASS scene Comic Page Edge 
+PASS scene Comic Bottom Row 
+PASS scene Comic Book in the Light 
+PASS scene Comic Book Cover 
+PASS scene Comic Book Closes 
+PASS scene Vintage Memory 
+PASS scene Vintage Family Tour 
+PASS scene Vintage Paper Reveal 
+PASS scene Vintage Close Memory 
+PASS scene Vintage Pair 
+PASS scene Vintage Two Steps 
+PASS scene Vintage Trio 
+PASS scene Vintage Big and Two 
+PASS scene Vintage Collage 
+PASS scene Cinematic Memories 
+PASS scene Romantic Floral Reveal 
+PASS scene Royal Wedding Golden Gallery 
+PASS scene Premium 3D Photo Cube 
+PASS scene Cinematic Film Strip 
+PASS scene Luxury Wedding Frame 
+PASS scene Romantic Heart Light 
+PASS scene Cinematic Mosaic Wall 
+PASS scene 3D Perspective Gallery 
+PASS scene Dreamy Garden Frame 
+PASS scene Golden Particle Reveal 
+PASS scene Hanging Photo Gallery 
+PASS scene Cinematic Travel Memories 
+PASS scene Royal Bride Introduction 
+PASS scene Blue Floating Gallery 
+PASS scene Romantic Couple Montage 
+PASS scene Royal Palace Gallery 
+PASS scene Cinematic Spotlight Reveal 
+PASS scene Crystal Glass World 
+PASS scene Infinite Light Tunnel 
+PASS scene Royal Velvet Cinema 
+PASS scene Ocean Dream 
+PASS scene 3D Rotating Cinema Wall 
+PASS scene Golden Silk Reveal 
+PASS scene Epic Landscape Cinema 
+PASS scene Grand Cinematic Finale 
+PASS templates 
+PASS comic book film c_beam,c_cover,c_right,c_close
+PASS comic picture 0 3000 
+PASS comic picture 1 3600 
+PASS comic picture 2 1200 
+PASS comic picture 2 3000 
+PASS comic picture 3 800 
+PASS one photo makes a scene 
+PASS no words in templates 
+PASS template Photo Stack 
+PASS template Ink Wedding 
+PASS template Leather Album 
+PASS template Ink Photo 
+PASS template Watercolor 
+PASS template Photo Tree 
+PASS template Depth Cards 
+PASS template White Gallery 
+PASS album is drawn 
+PASS font Cinzel 9759,10148,10404.56
+PASS font CormorantGaramond 7781,8024.28,8280.84
+PASS font BodoniModa 8695,9391,9647.56
+PASS font Playfair 8790,9165,9421.56
+PASS font Italianno 5971,6291.7,6548.26
+PASS font Allura 7179,7499.7,7756.26
+PASS font GreatVibes 7019,7333.7,7590.26
+PASS font Parisienne 7485,7805.7,8062.26
+PASS font Bebas 6643.72,6836.42,7092.98
+PASS font Oswald 7231,8046.28,8302.84
+PASS font Anton 8064.58,8193.28,8449.84
+PASS font Montserrat 9631,10176,10432.56
+PASS font Inter 8520,9439,9695.56
+PASS font Lato 8642,8827,9083.56
+PASS font DMSans 8289,8960,9367.42
+PASS new pictures between 4 pairs
+PASS menu File 
+PASS menu Edit 
+PASS menu Clip 
+PASS menu Add 
+PASS menu View 
+PASS menu Help 
+PASS speed curve 11294 ms
+PASS speed curve undone 
+PASS slideshow made 7 slides
+PASS slideshow undone 
+PASS opens a/sfx/storm.m4a 12.0 s
+PASS opens a/sfx/kid.m4a 4.3 s
+PASS opens a/music/ic_muhurtham.m4a 90.0 s
+PASS subtitles in two languages 5 Telugu, 4 English
+PASS fonts of this computer 79 fonts in 23 ms, Telugu: Nirmala UI
+PASS 107 fonts of the app open 
+PASS wedding film style 
+PASS enhance 0/0/0.2 0/0/0.2 in 12 ms
+PASS Telugu becomes Anu signs తెలుగు Ôî\T>·T | ప్రభుత్వం ç|Ÿuó„TÔáÇ+ | శ్రీ l | లక్ష్మి \¿ìë
+PASS helper fonts 
+PASS finish my edit Cinema hall/1/0 Cinema hall/1/0 Cinema hall/1/0
+PASS photo film song, 4 photos, 3 transitions, 3 sounds
+PASS auto edit own 4 clips, 4 lines, 22 s, made in 10.1 s
+PASS transition sounds own 3
+PASS no gaps own 0-5000 5000-9150 9150-17150 17150-21940
+PASS sound of the videos is kept 
+PASS auto edit song 3 clips, 3 lines, 14 s, made in 4.8 s
+PASS transition sounds song 2
+PASS no gaps song 0-4000 4000-9000 9000-13960
+PASS auto edit talk 4 clips, 1 lines, 20 s, made in 6.3 s
+PASS no gaps talk 0-9000
+PASS auto edit voice 4 clips, 4 lines, 31.4 s, made in 4.8 s
+PASS transition sounds voice 3
+PASS no gaps voice 500-7609 7609-15508 15508-22617 22617-30516
+PASS lip sync song from 7300 at 0, true 7300
+PASS export 1080p {"path":"C:\\t\\ProCut\\test 1080p.mp4","w":1920,"h":1080,"codec":"avc","audio":"aac","frames":510,"ms":17000,"hw":false,"seconds":508}
+PASS export mp3 {"path":"C:\\t\\ProCut\\test mp3.mp3","ms":17000,"seconds":1}
+PASS export wav {"path":"C:\\t\\ProCut\\test wav.wav","ms":17000,"seconds":1}
+PASS export 4K {"path":"C:\\t\\ProCut\\test 4K.mp4","w":3840,"h":2160,"codec":"avc","audio":"aac","frames":45,"ms":1500,"hw":false,"seconds":233}
+PASS export 720p 60 {"path":"C:\\t\\ProCut\\test 720p 60.mp4","w":1280,"h":720,"codec":"avc","audio":"aac","frames":90,"ms":1500,"hw":false,"seconds":55}
+PASS 663 transitions and 172 effects open on this graphics driver 
+PASS project kept Lips 296307,Auto 2225504,Photos 610120,Test 2580167,Album 129005
+PASS finished videos listed test 720p 60.mp4 143614 | test 4K.mp4 537268 | test wav.wav 3264044 | test mp3.mp3 682560 | test 1080p.mp4 5873360
+PASS project opens again 
+END 1
