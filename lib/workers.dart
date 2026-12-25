@@ -744,7 +744,7 @@ class _StaffDot extends StatelessWidget {
           child: Container(
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: Color(0xFFE8EFFC), shape: BoxShape.circle),
-            child: Text(l, style: const TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w600, color: C.nv)),
+            child: Text(l, style: const TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w600, color: C.ink)),
           ),
         ),
         if (sign != null)
@@ -865,7 +865,7 @@ class _WorkerCard extends StatelessWidget {
                 line,
                 fact('Present', '${trimNum(mm.p + mm.h / 2)} days', _deep),
                 line,
-                if (w.loanLeft > 0) ...[fact('Borrow', inr0(w.loanLeft), _red), line],
+                if (w.loanLeft > 0) ...[fact('Borrow', inr0(w.loanLeft), C.ink), line],
                 fact('To pay', inr0(max(0, mm.left)), C.nv),
               ]),
               const SizedBox(height: 16),
