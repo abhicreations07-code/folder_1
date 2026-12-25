@@ -453,3 +453,5 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .logo{display:flex!important;align-items:center;gap:9px;letter-spacing:-.4px!important;color:#fff!important}.logo img{width:27px;height:27px;display:block}.logo i{font-style:normal;font-weight:400;color:#AEB7C4}.top .logo{font-size:19px!important;margin:0 14px 0 6px!important}.rail .logo{font-size:25px!important}.rail .logo img{width:38px;height:38px}
 /* the empty place for files: quiet letters */
 .drop,button.drop{border:1px dashed #2E3744!important;background:none!important;color:#6F7987!important}.drop b{color:#8690A0!important;font-weight:400!important;font-size:14px!important}.drop span,.drop{font-size:12px}.drop .ic{color:#6F7987!important;opacity:.8}button.drop:hover{background:#ffffff06!important;border-color:#465060!important}button.drop:hover b{color:#B4BCC8!important}
+/* the moving parts have their own layers: nothing around them is painted again */
+.time{contain:layout paint style;will-change:transform;min-width:150px;white-space:nowrap}.ph{contain:layout style;pointer-events:none}.stage canvas{will-change:transform}.tl,.rp,.pan.side{contain:layout style}
