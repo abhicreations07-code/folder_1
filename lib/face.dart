@@ -180,7 +180,7 @@ class FaceScanPage extends StatefulWidget {
 }
 
 class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat();
   bool ok = false; // the scan is complete
   CameraController? cam;
   final det = FaceDetector(
@@ -190,9 +190,8 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   String? problem;
   String say = 'Look here';
   double part = 0; // how much of the ring is green
-  int step = 0, good = 0;
+  int step = 0;
   double side = 0;
-  bool eyesShut = false;
   Timer? _late;
   final emb = <List<double>>[];
   final photos = <Uint8List>[];
@@ -215,7 +214,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   Future<void> _open() async {
     try {
-      await FaceNet.load();
+      final net = FaceNet.load(); // while the camera opens
       final all = await availableCameras();
       final c = all.firstWhere((x) => x.lensDirection == CameraLensDirection.front, orElse: () => all.first);
       final k = CameraController(c, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
@@ -225,6 +224,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
         return;
       }
       setState(() => cam = k);
+      await net;
       await k.startImageStream((x) => _see(x, c.sensorOrientation));
     } on CameraException catch (e) {
       if (mounted) {
@@ -277,12 +277,13 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       if (faces.isEmpty) return _lost('Look here', base);
       if (faces.length > 1) return _lost('Only one person, please', base);
       final face = faces.first, box = face.boundingBox, mk = FaceNet.marks(face);
-      if (box.width < f.uw * .30) return _lost('Come a little closer', base);
+      if (box.width < f.uw * .24) return _lost('Come a little closer', base);
       final mid = box.center;
-      if ((mid.dx / f.uw - .5).abs() > .2 || (mid.dy / f.uh - .5).abs() > .22) return _lost('Keep your face in the middle', base);
+      if ((mid.dx / f.uw - .5).abs() > .28 || (mid.dy / f.uh - .5).abs() > .28) return _lost('Keep your face in the middle', base);
       if (mk == null) return _lost('Show your full face', base);
+      if (_dark(f, box)) return _lost('Come to the light', base);
       final yaw = face.headEulerAngleY ?? 0, roll = face.headEulerAngleZ ?? 0;
-      if (roll.abs() > 20) return _lost('Keep your head straight', base);
+      if (roll.abs() > 28) return _lost('Keep your head straight', base);
       widget.register ? _registerStep(f, face, mk, yaw) : _checkStep(f, face, mk, yaw);
     } catch (_) {
       // one bad picture; the next one is tried
@@ -292,35 +293,31 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   }
 
   void _lost(String s, double p) {
-    good = 0;
     if (!widget.register) {
       sum = null;
-      eyesShut = false;
+      openMost = 0;
+      openLeast = 1;
+      yawMin = 90;
+      yawMax = -90;
       _late?.cancel();
       _late = null;
     }
     _tell(s, p);
   }
 
-  static const _reg = ['Look straight', 'Turn a little to one side', 'Now turn to the other side'];
+  static const _reg = ['Look here', 'Turn a little to one side', 'Now the other side'];
 
+  /// One clear picture of each side is enough; it is taken by itself the moment the face is there.
   void _registerStep(CamFrame f, Face face, List<Offset> mk, double yaw) {
-    final open = min(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) > .4;
+    final open = min(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) > .35;
     final fits = switch (step) {
-      0 => yaw.abs() < 9 && open,
-      1 => yaw.abs() > 14 && yaw.abs() < 38,
-      _ => yaw.abs() > 14 && yaw.abs() < 38 && yaw.sign != side,
+      0 => yaw.abs() < 13 && open,
+      1 => yaw.abs() > 10 && yaw.abs() < 45,
+      _ => yaw.abs() > 10 && yaw.abs() < 45 && yaw.sign != side,
     };
-    if (!fits) {
-      good = 0;
-      return _tell(_reg[step], step / 3);
-    }
-    good++;
-    _tell('Hold still', (step + good / 3) / 3);
-    if (good < 3) return;
-    good = 0;
+    if (!fits) return _tell(_reg[step], step / 3);
     final e = FaceNet.of(f, mk);
-    if (step > 0 && FaceNet.like(emb[0], e) < .35) return _tell('Not clear. Come to the light', step / 3);
+    if (step > 0 && FaceNet.like(emb[0], e) < .3) return _tell('Not clear. Come to the light', step / 3);
     if (step == 1) side = yaw.sign;
     emb.add(e);
     photos.add(_photo(f, face.boundingBox));
@@ -332,26 +329,39 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     _tell(_reg[step], step / 3);
   }
 
+  double openMost = 0, openLeast = 1, yawMin = 90, yawMax = -90;
+
+  /// The face is read at once. Meanwhile any small movement (a blink or the head turning a little) shows it is a person.
   void _checkStep(CamFrame f, Face face, List<Offset> mk, double yaw) {
-    final l = face.leftEyeOpenProbability ?? 1, r = face.rightEyeOpenProbability ?? 1;
-    if (good < 3) {
-      if (yaw.abs() > 11) return _tell('Look straight', 0);
-      if (min(l, r) < .5) return;
-      final e = FaceNet.of(f, mk);
-      if (sum != null && FaceNet.like(FaceNet.unit(sum!), e) < .5) return _lost('Hold still', 0);
-      sum = sum == null ? e : [for (var i = 0; i < 128; i++) sum![i] + e[i]];
-      good++;
-      return _tell(good < 3 ? 'Hold still' : 'Now blink', good * .25);
+    final eyes = ((face.leftEyeOpenProbability ?? 1) + (face.rightEyeOpenProbability ?? 1)) / 2;
+    openMost = max(openMost, eyes);
+    openLeast = min(openLeast, eyes);
+    yawMin = min(yawMin, yaw);
+    yawMax = max(yawMax, yaw);
+    if (sum == null) {
+      if (yaw.abs() > 20 || eyes < .4) return _tell('Look here', 0);
+      sum = FaceNet.of(f, mk);
+      _tell('Blink', .6);
+      return;
     }
-    // a blink, or a small turn of the head, shows that it is a person and not a photo
-    if (max(l, r) < .3) eyesShut = true;
-    if ((eyesShut && min(l, r) > .55) || yaw.abs() > 20) {
-      emb.add(FaceNet.unit(sum!));
+    if (openMost - openLeast > .4 || yawMax - yawMin > 8) {
+      if (eyes < .4 || yaw.abs() > 25) return; // the next open-eyed picture is the second look
+      final e = FaceNet.of(f, mk);
+      if (FaceNet.like(sum!, e) < .45) return _lost('Look here', 0); // somebody else came in
+      emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
       _finish();
       return;
     }
-    _late ??= Timer(const Duration(seconds: 5), () => _tell('Blink slowly, or turn your head a little', .75));
-    if (say != 'Blink slowly, or turn your head a little') _tell('Now blink', .75);
+    _late ??= Timer(const Duration(milliseconds: 2500), () => _tell('Turn your head a little', .75));
+  }
+
+  /// Is there enough light on the face?
+  static bool _dark(CamFrame f, Rect b) {
+    final t = [0.0, 0.0, 0.0];
+    for (var i = 0; i < 64; i++) {
+      f.add(b.left + b.width * (.25 + (i % 8) / 14), b.top + b.height * (.25 + (i ~/ 8) / 14), t);
+    }
+    return (t[0] + t[1] + t[2]) / 192 < 38;
   }
 
   Uint8List _photo(CamFrame f, Rect b) {
@@ -374,7 +384,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     try {
       await cam?.stopImageStream();
     } catch (_) {}
-    await Future.delayed(const Duration(milliseconds: 950));
+    await Future.delayed(const Duration(milliseconds: 550));
     if (mounted) Navigator.pop(context, FaceShots(emb, photos));
   }
 
@@ -425,7 +435,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                   if (ok)
                     TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 520),
+                      duration: const Duration(milliseconds: 380),
                       curve: Curves.easeOutBack,
                       builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * v, child: child)),
                       child: Container(
@@ -492,16 +502,27 @@ class _RingPainter extends CustomPainter {
       ..color = const Color(0x1C0B2A6B)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
     c.drawCircle(m, r, Paint()..color = const Color(0xFFFBFCFF));
-    for (var i = 0; i < 72; i++) {
-      final a = i * 2 * pi / 72 - pi / 2, on = i < (part * 72).round();
-      final d = Offset(cos(a), sin(a));
-      final gap = sweep == null ? 1.0 : (sweep! - i / 72) % 1.0;
-      final glow = on || gap > .22 ? 0.0 : 1 - gap / .22;
-      c.drawLine(m + d * (r - 20), m + d * (r - 9), Paint()
-        ..color = on ? kGreen : Color.lerp(const Color(0xFFC5D0E3), C.nv, glow)!
-        ..strokeWidth = on ? 2.8 : 1.4 + glow
-        ..strokeCap = StrokeCap.round);
+    final box = Rect.fromCircle(center: m, radius: r - 14);
+    Paint line(double w) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = w;
+    c.drawCircle(m, r - 14, line(6)..color = const Color(0xFFE6ECF6));
+    final turn = sweep;
+    if (turn != null) {
+      // a soft blue tail that goes round and round
+      c.save();
+      c.translate(m.dx, m.dy);
+      c.rotate(turn * 2 * pi);
+      final o = Rect.fromCircle(center: Offset.zero, radius: r - 14);
+      c.drawArc(o, -2.2, 2.2, false, line(6)
+        ..shader = const SweepGradient(
+                startAngle: 0, endAngle: 2.2, transform: GradientRotation(-2.2), colors: [Color(0x000B2A6B), Color(0xFF2F63D8)])
+            .createShader(o));
+      c.drawCircle(Offset(r - 14, 0), 5, Paint()..color = const Color(0xFF2F63D8));
+      c.restore();
     }
+    if (part > 0) c.drawArc(box, -pi / 2, 2 * pi * part, false, line(6)..color = kGreen);
   }
 
   @override

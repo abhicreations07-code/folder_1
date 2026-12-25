@@ -199,11 +199,27 @@ class _LoginPageState extends State<LoginPage> {
                       ]),
                       const SizedBox(height: 8),
                       if (staff) ...[
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: kGreen,
+                                side: const BorderSide(color: Color(0xFFBFE0CB)),
+                                backgroundColor: const Color(0xFFF4FBF6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                            onPressed: busy ? null : () => faceAttendance(context),
+                            icon: const Icon(Icons.face_rounded, size: 22),
+                            label: const Text('Face Attendance', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         _link('New staff?  ', 'Create ID',
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage()))),
                       ] else
-                        _link('First time?  ', 'Shop code',
-                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage()))),
+                        _link('New here?  ', 'Sign up',
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage(signUp: true)))),
                       if (!staff && cloud.hadApp)
                         TextButton(
                           onPressed: () => Navigator.of(context)
@@ -363,7 +379,8 @@ class BigBtn extends StatelessWidget {
 /* ---------------- OWNER: SHOP CODE ---------------- */
 
 class ShopCodePage extends StatefulWidget {
-  const ShopCodePage({super.key});
+  final bool signUp; // the first time; otherwise a forgotten password
+  const ShopCodePage({super.key, this.signUp = false});
   @override
   State<ShopCodePage> createState() => _ShopCodePageState();
 }
@@ -380,7 +397,8 @@ class _ShopCodePageState extends State<ShopCodePage> {
       err = null;
     });
     try {
-      await cloud.ownerSetup(code.text, email.text.trim(), pw.text);
+      if (!widget.signUp && code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
+      await cloud.ownerSetup(widget.signUp ? '' : code.text, email.text.trim(), pw.text);
       if (mounted) _goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -392,17 +410,20 @@ class _ShopCodePageState extends State<ShopCodePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
-        appBar: whiteBar(context, 'Owner account'),
+        appBar: whiteBar(context, widget.signUp ? 'Owner sign up' : 'New password'),
         body: ListView(padding: const EdgeInsets.fromLTRB(26, 10, 26, 30), children: [
-          const Text('Type the shop code once. Then choose your own email and password.',
-              style: TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
+          Text(
+              widget.signUp
+                  ? 'Choose your email and password. This opens the shop on the server and saves your bills there.'
+                  : 'Type the shop code that you kept safe, then choose a new password.',
+              style: const TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
           const SizedBox(height: 8),
-          LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
+          if (!widget.signUp) LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
           LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
           LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
           if (err != null) ErrLine(err!),
           const SizedBox(height: 22),
-          BigBtn('Save and open', busy: busy, onTap: _go),
+          BigBtn(widget.signUp ? 'Sign up' : 'Save and open', busy: busy, onTap: _go),
         ]),
       );
 }
@@ -584,6 +605,7 @@ class _StaffHomeState extends State<StaffHome> {
   @override
   void initState() {
     super.initState();
+    FaceNet.load().ignore(); // so that the scan opens at once
     _load();
     t = Timer.periodic(const Duration(seconds: 12), (_) {
       if (me?['status'] != 'ok') _load();
@@ -810,6 +832,58 @@ class DayLine extends StatelessWidget {
         Text(mins == null ? '' : '${mins ~/ 60}h ${mins % 60}m', style: s),
       ]),
     );
+  }
+}
+
+/// Nothing to type: the face says who it is, and the login or logout is saved. The phone does not stay signed in.
+Future<void> faceAttendance(BuildContext context) async {
+  final nav = Navigator.of(context);
+  final s = await nav.push<FaceShots>(
+      MaterialPageRoute(builder: (_) => const FaceScanPage(register: false, title: 'Face Attendance')));
+  if (s == null || !context.mounted) return;
+  showDialog<void>(
+      context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)));
+  var wait = true;
+  void close() {
+    if (wait) nav.pop();
+    wait = false;
+  }
+
+  try {
+    final r = await cloud.api('POST', '/face', {'emb': s.emb.first});
+    final rec = r['rec'] as Map, name = '${r['name']}', pass = '${r['token']}';
+    var kind = 'in';
+    if (rec['out'] != null) {
+      close();
+      throw CloudErr(409, '$name, your login and logout are already done today.');
+    }
+    if (rec['in'] != null) {
+      close();
+      if (!context.mounted) return;
+      final out = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          content: Text('Login was at ${clock((rec['in'] as num).toInt())}. Logout now?', style: const TextStyle(fontSize: 15)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
+          ],
+        ),
+      );
+      if (out != true) return;
+      kind = 'out';
+    }
+    final a = await cloud.api('POST', '/att', {'kind': kind, 'emb': s.emb.first}, pass);
+    close();
+    if (cloud.owner) cloud.sync();
+    await nav.push(MaterialPageRoute(
+        builder: (_) => _DonePage(kind: kind, name: name, id: '${r['id']}', ms: ((a['rec'] as Map)[kind] as num).toInt())));
+  } on CloudErr catch (e) {
+    close();
+    HapticFeedback.heavyImpact();
+    if (context.mounted && await _failSheet(context, e) && context.mounted) await faceAttendance(context);
   }
 }
 
