@@ -524,7 +524,7 @@ class _WorkersPageState extends State<WorkersPage> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+                  // As high as the white box on the home page: 126 above the line, 47 below it.
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFE),
                     borderRadius: BorderRadius.circular(24),
@@ -535,48 +535,58 @@ class _WorkersPageState extends State<WorkersPage> {
                     ],
                   ),
                   child: Column(children: [
-                    Row(children: [
-                      const SizedBox(width: 4),
-                      const _DateBox(),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text.rich(TextSpan(children: [
-                            TextSpan(
-                                text: '$present',
-                                style: const TextStyle(color: C.nv, fontSize: 33, height: 1.15, fontWeight: FontWeight.w500)),
-                            TextSpan(
-                                text: '  of ${ws.list.length} present',
-                                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14)),
-                          ])),
-                          const SizedBox(height: 11),
-                          LayoutBuilder(
-                            builder: (_, k) => Wrap(spacing: k.maxWidth > 168 ? 16 : 8, runSpacing: 11, children: [
-                              for (final w in ws.list) _StaffDot(w, w.att[t]),
-                            ]),
-                          ),
-                        ]),
-                      ),
-                    ]),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 13, 0, 13),
+                      child: Row(children: [
+                        const _DateBox(),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text.rich(TextSpan(children: [
+                              TextSpan(
+                                  text: '$present',
+                                  style: const TextStyle(color: C.nv, fontSize: 27, height: 1.15, fontWeight: FontWeight.w500)),
+                              TextSpan(
+                                  text: '  of ${ws.list.length} present',
+                                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5)),
+                            ])),
+                            const SizedBox(height: 7),
+                            // One line however many workers there are, so the box keeps its height.
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 14, bottom: 4),
+                                child: Row(children: [
+                                  for (final w in ws.list)
+                                    Padding(padding: const EdgeInsets.only(right: 15), child: _StaffDot(w, w.att[t])),
+                                ]),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ]),
+                    ),
                     const Padding(
-                        padding: EdgeInsets.fromLTRB(8, 20, 8, 8),
+                        padding: EdgeInsets.symmetric(horizontal: 16),
                         child: Divider(height: 1, thickness: 1, color: Color(0xFFDDE5F2))),
                     InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
                       onTap: () => _toPaySheet(context, m),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 4, 4),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 46),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
                         child: Row(children: [
                           Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13)),
-                              Text(inr0(totLeft),
-                                  style: const TextStyle(
-                                      color: C.nv, fontSize: 27, height: 1.3, fontWeight: FontWeight.w800)),
-                            ]),
+                            child: Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5)),
                           ),
-                          const Icon(Icons.chevron_right_rounded, size: 26, color: C.nv),
+                          const SizedBox(width: 8),
+                          Text(inr0(totLeft),
+                              style: const TextStyle(color: C.nv, fontSize: 20, height: 1.2, fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.chevron_right_rounded, size: 24, color: C.nv),
                         ]),
                       ),
                     ),
@@ -658,16 +668,16 @@ class _DateBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = DateTime.now();
     return SizedBox(
-      width: 130,
-      height: 130,
+      width: 100,
+      height: 100,
       child: CustomPaint(
         painter: const _DateBoxPainter(),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
-              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
-          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 52, height: 1.1, fontWeight: FontWeight.w600)),
+              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 11, height: 1.25, fontWeight: FontWeight.w500)),
+          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 39, height: 1.1, fontWeight: FontWeight.w600)),
           Text('${_mShort[d.month - 1]} ${d.year}',
-              style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 12, height: 1.3, fontWeight: FontWeight.w500)),
+              style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 11, height: 1.3, fontWeight: FontWeight.w500)),
         ]),
       ),
     );
@@ -679,8 +689,8 @@ class _DateBoxPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final box = Offset.zero & s;
-    final outer = RRect.fromRectAndRadius(box, const Radius.circular(24));
-    final inner = RRect.fromRectAndRadius(box.deflate(4.5), const Radius.circular(20));
+    final outer = RRect.fromRectAndRadius(box, const Radius.circular(20));
+    final inner = RRect.fromRectAndRadius(box.deflate(4), const Radius.circular(16));
     Paint soft(Color k, double b) => Paint()
       ..color = k
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, b);
@@ -732,19 +742,19 @@ class _StaffDot extends StatelessWidget {
     };
     final l = w.name.trim().isEmpty ? '?' : w.name.trim().characters.first.toUpperCase();
     return SizedBox(
-      width: 46,
-      height: 46,
+      width: 40,
+      height: 40,
       child: Stack(clipBehavior: Clip.none, children: [
         Container(
-          width: 46,
-          height: 46,
+          width: 40,
+          height: 40,
           padding: const EdgeInsets.all(2.5),
           decoration: BoxDecoration(
               color: Colors.white, shape: BoxShape.circle, border: Border.all(color: ring, width: 2)),
           child: Container(
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: Color(0xFFE8EFFC), shape: BoxShape.circle),
-            child: Text(l, style: const TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w600, color: C.ink)),
+            child: Text(l, style: const TextStyle(fontSize: 16, height: 1.1, fontWeight: FontWeight.w600, color: C.ink)),
           ),
         ),
         if (sign != null)
@@ -753,7 +763,7 @@ class _StaffDot extends StatelessWidget {
             bottom: -3,
             child: Container(
               decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Icon(sign, size: 18, color: ring),
+              child: Icon(sign, size: 16, color: ring),
             ),
           ),
       ]),
