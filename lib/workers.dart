@@ -522,43 +522,58 @@ class _WorkersPageState extends State<WorkersPage> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: cardDeco(18),
-                  child: IntrinsicHeight(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const SizedBox(width: 126, child: _BigDate()),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text.rich(TextSpan(children: [
-                                const TextSpan(text: 'Present  ', style: TextStyle(color: C.mute, fontSize: 13)),
-                                TextSpan(
-                                    text: '$present / ${ws.list.length}',
-                                    style: const TextStyle(
-                                        color: Color(0xFF0F7A3A), fontSize: 16, fontWeight: FontWeight.w600)),
-                              ])),
-                              const SizedBox(height: 7),
-                              Wrap(spacing: 6, runSpacing: 6, children: [
-                                for (final w in ws.list) _StaffDot(w, w.att[t]),
-                              ]),
-                              const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
-                              Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
-                                  style: const TextStyle(color: C.mute, fontSize: 12.5)),
-                              const SizedBox(height: 2),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(inr0(totLeft),
-                                    style: const TextStyle(color: C.nv, fontSize: 23, fontWeight: FontWeight.w600)),
-                              ),
-                            ]),
+                child: CustomPaint(
+                  painter: const _TicketPainter(),
+                  child: Column(children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                      child: IntrinsicHeight(
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          const SizedBox(width: 126, child: _BigDate()),
+                          const SizedBox(width: 18),
+                          Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text('Present today', style: TextStyle(color: C.mute, fontSize: 13)),
+                                  Text('$present / ${ws.list.length}',
+                                      style: const TextStyle(
+                                          color: Color(0xFF0F7A3A), fontSize: 27, height: 1.25, fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 10),
+                                  Wrap(spacing: 6, runSpacing: 6, children: [
+                                    for (final w in ws.list) _StaffDot(w, w.att[t]),
+                                  ]),
+                                ]),
+                          ),
+                        ]),
                       ),
-                    ]),
                     ),
+                    // the part under the dotted line
+                    SizedBox(
+                      height: _TicketPainter.foot,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Row(children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: const BoxDecoration(color: Color(0xFFEEF3FF), shape: BoxShape.circle),
+                            child: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: C.nv),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('${monFull[int.parse(m.substring(5)) - 1]} salary to pay',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: C.mute, fontSize: 13)),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(inr0(totLeft), style: const TextStyle(color: C.nv, fontSize: 22, fontWeight: FontWeight.w600)),
+                        ]),
+                      ),
+                    ),
+                  ]),
                 ),
               ),
             ]),
@@ -604,6 +619,52 @@ class _WorkersPageState extends State<WorkersPage> {
       ),
     );
   }
+}
+
+/// A white card like a ticket: round bites at the sides, a dotted line, and rings in printing colours in the corner.
+class _TicketPainter extends CustomPainter {
+  const _TicketPainter();
+  static const double foot = 60;
+  @override
+  void paint(Canvas c, Size s) {
+    final y = s.height - foot;
+    final card = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(20)));
+    final bites = Path()
+      ..addOval(Rect.fromCircle(center: Offset(0, y), radius: 10))
+      ..addOval(Rect.fromCircle(center: Offset(s.width, y), radius: 10));
+    final p = Path.combine(PathOperation.difference, card, bites);
+    c.drawPath(
+        p.shift(const Offset(0, 4)),
+        Paint()
+          ..color = const Color(0x1A0B2A6B)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+    c.drawPath(p, Paint()..color = Colors.white);
+    c.save();
+    c.clipPath(p);
+    const rings = [
+      (26.0, Color(0xFF1D4ED8)),
+      (42.0, Color(0xFF00A6D6)),
+      (58.0, Color(0xFFD6168B)),
+      (74.0, Color(0xFFF5B400)),
+    ];
+    for (final (r, col) in rings) {
+      c.drawCircle(
+          Offset(s.width, 0),
+          r,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 7
+            ..color = col.withAlpha(40));
+    }
+    c.restore();
+    final dot = Paint()..color = const Color(0xFFB9C6DD);
+    for (var x = 20.0; x < s.width - 18; x += 8) {
+      c.drawCircle(Offset(x, y), 1.3, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TicketPainter o) => false;
 }
 
 /// Today as a leaf of a wall calendar: two rings, the month, a big date, the day of the week.
