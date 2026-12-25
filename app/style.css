@@ -322,3 +322,7 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .view{container:vw/inline-size}@container vw (max-width:640px){.b3 input[type=range],.b3>.ic{display:none!important}.b1 .pre{display:none!important}}
 @media(max-width:1450px){.mtop .tabs button{font-size:8.8px!important}}
 .ed>.tl{margin-top:0!important}
+/* wide list box, larger names in the menu, four pictures in a line */
+@media(min-width:1700px){.ed{--lw:640px}.pan.side.mtop{grid-template-rows:62px minmax(0,1fr)!important}.mtop .tabs button{height:54px!important;max-height:54px!important;font-size:11.5px!important;gap:6px!important}.mtop .tabs button .ic{width:21px!important;height:21px!important}.cm{grid-template-columns:126px minmax(0,1fr)}.cb .tile>span{font-size:11.5px!important}}
+@container sd (min-width:600px){.cb .grid,.cb .grid.med,.tall .cb .grid,.tall .cb .grid.med{grid-template-columns:repeat(4,minmax(0,1fr))}.cb .mots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mtop .tabs button.on{background:none!important;color:#fff!important}.mtop .tabs button.on .ic{color:#fff!important}.mtop .tabs button.on:after{content:"";display:block!important;position:absolute;left:22%;right:22%;bottom:0;top:auto;width:auto;height:2.5px;border-radius:2px;background:#fff!important}
