@@ -2376,7 +2376,7 @@ class _StockPanelState extends State<_StockPanel> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 22, 8),
           child: Row(children: [
-            Text(t, style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w700, color: C.nv)),
+            Text(t, style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: C.nv)),
             const SizedBox(width: 10),
             for (final x in lines)
               if (x.dot != null)
@@ -2388,7 +2388,7 @@ class _StockPanelState extends State<_StockPanel> {
             const Spacer(),
             if (!open && need > 0)
               Text('$need to buy',
-                  style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.red)),
+                  style: const TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w500, color: C.red)),
             const SizedBox(width: 6),
             AnimatedRotation(
               turns: open ? .5 : 0,
@@ -2403,17 +2403,17 @@ class _StockPanelState extends State<_StockPanel> {
 
   Widget _head(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        child: _cells(Text(t, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)), [
+        child: _cells(Text(t, style: const TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)), [
           for (final h in const ['In stock', 'Orders', 'Need'])
-            Text(h, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
+            Text(h, style: const TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
         ]),
       );
 
   Widget _num(double v, Color c, [String unit = 'ft']) => FittedBox(
         fit: BoxFit.scaleDown,
         child: Text.rich(TextSpan(style: const TextStyle(height: 1.3), children: [
-          TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c)),
-          TextSpan(text: ' $unit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+          TextSpan(text: trimNum(v.roundToDouble()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c)),
+          TextSpan(text: ' $unit', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: c)),
         ])),
       );
 
@@ -2431,10 +2431,10 @@ class _StockPanelState extends State<_StockPanel> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text.rich(
                   TextSpan(text: x.dot == null ? '${x.name} roll ' : '${x.name} ', children: [
-                    if (x.can.isNotEmpty) TextSpan(text: '${x.can} ', style: const TextStyle(fontSize: 12.5)),
-                    TextSpan(text: '× ${x.rolls ?? 0}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.v)),
+                    if (x.can.isNotEmpty) TextSpan(text: '${x.can} ', style: const TextStyle(fontSize: 11.5)),
+                    TextSpan(text: '× ${x.rolls ?? 0}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400)),
                   ]),
-                  style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink),
+                  style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: C.ink),
                 ),
                 if (x.litres == null)
                   Text('1 ${x.dot == null ? 'roll' : 'tin'} = ${trimNum(x.perRoll.roundToDouble())} ft',
