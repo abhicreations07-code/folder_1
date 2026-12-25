@@ -23,6 +23,8 @@ function tab(c){const key=c.inMs+'|'+c.outMs+'|'+c.ramp.join();let t=tabs.get(c.
 export function srcOf(c,lt){if(c.type==='image')return c.inMs+lt;if(!ramped(c))return c.inMs+lt*(c.speed||1);const{T,N,d}=tab(c);if(lt<=0)return c.inMs+lt*vAt(c,c.inMs);if(lt>=T[N])return c.outMs+(lt-T[N])*vAt(c,c.outMs);let a=0,b=N;while(b-a>1){const m=(a+b)>>1;T[m]<=lt?a=m:b=m;}return c.inMs+(a+(lt-T[a])/(T[b]-T[a]))*d;}
 export function ltOf(c,ms){if(!ramped(c))return(ms-c.inMs)/(c.type==='image'?1:c.speed||1);const{T,N,d}=tab(c),x=(ms-c.inMs)/d;if(x<=0)return x*d/vAt(c,c.inMs);if(x>=N)return T[N]+(x-N)*d/vAt(c,c.outMs);const i=Math.floor(x);return T[i]+(T[i+1]-T[i])*(x-i);}
 export const dur=s=>s.kind&&s.endMs!=null&&!s.outMs?s.endMs-s.startMs:s.type==='image'?s.outMs-s.inMs:ramped(s)?Math.round(tab(s).T[tab(s).N]):Math.round((s.outMs-s.inMs)/(s.speed||1));
+/** Where the last thing on any track ends, a long song under a short film too. */
+export const reach=p=>Math.max(total(p),0,...p.layers.map(l=>l.startMs+dur(l)),...p.overs.map(o=>o.endMs),...p.audio.map(a=>a.startMs+dur(a)));
 export const total=p=>Math.max(p.clips.reduce((a,c)=>a+dur(c),p.clips.length?p.lead||0:0),p.clips.length?0:Math.max(0,...p.layers.map(l=>l.startMs+dur(l)),...p.overs.map(o=>o.endMs),...p.audio.map(a=>a.startMs+dur(a))));
 export const startOf=(p,i)=>{let t=p.lead||0;for(let k=0;k<i;k++)t+=dur(p.clips[k]);return t;};
 export function clipAt(p,ms){let t=p.lead||0;for(let i=0;i<p.clips.length;i++){t+=dur(p.clips[i]);if(ms<t)return i;}return p.clips.length-1;}

@@ -1,7 +1,7 @@
 // Playing on the screen: video elements follow the sound clock; every picture is drawn by gl.js.
 import{AC,listen,heard,limiter,url,lightOf,lightEvents}from'./media.js';
 import{Renderer,loadPhoto,onPhoto}from'./gl.js';
-import{dur,startOf,clipAt,total,canvasSize,clamp,trAt,vAt,smooth}from'./model.js';
+import{dur,startOf,clipAt,total,reach,canvasSize,clamp,trAt,vAt,smooth}from'./model.js';
 const images=new Map();
 export function image(uri,cb){let i=images.get(uri);if(!i){i={img:null};images.set(uri,i);loadPhoto(uri).then(b=>{i.img=b;i.w=b.width;i.h=b.height;i.v=1;cb&&cb();}).catch(e=>{i.bad=true;console.warn('photo',uri,e);});if(images.size>30){const k=images.keys().next().value;if(k!==uri)images.delete(k);}}return i;}
 export class Player extends EventTarget{
@@ -37,9 +37,9 @@ export class Player extends EventTarget{
   now(){if(!this.on||!this.started)return this.t;const a=(AC.currentTime-this.at)*1000-(AC.outputLatency||0)*1000,b=performance.now()-this.p0;if(!this.mute&&b>700&&a<b-450){this.mute=true;console.warn('no sound device, ordinary clock');}return this.from+(this.mute?b:a);}
   /** On a slow computer the picture gets coarser while it plays, not slower. The saved video is not touched. */
   pace(){const n=performance.now();if(!this.f0||n-this.f0>4000){this.f0=n;this.c0=this.frames;return;}if(n-this.f0>900){const fps=(this.frames-this.c0)/(n-this.f0)*1000;this.f0=n;this.c0=this.frames;if(fps<22&&(this.lim||this.short)>300){this.lim=Math.max(300,Math.round(Math.min(this.lim||1e4,this.short)*.7));this.fit();}}}
-  tick(){const T=total(this.s.p);if(this.on&&this.started){this.t=clamp(this.now(),0,T);if(this.t>=T-1){this.pause();this.t=T;this.dispatchEvent(new Event('time'));return;}this.dispatchEvent(new Event('time'));this.pace();}
-    if(!this.on&&!this.dirty)return;/* while the hand moves the playhead or a clip, the hand comes first: a slow computer draws the picture less often, never the movement */const n0=performance.now();if(!this.on&&n0-this.seekT<220&&this.cost>12&&n0-this.last0<Math.min(this.cost,50)*1.8)return;this.last0=n0;this.dirty=false;this.miss=false;this.vis=this.see(this.s.p,this.t);
-    try{this.r.render(this.s.p,Math.min(this.t,Math.max(0,T-1)),this.get,{show:this.s.sel?.kind==='overs'&&!this.on?this.s.sel.id:null,playing:this.on,hold:this.had});if(this.r.late)this.dirty=true;this.had=true;this.frames=(this.frames||0)+1;this.cost=(this.cost||0)*.6+(performance.now()-n0)*.4;}catch(e){if(this.last!==String(e)){this.last=String(e);console.error(e);this.dispatchEvent(new CustomEvent('bad',{detail:e}));}}
+  tick(){const T=this.on?this.end:total(this.s.p);if(this.on&&this.started){this.t=clamp(this.now(),0,T);if(this.t>=T-1){this.pause();this.t=T;this.dispatchEvent(new Event('time'));return;}this.dispatchEvent(new Event('time'));this.pace();}
+    if(!this.on&&!this.dirty)return;/* while the hand moves the playhead or a clip, the hand comes first: a slow computer draws the picture less often, never the movement */const n0=performance.now();if(!this.on&&n0-this.seekT<220&&this.cost>12&&n0-this.last0<Math.min(this.cost,50)*1.8)return;this.last0=n0;this.dirty=false;this.miss=false;/* behind the last video the picture is black */const T1=total(this.s.p),past=this.t>T1+1&&this.s.p.clips.length,pj=past?{...this.s.p,clips:[],lead:0}:this.s.p;this.vis=this.see(pj,this.t);
+    try{this.r.render(pj,past?this.t:Math.min(this.t,Math.max(0,T1-1)),this.get,{show:this.s.sel?.kind==='overs'&&!this.on?this.s.sel.id:null,playing:this.on,hold:this.had});if(this.r.late)this.dirty=true;this.had=true;this.frames=(this.frames||0)+1;this.cost=(this.cost||0)*.6+(performance.now()-n0)*.4;}catch(e){if(this.last!==String(e)){this.last=String(e);console.error(e);this.dispatchEvent(new CustomEvent('bad',{detail:e}));}}
     // a video that was not ready yet is asked for again, also while nothing moves
     if(this.miss&&!this.on&&!this.mt)this.mt=setTimeout(()=>{this.mt=0;this.dirty=true;},240);
     if(++this.n%30===0||!this.on)this.near();}
@@ -52,14 +52,16 @@ export class Player extends EventTarget{
     // elements that are not shown now must not run on
     if(this.on)for(const[id,e]of this.v)if(n-e.used>200&&!e.v.paused)e.v.pause();}
   ready(c){if(c.type==='image'){image(c.uri);return;}const had=this.v.has(c.id),e=this.el(c);if(!had||(e.v.paused&&e.v.readyState>=1&&!e.seeking&&Math.abs(e.v.currentTime-c.inMs/1000)>.02&&performance.now()-(e.shown||0)>1000)){e.shown=performance.now();this.go(e,c.inMs/1000);}}
-  play(){if(this.on||!total(this.s.p))return;if(this.t>=total(this.s.p)-30)this.t=0;this.on=true;this.dispatchEvent(new Event('state'));this.sound();this.p0=performance.now()+20;this.f0=0;this.started=true;this.fit();if(AC.state!=='running')AC.resume().then(()=>{if(this.on&&this.quiet){this.from=this.now();this.p0=performance.now();this.sound();}}).catch(()=>{});}
+  /** The film ends with its last video; started behind it, what lies there (a longer song) is played to its end. */
+  get end(){return this.far?reach(this.s.p):total(this.s.p);}
+  play(){if(this.on||!total(this.s.p))return;const T=total(this.s.p),Z=reach(this.s.p);this.far=this.t>T+30&&this.t<Z-30;if(this.t>=T-30&&!this.far)this.t=0;this.on=true;this.dispatchEvent(new Event('state'));this.sound();this.p0=performance.now()+20;this.f0=0;this.started=true;this.fit();if(AC.state!=='running')AC.resume().then(()=>{if(this.on&&this.quiet){this.from=this.now();this.p0=performance.now();this.sound();}}).catch(()=>{});}
   /** Starts what is heard at this moment; the picture does not wait for it. */
   sound(){this.q?.stop();this.quiet=AC.state!=='running';this.mute=this.quiet;this.from=this.on&&this.started?this.now():this.t;this.at=AC.currentTime+.02;this.ear=heard(this.s.p);this.q=this.quiet?null:listen(AC,this.vol,this.s.p,this.from,this.at);}
-  pause(){if(!this.on)return;if(this.started)this.t=clamp(this.now(),0,total(this.s.p));this.on=this.started=false;this.q?.stop();this.q=null;for(const e of this.v.values())e.v.pause();this.fit();this.dirty=true;this.dispatchEvent(new Event('state'));this.dispatchEvent(new Event('time'));}
+  pause(){if(!this.on)return;if(this.started)this.t=clamp(this.now(),0,this.end);this.on=this.started=false;this.q?.stop();this.q=null;for(const e of this.v.values())e.v.pause();this.fit();this.dirty=true;this.dispatchEvent(new Event('state'));this.dispatchEvent(new Event('time'));}
   /** Waits until the picture at this moment is complete, from the original files. */
   async still(){this.sharp=true;this.pause();for(let i=0;i<120;i++){this.dirty=true;await new Promise(r=>setTimeout(r,50));if(!this.r.late&&[...this.vis].every(id=>{const e=this.v.get(id);return!e||e.bad||!e.seeking&&e.v.readyState>=2;})&&i>4)break;}}
   toggle(){this.on?this.pause():this.play();}
-  seek(t){const was=this.on;if(was)this.pause();this.t=clamp(t,0,total(this.s.p));this.seekT=performance.now();clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.on){this.fit();this.dirty=true;}},150);this.dirty=true;this.dispatchEvent(new Event('time'));if(was)this.play();}
+  seek(t){const was=this.on;if(was)this.pause();this.t=clamp(t||0,0,216e5);this.seekT=performance.now();clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.on){this.fit();this.dirty=true;}},150);this.dirty=true;this.dispatchEvent(new Event('time'));if(was)this.play();}
   /** The project changed. */
-  changed(){this.fit();if(this.on){if(heard(this.s.p)!==this.ear){const t=this.now();this.sound();this.from=t;this.p0=performance.now();}if(this.t>total(this.s.p))this.pause();}else if(this.t>total(this.s.p))this.seek(total(this.s.p));this.dirty=true;}
+  changed(){this.fit();if(this.on){if(heard(this.s.p)!==this.ear){const t=this.now();this.sound();this.from=t;this.p0=performance.now();}if(this.t>this.end)this.pause();}else if(!reach(this.s.p)&&this.t)this.seek(0);this.dirty=true;}
 }
