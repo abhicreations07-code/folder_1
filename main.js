@@ -39,7 +39,7 @@ let win;const tell=(n,d)=>win&&!win.isDestroyed()&&win.webContents.send(n,d);
 
 /** Chosen files are usable at once. The copy into the library is made afterwards; until it is there, the original is read in its place. */
 const coming=new Map();let copying=null;const real=f=>coming.get(f)?.from||f,cfile=()=>path.join(root(),'copying.json'),cnote=()=>{try{if(coming.size)fs.writeFileSync(cfile(),JSON.stringify([...coming].map(([to,x])=>({to,from:x.from,size:x.size}))));else fs.rmSync(cfile(),{force:true});}catch(e){console.warn(e);}};
-async function bring(files){const out=[];let n=await used();for(const x of coming.values())n+=x.size;for(const f0 of files){const f=path.normalize(f0);if(!MEDIA.test(f))continue;const st=await fsp.stat(f).catch(()=>null);if(!st||!st.isFile())continue;
+async function bring(files){const out=[];/* a folder that was dropped: the files in it */{const l=[];for(const f of files){const st=await fsp.stat(f).catch(()=>null);if(st?.isDirectory())for(const n of(await fsp.readdir(f).catch(()=>[])).sort((a,z)=>a.localeCompare(z,undefined,{numeric:true})))l.push(path.join(f,n));else l.push(f);}files=l;}let n=await used();for(const x of coming.values())n+=x.size;for(const f0 of files){const f=path.normalize(f0);if(!MEDIA.test(f))continue;const st=await fsp.stat(f).catch(()=>null);if(!st||!st.isFile())continue;
     const name=path.basename(f);if(f.startsWith(path.normalize(dir('Media')))||!settings().copy){allowed.add(f);out.push({uri:f,name,size:st.size});continue;}
     const to=path.normalize(path.join(dir('Media'),`${st.size.toString(36)}_${name}`)),there=await fsp.stat(to).catch(()=>null);
     if(coming.has(to)||there&&there.size===st.size){out.push({uri:to,name,size:st.size});continue;}

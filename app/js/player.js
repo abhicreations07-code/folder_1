@@ -7,7 +7,7 @@ export function image(uri,cb){let i=images.get(uri);if(!i){i={img:null};images.s
 export class Player extends EventTarget{
   constructor(canvas,store){super();this.s=store;this.canvas=canvas;this.r=new Renderer(canvas,true,true);this.seekT=0;this.sharp=false;lightEvents.addEventListener('new',()=>this.dirty=true);this.t=0;this.on=false;this.v=new Map();this.short=720;this.out=limiter(AC);this.vol=AC.createGain();this.vol.connect(this.out);this.dirty=true;onPhoto(()=>this.dirty=true);
     const loop=()=>{requestAnimationFrame(loop);this.tick();};loop();this.fit();this.n=0;}
-  fit(){const q=!this.on&&performance.now()-this.seekT>260?Math.max(this.short,Math.min(1080,this.view||0)):this.short,[w,h]=canvasSize(this.s.p,this.on?Math.min(this.short,this.lim||1e4):q);if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}this.dirty=true;}
+  fit(){const q=!this.on?Math.max(this.short,Math.min(1080,this.view||0)):this.short,/* the same size while the playhead moves: the picture stays clear */[w,h]=canvasSize(this.s.p,this.on?Math.min(this.short,this.lim||1e4):q);if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}this.dirty=true;}
   /** The file that is shown: the light copy when there is one. */
   file(c){return this.sharp||this.short>=1080?c.uri:lightOf(c.uri)||c.uri;}
   el(c,ms){const src=this.file(c);let e=this.v.get(c.id);if(e&&(e.uri!==c.uri||e.src!==src&&!this.on)){this.drop(c.id);e=null;}
@@ -26,8 +26,8 @@ export class Player extends EventTarget{
   pic=(c,ms,role)=>{if(c.type==='image')return image(c.uri,()=>this.dirty=true);const e=this.el(c,ms),v=e.v,t=Math.max(0,Math.min(ms,c.srcMs-30))/1000;if(v.readyState<1)return null;
     if(this.on&&this.started){const gap=v.currentTime-t;if(role==='tail'&&ms>=c.srcMs-61){if(!v.paused)v.pause();}else if(role==='head'&&ms<=1){if(!v.paused)v.pause();if(gap>.04&&!e.seeking)this.go(e,0);}else if(v.paused&&!e.seeking){if(Math.abs(gap)>.04)this.go(e,t+.03);v.playbackRate=clamp(vAt(c,ms),.1,16);v.play().catch(()=>{});}
       else if(Math.abs(gap)>.25&&!e.seeking)this.go(e,t+(gap<0?.08:0));else v.playbackRate=clamp(vAt(c,ms)*(Math.abs(gap)<.035?1:gap>0?.94:1.06),.1,16);}
-    else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking||performance.now()-e.t0>7000)this.go(e,t);else this.dirty=true;}
-      if(e.src!==c.uri&&!e.seeking&&performance.now()-this.seekT>260){const f=this.rest(c,ms);if(f)return f;}}
+    else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-t)>.004){if(!e.seeking||performance.now()-e.t0>7000)this.go(e,t);else{this.wait??=setTimeout(()=>{this.wait=null;this.dirty=true;},120);}}
+      if(e.src!==c.uri&&!e.seeking&&performance.now()-this.seekT>130){const f=this.rest(c,ms);if(f)return f;}}
     if(this.on&&v.readyState>=2&&e.m!=null&&!e.seeking&&!v.paused&&vAt(c,ms)<.9&&smooth(c))return{img:v,w:v.videoWidth,h:v.videoHeight,v:'s'+e.m,m:e.m,at:v.currentTime};
     return v.readyState>=2?{img:v,w:v.videoWidth,h:v.videoHeight,v:this.on?e.n+'p':e.n+'_'+v.currentTime}:null;};
   /** Which clips are seen now. */
@@ -59,7 +59,7 @@ export class Player extends EventTarget{
   /** Waits until the picture at this moment is complete, from the original files. */
   async still(){this.sharp=true;this.pause();for(let i=0;i<120;i++){this.dirty=true;await new Promise(r=>setTimeout(r,50));if(!this.r.late&&[...this.vis].every(id=>{const e=this.v.get(id);return!e||e.bad||!e.seeking&&e.v.readyState>=2;})&&i>4)break;}}
   toggle(){this.on?this.pause():this.play();}
-  seek(t){const was=this.on;if(was)this.pause();this.t=clamp(t,0,total(this.s.p));this.seekT=performance.now();clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.on){this.fit();this.dirty=true;}},280);this.dirty=true;this.dispatchEvent(new Event('time'));if(was)this.play();}
+  seek(t){const was=this.on;if(was)this.pause();this.t=clamp(t,0,total(this.s.p));this.seekT=performance.now();clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.on){this.fit();this.dirty=true;}},150);this.dirty=true;this.dispatchEvent(new Event('time'));if(was)this.play();}
   /** The project changed. */
   changed(){this.fit();if(this.on){if(heard(this.s.p)!==this.ear){const t=this.now();this.sound();this.from=t;this.p0=performance.now();}if(this.t>total(this.s.p))this.pause();}else if(this.t>total(this.s.p))this.seek(total(this.s.p));this.dirty=true;}
 }
