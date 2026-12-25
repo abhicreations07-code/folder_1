@@ -995,6 +995,12 @@ class _WorkerCardState extends State<_WorkerCard> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
+          // the box keeps its white colour while it opens
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          hoverColor: Colors.transparent,
           onTap: () => setState(() => open = !open),
           child: Padding(
             padding: const EdgeInsets.all(14),
