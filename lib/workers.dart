@@ -531,7 +531,7 @@ class _WorkersPageState extends State<WorkersPage> {
                     border: Border.all(color: const Color(0xFFE6ECF7)),
                     boxShadow: const [
                       BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 4, offset: Offset(0, 2)),
-                      BoxShadow(color: Color(0x380B2A6B), blurRadius: 30, spreadRadius: -12, offset: Offset(0, 16)),
+                      BoxShadow(color: Color(0x140B2A6B), blurRadius: 10, offset: Offset(0, 4)),
                     ],
                   ),
                   child: Column(children: [
@@ -682,7 +682,7 @@ class _DateBoxPainter extends CustomPainter {
     Paint soft(Color k, double b) => Paint()
       ..color = k
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, b);
-    c.drawRRect(outer.deflate(2).shift(const Offset(6, 8)), soft(const Color(0x330B2A6B), 9));
+    c.drawRRect(outer.deflate(2).shift(const Offset(2, 3)), soft(const Color(0x240B2A6B), 3.5));
     c.drawRRect(outer.deflate(2).shift(const Offset(-5, -5)), soft(Colors.white, 7));
     c.drawRRect(
         outer,
