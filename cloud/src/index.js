@@ -239,7 +239,6 @@ const R = {
     const email = mailIn(b.email), p = await newPw(pwIn(b.password)), { emb, jpgs } = faceIn(b);
     const ver = rnd(6);
     const id = await editShop(env, (s) => {
-      if (!s.owner) throw new Err(409, 'The owner has not opened the shop account yet.');
       const all = Object.values(s.members);
       if (all.some((m) => m.email === email)) throw new Err(409, 'This email already has an ID.');
       if (all.filter((m) => m.status === 'pending').length >= 20) throw new Err(429, 'Too many new staff are waiting for the owner.');
