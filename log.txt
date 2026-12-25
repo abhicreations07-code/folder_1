@@ -1,0 +1,40 @@
+12-25 07:03:06.127  1268  3023 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-25 07:03:06.127  1268  3023 I ModuleSetMgr: Download of container feature tflite_delegate_edgetpu is disabled.
+12-25 07:03:06.127  1268  3023 I ModuleSetMgr: Download of container feature tflite_delegate_test is disabled.
+12-25 07:03:06.127  1268  3023 I ModuleSetMgr: Download of container feature tflite_gpu_dynamite is disabled.
+12-25 07:03:13.392  1268  3023 I ModuleSetMgr: Download of container feature tflite_dynamite is disabled.
+12-25 07:03:13.392  1268  3023 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-25 07:03:13.392  1268  3023 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-25 07:03:13.392  1268  3023 I ModuleSetMgr: Download of container feature tflite_delegate_edgetpu is disabled.
+12-25 07:03:13.392  1268  3023 I ModuleSetMgr: Download of container feature tflite_delegate_test is disabled.
+12-25 07:03:13.392  1268  3023 I ModuleSetMgr: Download of container feature tflite_gpu_dynamite is disabled.
+12-25 07:03:16.790  3294  3294 I tflite  : Initialized TensorFlow Lite runtime.
+12-25 07:03:16.833  3294  3294 D CameraX : QuirkSettings from app metadata: null
+12-25 07:03:16.833  3294  3294 D CameraX : QuirkSettings by default: QuirkSettings{enabledWhenDeviceHasQuirk=true, forceEnabledQuirks=[], forceDisabledQuirks=[]}
+12-25 07:03:18.462  1268  3430 I GmsDebugLogger: [53] +mlkit.barcode.ui:0
+12-25 07:03:27.062  1268  4121 I GmsDebugLogger: [53] +tflite_dynamite:-1
+12-25 07:03:35.494  1268  3802 I ModuleSetMgr: Download of container feature tflite_dynamite is disabled.
+12-25 07:03:35.494  1268  3802 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-25 07:03:35.494  1268  3802 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-25 07:03:35.495  1268  3802 I ModuleSetMgr: Download of container feature tflite_delegate_edgetpu is disabled.
+12-25 07:03:35.495  1268  3802 I ModuleSetMgr: Download of container feature tflite_delegate_test is disabled.
+12-25 07:03:35.495  1268  3802 I ModuleSetMgr: Download of container feature tflite_gpu_dynamite is disabled.
+12-25 07:03:36.847  1268  4314 I ModuleSetMgr: Download of container feature tflite_dynamite is disabled.
+12-25 07:03:36.872  1268  4314 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-25 07:03:36.872  1268  4314 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-25 07:03:36.873  1268  4314 I ModuleSetMgr: Download of container feature tflite_delegate_edgetpu is disabled.
+12-25 07:03:36.873  1268  4314 I ModuleSetMgr: Download of container feature tflite_delegate_test is disabled.
+12-25 07:03:36.873  1268  4314 I ModuleSetMgr: Download of container feature tflite_gpu_dynamite is disabled.
+12-25 07:03:37.708  1268  4109 I GmsDebugLogger: [101] +mlkit.ocr.common:1
+12-25 07:03:45.588  1268  4849 I ModuleSetMgr: Download of container feature tflite_dynamite is disabled.
+12-25 07:03:45.588  1268  4849 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-25 07:03:45.588  1268  4849 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-25 07:03:45.589  1268  4849 I ModuleSetMgr: Download of container feature tflite_delegate_edgetpu is disabled.
+12-25 07:03:45.589  1268  4849 I ModuleSetMgr: Download of container feature tflite_delegate_test is disabled.
+12-25 07:03:45.589  1268  4849 I ModuleSetMgr: Download of container feature tflite_gpu_dynamite is disabled.
+12-25 07:03:46.032  1268  4323 I ModuleSetMgr: Download of container feature tflite_dynamite is disabled.
+12-25 07:03:46.034  1268  4323 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-25 07:03:46.034  1268  4323 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-25 07:03:46.034  1268  4323 I ModuleSetMgr: Download of container feature tflite_delegate_edgetpu is disabled.
+12-25 07:03:46.034  1268  4323 I ModuleSetMgr: Download of container feature tflite_delegate_test is disabled.
+12-25 07:03:46.034  1268  4323 I ModuleSetMgr: Download of container feature tflite_gpu_dynamite is disabled.
