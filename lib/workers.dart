@@ -415,14 +415,14 @@ Future<bool> removeWorkerAsk(BuildContext context, Worker w) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: Text('Remove ${w.name.isEmpty ? 'this worker' : w.name}?'),
-      content: const Text('All attendance and payment records of this worker will be removed.'),
+      title: Text('Delete ${w.name.isEmpty ? 'this worker' : w.name}?'),
+      content: const Text('All attendance and payment records of this worker will be deleted. This cannot be undone.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         FilledButton(
             style: FilledButton.styleFrom(backgroundColor: C.red),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Remove')),
+            child: const Text('Delete')),
       ],
     ),
   );
@@ -469,12 +469,10 @@ class _WorkersPageState extends State<WorkersPage> {
         titleSpacing: 0,
         title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: C.nv,
-        foregroundColor: Colors.white,
-        onPressed: () => editWorker(context),
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Add worker', style: TextStyle(fontWeight: FontWeight.w600)),
+      // Adding is on the My Staff page; the button is here only while there is nobody yet.
+      floatingActionButton: ListenableBuilder(
+        listenable: ws,
+        builder: (_, __) => ws.loaded && ws.list.isEmpty ? const _AddStaffBtn() : const SizedBox.shrink(),
       ),
       body: ListenableBuilder(
         listenable: ws,
@@ -489,7 +487,7 @@ class _WorkersPageState extends State<WorkersPage> {
                   SizedBox(height: 10),
                   Text('No workers yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
                   SizedBox(height: 4),
-                  Text('Tap "Add worker" to add your shop workers.', style: TextStyle(color: C.mute)),
+                  Text('Tap "Add staff" to add your shop workers.', style: TextStyle(color: C.mute)),
                 ]),
               ),
             );
@@ -598,29 +596,18 @@ class _WorkersPageState extends State<WorkersPage> {
               const Expanded(child: SectionLabelW('Staff details')),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: TextButton(
-                  style: TextButton.styleFrom(foregroundColor: _red, padding: const EdgeInsets.symmetric(horizontal: 8)),
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('Clear all staff?'),
-                        content: const Text('All workers with their attendance and payment records will be removed.'),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                          FilledButton(
-                              style: FilledButton.styleFrom(backgroundColor: C.red),
-                              onPressed: () => Navigator.pop(c, true),
-                              child: const Text('Clear all')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) {
-                      ws.list.clear();
-                      await ws.save();
-                    }
-                  },
-                  child: const Text('Clear all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: C.nv,
+                    backgroundColor: const Color(0xFFE8EFFC),
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    minimumSize: const Size(0, 38),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyStaffPage())),
+                  icon: const Icon(Icons.groups_2_outlined, size: 20),
+                  label: const Text('My Staff', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 ),
               ),
             ]),
@@ -766,6 +753,117 @@ class _StaffDot extends StatelessWidget {
               child: Icon(sign, size: 16, color: ring),
             ),
           ),
+      ]),
+    );
+  }
+}
+
+class _AddStaffBtn extends StatelessWidget {
+  const _AddStaffBtn();
+  @override
+  Widget build(BuildContext context) => FloatingActionButton.extended(
+        backgroundColor: C.nv,
+        foregroundColor: Colors.white,
+        onPressed: () => editWorker(context),
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Add staff', style: TextStyle(fontWeight: FontWeight.w600)),
+      );
+}
+
+/* ---------------- MY STAFF: add, edit, delete ---------------- */
+
+class MyStaffPage extends StatelessWidget {
+  const MyStaffPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF6F8FC),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0F2A78),
+          surfaceTintColor: const Color(0xFF0F2A78),
+          elevation: 0,
+          leading: IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+          titleSpacing: 0,
+          title: const Text('My Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
+        ),
+        floatingActionButton: const _AddStaffBtn(),
+        body: ListenableBuilder(
+          listenable: ws,
+          builder: (_, __) => ws.list.isEmpty
+              ? const Center(child: Text('No staff yet', style: TextStyle(fontSize: 16, color: C.ink)))
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+                  for (final w in ws.list) _StaffRow(w, key: ValueKey(w.id)),
+                ]),
+        ),
+      );
+}
+
+class _StaffRow extends StatelessWidget {
+  final Worker w;
+  const _StaffRow(this.w, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line(String l, String t) => Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Row(children: [
+            Text(l, style: const TextStyle(fontSize: 14, color: C.ink)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(t,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
+            ),
+          ]),
+        );
+    Widget btn(String t, IconData ic, Color fg, Color bg, VoidCallback f) => Expanded(
+          child: SizedBox(
+            height: 42,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                  foregroundColor: fg,
+                  backgroundColor: bg,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              onPressed: f,
+              icon: Icon(ic, size: 19),
+              label: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: cardDeco(18),
+      child: Column(children: [
+        Row(children: [
+          WPhoto(w, width: 52),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(w.name.isEmpty ? 'No name' : w.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
+              const SizedBox(height: 4),
+              Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 14, color: C.ink)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 5),
+        line('Phone', w.phone.isEmpty ? 'Not added' : w.phone),
+        line('Monthly salary', inr0(w.salary)),
+        line('UPI', w.upi.isEmpty ? 'Not added' : w.upi),
+        if (w.loanLeft > 0) line('Borrow left', inr0(w.loanLeft)),
+        const SizedBox(height: 14),
+        Row(children: [
+          btn('Edit', Icons.edit_outlined, C.nv, const Color(0xFFF1F5FC), () => editWorker(context, w)),
+          const SizedBox(width: 10),
+          btn('Delete', Icons.delete_outline_rounded, _red, const Color(0xFFFDF0F0), () => removeWorkerAsk(context, w)),
+        ]),
       ]),
     );
   }
@@ -968,7 +1066,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(isNew ? 'Add worker' : 'Edit worker',
+              Text(isNew ? 'Add staff' : 'Edit staff',
                   style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
               const SizedBox(height: 14),
               Center(
@@ -1029,7 +1127,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               if (isNew) _tf(loan, 'Borrow already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
               _tf(emi, 'Borrow cut every month (₹) · optional', kb: TextInputType.number, num: true),
               const SizedBox(height: 4),
-              PrimaryBtn(isNew ? 'Add worker' : 'Save', onTap: () async {
+              PrimaryBtn(isNew ? 'Add staff' : 'Save', onTap: () async {
                 if (name.text.trim().isEmpty) {
                   toast(c, 'Enter worker name');
                   return;
