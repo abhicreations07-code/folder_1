@@ -760,22 +760,23 @@ class _StaffDot extends StatelessWidget {
   }
 }
 
+String _todayShort() {
+  final d = DateTime.now();
+  return '${_wkShort[d.weekday - 1]} ${d.day} ${_mShort[d.month - 1]}';
+}
+
 class _WorkerCard extends StatelessWidget {
   final Worker w;
   final String today, month;
   const _WorkerCard(this.w, {required this.today, required this.month});
-
-  static const _soft = Color(0xFF5B6780);
-
   @override
   Widget build(BuildContext context) {
     final mm = w.month(month);
     final v = w.att[today];
-    Widget part(String k, String l, IconData ic) {
+    Widget chip(String k, String l) {
       final on = v == k;
       return Expanded(
         child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
           onTap: () async {
             if (on) {
               w.att.remove(today);
@@ -786,126 +787,105 @@ class _WorkerCard extends StatelessWidget {
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
+            height: 32,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? attColor(k) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (on) ...[Icon(ic, size: 16, color: Colors.white), const SizedBox(width: 5)],
-              Text(l,
-                  style: TextStyle(
-                      fontSize: 13, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? Colors.white : _soft)),
-            ]),
+            decoration: BoxDecoration(
+              color: on ? attColor(k) : Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: on ? attColor(k) : const Color(0xFFD5DCE6)),
+            ),
+            child: Text(l, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5, color: on ? Colors.white : C.ink)),
           ),
         ),
       );
     }
 
-    Widget fact(String l, String t, Color c) => Padding(
-          padding: const EdgeInsets.only(top: 9),
-          child: Row(children: [
-            Text(l, style: const TextStyle(fontSize: 13, color: _soft)),
-            const SizedBox(width: 6),
-            Expanded(
-              child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: c))),
-            ),
-          ]),
-        );
-
-    // The photo fills the left half of the box.
-    final photo = w.photo != null
-        ? Image.memory(w.photo!, fit: BoxFit.cover, alignment: const Alignment(0, -.5), gaplessPlayback: true)
-        : Container(
-            color: const Color(0xFFE8EFFC),
-            alignment: Alignment.center,
-            child: Text(w.name.trim().isEmpty ? '?' : w.name.trim().characters.first.toUpperCase(),
-                style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w600, color: C.nv)),
-          );
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: cardDeco(18),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: cardDeco(16),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkerPage(id: w.id))),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
             child: Column(children: [
-              Stack(children: [
-                Positioned.fill(
-                  child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: .5, child: photo),
-                ),
-                Row(children: [
-                  const Expanded(child: SizedBox()),
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 206),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(w.name.isEmpty ? 'No name' : w.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
-                                const SizedBox(height: 2),
-                                Text(w.role.isEmpty ? 'Worker' : w.role,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13.5, color: _soft)),
-                              ]),
-                            ),
-                          ]),
-                          if (w.phone.isNotEmpty)
-                            GestureDetector(
-                              onTap: () => openUrl('tel:${w.phone}'),
-                              child: Container(
-                                height: 40,
-                                margin: const EdgeInsets.only(top: 10),
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
-                                decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(12)),
-                                child: Row(children: [
-                                  const Icon(Icons.call_rounded, size: 18, color: Colors.white),
-                                  const SizedBox(width: 7),
-                                  Expanded(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(w.phone,
-                                          maxLines: 1,
-                                          style: const TextStyle(
-                                              fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: .3, color: Colors.white)),
-                                    ),
-                                  ),
-                                ]),
-                              ),
-                            ),
-                          const SizedBox(height: 4),
-                          fact('Salary', inr0(w.salary), C.ink),
-                          fact('Present', '${trimNum(mm.p + mm.h / 2)} days', const Color(0xFF0F7A3A)),
-                          if (w.loanLeft > 0) fact('Borrow', inr0(w.loanLeft), _red),
-                          fact('To pay', inr0(max(0, mm.left)), C.nv),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                WPhoto(w, width: 72),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SizedBox(
+                    height: 90,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Text(w.name.isEmpty ? 'No name' : w.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+                          Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 14, color: Color(0xFF5B6780))),
+                          Text(w.upi.isEmpty ? 'UPI not added' : 'UPI  ${w.upi}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, color: w.upi.isEmpty ? _red : C.mute)),
+                          Text('Salary ${inr0(w.salary)} / month',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
                         ]),
-                      ),
+                  ),
+                ),
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => removeWorkerAsk(context, w),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE2E8F0))),
+                    child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF94A3B8)),
+                  ),
+                ),
+              ]),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: C.line)),
+              Row(children: [
+                if (w.phone.isNotEmpty) ...[
+                  callBtn(w.phone, size: 34),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(w.phone,
+                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .4)),
                     ),
                   ),
+                  const SizedBox(width: 10),
+                ] else
+                  const Spacer(),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('Present ${trimNum(mm.p + mm.h / 2)} days',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
+                  Text.rich(TextSpan(children: [
+                    const TextSpan(text: 'To pay  ', style: TextStyle(fontSize: 12, color: C.mute)),
+                    TextSpan(
+                        text: inr0(max(0, mm.left)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                  ])),
+                  if (w.loanLeft > 0)
+                    Text('Borrow ${inr0(w.loanLeft)}',
+                        style: const TextStyle(fontSize: 11.5, color: _red, fontWeight: FontWeight.w600)),
                 ]),
               ]),
-              Container(
-                height: 42,
-                margin: const EdgeInsets.all(10),
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: const Color(0xFFF1F5FC), borderRadius: BorderRadius.circular(13)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  part('P', 'Present', Icons.check_rounded),
-                  part('H', 'Half', Icons.timelapse_rounded),
-                  part('A', 'Absent', Icons.close_rounded),
-                ]),
-              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Text(_todayShort(), style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434), fontWeight: FontWeight.w500)),
+                const SizedBox(width: 6),
+                chip('P', 'Present'),
+                chip('H', 'Half'),
+                chip('A', 'Absent'),
+              ]),
             ]),
           ),
         ),
@@ -1687,3 +1667,5 @@ Future<void> shareWorkerReport(Worker w, String m) async {
 
 const _wkFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _mShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const _wkShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
