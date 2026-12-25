@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cloud.dart';
 import 'data.dart';
+import 'login.dart';
 import 'screens.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -20,10 +22,12 @@ Future<void> main() async {
   await Store.i.load();
   // Splash + welcome voice only on the first open of the day.
   final sp = await SharedPreferences.getInstance();
+  await cloud.load();
   final today = todayStr();
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);
   runApp(const ManirajApp());
+  cloud.start();
 }
 
 bool firstOpenToday = true;
@@ -35,7 +39,7 @@ class ManirajApp extends StatelessWidget {
         title: 'Maniraj Flex Printing',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: firstOpenToday ? const Splash() : const Shell(),
+        home: firstOpenToday ? const Splash() : startPage(),
       );
 }
 
@@ -71,7 +75,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
     gone = true;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 600),
-      pageBuilder: (_, __, ___) => const Shell(),
+      pageBuilder: (_, __, ___) => startPage(),
       transitionsBuilder: (_, an, __, child) => FadeTransition(opacity: an, child: child),
     ));
   }

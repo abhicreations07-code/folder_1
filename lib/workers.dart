@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'cloud.dart';
 import 'data.dart';
+import 'login.dart';
 import 'ui.dart';
 
 /* ---------------- DATA ---------------- */
@@ -30,6 +32,8 @@ class Worker {
   double salary, emi;
   Uint8List? photo;
   Map<String, String> att; // ymd -> P / A / H
+  String code; // staff ID of the login; empty when this person has none
+  Map<String, String> times; // ymd -> login|logout, in milliseconds
   List<WTx> tx;
   Worker({
     required this.id,
@@ -40,14 +44,17 @@ class Worker {
     this.salary = 0,
     this.emi = 0,
     this.photo,
+    this.code = '',
     Map<String, String>? att,
+    Map<String, String>? times,
     List<WTx>? tx,
   })  : att = att ?? {},
+        times = times ?? {},
         tx = tx ?? [];
 
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'phone': phone, 'upi': upi, 'role': role, 'salary': salary, 'emi': emi,
-        'photo': photo == null ? null : base64Encode(photo!), 'att': att,
+        'photo': photo == null ? null : base64Encode(photo!), 'att': att, 'code': code, 'times': times,
         'tx': tx.map((e) => e.toJson()).toList(),
       };
 
@@ -61,11 +68,20 @@ class Worker {
         emi: (m['emi'] as num?)?.toDouble() ?? 0,
         photo: m['photo'] == null ? null : base64Decode('${m['photo']}'),
         att: (m['att'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
+        code: '${m['code'] ?? ''}',
+        times: (m['times'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
         tx: ((m['tx'] as List?) ?? []).map((e) => WTx.fromJson(e as Map)).toList(),
       );
 
   double sum(String kind, [String? month]) =>
       tx.where((t) => t.kind == kind && (month == null || t.date.startsWith(month))).fold(0.0, (s, t) => s + t.amt);
+
+  /// Login or logout time of a day, or null.
+  int? came(String d) => int.tryParse((times[d] ?? '|').split('|').first);
+  int? went(String d) => int.tryParse((times[d] ?? '|').split('|').last);
+
+  /// What to show today: with a login of their own, nobody by noon means absent so far.
+  String? mark(String d) => att[d] ?? (code.isNotEmpty && d == todayStr() && DateTime.now().hour >= 12 ? 'A' : null);
 
   double get loanLeft => max(0, sum('loan') - sum('rep'));
 
@@ -98,6 +114,8 @@ class WStore extends ChangeNotifier {
   WStore._();
   List<Worker> list = [];
   bool loaded = false;
+  void Function()? onSave; // the owner's cloud copy
+  Worker? byCode(String c) => list.where((w) => w.code == c).firstOrNull;
 
   Future<void> load() async {
     if (loaded) return;
@@ -131,6 +149,7 @@ class WStore extends ChangeNotifier {
   Future<void> save() async {
     final sp = await SharedPreferences.getInstance();
     await sp.setString('workers', jsonEncode(list.map((e) => e.toJson()).toList()));
+    onSave?.call();
     notifyListeners();
   }
 
@@ -426,8 +445,18 @@ Future<bool> removeWorkerAsk(BuildContext context, Worker w) async {
       ],
     ),
   );
-  if (ok == true) await ws.remove(w);
-  return ok == true;
+  if (ok != true) return false;
+  if (w.code.isNotEmpty) {
+    // the login and the face photos go too
+    try {
+      await cloud.removeMember(w.code);
+    } on CloudErr catch (e) {
+      if (context.mounted) toast(context, e.msg);
+      return false;
+    }
+  }
+  await ws.remove(w);
+  return true;
 }
 
 String _upiLink(Worker w, double amt, String note) {
@@ -556,7 +585,7 @@ class _WorkersPageState extends State<WorkersPage> {
                                 padding: const EdgeInsets.only(right: 14, bottom: 4),
                                 child: Row(children: [
                                   for (final w in ws.list)
-                                    Padding(padding: const EdgeInsets.only(right: 15), child: _StaffDot(w, w.att[t])),
+                                    Padding(padding: const EdgeInsets.only(right: 15), child: _StaffDot(w, w.mark(t))),
                                 ]),
                               ),
                             ),
@@ -592,6 +621,34 @@ class _WorkersPageState extends State<WorkersPage> {
                 ),
               ),
             ]),
+            ListenableBuilder(
+              listenable: cloud,
+              builder: (_, __) => cloud.waiting.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Material(
+                        color: const Color(0xFFFFF8E8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15), side: const BorderSide(color: Color(0xFFEEDFB8))),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalsPage())),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                            child: Row(children: [
+                              const Icon(Icons.how_to_reg_outlined, size: 22, color: Color(0xFF8A6A1F)),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                  child: Text('${cloud.waiting.length} waiting for your OK',
+                                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink))),
+                              const Icon(Icons.chevron_right_rounded, color: C.nv),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
             Row(children: [
               const Expanded(child: SectionLabelW('Staff details')),
               Padding(
@@ -787,6 +844,15 @@ class MyStaffPage extends StatelessWidget {
               icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
           titleSpacing: 0,
           title: const Text('My Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
+          actions: [
+            if (cloud.owner)
+              PopupMenuButton<int>(
+                color: Colors.white,
+                iconColor: Colors.white,
+                onSelected: (_) => signOutAsk(context),
+                itemBuilder: (_) => const [PopupMenuItem(value: 0, child: Text('Sign out'))],
+              ),
+          ],
         ),
         floatingActionButton: const _AddStaffBtn(),
         body: ListenableBuilder(
@@ -798,6 +864,28 @@ class MyStaffPage extends StatelessWidget {
                 ]),
         ),
       );
+}
+
+Future<void> _newPassword(BuildContext context, Worker w) async {
+  final pw = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('New password for ${w.name}'),
+      content: TextField(controller: pw, decoration: const InputDecoration(labelText: '6 letters or more')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await cloud.newPassword(w.code, pw.text);
+    if (context.mounted) toast(context, 'Saved. Tell ${w.name} the new password.');
+  } on CloudErr catch (e) {
+    if (context.mounted) toast(context, e.msg);
+  }
 }
 
 class _StaffRow extends StatelessWidget {
@@ -871,6 +959,11 @@ class _StaffRow extends StatelessWidget {
                 Text(w.phone, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
               ]),
             ),
+          ),
+        if (w.code.isNotEmpty)
+          InkWell(
+            onTap: () => _newPassword(context, w),
+            child: line('Staff ID ${w.code}', 'New password'),
           ),
         line('Monthly salary', inr0(w.salary)),
         line('UPI', w.upi.isEmpty ? 'Not added' : w.upi),
@@ -947,7 +1040,7 @@ class _WorkerCardState extends State<_WorkerCard> {
     final w = widget.w;
     final today = widget.today;
     final mm = w.month(widget.month);
-    final v = w.att[today];
+    final v = w.mark(today);
     Widget part(String k, String l, IconData ic) {
       final on = v == k;
       return Expanded(
@@ -975,6 +1068,14 @@ class _WorkerCardState extends State<_WorkerCard> {
         ),
       );
     }
+
+    Widget time(String l, int? ms) => Expanded(
+          child: Column(children: [
+            Text(l, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: _soft)),
+            const SizedBox(height: 3),
+            Text(ms == null ? '– –' : clock(ms), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink)),
+          ]),
+        );
 
     // One line of the dropdown.
     Widget line(String l, String t, {Color c = C.ink, bool big = false}) => Container(
@@ -1015,7 +1116,8 @@ class _WorkerCardState extends State<_WorkerCard> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                     const SizedBox(height: 2),
-                    Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _soft)),
+                    Text('${w.role.isEmpty ? 'Worker' : w.role}${w.code.isEmpty ? '' : ' · ID ${w.code}'}',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _soft)),
                     if (w.phone.isNotEmpty)
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -1051,7 +1153,12 @@ class _WorkerCardState extends State<_WorkerCard> {
               ]),
               const SizedBox(height: 16),
               Row(children: [
-                  Expanded(child: Container(
+                  // staff with their own login are marked by it; the others by the owner
+                  if (w.code.isNotEmpty) ...[
+                    time('Login', w.came(today)),
+                    Container(width: 1, height: 32, color: const Color(0xFFD5DEEC)),
+                    time('Logout', w.went(today)),
+                  ] else Expanded(child: Container(
                     height: 40,
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(color: const Color(0xFFF1F5FC), borderRadius: BorderRadius.circular(13)),

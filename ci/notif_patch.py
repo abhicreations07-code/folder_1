@@ -1,7 +1,10 @@
 import re,os
 M='android/app/src/main/AndroidManifest.xml'
 s=open(M).read()
-perms='''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+perms='''    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
 '''
