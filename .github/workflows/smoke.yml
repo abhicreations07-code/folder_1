@@ -1,19 +1,9 @@
-name: Build Maniraj APK
-
+name: Maniraj on a phone
 on:
   push:
-    branches: [maniraj]
-    paths-ignore: ['cloud/**', '.github/workflows/deploy-maniraj-cloud.yml']
-  workflow_dispatch:
-
-# a newer push stops the older build
-concurrency:
-  group: maniraj-apk
-  cancel-in-progress: true
-
+    branches: [maniraj-smoke]
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -96,53 +86,25 @@ jobs:
           ls -la assets/fonts
 
       - name: Get packages
-        run: flutter pub get 2>&1 | tee ci-pub.log; test ${PIPESTATUS[0]} -eq 0
+        run: sed -i 's/^dev_dependencies:/dev_dependencies:\n  integration_test:\n    sdk: flutter\n  flutter_test:\n    sdk: flutter/' pubspec.yaml && sed -i 's#    - assets/face/#    - assets/face/\n    - assets/t/#' pubspec.yaml && git clone -q --depth 1 https://github.com/serengil/deepface /tmp/df && mkdir -p assets/t && for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 16 17 20 21; do cp /tmp/df/tests/unit/dataset/img$n.jpg assets/t/ || true; done && cp /tmp/df/tests/unit/dataset/master.csv assets/t/ && flutter pub get 2>&1 | tee ci-pub.log; test ${PIPESTATUS[0]} -eq 0
 
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-analyze.log; test ${PIPESTATUS[0]} -eq 0
-
-      - name: Build APK
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number=$((10000 + ${{ github.run_number }})) --build-name=2.0.${{ github.run_number }} 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
-
-      - name: Rename APK
+      - name: KVM
         run: |
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk Maniraj.apk
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk Maniraj-old-phones.apk
-          ls -la *.apk
-
-      - name: Save APK to branch
-        run: |
-          mkdir -p /tmp/apk && cp Maniraj.apk Maniraj-old-phones.apk /tmp/apk/
-          cd /tmp/apk
-          git init -q -b maniraj-apk
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          echo "build ${{ github.run_number }} sha ${{ github.sha }}" > BUILD.txt
-          git add -A && git commit -q -m "APK build ${{ github.run_number }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-apk
-
-      - name: Publish release
-        continue-on-error: true
-        uses: softprops/action-gh-release@v2
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Build
+        run: flutter build apk --release --target-platform android-x64 2>&1 | tail -3
+      - name: Phone
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          tag_name: maniraj-build-${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: Maniraj Flex build ${{ github.run_number }}
-          body: Download Maniraj.apk below and install on your phone. (Maniraj-old-phones.apk is for very old 32-bit phones.)
-          files: |
-            Maniraj.apk
-            Maniraj-old-phones.apk
-          make_latest: false
-
-      - name: Save logs on failure
-        if: failure()
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated
+          script: bash ci/smoke.sh
+      - name: Results
+        if: always()
         run: |
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          mkdir -p /tmp/logs && cp ci-*.log /tmp/logs/ 2>/dev/null || true
-          git checkout -B maniraj-logs
-          git rm -r -q --cached . || true
-          rm -rf ./* .github 2>/dev/null || true
-          cp /tmp/logs/* . 2>/dev/null || echo "no logs" > ci-none.log
-          echo "run ${{ github.run_number }} sha ${{ github.sha }}" > RUN.txt
-          git add -A && git commit -q -m "logs run ${{ github.run_number }}" && git push -f origin maniraj-logs
+          mkdir -p out; cd out; git init -q -b maniraj-shots; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
+          git add -A; git commit -q -m shots --allow-empty; git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-shots
