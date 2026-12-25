@@ -77,9 +77,9 @@ export class Store extends EventTarget{
   get chosen(){return(this.many.length?this.many:this.sel?[this.sel]:[]).map(m=>({kind:m.kind,x:this.p[m.kind].find(x=>x.id===m.id)})).filter(m=>m.x);}
   fire(n,d){this.dispatchEvent(new CustomEvent(n,{detail:d}));}
   begin(){if(this.before==null){this.before=JSON.stringify(this.p);placed=false;}}
-  commit(){const b=this.before;if(this.p.free&&b)hold(this.p,JSON.parse(b));placed=false;tidy(this.p);for(const c of this.p.clips)delete c._l;this.before=null;if(b&&b!==JSON.stringify(this.p)){this.undoL.push(b);if(this.undoL.length>100)this.undoL.shift();this.redoL=[];this.p.updated=Date.now();this.fire('change');}else this.fire('live');}
+  commit(){this.mirror?.();const b=this.before;if(this.p.free&&b)hold(this.p,JSON.parse(b));placed=false;tidy(this.p);for(const c of this.p.clips)delete c._l;this.before=null;if(b&&b!==JSON.stringify(this.p)){this.undoL.push(b);if(this.undoL.length>100)this.undoL.shift();this.redoL=[];this.p.updated=Date.now();this.fire('change');}else this.fire('live');}
   edit(f){this.begin();f(this.p);if(this.p.clips[0])this.p.clips[0].tr='';this.commit();}
-  live(){this.fire('live');}
+  live(){this.mirror?.();this.fire('live');}
   back(a,b){if(!a.length)return;b.push(JSON.stringify(this.p));this.p=JSON.parse(a.pop());if(this.sel&&!this.item)this.sel=null;this.many=this.many.filter(m=>this.p[m.kind].some(x=>x.id===m.id));this.fire('change');this.fire('select');}
   undo(){this.back(this.undoL,this.redoL);}
   redo(){this.back(this.redoL,this.undoL);}

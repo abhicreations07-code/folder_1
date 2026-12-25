@@ -382,3 +382,11 @@ button.hint{position:absolute;inset:0;display:flex;flex-direction:column;align-i
 .home .proj.picked .pi{box-shadow:0 0 0 1px #E6EAEE!important}.home .proj .ck{width:18px;height:18px;border-width:1px}.home .proj .ck .ic{width:11px;height:11px}
 .it.on:after{border-width:1px!important;box-shadow:none!important}.it.on .h:before{width:2.5px!important}.it.on .h:after{display:none!important}.ghost,.fly{box-shadow:0 0 0 1px #E6EAEE,0 6px 16px #0009!important}
 .tile .im,.jus .im,.grid .tile .im,.mots .tile .im{border-width:1px!important}.cb .tile.on .im,.tile.pk .im,.mots .tile.on .im{border:1px solid #E6EAEE!important;box-shadow:none!important}.trb.on{box-shadow:inset 0 0 0 1px #E6EAEE!important}.trb.on u{width:3px!important}.btn.lit{box-shadow:inset 0 0 0 1px #E6EAEE!important;outline:0}.mtop .tabs button.on:after,.stabs button.on:after{height:1.5px!important}.cn button.on:before{width:1.5px!important}.opt button.on{box-shadow:inset 0 0 0 1px #E6EAEE!important;border-width:1px!important}
+/* media: every file has the same height, sounds too */
+.jus .tile{flex:0 0 calc(var(--a)*var(--H)*1px)!important;max-width:100%}.jus.list .tile{flex:none!important}
+
+/* sounds: a neat, medium tile with its wave; the Music list is smaller than the pictures */
+.jus[data-k=Music] .tile{flex-basis:calc(var(--a)*var(--H)*.74px)!important}
+.tile .im.snd{background:#1B212A!important;color:#AEB6C0}.im.snd>.ic{position:absolute;left:8px;top:8px;width:15px;height:15px}.im.snd canvas{position:absolute;left:10%;top:32%;width:80%;height:36%;opacity:.85}
+.jus.list .im.snd canvas{display:none}.jus.list .im.snd>.ic{position:static}
+.mrow{min-height:40px!important;padding-top:3px!important;padding-bottom:3px!important}.mrow b{font-size:12.5px!important;font-weight:500!important}.mrow i{font-size:11px!important}.mrow .pl{width:28px!important;height:28px!important}

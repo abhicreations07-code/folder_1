@@ -22,13 +22,18 @@ export async function probe(f){
 
 // ---- pictures along a video ----
 const strips=new Map();export const stripEvents=new EventTarget();
+// what was made once is kept on the disk: a project that is opened again shows everything at once
+const recall=async(u,k)=>{try{const b=await api.cacheGet?.(u,k);return b?new Uint8Array(b):null;}catch{return null;}},keepIt=(u,k,b)=>{try{api.cachePut?.(u,k,b);}catch{}};
+/** The pictures of a strip in one JPEG, ten in a row, with a line about it in front. */
+async function keepStrip(uri,s){const n=s.pics.length;if(!n||!s.w)return;const c=new OffscreenCanvas(s.w*Math.min(10,n),s.h*Math.ceil(n/10)),g=c.getContext('2d');s.pics.forEach((p,i)=>p&&g.drawImage(p,i%10*s.w,Math.floor(i/10)*s.h,s.w,s.h));const j=new Uint8Array(await(await c.convertToBlob({type:'image/jpeg',quality:.86})).arrayBuffer()),t=new TextEncoder().encode(JSON.stringify({n,w:s.w,h:s.h,step:s.step})),o=new Uint8Array(4+t.length+j.length);new DataView(o.buffer).setUint32(0,t.length);o.set(t,4);o.set(j,4+t.length);keepIt(uri,'s',o);}
+async function oldStrip(uri,s){const b=await recall(uri,'s');if(!b)return false;try{const L=new DataView(b.buffer,b.byteOffset).getUint32(0),m=JSON.parse(new TextDecoder().decode(b.subarray(4,4+L))),im=await createImageBitmap(new Blob([b.subarray(4+L)],{type:'image/jpeg'})),l=[];for(let i=0;i<m.n;i++){const c=new OffscreenCanvas(m.w,m.h);c.getContext('2d').drawImage(im,i%10*m.w,Math.floor(i/10)*m.h,m.w,m.h,0,0,m.w,m.h);l.push(c);}im.close();s.pics=l;s.w=m.w;s.h=m.h;s.step=m.step||1e12;s.done=true;stripEvents.dispatchEvent(new Event('new'));return true;}catch{return false;}}
 /** Small pictures, evenly over the file. */
-export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);queue.push(async()=>{const H=144;
-    if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.done=true;s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));return;}
+export function strip(uri,type,srcMs){let s=strips.get(uri);if(s)return s;s={pics:[],step:1,w:0,h:0};strips.set(uri,s);(async()=>{if(await oldStrip(uri,s))return;queue.push(async()=>{const H=144;
+    if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.max(1,Math.round(b.width/b.height*H)),H);c.getContext('2d').drawImage(b,0,0,c.width,H);s.pics=[c];s.done=true;s.step=1e12;s.w=c.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));keepStrip(uri,s);return;}
     const t=await input(uri).getPrimaryVideoTrack();if(!t)return;const n=clamp(Math.ceil(srcMs/1500),3,90);s.step=srcMs/n;const sink=new MB.CanvasSink(t,{height:H,fit:'contain'});const first=await t.getFirstTimestamp();let k=0;
     // one picture first, so that every new clip shows something at once; the rest follows behind the other clips
     {const f=await sink.getCanvas(first+Math.min(.5,srcMs/4000));if(f){s.pics=Array(n).fill(f.canvas);s.w=f.canvas.width;s.h=H;stripEvents.dispatchEvent(new Event('new'));}}queue2.push(async()=>{
-    for await(const f of sink.canvasesAtTimestamps(Array.from({length:n},(_,i)=>first+(i+.5)*s.step/1000))){if(f){s.pics[k]=f.canvas;s.w=f.canvas.width;s.h=H;}k++;if(k%4===0||k===n)stripEvents.dispatchEvent(new Event('new'));}s.done=true;});});run();return s;}
+    for await(const f of sink.canvasesAtTimestamps(Array.from({length:n},(_,i)=>first+(i+.5)*s.step/1000))){if(f){s.pics[k]=f.canvas;s.w=f.canvas.width;s.h=H;}k++;if(k%4===0||k===n)stripEvents.dispatchEvent(new Event('new'));}s.done=true;keepStrip(uri,s);});});run();})();return s;}
 // ---- light copies for the preview: small, and every half second a whole picture, so that jumping and playing are quick ----
 const light=new Map(),todo=[];let making=false,hold=()=>false;export const holdWhile=f=>hold=f;export const lightEvents=new EventTarget();
 export const lightOf=u=>light.get(u)?.path||null;
@@ -44,6 +49,8 @@ async function lighten(u,me){const t=await input(u).getPrimaryVideoTrack(),w=awa
 const queue=[],queue2=[];let busy=0;function run(){while(busy<4&&(queue.length||queue2.length)){busy++;(queue.shift()||queue2.shift())().catch(e=>console.warn('strip',e)).finally(()=>{busy--;run();});}}
 export async function thumb(uri,type,ms=0,h=270){if(type==='image'){const b=await createImageBitmap(await(await fetch(url(uri))).blob());const c=new OffscreenCanvas(Math.round(b.width/b.height*h),h);c.getContext('2d').drawImage(b,0,0,c.width,h);return c;}
   const t=await input(uri).getPrimaryVideoTrack();const f=await new MB.CanvasSink(t,{height:h,fit:'contain'}).getCanvas(await t.getFirstTimestamp()+ms/1000);return f?.canvas;}
+/** The larger picture of a file for the media list. */
+export async function poster(uri,make){const b=await recall(uri,'p');if(b)try{return await createImageBitmap(new Blob([b],{type:'image/jpeg'}));}catch{}const c=await make();if(c)blobOf(c,'image/jpeg',.86).then(async b=>keepIt(uri,'p',new Uint8Array(await b.arrayBuffer()))).catch(()=>{});return c;}
 export const blobOf=(c,type='image/jpeg',quality=.9)=>c.convertToBlob?c.convertToBlob({type,quality}):new Promise(r=>c.toBlob(r,type,quality));
 export const canvasUrl=async(c,q=.8)=>{const b=await blobOf(c,'image/jpeg',q);return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});};
 
@@ -60,7 +67,7 @@ export function whole(uri){let b=bufs.get(uri);if(b){bufs.delete(uri);bufs.set(u
     return o;})();bufs.set(uri,b);b.catch(()=>bufs.delete(uri));if(bufs.size>10)bufs.delete(bufs.keys().next().value);return b;}
 const waves=new Map();
 /** The loudest point of every 10 ms, 0..1. */
-export function wave(uri){let w=waves.get(uri);if(w!==undefined)return w;waves.set(uri,null);whole(uri).then(b=>{const d=b.getChannelData(0),n=Math.ceil(d.length/480),o=new Float32Array(n);for(let i=0;i<n;i++){let m=0;for(let k=i*480;k<Math.min(d.length,(i+1)*480);k+=4){const v=Math.abs(d[k]);if(v>m)m=v;}o[i]=m;}waves.set(uri,o);stripEvents.dispatchEvent(new Event('new'));}).catch(()=>waves.set(uri,new Float32Array(0)));return null;}
+export function wave(uri){let w=waves.get(uri);if(w!==undefined)return w;waves.set(uri,null);recall(uri,'w').then(q=>{if(q){const o=new Float32Array(q.length);for(let i=0;i<q.length;i++)o[i]=(q[i]/255)**2;waves.set(uri,o);stripEvents.dispatchEvent(new Event('new'));return;}return whole(uri).then(b=>{const d=b.getChannelData(0),n=Math.ceil(d.length/480),o=new Float32Array(n);for(let i=0;i<n;i++){let m=0;for(let k=i*480;k<Math.min(d.length,(i+1)*480);k+=4){const v=Math.abs(d[k]);if(v>m)m=v;}o[i]=m;}waves.set(uri,o);keepIt(uri,'w',Uint8Array.from(o,v=>Math.round(Math.sqrt(Math.min(1,v))*255)));stripEvents.dispatchEvent(new Event('new'));});}).catch(()=>waves.set(uri,new Float32Array(0)));return null;}
 
 const worker=new Worker(new URL('./soundwork.js',import.meta.url),{type:'module'}),wait=new Map();let wid=0;worker.onmessage=e=>{const w=wait.get(e.data.id);wait.delete(e.data.id);e.data.error?w[1](new Error(e.data.error)):w[0](e.data);};
 const made=new Map();
