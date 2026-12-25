@@ -537,7 +537,7 @@ class _WorkersPageState extends State<WorkersPage> {
                   child: Column(children: [
                     Row(children: [
                       const SizedBox(width: 4),
-                      const _DateDial(),
+                      const _DateBox(),
                       const SizedBox(width: 18),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -556,7 +556,9 @@ class _WorkersPageState extends State<WorkersPage> {
                         ]),
                       ),
                     ]),
-                    const SizedBox(height: 14),
+                    const Padding(
+                        padding: EdgeInsets.fromLTRB(8, 20, 8, 8),
+                        child: Divider(height: 1, thickness: 1, color: Color(0xFFDDE5F2))),
                     InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: () => _toPaySheet(context, m),
@@ -647,9 +649,9 @@ void _toPaySheet(BuildContext context, String m) {
   ]);
 }
 
-/// Today in a white dial: raised at the rim, sunk in the middle.
-class _DateDial extends StatelessWidget {
-  const _DateDial();
+/// Today in a white box: raised at the rim, sunk in the middle.
+class _DateBox extends StatelessWidget {
+  const _DateBox();
   @override
   Widget build(BuildContext context) {
     final d = DateTime.now();
@@ -657,7 +659,7 @@ class _DateDial extends StatelessWidget {
       width: 130,
       height: 130,
       child: CustomPaint(
-        painter: const _DialPainter(),
+        painter: const _DateBoxPainter(),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
               style: const TextStyle(color: Color(0xFF5B6780), fontSize: 12, height: 1.25, fontWeight: FontWeight.w500)),
@@ -670,26 +672,26 @@ class _DateDial extends StatelessWidget {
   }
 }
 
-class _DialPainter extends CustomPainter {
-  const _DialPainter();
+class _DateBoxPainter extends CustomPainter {
+  const _DateBoxPainter();
   @override
   void paint(Canvas c, Size s) {
-    final o = s.center(Offset.zero), r = s.width / 2, i = r - 13;
+    final box = Offset.zero & s;
+    final outer = RRect.fromRectAndRadius(box, const Radius.circular(28));
+    final inner = RRect.fromRectAndRadius(box.deflate(11), const Radius.circular(19));
     Paint soft(Color k, double b) => Paint()
       ..color = k
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, b);
-    c.drawCircle(o + const Offset(7, 9), r - 2, soft(const Color(0x330B2A6B), 9));
-    c.drawCircle(o + const Offset(-5, -5), r - 2, soft(Colors.white, 7));
-    final box = Rect.fromCircle(center: o, radius: r);
-    c.drawCircle(
-        o,
-        r,
+    c.drawRRect(outer.deflate(2).shift(const Offset(6, 8)), soft(const Color(0x330B2A6B), 9));
+    c.drawRRect(outer.deflate(2).shift(const Offset(-5, -5)), soft(Colors.white, 7));
+    c.drawRRect(
+        outer,
         Paint()
           ..shader = const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [Colors.white, Color(0xFFEBF0FA)]).createShader(box));
-    final well = Path()..addOval(Rect.fromCircle(center: o, radius: i));
+    final well = Path()..addRRect(inner);
     c.drawPath(
         well,
         Paint()
@@ -700,9 +702,8 @@ class _DialPainter extends CustomPainter {
     // the shadow inside the rim falls from the top left
     c.save();
     c.clipPath(well);
-    c.drawCircle(
-        o + const Offset(3, 4),
-        i + 4,
+    c.drawRRect(
+        inner.inflate(4).shift(const Offset(3, 4)),
         soft(const Color(0x260B2A6B), 4)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 8);
@@ -710,7 +711,7 @@ class _DialPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DialPainter o) => false;
+  bool shouldRepaint(_DateBoxPainter o) => false;
 }
 
 /// A worker's photo in a round line: green for present, red for absent, with a tick or a cross, and the name.
