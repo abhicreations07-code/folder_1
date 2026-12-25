@@ -1,6 +1,7 @@
 // Professional transitions and effects for the desktop app. Added to the lists of data.js when the app starts.
 import D from './data.js';
 import{TX}from'./trans.js';
+import cine from'./cine.js';
 // ---- shared pieces of the transitions ----
 const LIB=`
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -121,6 +122,7 @@ vec3 fx(vec2 u);void main(){vec4 k=texture2D(uTex,vUv);gl_FragColor=vec4(clamp(f
 `;
 const E=(id,name,group,b,pre='')=>({id,name,group,src:pre+'vec3 fx(vec2 u){vec3 k=S(u);'+b+'}'});
 const C='Cinema',WE='Wedding';
+PRO.push(...cine(T,mix2,MOVE));
 export const PROFX=[
  E(101,'Mist filter',C,'vec3 g=vec3(0.);for(int i=0;i<34;i++){float a=float(i)*2.39996;float r=sqrt((float(i)+.5)/34.)*.10;vec3 x=S(u+vec2(cos(a)/asp,sin(a))*r);g+=max(x-.35,0.)*1.35;}g/=34.;return scr(k*(1.-.04*uI),g*uI*1.15)+vec3(.02)*uI;'),
  E(102,'Anamorphic streaks',C,'vec3 g=vec3(0.);for(int i=-16;i<=16;i++){float f=float(i)/16.;vec3 x=S(u+vec2(f*.28,0.));g+=pow(max(x-.62,0.)*2.6,vec3(1.6))*(1.-abs(f));}return scr(k,g/16.*vec3(.45,.75,1.35)*uI*2.);'),
@@ -170,7 +172,7 @@ export const PROFX=[
 const fun=/^(Festive|Shapes|More)$/,name={Premium:'Premium',More:'Extra',Festive:'Festive'};
 const wed=/Petal|Blossom|Champagne|Gold spiral|Golden hour|Bloom|Glow|Lantern|Glitter|Glint|Bokeh|Sparkler/i;
 for(const t of D.transitions){if(wed.test(t.name)&&/Premium|Festive|Light/.test(t.group))t.group='Wedding';}
-const order=['Cinematic blur','Professional','Wedding','Cinematic','Camera','Premium','Light','Basic','Liquid','Glitch','3D','Action','Festive','Shapes','More'];
+const order=['Cinema','Film','Studio','Cinematic blur','Professional','Wedding','Cinematic','Camera','Premium','Light','Basic','Liquid','Glitch','3D','Action','Festive','Shapes','More'];
 for(const t of PRO)D.tr[t.id]=t.src;
 D.transitions=[...TX.map(t=>({id:t.id,name:t.name,group:t.group,x:1})),...[...PRO.map(({src,...t})=>({...t,pro:1})),...D.transitions].sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))];
 D.effects=[...PROFX.map(({src,...t})=>({...t,pro:1})),...D.effects];D.fxsrc=Object.fromEntries(PROFX.map(f=>[f.id,f.src]));
