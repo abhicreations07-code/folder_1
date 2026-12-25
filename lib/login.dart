@@ -144,9 +144,14 @@ class _LoginPageState extends State<LoginPage> {
                                         ? const [BoxShadow(color: Color(0x240B2A6B), blurRadius: 6, offset: Offset(0, 2))]
                                         : null,
                                   ),
-                                  child: Text(s ? 'Staff' : 'Owner',
-                                      style: TextStyle(
-                                          fontSize: 13.5, fontWeight: FontWeight.w500, color: staff == s ? C.nv : const Color(0xFF475569))),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(s ? Icons.person_rounded : Icons.storefront_rounded,
+                                        size: 18, color: staff == s ? C.nv : const Color(0xFF64748B)),
+                                    const SizedBox(width: 7),
+                                    Text(s ? 'Staff' : 'Owner',
+                                        style: TextStyle(
+                                            fontSize: 13.5, fontWeight: FontWeight.w500, color: staff == s ? C.nv : const Color(0xFF475569))),
+                                  ]),
                                 ),
                               ),
                             ),
@@ -154,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 7),
                       staff
-                          ? LoginField(sid, 'Staff ID', Icons.badge_outlined, key: const ValueKey('id'), kb: TextInputType.number)
+                          ? LoginField(sid, 'Staff ID', Icons.person_outline_rounded, key: const ValueKey('id'), kb: TextInputType.number)
                           : LoginField(email, 'Email', Icons.mail_outline_rounded, key: const ValueKey('em'), kb: TextInputType.emailAddress),
                       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
                       Align(
@@ -177,18 +182,17 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(width: 11),
                           Tooltip(
                             message: 'Login with Google',
-                            child: SizedBox(
-                              width: 58,
-                              height: 48,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    backgroundColor: Colors.white,
-                                    side: const BorderSide(color: Color(0xFFCFD9E8)),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                                onPressed: busy ? null : _google,
-                                child: const Text('G', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: C.nv)),
-                              ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: busy ? null : _google,
+                              // Google's own button picture, put in by the build
+                              child: Image.asset('assets/img/google.png',
+                                  height: 48,
+                                  width: 48,
+                                  semanticLabel: 'Login with Google',
+                                  errorBuilder: (_, __, ___) => const SizedBox(
+                                      width: 48,
+                                      child: Center(child: Text('Google', style: TextStyle(fontSize: 12.5, color: C.nv))))),
                             ),
                           ),
                         ],

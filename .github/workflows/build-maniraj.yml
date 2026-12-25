@@ -95,6 +95,14 @@ jobs:
           curl -fsSL -o assets/fonts/Ramabhadra-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ramabhadra/Ramabhadra-Regular.ttf
           ls -la assets/fonts
 
+      - name: Google's own sign-in button picture
+        run: |
+          curl -fsSL -o /tmp/g.zip https://developers.google.com/static/identity/images/signin-assets.zip
+          unzip -q -o /tmp/g.zip -d /tmp/g
+          find /tmp/g -iname '*android*light*_na*.png' | sort | tee /tmp/g.txt
+          f=$(grep -i '4x' /tmp/g.txt | grep -i '_sq_' | head -1); [ -n "$f" ] || f=$(grep -i '4x' /tmp/g.txt | head -1); test -n "$f"
+          cp "$f" assets/img/google.png; file assets/img/google.png
+
       - name: Get packages
         run: flutter pub get 2>&1 | tee ci-pub.log; test ${PIPESTATUS[0]} -eq 0
 
