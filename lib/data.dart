@@ -338,6 +338,23 @@ class Store extends ChangeNotifier {
   final Shop shop = Shop();
   late SharedPreferences _p;
   bool loaded = false;
+  bool damaged = false; // some saved bills could not be read; then nothing counts as deleted
+
+  /// Bills that came from the owner's other phone.
+  Future<void> applyCloud(List<Bill> put, Set<String> del) async {
+    if (put.isEmpty && del.isEmpty) return;
+    bills.removeWhere((b) => del.contains(b.id));
+    for (final b in put) {
+      final i = bills.indexWhere((x) => x.id == b.id);
+      if (i >= 0) {
+        bills[i] = b;
+      } else {
+        bills.add(b);
+      }
+    }
+    await _saveBills();
+    notifyListeners();
+  }
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
@@ -345,10 +362,19 @@ class Store extends ChangeNotifier {
     if (raw != null) {
       try {
         final l = jsonDecode(raw) as List;
-        bills
-          ..clear()
-          ..addAll(l.map((e) => Bill.fromJson(e as Map)));
-      } catch (_) {}
+        bills.clear();
+        for (final e in l) {
+          try {
+            bills.add(Bill.fromJson(e as Map));
+          } catch (_) {
+            damaged = true; // the other bills still open
+          }
+        }
+      } catch (_) {
+        damaged = true;
+      }
+      // keep the text as it was, before anything is written over it
+      if (damaged) await _p.setString('bills_damaged', raw);
     }
     final s = _p.getString('shop');
     if (s != null) {

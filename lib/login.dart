@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'cloud.dart';
 import 'data.dart';
@@ -68,6 +69,34 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _google() async {
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    final g = GoogleSignIn(
+        scopes: const ['email'], serverClientId: '1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com');
+    try {
+      await g.signOut(); // so that the account can be chosen
+      final a = await g.signIn();
+      if (a == null) return;
+      final t = (await a.authentication).idToken;
+      if (t == null) throw CloudErr(1, 'Google login did not finish. Use email and password.');
+      await cloud.ownerGoogle(t);
+      if (mounted) _goStart(context);
+    } on CloudErr catch (e) {
+      if (mounted) setState(() => err = e.msg);
+    } on PlatformException catch (e) {
+      if (mounted) {
+        setState(() => err = e.code == 'network_error'
+            ? 'No internet. Check and try again.'
+            : 'Google login is not switched on yet. Use email and password.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: darkIcons.copyWith(statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
@@ -130,15 +159,36 @@ class _LoginPageState extends State<LoginPage> {
                       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
                       if (err != null) ErrLine(err!),
                       const SizedBox(height: 18),
-                      BigBtn('Login', busy: busy, onTap: _login),
+                      Row(children: [
+                        Expanded(child: BigBtn('Login', busy: busy, onTap: _login)),
+                        if (!staff) ...[
+                          const SizedBox(width: 11),
+                          Tooltip(
+                            message: 'Login with Google',
+                            child: SizedBox(
+                              width: 58,
+                              height: 52,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    backgroundColor: Colors.white,
+                                    side: const BorderSide(color: Color(0xFFCFD9E8)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                                onPressed: busy ? null : _google,
+                                child: const Text('G', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: C.nv)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ]),
                       const SizedBox(height: 8),
                       if (staff) ...[
                         _link('New staff?  ', 'Create ID',
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage()))),
-                        const Text('Forgot the password? Ask the owner for a new one.',
-                            textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.4, color: C.ink)),
+                        _link('', 'Forgot password?',
+                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPage(id: sid.text.trim())))),
                       ] else
-                        _link('First time or forgot password?  ', 'Shop code',
+                        _link('First time / forgot?  ', 'Shop code',
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage()))),
                       if (!staff && cloud.hadApp)
                         TextButton(
@@ -335,10 +385,69 @@ class _ShopCodePageState extends State<ShopCodePage> {
           const SizedBox(height: 8),
           LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
           LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'New password (6 letters or more)', Icons.lock_outline_rounded, secret: true, onDone: _go),
+          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
           if (err != null) ErrLine(err!),
           const SizedBox(height: 22),
           BigBtn('Save and open', busy: busy, onTap: _go),
+        ]),
+      );
+}
+
+/* ---------------- STAFF: FORGOT PASSWORD ---------------- */
+
+/// ID, email and the person's own face are enough to choose a new password.
+class ForgotPage extends StatefulWidget {
+  final String id;
+  const ForgotPage({super.key, this.id = ''});
+  @override
+  State<ForgotPage> createState() => _ForgotPageState();
+}
+
+class _ForgotPageState extends State<ForgotPage> {
+  late final sid = TextEditingController(text: widget.id);
+  final email = TextEditingController(), pw = TextEditingController();
+  bool busy = false;
+  String? err;
+
+  Future<void> _go() async {
+    FocusScope.of(context).unfocus();
+    final e = sid.text.trim().isEmpty
+        ? 'Enter your staff ID.'
+        : email.text.trim().isEmpty
+            ? 'Enter the email you gave when you made the ID.'
+            : pw.text.length < 6
+                ? 'Password must have 6 letters or more.'
+                : null;
+    setState(() => err = e);
+    if (e != null) return;
+    final s = await Navigator.push<FaceShots>(
+        context, MaterialPageRoute(builder: (_) => const FaceScanPage(register: false, title: 'Show your face')));
+    if (s == null || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await cloud.forgot(sid.text.trim(), email.text.trim(), pw.text, s.emb.first);
+      if (mounted) _goStart(context);
+    } on CloudErr catch (e) {
+      if (mounted) setState(() => err = e.status == 403 ? 'ID, email or face did not match. Check and try again.' : e.msg);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        appBar: whiteBar(context, 'New password'),
+        body: ListView(padding: const EdgeInsets.fromLTRB(26, 10, 26, 30), children: [
+          const Text('Choose a new password yourself. Your face shows that it is you.',
+              style: TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
+          const SizedBox(height: 8),
+          LoginField(sid, 'Staff ID', Icons.badge_outlined, kb: TextInputType.number),
+          LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
+          if (err != null) ErrLine(err!),
+          const SizedBox(height: 22),
+          BigBtn('Show face and save', ic: Icons.face_rounded, busy: busy, onTap: _go),
         ]),
       );
 }
@@ -402,7 +511,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
           LoginField(name, 'Name', Icons.person_outline_rounded, cap: TextCapitalization.words),
           LoginField(phone, 'Phone number', Icons.call_outlined, kb: TextInputType.phone),
           LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'New password (6 letters or more)', Icons.lock_outline_rounded, secret: true),
+          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true),
           const Padding(
               padding: EdgeInsets.fromLTRB(2, 18, 2, 9),
               child: Text('Work', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink))),
@@ -941,4 +1050,37 @@ class _AskState extends State<_Ask> {
       ]),
     );
   }
+}
+
+/// A small cloud on the home page: are the bills safe on the server?
+class SavedSign extends StatelessWidget {
+  const SavedSign({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: cloud,
+        builder: (_, __) {
+          final p = cloud.problem;
+          final (ic, col, msg) = !cloud.owner
+              ? (Icons.cloud_off_rounded, const Color(0xFFFFC9C9), 'Bills are only on this phone. Login as owner to save them on the server.')
+              : p == null && cloud.saved == null
+                  ? (Icons.cloud_sync_rounded, Colors.white, 'Saving...')
+                  : p == null
+                      ? (Icons.cloud_done_rounded, const Color(0xFF9BE8B4), 'All bills are saved on the server · ${clock(cloud.saved!.millisecondsSinceEpoch)}')
+                      : p.status == 0
+                          ? (Icons.cloud_off_rounded, const Color(0xFFFFE08A), 'No internet. Bills are safe on this phone and go to the server when internet comes.')
+                          : (Icons.cloud_off_rounded, const Color(0xFFFFC9C9), p.status == 401 ? 'Please login again to save bills on the server.' : p.msg);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (!cloud.owner || p?.status == 401) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+              } else {
+                cloud.sync();
+              }
+              toast(context, msg);
+            },
+            child: Padding(padding: const EdgeInsets.all(5), child: Icon(ic, size: 23, color: col)),
+          );
+        },
+      );
 }

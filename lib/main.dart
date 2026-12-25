@@ -415,6 +415,8 @@ class _ShellState extends State<Shell> {
           const SizedBox(width: 12),
           const _TeluguTitle(),
           const Spacer(),
+          const SavedSign(),
+          const SizedBox(width: 10),
           ColorFiltered(
             colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
             child: Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
