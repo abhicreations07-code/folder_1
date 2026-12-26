@@ -1,6 +1,6 @@
 mkdir -p out; P=com.abhicreations.chinnari
-A="timeout 25 adb"
-timeout 120 adb install -r build/app/outputs/flutter-apk/app-release.apk
+A="timeout 60 adb"
+adb wait-for-device; for k in 1 2 3; do adb devices; timeout 200 adb install -r build/app/outputs/flutter-apk/app-release.apk && break; adb kill-server; sleep 8; adb start-server; done
 shot() { $A exec-out screencap -p > out/$1.png; echo "shot $1"; }
 tap() { $A shell input tap $1 $2; sleep 3; }
 $A logcat -c; $A shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14; shot 0_banner
