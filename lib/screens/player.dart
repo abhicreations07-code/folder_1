@@ -559,7 +559,7 @@ class _PlayerPageState extends State<PlayerPage> {
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
         // reels video లాగా — ఏ బొమ్మ అయినా పైన time గీత దాకా screen మొత్తం నిండుగా, ఖాళీ లేకుండా
-        img != null ? pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: img == s.reel ? px : (px * 1.5).round(), clearPlaceholder: true) : art,
+        img != null ? pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: px, clearPlaceholder: true) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
