@@ -110,6 +110,7 @@ jobs:
       - name: Build
         run: flutter build apk --release -t lib/smoke.dart --target-platform android-x64 2>&1 | tail -20; test ${PIPESTATUS[0]} -eq 0
       - name: Phone
+        timeout-minutes: 9
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
