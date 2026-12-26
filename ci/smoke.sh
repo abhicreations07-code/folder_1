@@ -10,4 +10,5 @@ sleep 8; shot 3_video_next
 tap 760 210; sleep 3; shot 4_flow
 tap 135 2170; sleep 5; shot 5_nav_home
 $A logcat -d | grep -E "FATAL|E flutter|E/flutter" | tail -40 > out/log.txt; cat out/log.txt
+[ "$(stat -c%s out/2_video.png)" -gt 30000 ] && [ "$(stat -c%s out/4_flow.png)" -gt 30000 ] && touch out/ok
 true

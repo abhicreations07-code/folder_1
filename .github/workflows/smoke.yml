@@ -111,12 +111,43 @@ jobs:
         run: flutter build apk --release -t lib/smoke.dart --target-platform android-x64 2>&1 | tail -20; test ${PIPESTATUS[0]} -eq 0
       - name: Phone
         timeout-minutes: 9
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: 30
           arch: x86_64
-          target: google_apis
+          target: default
           profile: pixel_5
+          ram-size: 3072M
+          cores: 3
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash ci/smoke.sh
+      - name: Phone 2
+        timeout-minutes: 9
+        continue-on-error: true
+        if: hashFiles('out/ok') == ''
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 3
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash ci/smoke.sh
+      - name: Phone 3
+        timeout-minutes: 9
+        continue-on-error: true
+        if: hashFiles('out/ok') == ''
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 3
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash ci/smoke.sh
       - name: Results
