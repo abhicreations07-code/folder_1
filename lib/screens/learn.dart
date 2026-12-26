@@ -1035,7 +1035,7 @@ class _VideoReelsState extends State<VideoReels> {
             child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80000000), Color(0x00000000)])))),
           ),
           Positioned.fill(child: Builder(builder: (ctx) => Stack(children: [_bar(MediaQuery.of(ctx).padding.bottom)]))),
-          if (!widget.embedded) Positioned(top: top + 8, left: 10, child: _backBtn(context)),
+          if (!widget.embedded && widget.header == null) Positioned(top: top + 8, left: 10, child: _backBtn(context)),
           if (widget.header != null) Positioned(top: top + 4, left: 0, right: 0, child: widget.header!),
         ]),
       ),
