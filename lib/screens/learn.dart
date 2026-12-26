@@ -1266,9 +1266,9 @@ class _VideoPageState extends State<_VideoPage> {
         else if (widget.active)
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
         // అక్షరాల వెనుక మాత్రమే నీడ; అంచు దగ్గర ఉండదు — scroll లో నల్ల పట్టీ కనిపించదు
-        const IgnorePointer(
+        IgnorePointer(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x73000000), Color(0x00000000)], stops: [.62, .88, 1])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _song ? const [Color(0x00000000), Color(0x99000000), Color(0x00000000)] : const [Color(0x00000000), Color(0x73000000), Color(0x00000000)], stops: _song ? const [.55, .88, 1] : const [.62, .88, 1])),
           ),
         ),
         if (_ready)
@@ -1290,6 +1290,8 @@ class _VideoPageState extends State<_VideoPage> {
               builder: (_, __, ___) => _side(Icons.visibility_outlined, _fmtViews(Cloud.views[widget.l.id] ?? 0), Colors.white, () {}),
             ),
             _side(Store.I.liked(VideoReels.refOf(widget.l)) ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked(VideoReels.refOf(widget.l)) ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike(VideoReels.refOf(widget.l)))),
+            // పాట video: Music Flow వరుసే — Like, Share, Save, Sound
+            if (_song) _side(Icons.share_outlined, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
               if (widget.l.demo) {
                 toast(context, 'ఇది sample video');
@@ -1307,7 +1309,7 @@ class _VideoPageState extends State<_VideoPage> {
                 if (mounted) toast(context, 'Save కాలేదు', ok: false);
               }
             }),
-            _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
+            if (!_song) _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
             if (_song)
               _side(_mute ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', Colors.white, () {
                 setState(() => _mute = !_mute);
@@ -1322,8 +1324,8 @@ class _VideoPageState extends State<_VideoPage> {
           bottom: bottom + (_song ? 84 : 38),
           child: Row(children: [
             Container(
-              width: 44,
-              height: 44,
+              width: _song ? 42 : 44,
+              height: _song ? 42 : 44,
               padding: const EdgeInsets.all(2.5),
               decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
               child: Container(
@@ -1332,7 +1334,7 @@ class _VideoPageState extends State<_VideoPage> {
                 child: Container(
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                   alignment: Alignment.center,
-                  child: Image.asset('assets/icons/logo_full.png', width: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  child: Image.asset('assets/icons/logo_full.png', width: _song ? 27 : 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),
             ),
