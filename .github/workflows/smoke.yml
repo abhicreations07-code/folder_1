@@ -1,8 +1,8 @@
-name: Build APK
+name: Chinnari on a phone
 
 on:
   push:
-    branches: [chinnari]
+    branches: [chinnari-smoke]
   workflow_dispatch:
 
 permissions:
@@ -102,35 +102,24 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-analyze.log
 
-      - name: Build APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$((3000 + ${{ github.run_number }})) 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
-
-      - name: Rename APK
+      - name: KVM
         run: |
-          ls -la build/app/outputs/flutter-apk/
-          # అన్ని phones కి ఒకే APK (కొత్తవి + పాతవి)
-          cp build/app/outputs/flutter-apk/app-release.apk Chinnari.apk
-
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Build
+        run: flutter build apk --release -t lib/smoke.dart --target-platform android-x64 2>&1 | tail -20
+      - name: Phone
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          tag_name: chinnari-build-${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: Chinnari build ${{ github.run_number }}
-          body: Download Chinnari.apk below and install on your phone.
-          files: Chinnari.apk
-          make_latest: false
-
-      - name: Save logs on failure
-        if: failure()
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash ci/smoke.sh
+      - name: Results
+        if: always()
         run: |
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          mkdir -p /tmp/logs && cp ci-*.log /tmp/logs/ 2>/dev/null || true
-          git fetch origin ci-logs || true
-          git checkout -B ci-logs
-          git rm -r -q --cached . || true
-          rm -rf ./* .github 2>/dev/null || true
-          cp /tmp/logs/* . 2>/dev/null || echo "no logs" > ci-none.log
-          echo "run ${{ github.run_number }} sha ${{ github.sha }}" > RUN.txt
-          git add -A && git commit -q -m "logs run ${{ github.run_number }}" && git push -f origin ci-logs
+          mkdir -p out; cd out; git init -q -b chinnari-shots; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
+          git add -A; git commit -q -m shots --allow-empty; git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" chinnari-shots
