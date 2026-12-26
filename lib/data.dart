@@ -55,12 +55,13 @@ class Song {
   String? thumb; // 700 × 1000 బొమ్మ path
   String? cover; // player పైన cover బొమ్మ
   String? reel; // Music Flow (reels) బొమ్మ — 1080 × 2340
+  String? video; // పాట video — player లో Video నొక్కితే reels లాగా
   String color;
   double order; // server లో వరుస (-1 = మామూలు వరుస)
-  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.reel, this.color = 'teal', this.order = -1});
+  Song({required this.id, required this.title, this.subtitle = '', this.media, this.thumb, this.cover, this.reel, this.video, this.color = 'teal', this.order = -1});
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'reel': reel, 'color': color, 'order': order};
+      {'id': id, 'title': title, 'subtitle': subtitle, 'media': media, 'thumb': thumb, 'cover': cover, 'reel': reel, 'video': video, 'color': color, 'order': order};
 
   /// server కి పంపే వివరాలు (phone లోని file paths పంపం)
   Map<String, dynamic> toCloud(int c, String sec) => {
@@ -74,6 +75,7 @@ class Song {
         'thumb': isUrl(thumb) ? thumb : null,
         'cover': isUrl(cover) ? cover : null,
         'reel': isUrl(reel) ? reel : null,
+        'video': isUrl(video) ? video : null,
         'deleted': false,
       };
 
@@ -87,11 +89,13 @@ class Song {
         thumb: m['thumb'] as String?,
         cover: m['cover'] as String?,
         reel: m['reel'] as String?,
+        video: m['video'] as String?,
         color: (m['color'] as String?) ?? 'teal',
         order: (m['order'] as num?)?.toDouble() ?? -1,
       );
 
   bool get hasAudio => ok(media);
+  bool get hasVideo => ok(video);
   String? get image => ok(thumb) ? thumb : null;
   String? get coverImage => ok(cover) ? cover : image;
   /// Music Flow: reels బొమ్మ ఉంటే అది, లేకపోతే thumbnail
@@ -858,6 +862,7 @@ class Store extends ChangeNotifier {
       if (d.containsKey('thumb')) s.thumb = (d['thumb'] as String?) ?? (Song.isUrl(s.thumb) ? null : s.thumb);
       if (d.containsKey('cover')) s.cover = (d['cover'] as String?) ?? (Song.isUrl(s.cover) ? null : s.cover);
       if (d.containsKey('reel')) s.reel = (d['reel'] as String?) ?? (Song.isUrl(s.reel) ? null : s.reel);
+      if (d.containsKey('video')) s.video = (d['video'] as String?) ?? (Song.isUrl(s.video) ? null : s.video);
       songs(c, sec).add(s);
     });
     for (final l in lib.values) {

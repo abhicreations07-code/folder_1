@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:video_compress/video_compress.dart';
 
 import '../audio.dart';
 import '../cloud.dart';
 import '../cloud_config.dart';
 import '../data.dart';
+import '../faststart.dart';
 import '../ui.dart';
 import 'lessons_admin.dart';
 import 'show_hide_admin.dart';
@@ -616,6 +618,43 @@ class _AdminPanelState extends State<_AdminPanel> {
       await _save(s, had ? 'Successfully replaced reels image' : 'Successfully uploaded reels image');
     }
 
+    // పాట video — 720p కి చిన్నగా చేసి, మొదటి seconds రాగానే play అయ్యేలా పంపుతుంది
+    Future<void> upVideo() async {
+      if (Cloud.ready && !Cloud.admin) {
+        await _send('', 'videos');
+        return;
+      }
+      final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
+      if (x == null || !mounted) return;
+      final had = s.video != null;
+      var path = x.path;
+      try {
+        path = await withUploadPopup(context, 'Preparing video…', (progress) async {
+          final sub = VideoCompress.compressProgress$.subscribe((p) => progress((p / 100).clamp(0.0, 1.0).toDouble()));
+          try {
+            final info = await VideoCompress.compressVideo(x.path, quality: VideoQuality.Res1280x720Quality, deleteOrigin: false, includeAudio: true, frameRate: 30).timeout(const Duration(minutes: 6), onTimeout: () {
+              VideoCompress.cancelCompression();
+              return null;
+            });
+            final f = info?.file;
+            if (f != null && await f.exists() && await f.length() > 0 && await f.length() < await File(x.path).length()) return f.path;
+          } catch (_) {
+            // చిన్నగా చేయలేకపోతే అసలు video నే
+          } finally {
+            sub.unsubscribe();
+          }
+          return x.path;
+        });
+        path = await fastStart(path);
+      } catch (_) {}
+      // internet లేకపోతే ఈ phone లోనే ఉంచుతాం
+      if (!Cloud.ready) path = await Store.I.keepFile(path);
+      final p = await _send(path, 'videos');
+      if (p == null) return;
+      s.video = p;
+      await _save(s, had ? 'Successfully replaced video' : 'Successfully uploaded video');
+    }
+
     // ఒక్కో పని — icon + పేరు, ఉంటే ఆకుపచ్చ ✓
     Widget act(IconData ic, String label, bool done, VoidCallback f) => Expanded(
           child: Pressable(
@@ -712,6 +751,8 @@ class _AdminPanelState extends State<_AdminPanel> {
                       act(Icons.crop_square_rounded, 'Cover', s.cover != null, upCover),
                       const SizedBox(width: 6),
                       act(Icons.smartphone_rounded, 'Reels', s.reel != null, upReel),
+                      const SizedBox(width: 6),
+                      act(Icons.smart_display_outlined, 'Video', s.video != null, upVideo),
                       const SizedBox(width: 2),
                         PopupMenuButton<String>(
                           color: C.card2,
@@ -729,6 +770,9 @@ class _AdminPanelState extends State<_AdminPanel> {
                             } else if (v == 'cover') {
                               s.cover = null;
                               Store.I.putSong(_cls, _sec, s);
+                            } else if (v == 'video') {
+                              s.video = null;
+                              await _save(s, 'Video removed');
                             } else if (v == 'img') {
                               s.thumb = null;
                               Store.I.putSong(_cls, _sec, s);
@@ -752,6 +796,7 @@ class _AdminPanelState extends State<_AdminPanel> {
                             const PopupMenuItem(value: 'name', child: Text('Edit title / subtitle')),
                             if (s.cover != null) const PopupMenuItem(value: 'cover', child: Text('Remove cover')),
                             if (s.thumb != null) const PopupMenuItem(value: 'img', child: Text('Remove thumbnail')),
+                            if (s.video != null) const PopupMenuItem(value: 'video', child: Text('Remove video')),
                             const PopupMenuItem(value: 'del', child: Text('Delete song', style: TextStyle(color: C.red))),
                           ],
                         ),
@@ -831,7 +876,7 @@ class _AdminPanelState extends State<_AdminPanel> {
       return null;
     }
     try {
-      final url = await withUploadPopup(context, folder == 'audio' ? 'Uploading MP3…' : 'Uploading image…',
+      final url = await withUploadPopup(context, folder == 'audio' ? 'Uploading MP3…' : folder == 'videos' ? 'Uploading video…' : 'Uploading image…',
           (progress) => Cloud.upload(local, folder, onProgress: progress));
       try {
         await File(local).delete();

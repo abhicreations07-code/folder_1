@@ -875,7 +875,12 @@ class VideoReels extends StatefulWidget {
   final List<Lesson> items;
   final int start;
   final bool embedded; // Reels tab లో — back button, nav bar లేకుండా
-  const VideoReels({super.key, required this.items, required this.start, this.embedded = false});
+  final Widget? header; // పాట player లో — పైన Song | Video | Music Flow
+  final ValueChanged<int>? onIndex;
+  const VideoReels({super.key, required this.items, required this.start, this.embedded = false, this.header, this.onIndex});
+
+  /// పాట videos కి పాట ref నే (like, views రెండూ పాటతో కలిసే ఉంటాయి); పాఠాలకి 'L|id'
+  static String refOf(Lesson l) => l.grp == 'song' ? l.id : 'L|${l.id}';
 
   static _VideoReelsState? _active;
   /// Watch Together: host చెప్పిన video, అదే చోటు
@@ -908,8 +913,8 @@ class _VideoReelsState extends State<VideoReels> {
   void initState() {
     super.initState();
     VideoReels._active = this;
-    Store.I.played('L|${widget.items[widget.start].id}');
-    _view(widget.start);
+    Store.I.played(VideoReels.refOf(widget.items[widget.start]));
+    if (widget.items[widget.start].grp != 'song') _view(widget.start); // పాట తెరిచినప్పుడే view లెక్క అయింది
     Cloud.loadViews();
     _warmNext(widget.start);
   }
@@ -1002,7 +1007,8 @@ class _VideoReelsState extends State<VideoReels> {
               });
               _warmNext(i);
               _view(i);
-              Store.I.played('L|${widget.items[i].id}');
+              Store.I.played(VideoReels.refOf(widget.items[i]));
+              widget.onIndex?.call(i);
               for (final j in [i + 1, i + 2]) {
                 if (j < widget.items.length && Lesson.isSrc(widget.items[j].thumb)) warmImage(context, widget.items[j].thumb, width: 300);
               }
@@ -1030,6 +1036,7 @@ class _VideoReelsState extends State<VideoReels> {
           ),
           Positioned.fill(child: Builder(builder: (ctx) => Stack(children: [_bar(MediaQuery.of(ctx).padding.bottom)]))),
           if (!widget.embedded) Positioned(top: top + 8, left: 10, child: _backBtn(context)),
+          if (widget.header != null) Positioned(top: top + 4, left: 0, right: 0, child: widget.header!),
         ]),
       ),
     );
@@ -1060,7 +1067,7 @@ class _VideoPageState extends State<_VideoPage> {
   void _pub() {
     final code = Store.I.room;
     final c = _v;
-    if (code == null || !Store.I.roomHost || !widget.active || c == null || !_ready) return;
+    if (widget.l.grp == 'song' || code == null || !Store.I.roomHost || !widget.active || c == null || !_ready) return;
     Cloud.publish(code, songRef: 'L|${widget.l.id}', playing: c.value.isPlaying, posMs: c.value.position.inMilliseconds);
   }
 
@@ -1091,6 +1098,8 @@ class _VideoPageState extends State<_VideoPage> {
         ? VideoPlayerController.asset(src.substring(6))
         : hit != null && File(hit).existsSync()
             ? VideoPlayerController.file(File(hit)) // phone లో ఉంది — వెంటనే play
+            : !Song.isUrl(src)
+            ? VideoPlayerController.file(File(src))
             : VideoPlayerController.networkUrl(Uri.parse(src));
     _v = c;
     c.initialize().then((_) {
@@ -1149,6 +1158,7 @@ class _VideoPageState extends State<_VideoPage> {
   }
 
   String _subtitle(Lesson l) {
+    if (l.grp == 'song') return '${clsName(l.cls)} · ${kSecShort[l.subj] ?? 'Songs'}';
     final m = (kGroups[l.grp] ?? const <Subj>[]).where((x) => x.id == l.subj);
     final String? subj = m.isEmpty ? null : m.first.name;
     if (l.cls == 0) return [kGrpNames[l.grp] ?? 'Chinnari', if (subj != null && subj != kGrpNames[l.grp]) subj].join(' · ');
@@ -1188,7 +1198,9 @@ class _VideoPageState extends State<_VideoPage> {
         if (_ready)
           LayoutBuilder(builder: (_, box) {
             // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
-            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
+            // పాట video అడ్డంగా ఉంటే కత్తిరించకుండా మొత్తం, వెనుక మసకగా పాట బొమ్మ
+            final wide = widget.l.grp == 'song' && c.value.size.width > c.value.size.height;
+            return SizedBox.expand(child: FittedBox(fit: wide ? BoxFit.contain : BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
         else if (widget.active)
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
@@ -1216,7 +1228,7 @@ class _VideoPageState extends State<_VideoPage> {
               valueListenable: Cloud.viewsTick,
               builder: (_, __, ___) => _side(Icons.visibility_outlined, _fmtViews(Cloud.views[widget.l.id] ?? 0), Colors.white, () {}),
             ),
-            _side(Store.I.liked('L|${widget.l.id}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked('L|${widget.l.id}') ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike('L|${widget.l.id}'))),
+            _side(Store.I.liked(VideoReels.refOf(widget.l)) ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked(VideoReels.refOf(widget.l)) ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike(VideoReels.refOf(widget.l)))),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
               if (widget.l.demo) {
                 toast(context, 'ఇది sample video');

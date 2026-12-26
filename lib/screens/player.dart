@@ -15,6 +15,7 @@ import '../cloud.dart';
 import '../data.dart';
 import '../main.dart';
 import '../ui.dart';
+import 'learn.dart';
 import 'lists.dart';
 
 /// Premium Audio Player
@@ -44,7 +45,8 @@ class _PlayerPageState extends State<PlayerPage> {
   late int _idx = widget.start.clamp(0, widget.list.length - 1).toInt();
   late PageController _pc = PageController(initialPage: _idx);
   PageController? _fc; // Music Flow (reels) కోసం
-  bool _flow = false;
+  int _mode = 0; // 0 Song, 1 Video, 2 Music Flow
+  bool get _flow => _mode == 2;
   final List<PageController> _old = [];
   bool _auto = false; // button తో మారుస్తున్నప్పుడు swipe గా లెక్కించకూడదు
   bool _playing = false;
@@ -183,6 +185,10 @@ class _PlayerPageState extends State<PlayerPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _play(_idx);
       if (widget.startMs > 0 && _cur.song.hasAudio) await _ap.seek(Duration(milliseconds: widget.startMs));
+      if (!_cur.song.hasAudio && _cur.song.hasVideo && mounted) {
+        _openVideo(); // MP3 లేకపోతే నేరుగా video
+        return;
+      }
       if (!widget.startPlaying && _playing) {
         await _ap.pause();
         if (mounted) setState(() {
@@ -204,6 +210,11 @@ class _PlayerPageState extends State<PlayerPage> {
   Future<bool> _remote(String ref, bool playing, int posMs) async {
     final i = _items.indexWhere((p) => p.ref == ref);
     if (i < 0) return false;
+    if (_mode == 1 && playing) {
+      _resume = false; // host పాట మొదలుపెట్టాడు — video ఆపి పాటకి
+      _vAt = _vPicks.indexWhere((p) => p.ref == _cur.ref).clamp(0, _vPicks.length).toInt();
+      _setMode(0);
+    }
     if (i != _idx) await _play(i, remote: true);
     if (!mounted || !_cur.song.hasAudio) return true;
     if ((_pos.inMilliseconds - posMs).abs() > 700) {
@@ -273,6 +284,12 @@ class _PlayerPageState extends State<PlayerPage> {
       Store.I.played(_cur.ref);
       await _ap.playSrc(s.media!);
       if (!mounted || _idx != i) return; // ఈ లోపు వేరే పాటకి swipe చేశారు
+      if (_mode == 1) {
+        // పాట load అయ్యేలోపే Video నొక్కారు — పాట వెనుక వినిపించకూడదు
+        _resume = true;
+        await _ap.pause();
+        return;
+      }
       setState(() => _playing = true);
       Cloud.logPlay(id: s.id, title: s.title, cls: _cur.cls, sec: _cur.sec);
       _since = DateTime.now();
@@ -336,26 +353,91 @@ class _PlayerPageState extends State<PlayerPage> {
 
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-  void _setFlow(bool on) {
-    if (on == _flow) return;
+  // ───────── Song | Video | Music Flow ─────────
+  List<Pick> _vPicks = const []; // ఈ జాబితాలో video ఉన్న పాటలు
+  List<Lesson> _vids = const [];
+  int _vStart = 0, _vAt = 0;
+  bool _resume = false; // video కి వెళ్ళేముందు పాట play అవుతోందా
+
+  void _setMode(int m) {
+    if (m == _mode) return;
+    if (m == 1) return _openVideo();
+    final from = _mode;
+    var idx = _idx;
+    if (from == 1 && _vPicks.isNotEmpty) {
+      final i = _items.indexOf(_vPicks[_vAt.clamp(0, _vPicks.length - 1).toInt()]);
+      if (i >= 0) idx = i;
+    }
+    final moved = idx != _idx;
     setState(() {
-      if (on) {
+      _idx = idx;
+      if (m == 2) {
         if (_fc != null) _old.add(_fc!);
-        _fc = PageController(initialPage: _idx);
+        _fc = PageController(initialPage: idx);
       } else {
         _old.add(_pc);
-        _pc = PageController(initialPage: _idx);
+        _pc = PageController(initialPage: idx);
       }
-      _flow = on;
+      _mode = m;
     });
+    if (from != 1) return;
+    // Video లో వేరే పాటకి వెళ్ళి ఉంటే ఆ పాటే; లేకపోతే ఆపిన చోటి నుంచే
+    if (moved) {
+      _play(idx);
+    } else if (_resume && !_playing && _cur.song.hasAudio) {
+      _toggle();
+    }
   }
+
+  void _openVideo() {
+    if (!_cur.song.hasVideo) {
+      toast(context, 'ఈ పాట video త్వరలో వస్తుంది');
+      return;
+    }
+    _resume = _playing;
+    if (_playing) _toggle(); // పాట, video రెండూ ఒకేసారి వినిపించకూడదు
+    _vPicks = [for (final p in _items) if (p.song.hasVideo) p];
+    _vids = [
+      for (final p in _vPicks)
+        Lesson(id: p.ref, cls: p.cls, grp: 'song', subj: p.sec, title: p.song.title, thumb: p.song.reelImage, video: p.song.video),
+    ];
+    _vStart = _vAt = _vPicks.indexOf(_cur).clamp(0, _vPicks.length - 1).toInt();
+    setState(() => _mode = 1);
+  }
+
+  /// Video — మిగతా reels లాగానే screen మొత్తం, పైకి swipe చేస్తే తర్వాతి పాట video
+  Widget _videoView() => VideoReels(
+        key: const ValueKey('video'),
+        items: _vids,
+        start: _vStart,
+        embedded: true,
+        header: _topBar(() => _setMode(0)),
+        onIndex: (i) => _vAt = i,
+      );
+
+  /// పై వరుస — మూడు చోట్లా ఒకే చోట, మార్చినప్పుడు కదలదు
+  Widget _topBar(VoidCallback back) => SizedBox(
+        height: 48,
+        child: Row(children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: Pressable(
+              onTap: back,
+              // box లేకుండా — arrow మాత్రమే
+              child: const SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_back_rounded, size: 26, color: Colors.white, shadows: [Shadow(color: Color(0x66000000), blurRadius: 8)])),
+            ),
+          ),
+          Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: _modePill()))),
+          const SizedBox(width: 50),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_flow,
+      canPop: _mode == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _flow) _setFlow(false);
+        if (!didPop && _mode != 0) _setMode(0);
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
@@ -363,32 +445,42 @@ class _PlayerPageState extends State<PlayerPage> {
           duration: const Duration(milliseconds: 320),
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
-          child: _flow ? _flowView(context) : _songView(context),
+          child: _mode == 1 ? _videoView() : (_flow ? _flowView(context) : _songView(context)),
         ),
       ),
     );
   }
 
-  /// పైన Song | Music Flow
+  /// పైన Song | Video | Music Flow
   Widget _modePill() {
-    Widget seg(String t, IconData ic, bool on, VoidCallback f) => GestureDetector(
-          onTap: f,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-            decoration: BoxDecoration(color: on ? const Color(0x40FFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(ic, size: 15, color: Colors.white),
-              const SizedBox(width: 5),
-              Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
-            ]),
-          ),
-        );
+    Widget seg(int m, String t, IconData ic, {bool dim = false}) {
+      final on = _mode == m;
+      final col = on ? const Color(0xFF10162A) : Color(dim ? 0x80FFFFFF : 0xFFFFFFFF);
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _setMode(m),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: on ? Colors.white : const Color(0x00FFFFFF), borderRadius: BorderRadius.circular(16)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(ic, size: 16, color: col),
+            const SizedBox(width: 5),
+            Text(t, style: TextStyle(color: col, fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: _mode == 0 ? const Color(0x26FFFFFF) : const Color(0x59000000), borderRadius: BorderRadius.circular(19)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg('Song', Icons.music_note_rounded, !_flow, () => _setFlow(false)),
-        seg('Music Flow', Icons.slideshow_rounded, _flow, () => _setFlow(true)),
+        seg(0, 'Song', Icons.music_note_rounded),
+        seg(1, 'Video', Icons.smart_display_rounded, dim: _mode == 0 && !_cur.song.hasVideo),
+        seg(2, 'Music Flow', Icons.graphic_eq_rounded),
       ]),
     );
   }
@@ -419,16 +511,7 @@ class _PlayerPageState extends State<PlayerPage> {
           height: top + 110,
           child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)])))),
         ),
-        Positioned(
-          top: top + 4,
-          left: 4,
-          right: 4,
-          child: Row(children: [
-            IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26), onPressed: () => _setFlow(false)),
-            const Text('Music Flow',
-                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
-          ]),
-        ),
+        Positioned(top: top + 4, left: 0, right: 0, child: _topBar(() => _setMode(0))),
       ]),
     );
   }
@@ -620,26 +703,8 @@ class _PlayerPageState extends State<PlayerPage> {
           ListView(
           padding: EdgeInsets.only(top: top + 4, bottom: 28),
           children: [
-            // పై వరుస: వెనక్కి + పేరు
-            SizedBox(
-              height: 48,
-              child: Row(children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Pressable(
-                    onTap: () => Navigator.maybePop(context),
-                    // box లేకుండా — arrow మాత్రమే
-                    child: const SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(Icons.arrow_back_rounded, size: 26, color: Colors.white),
-                    ),
-                  ),
-                ),
-                Expanded(child: Center(child: _modePill())),
-                const SizedBox(width: 50),
-              ]),
-            ),
+            // పై వరుస: వెనక్కి + Song | Video | Music Flow
+            _topBar(() => Navigator.maybePop(context)),
             const SizedBox(height: 40),
             // Cover — పక్కకి swipe చేస్తే తర్వాతి / ముందు పాట
             SizedBox(
