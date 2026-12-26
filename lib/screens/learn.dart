@@ -958,6 +958,9 @@ class _VideoReelsState extends State<VideoReels> {
     );
   }
 
+  /// దీని తర్వాత video ఉన్నది — లేకపోతే -1
+  int _after(int i) => widget.items.indexWhere((x) => x.video != null, i + 1);
+
   // ఒకే video కి ఒక్కసారే view (ఈ screen లో)
   final Set<String> _viewed = {};
   void _view(int i) {
@@ -1017,12 +1020,17 @@ class _VideoReelsState extends State<VideoReels> {
               key: _pages.putIfAbsent(widget.items[i].id, () => GlobalKey<_VideoPageState>()),
               l: widget.items[i],
               active: i == _cur,
-              last: i == widget.items.length - 1,
+              last: _after(i) < 0,
               onState: () {
                 if (mounted && i == _cur) setState(() {}); // కింది గీత కి కొత్త స్థితి
               },
               onDone: () {
-                if (i + 1 < widget.items.length) _pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+                final j = _after(i);
+                if (j == i + 1) {
+                  _pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+                } else if (j > 0) {
+                  _pc.jumpToPage(j); // మధ్యలో video లేని పాటలు దాటి
+                }
               },
             ),
           )),
@@ -1055,6 +1063,10 @@ class _VideoPage extends StatefulWidget {
 class _VideoPageState extends State<_VideoPage> {
   VideoPlayerController? _v;
   bool _ready = false, _ended = false;
+  static bool _mute = false; // Music Flow లాగా Sound button — పాట videos కి
+  bool get _song => widget.l.grp == 'song';
+  bool _turn = false; // అడ్డం video ని తిప్పి screen నిండా
+  bool get _wide => _song && _ready && _v != null && _v!.value.size.width > _v!.value.size.height;
   bool _paused = false; // user ఆపితేనే ▶ కనిపించాలి — swipe లో కాదు
 
   void _setPaused(bool v) {
@@ -1092,7 +1104,8 @@ class _VideoPageState extends State<_VideoPage> {
   @override
   void initState() {
     super.initState();
-    final src = widget.l.video!;
+    final src = widget.l.video;
+    if (src == null) return; // పాటకి video ఇంకా లేదు — బొమ్మ మాత్రమే
     final hit = MediaCache.path[src];
     final c = src.startsWith('asset:')
         ? VideoPlayerController.asset(src.substring(6))
@@ -1104,6 +1117,7 @@ class _VideoPageState extends State<_VideoPage> {
     _v = c;
     c.initialize().then((_) {
       if (!mounted) return;
+      if (_song && _mute) c.setVolume(0);
       setState(() => _ready = true);
       widget.onState();
       if (VideoReels.pend.containsKey(widget.l.id)) {
@@ -1130,6 +1144,7 @@ class _VideoPageState extends State<_VideoPage> {
     if (c == null || !_ready) return;
     if (widget.active && !old.active) {
       _ended = false;
+      if (_song) c.setVolume(_mute ? 0 : 1);
       if (VideoReels.pend.containsKey(widget.l.id)) {
         applyPend();
       } else {
@@ -1167,24 +1182,25 @@ class _VideoPageState extends State<_VideoPage> {
 
   Widget _side(IconData ic, String t, Color col, VoidCallback f) => GestureDetector(
         onTap: f,
+        behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.fromLTRB(10, 0, 4, 15),
           child: Column(children: [
-            Icon(ic, size: 28, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
-            const SizedBox(height: 4),
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+            Icon(ic, size: 22, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            const SizedBox(height: 3),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
           ]),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
-    final c = _v!;
+    final c = _v;
     final bottom = MediaQuery.of(context).padding.bottom;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        if (!_ready) return;
+        if (!_ready || c == null) return;
         final stop = c.value.isPlaying;
         (stop ? c.pause() : c.play()).then((_) {
           if (!stop) _ended = false;
@@ -1194,12 +1210,34 @@ class _VideoPageState extends State<_VideoPage> {
       },
       child: Stack(fit: StackFit.expand, children: [
         // thumbnail — video మొదలయ్యే వరకు
-        if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
-        if (_ready)
+        if (_song && widget.l.thumb != null)
+          // Music Flow లాగా పాట బొమ్మ నిండుగా — video మొదలవ్వగానే దాని మీద వస్తుంది
+          pathImage(widget.l.thumb!, fit: BoxFit.cover, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)
+        else if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
+        if (_ready && c != null)
           LayoutBuilder(builder: (_, box) {
             // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
-            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
+            final v = SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c));
+            if (!_wide) return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: v));
+            // పాట video అడ్డంగా ఉంటే: కత్తిరించకుండా మొత్తం, వెనుక పాట బొమ్మ మసకగా; Full నొక్కితే తిరిగి screen నిండా
+            return Stack(fit: StackFit.expand, children: [
+              if (widget.l.thumb != null) ClipRect(child: ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24), child: pathImage(widget.l.thumb!, cacheWidth: 240, fade: false))),
+              ColoredBox(color: _turn ? Colors.black : const Color(0x66000000)),
+              _turn ? RotatedBox(quarterTurns: 1, child: FittedBox(fit: BoxFit.contain, child: v)) : FittedBox(fit: BoxFit.contain, child: v),
+            ]);
           })
+        else if (c == null)
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              decoration: BoxDecoration(color: const Color(0x8C000000), borderRadius: BorderRadius.circular(22)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.smart_display_rounded, size: 18, color: Colors.white),
+                SizedBox(width: 8),
+                Text('Video coming soon', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          )
         else if (widget.active)
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
         // అక్షరాల వెనుక మాత్రమే నీడ; అంచు దగ్గర ఉండదు — scroll లో నల్ల పట్టీ కనిపించదు
@@ -1232,6 +1270,10 @@ class _VideoPageState extends State<_VideoPage> {
                 toast(context, 'ఇది sample video');
                 return;
               }
+              if (c == null) {
+                toast(context, 'ఈ పాట video త్వరలో వస్తుంది');
+                return;
+              }
               toast(context, 'Saving…');
               try {
                 await DefaultCacheManager().downloadFile(widget.l.video!);
@@ -1241,6 +1283,12 @@ class _VideoPageState extends State<_VideoPage> {
               }
             }),
             _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
+            if (_wide) _side(_turn ? Icons.fullscreen_exit_rounded : Icons.screen_rotation_rounded, _turn ? 'Small' : 'Full', Colors.white, () => setState(() => _turn = !_turn)),
+            if (_song)
+              _side(_mute ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', Colors.white, () {
+                setState(() => _mute = !_mute);
+                c?.setVolume(_mute ? 0 : 1);
+              }),
           ]),
         ),
         // కింద ఎడమ — Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన title, కింద subtitle (YouTube Shorts లాగా)

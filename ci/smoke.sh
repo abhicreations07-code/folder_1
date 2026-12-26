@@ -5,11 +5,11 @@ shot() { $A exec-out screencap -p > out/$1.png; echo "shot $1"; }
 tap() { $A shell input tap $1 $2; sleep 3; }
 $A logcat -c; $A shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14; shot 0_banner
 tap 480 700; sleep 4; shot 1_song
-tap 560 210; sleep 9; shot 2_video
-$A shell input swipe 500 1500 500 500 200; sleep 9; shot 3_video_next
-$A shell input swipe 500 500 500 1500 200; sleep 7; shot 4_video_back
-tap 760 210; sleep 2; shot 5_flow
-$A shell input swipe 500 1500 500 500 200; sleep 4; shot 6_flow_next
-tap 135 2230; sleep 2; shot 7_nav_home
+tap 560 210; sleep 5; shot 2_video
+$A shell input swipe 500 1500 500 500 200; sleep 3; shot 3_wide
+tap 1020 1590; shot 4_wide_full
+$A shell input swipe 500 1500 500 500 200; sleep 3; shot 5_no_video
+$A shell input swipe 500 500 500 1500 200; sleep 3; shot 6_back
+tap 135 2170; sleep 2; shot 7_nav_home
 $A logcat -d | grep -E "FATAL|E flutter|E/flutter" | tail -40 > out/log.txt; cat out/log.txt
 true

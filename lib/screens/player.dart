@@ -345,7 +345,7 @@ class _PlayerPageState extends State<PlayerPage> {
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   // ───────── Song | Video | Music Flow ─────────
-  List<Pick> _vPicks = const []; // ఈ జాబితాలో video ఉన్న పాటలు
+  List<Pick> _vPicks = const []; // Music Flow లాగా — ఈ జాబితాలోని పాటలన్నీ, అదే వరుసలో
   List<Lesson> _vids = const [];
   int _vStart = 0, _vAt = 0;
   bool _resume = false; // video కి వెళ్ళేముందు పాట play అవుతోందా
@@ -356,8 +356,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final from = _mode;
     var idx = _idx;
     if (from == 1 && _vPicks.isNotEmpty) {
-      final i = _items.indexOf(_vPicks[_vAt.clamp(0, _vPicks.length - 1).toInt()]);
-      if (i >= 0) idx = i;
+      idx = _vAt.clamp(0, _items.length - 1).toInt();
     }
     final moved = idx != _idx;
     setState(() {
@@ -381,18 +380,14 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   void _openVideo() {
-    if (!_cur.song.hasVideo) {
-      toast(context, 'ఈ పాట video త్వరలో వస్తుంది');
-      return;
-    }
     _resume = _playing;
     if (_playing) _toggle(); // పాట, video రెండూ ఒకేసారి వినిపించకూడదు
-    _vPicks = [for (final p in _items) if (p.song.hasVideo) p];
+    _vPicks = _items;
     _vids = [
       for (final p in _vPicks)
-        Lesson(id: p.ref, cls: p.cls, grp: 'song', subj: p.sec, title: p.song.title, thumb: p.song.reelImage, video: p.song.video),
+        Lesson(id: p.ref, cls: p.cls, grp: 'song', subj: p.sec, title: p.song.title, thumb: p.song.reelImage, video: p.song.hasVideo ? p.song.video : null),
     ];
-    _vStart = _vAt = _vPicks.indexOf(_cur).clamp(0, _vPicks.length - 1).toInt();
+    _vStart = _vAt = _idx;
     setState(() => _mode = 1);
   }
 
@@ -443,9 +438,9 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// పైన Song | Video | Music Flow
   Widget _modePill() {
-    Widget seg(int m, String t, IconData ic, {bool dim = false}) {
+    Widget seg(int m, String t, IconData ic) {
       final on = _mode == m;
-      final col = on ? const Color(0xFF10162A) : Color(dim ? 0x80FFFFFF : 0xFFFFFFFF);
+      final col = on ? const Color(0xFF10162A) : Colors.white;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _setMode(m),
@@ -469,7 +464,7 @@ class _PlayerPageState extends State<PlayerPage> {
       decoration: BoxDecoration(color: _mode == 0 ? const Color(0x26FFFFFF) : const Color(0x59000000), borderRadius: BorderRadius.circular(19)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         seg(0, 'Song', Icons.music_note_rounded),
-        seg(1, 'Video', Icons.smart_display_rounded, dim: _mode == 0 && !_cur.song.hasVideo),
+        seg(1, 'Video', Icons.smart_display_rounded),
         seg(2, 'Music Flow', Icons.graphic_eq_rounded),
       ]),
     );
@@ -653,11 +648,11 @@ class _PlayerPageState extends State<PlayerPage> {
         onTap: f,
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.fromLTRB(10, 0, 4, 15),
           child: Column(children: [
-            Icon(ic, size: 28, color: f == null ? col.withOpacity(.5) : col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
-            const SizedBox(height: 4),
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+            Icon(ic, size: 22, color: f == null ? col.withOpacity(.5) : col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            const SizedBox(height: 3),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
           ]),
         ),
       );
