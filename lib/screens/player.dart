@@ -558,11 +558,8 @@ class _PlayerPageState extends State<PlayerPage> {
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
-        // బొమ్మ పెద్దది (zoom) చేయకుండా, కత్తిరించకుండా అలాగే — 1080 × 2340 (9:19.5) బొమ్మ screen మొత్తం నిండుతుంది
-        img != null && img == s.reel
-            // reels బొమ్మ — reels video లాగా screen మొత్తం నిండుగా
-            ? SizedBox.expand(child: pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: px, clearPlaceholder: true))
-            : img != null ? Center(child: pathImage(img, fit: BoxFit.contain, fade: false, cacheWidth: px, clearPlaceholder: true)) : art,
+        // reels video లాగా — ఏ బొమ్మ అయినా పైన time గీత దాకా screen మొత్తం నిండుగా, ఖాళీ లేకుండా
+        img != null ? pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: img == s.reel ? px : (px * 1.5).round(), clearPlaceholder: true) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

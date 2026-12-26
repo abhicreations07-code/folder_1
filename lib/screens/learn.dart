@@ -1198,9 +1198,7 @@ class _VideoPageState extends State<_VideoPage> {
         if (_ready)
           LayoutBuilder(builder: (_, box) {
             // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
-            // పాట video అడ్డంగా ఉంటే కత్తిరించకుండా మొత్తం, వెనుక మసకగా పాట బొమ్మ
-            final wide = widget.l.grp == 'song' && c.value.size.width > c.value.size.height;
-            return SizedBox.expand(child: FittedBox(fit: wide ? BoxFit.contain : BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
+            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
         else if (widget.active)
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
