@@ -233,6 +233,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   void dispose() {
+    if (_mode != 0) _edge(false);
     _flushTime();
     if (PlayerPage._active == this) PlayerPage._active = null;
     for (final s in _subs) {
@@ -349,10 +350,16 @@ class _PlayerPageState extends State<PlayerPage> {
   int _vStart = 0, _vAt = 0;
   bool _resume = false; // video కి వెళ్ళేముందు పాట play అవుతోందా
 
+  /// Video, Music Flow — phone కింది బటన్ల వెనుక వరకు screen మొత్తం
+  static void _edge(bool on) => on
+      ? SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge)
+      : SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
+
   void _setMode(int m) {
     if (m == _mode) return;
     if (m == 1) return _openVideo();
     final from = _mode;
+    _edge(m != 0);
     var idx = _idx;
     if (from == 1 && _vPicks.isNotEmpty) {
       idx = _vAt.clamp(0, _items.length - 1).toInt();
@@ -387,6 +394,7 @@ class _PlayerPageState extends State<PlayerPage> {
         Lesson(id: p.ref, cls: p.cls, grp: 'song', subj: p.sec, title: p.song.title, thumb: p.song.reelImage, video: p.song.hasVideo ? p.song.video : null),
     ];
     _vStart = _vAt = _idx;
+    _edge(true);
     setState(() => _mode = 1);
   }
 
@@ -424,7 +432,7 @@ class _PlayerPageState extends State<PlayerPage> {
         if (!didPop && _mode != 0) _setMode(0);
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
+        value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark, systemNavigationBarColor: Colors.transparent, systemNavigationBarDividerColor: Colors.transparent, systemNavigationBarIconBrightness: Brightness.light, systemNavigationBarContrastEnforced: false),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 320),
           switchInCurve: Curves.easeOut,
