@@ -1243,17 +1243,13 @@ class _VideoPageState extends State<_VideoPage> {
       child: Stack(fit: StackFit.expand, children: [
         // thumbnail — video మొదలయ్యే వరకు
         if (_song && widget.l.thumb != null)
-          // Music Flow లాగా పాట బొమ్మ, వెనుక అదే మసకగా — video మొదలవ్వగానే దాని మీద నిండుగా వస్తుంది
-          Stack(fit: StackFit.expand, children: [
-            ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: pathImage(widget.l.thumb!, cacheWidth: 240, fade: false))),
-            if (!_ready) Center(child: pathImage(widget.l.thumb!, fit: BoxFit.contain, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)),
-          ])
+          // video మొదలయ్యే వరకు పాట బొమ్మ, అదీ screen నిండుగా
+          pathImage(widget.l.thumb!, fit: BoxFit.cover, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)
         else if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
         if (_ready && c != null)
           LayoutBuilder(builder: (_, box) {
-            // మిగతా reels: ఏ video అయినా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
-            // పాట video: Music Flow లో thumbnail లాగా — కట్ కాకుండా పూర్తిగా, మధ్యలో, వెనుక బొమ్మ మసకగా
-            return SizedBox.expand(child: FittedBox(fit: _song ? BoxFit.contain : BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
+            // ఏ video అయినా నిలువుగా screen మొత్తం నిండుగా (అడ్డంగా కాదు) — పాట videos కూడా
+            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
         else if (c == null)
           Center(
