@@ -447,20 +447,20 @@ class _PlayerPageState extends State<PlayerPage> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
-          height: 27,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: 23,
+          padding: const EdgeInsets.symmetric(horizontal: 8.5),
           decoration: BoxDecoration(color: on ? Colors.white : const Color(0x00FFFFFF), borderRadius: BorderRadius.circular(16)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(ic, size: 13, color: col),
-            const SizedBox(width: 4),
-            Text(t, style: TextStyle(color: col, fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w600)),
+            Icon(ic, size: 11, color: col),
+            const SizedBox(width: 3.5),
+            Text(t, style: TextStyle(color: col, fontSize: 9.3, height: 1.2, fontWeight: FontWeight.w600)),
           ]),
         ),
       );
     }
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(color: _mode == 0 ? const Color(0x26FFFFFF) : const Color(0x59000000), borderRadius: BorderRadius.circular(19)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         seg(0, 'Song', Icons.music_note_rounded),
