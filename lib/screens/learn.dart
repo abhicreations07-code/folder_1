@@ -1065,8 +1065,6 @@ class _VideoPageState extends State<_VideoPage> {
   bool _ready = false, _ended = false;
   static bool _mute = false; // Music Flow లాగా Sound button — పాట videos కి
   bool get _song => widget.l.grp == 'song';
-  bool _turn = false; // అడ్డం video ని తిప్పి screen నిండా
-  bool get _wide => _song && _ready && _v != null && _v!.value.size.width > _v!.value.size.height;
   bool _paused = false; // user ఆపితేనే ▶ కనిపించాలి — swipe లో కాదు
 
   void _setPaused(bool v) {
@@ -1217,14 +1215,7 @@ class _VideoPageState extends State<_VideoPage> {
         if (_ready && c != null)
           LayoutBuilder(builder: (_, box) {
             // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
-            final v = SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c));
-            if (!_wide) return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: v));
-            // పాట video అడ్డంగా ఉంటే: కత్తిరించకుండా మొత్తం, వెనుక పాట బొమ్మ మసకగా; Full నొక్కితే తిరిగి screen నిండా
-            return Stack(fit: StackFit.expand, children: [
-              if (widget.l.thumb != null) ClipRect(child: ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24), child: pathImage(widget.l.thumb!, cacheWidth: 240, fade: false))),
-              ColoredBox(color: _turn ? Colors.black : const Color(0x66000000)),
-              _turn ? RotatedBox(quarterTurns: 1, child: FittedBox(fit: BoxFit.contain, child: v)) : FittedBox(fit: BoxFit.contain, child: v),
-            ]);
+            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
         else if (c == null)
           Center(
@@ -1283,7 +1274,6 @@ class _VideoPageState extends State<_VideoPage> {
               }
             }),
             _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
-            if (_wide) _side(_turn ? Icons.fullscreen_exit_rounded : Icons.screen_rotation_rounded, _turn ? 'Small' : 'Full', Colors.white, () => setState(() => _turn = !_turn)),
             if (_song)
               _side(_mute ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', Colors.white, () {
                 setState(() => _mute = !_mute);
