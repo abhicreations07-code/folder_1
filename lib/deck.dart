@@ -186,16 +186,10 @@ class _DeckCard extends StatelessWidget {
   final double info; // పేరు, బటన్లు ఎంత కనిపించాలి (ముందు card = 1, వెనుకవి = 0)
   const _DeckCard({required this.it, required this.radius, this.info = 1});
 
-  Widget _glass(Widget child, {double? width}) => Container(
+  Widget _glass(Widget child, {double? width}) => SizedBox(
         width: width,
         height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x38FFFFFF)]), // అద్దంలా — వెనుక poster కొద్దిగా కనిపిస్తుంది
-          border: Border.all(color: const Color(0x3DFFFFFF)),
-        ),
-        child: child,
+        child: CustomPaint(painter: const _GlassPainter(), child: Center(child: child)),
       );
 
   @override
@@ -267,4 +261,29 @@ class _DeckCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hotstar "Watch Now" box నుంచి కొలిచిన అద్దం: వెనుక poster కనిపిస్తూ, లోపల పైన ముదురు → కింద లేత;
+/// అంచు పైన వెలుగుగా మొదలై కిందికి కలిసిపోతుంది — అందుకే poster లోపలే ఉన్నట్టు కనిపిస్తుంది
+class _GlassPainter extends CustomPainter {
+  const _GlassPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    LinearGradient g(List<Color> c) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r.deflate(1), const Radius.circular(13)),
+      Paint()..shader = g(const [Color(0x17FFFFFF), Color(0x26FFFFFF), Color(0x3AFFFFFF)]).createShader(r),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r.deflate(.5), const Radius.circular(13.5)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = g(const [Color(0x50FFFFFF), Color(0x3AFFFFFF), Color(0x29FFFFFF)]).createShader(r),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassPainter old) => false;
 }
