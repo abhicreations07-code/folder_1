@@ -1246,13 +1246,14 @@ class _VideoPageState extends State<_VideoPage> {
           // Music Flow లాగా పాట బొమ్మ, వెనుక అదే మసకగా — video మొదలవ్వగానే దాని మీద నిండుగా వస్తుంది
           Stack(fit: StackFit.expand, children: [
             ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: pathImage(widget.l.thumb!, cacheWidth: 240, fade: false))),
-            Center(child: pathImage(widget.l.thumb!, fit: BoxFit.contain, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)),
+            if (!_ready) Center(child: pathImage(widget.l.thumb!, fit: BoxFit.contain, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)),
           ])
         else if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
         if (_ready && c != null)
           LayoutBuilder(builder: (_, box) {
-            // ఏ video అయినా reels లాగా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
-            return SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
+            // మిగతా reels: ఏ video అయినా నిలువుగా screen మొత్తం (అడ్డంగా కాదు)
+            // పాట video: Music Flow లో thumbnail లాగా — కట్ కాకుండా పూర్తిగా, మధ్యలో, వెనుక బొమ్మ మసకగా
+            return SizedBox.expand(child: FittedBox(fit: _song ? BoxFit.contain : BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c))));
           })
         else if (c == null)
           Center(

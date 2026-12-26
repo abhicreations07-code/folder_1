@@ -6,7 +6,7 @@ tap() { $A shell input tap $1 $2; sleep 3; }
 $A logcat -c; $A shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14; shot 0_banner
 tap 480 700; sleep 4; shot 1_song
 tap 560 210; sleep 4; shot 2_video
-sleep 7; shot 3_video_next
+sleep 8; shot 3_video_next
 tap 760 210; sleep 3; shot 4_flow
 tap 135 2170; sleep 5; shot 5_nav_home
 $A logcat -d | grep -E "FATAL|E flutter|E/flutter" | tail -40 > out/log.txt; cat out/log.txt
