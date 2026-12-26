@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -559,7 +560,7 @@ class _PlayerPageState extends State<PlayerPage> {
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
         // reels video లాగా — ఏ బొమ్మ అయినా పైన time గీత దాకా screen మొత్తం నిండుగా, ఖాళీ లేకుండా
-        img != null ? pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: img == s.reel ? px : (px * 1.5).round(), clearPlaceholder: true) : art,
+        img != null ? pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: px, clearPlaceholder: true) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
