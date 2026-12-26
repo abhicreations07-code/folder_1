@@ -227,7 +227,7 @@ class _DeckCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xC7000000), Color(0xD1000000), Color(0xD6000000), Color(0xE0000000)],
+                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xBD000000), Color(0xC7000000), Color(0xCC000000), Color(0xDB000000)],
                   stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .88, 1],
                 ),
               ),
