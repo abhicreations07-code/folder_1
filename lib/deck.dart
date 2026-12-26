@@ -186,16 +186,10 @@ class _DeckCard extends StatelessWidget {
   final double info; // పేరు, బటన్లు ఎంత కనిపించాలి (ముందు card = 1, వెనుకవి = 0)
   const _DeckCard({required this.it, required this.radius, this.info = 1});
 
-  Widget _glass(Widget child, {double? width}) => Container(
+  Widget _glass(Widget child, {double? width}) => SizedBox(
         width: width,
         height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C1C1C), Color(0xFF38393B)]),
-          border: Border.all(color: const Color(0x42FFFFFF)),
-        ),
-        child: child,
+        child: CustomPaint(painter: const _GlassPainter(), child: Center(child: child)),
       );
 
   @override
@@ -221,14 +215,14 @@ class _DeckCard extends StatelessWidget {
                 maxHeight: double.infinity,
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [pic(), Transform.flip(flipY: true, child: pic())]),
               ),
-            // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం, 90% దగ్గర పూర్తి నలుపు
+            // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం; button వెనుక పూర్తి నలుపు కాదు, poster కొద్దిగా కనిపించాలి
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xDB000000), Color(0xF4000000), Color(0xFC000000), Color(0xFF000000)],
-                  stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .86, .90],
+                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xBD000000), Color(0xC7000000), Color(0xCC000000), Color(0xDB000000)],
+                  stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .88, 1],
                 ),
               ),
             ),
@@ -267,4 +261,29 @@ class _DeckCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hotstar "Watch Now" box నుంచి కొలిచిన అద్దం: వెనుక poster కనిపిస్తూ, లోపల పైన ముదురు → కింద లేత;
+/// అంచు పైన వెలుగుగా మొదలై కిందికి కలిసిపోతుంది — అందుకే poster లోపలే ఉన్నట్టు కనిపిస్తుంది
+class _GlassPainter extends CustomPainter {
+  const _GlassPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    LinearGradient g(List<Color> c) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r.deflate(1), const Radius.circular(13)),
+      Paint()..shader = g(const [Color(0x17FFFFFF), Color(0x26FFFFFF), Color(0x3AFFFFFF)]).createShader(r),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r.deflate(.5), const Radius.circular(13.5)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = g(const [Color(0x50FFFFFF), Color(0x3AFFFFFF), Color(0x29FFFFFF)]).createShader(r),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassPainter old) => false;
 }
