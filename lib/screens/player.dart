@@ -341,16 +341,6 @@ class _PlayerPageState extends State<PlayerPage> {
     Cloud.logTime(id: p.song.id, cls: p.cls, secs: DateTime.now().difference(s).inSeconds);
   }
 
-  Future<void> _seek(int sec) async {
-    if (!_cur.song.hasAudio || _dur == Duration.zero) return;
-    var p = _pos + Duration(seconds: sec);
-    if (p < Duration.zero) p = Duration.zero;
-    if (p > _dur) p = _dur - const Duration(milliseconds: 300);
-    setState(() => _pos = p);
-    _pub();
-    await _ap.seek(p);
-  }
-
   String _t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   // ───────── Song | Video | Music Flow ─────────
@@ -785,20 +775,25 @@ class _PlayerPageState extends State<PlayerPage> {
                   Text(_t(_dur), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
                 const SizedBox(height: 16),
-                // -10  ▶  +10 — పెద్ద గుండ్రని చతురస్రాలు
+                // అన్ని players లాగా: ముందు పాట  ▶  తర్వాతి పాట
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _ctl(_seekIcon(-10), const Color(0x29FFFFFF), () => _seek(-10)),
-                  const SizedBox(width: 14),
-                  _ctl(
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 40, color: const Color(0xFF0A0F1E)),
+                  _skip(Icons.skip_previous_rounded, 'Previous', () => _step(-1)),
+                  const SizedBox(width: 30),
+                  Pressable(
+                    onTap: _toggle,
+                    child: Container(
+                      width: 74,
+                      height: 74,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(_playing), size: 44, color: const Color(0xFF0A0F1E), semanticLabel: _playing ? 'Pause' : 'Play'),
+                      ),
                     ),
-                    Colors.white,
-                    _toggle,
                   ),
-                  const SizedBox(width: 14),
-                  _ctl(_seekIcon(10), const Color(0x29FFFFFF), () => _seek(10)),
+                  const SizedBox(width: 30),
+                  _skip(Icons.skip_next_rounded, 'Next', () => _step(1)),
                 ]),
               ]),
             ),
@@ -815,29 +810,11 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  /// పెద్ద control బటన్ (గుండ్రని చతురస్రం)
-  Widget _ctl(Widget child, Color bg, VoidCallback onTap) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: 84,
-        height: 76,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(22)),
-        child: child,
-      ),
-    );
-  }
-
-  Widget _seekIcon(int sec) {
-    return Stack(alignment: Alignment.center, children: [
-      Icon(sec < 0 ? Icons.replay_rounded : Icons.rotate_right_rounded, size: 38, color: Colors.white),
-      const Padding(
-        padding: EdgeInsets.only(top: 3),
-        child: Text('10', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-      ),
-    ]);
-  }
+  /// ముందు / తర్వాతి పాట — box లేకుండా icon మాత్రమే, నొక్కే చోటు పెద్దది
+  Widget _skip(IconData ic, String name, VoidCallback onTap) => Pressable(
+        onTap: onTap,
+        child: SizedBox(width: 64, height: 64, child: Icon(ic, size: 46, color: Colors.white, semanticLabel: name)),
+      );
 
   /// కుడివైపు చిన్న icons: like, share, download
   Widget _icon(IconData ic, Color c, VoidCallback onTap) {
