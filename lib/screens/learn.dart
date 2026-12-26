@@ -1178,15 +1178,16 @@ class _VideoPageState extends State<_VideoPage> {
     return ['Class ${l.cls}', if (subj != null) subj else if (kGrpNames[l.grp] != null) kGrpNames[l.grp]!].join(' · ');
   }
 
+  // పాట videos కి మాత్రమే చిన్న icons; మిగతా reels ముందులాగే
   Widget _side(IconData ic, String t, Color col, VoidCallback f) => GestureDetector(
         onTap: f,
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 0, 4, 15),
+          padding: _song ? const EdgeInsets.fromLTRB(10, 0, 4, 15) : const EdgeInsets.only(bottom: 18),
           child: Column(children: [
-            Icon(ic, size: 22, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
-            const SizedBox(height: 3),
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+            Icon(ic, size: _song ? 22 : 28, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            SizedBox(height: _song ? 3 : 4),
+            Text(t, style: TextStyle(color: Colors.white, fontSize: _song ? 10 : 11.5, fontWeight: FontWeight.w500, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
           ]),
         ),
       );
