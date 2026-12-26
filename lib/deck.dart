@@ -192,8 +192,8 @@ class _DeckCard extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(15),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C1C1C), Color(0xFF38393B)]),
-          border: Border.all(color: const Color(0x42FFFFFF)),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x38FFFFFF)]), // అద్దంలా — వెనుక poster కొద్దిగా కనిపిస్తుంది
+          border: Border.all(color: const Color(0x3DFFFFFF)),
         ),
         child: child,
       );
@@ -221,14 +221,14 @@ class _DeckCard extends StatelessWidget {
                 maxHeight: double.infinity,
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [pic(), Transform.flip(flipY: true, child: pic())]),
               ),
-            // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం, 90% దగ్గర పూర్తి నలుపు
+            // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం; button వెనుక పూర్తి నలుపు కాదు, poster కొద్దిగా కనిపించాలి
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xDB000000), Color(0xF4000000), Color(0xFC000000), Color(0xFF000000)],
-                  stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .86, .90],
+                  colors: [Color(0x00000000), Color(0x1A000000), Color(0x30000000), Color(0x4C000000), Color(0x6B000000), Color(0x82000000), Color(0x99000000), Color(0xB2000000), Color(0xC7000000), Color(0xD1000000), Color(0xD6000000), Color(0xE0000000)],
+                  stops: [.32, .40, .45, .50, .55, .60, .65, .70, .76, .81, .88, 1],
                 ),
               ),
             ),
