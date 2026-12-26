@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -471,78 +470,41 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   /// Music Flow — reels లాగా పైకి swipe చేస్తే తర్వాతి పాట
-  Drag? _swipe;
   Widget _flowView(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Scaffold(
       key: const ValueKey('flow'),
-      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: kReelBar, systemNavigationBarDividerColor: kReelBar),
-      child: Scaffold(
-        backgroundColor: kReelBar,
-        bottomNavigationBar: const ClassNavBar(dark: true), // reels లో ఉన్నదే
-        body: Stack(children: [
-          Padding(
-            padding: EdgeInsets.only(top: top),
-            child: PageView.builder(
-              controller: _fc,
-              scrollDirection: Axis.vertical,
-              physics: const ReelPhysics(parent: ClampingScrollPhysics()),
-              itemCount: _items.length,
-              onPageChanged: (i) {
-                if (!_auto && i != _idx) _play(i, fromSwipe: true);
-              },
-              itemBuilder: (_, i) => _reel(i),
-            ),
-          ),
-          // పైన నీడ — కదలదు
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: top + 110,
-            child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80000000), Color(0x00000000)])))),
-          ),
-          // ఎర్ర గీత — reels లాగా కిందే కదలకుండా; దాని మీద నుంచి పైకి swipe చేసినా పాట మారుతుంది
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: GestureDetector(
-              onVerticalDragStart: (d) => _swipe = _fc?.position.drag(d, () => _swipe = null),
-              onVerticalDragUpdate: (d) => _swipe?.update(d),
-              onVerticalDragEnd: (d) => _swipe?.end(d),
-              onVerticalDragCancel: () => _swipe?.cancel(),
-              child: SeekBar(
-                value: _dur.inMilliseconds == 0 ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0).toDouble(),
-                thick: 3,
-                youtube: true,
-                knob: _paused,
-                color: const Color(0xFFFF0033),
-                enabled: _dur > Duration.zero,
-                onStart: () => setState(() => _dragging = true),
-                onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
-                onEnd: (v) async {
-                  final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
-                  setState(() {
-                    _pos = p;
-                    _dragging = false;
-                  });
-                  _pub();
-                  await _ap.seek(p);
-                },
-              ),
-            ),
-          ),
-          Positioned(top: top + 4, left: 0, right: 0, child: _topBar(() => _setMode(0))),
-        ]),
-      ),
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        PageView.builder(
+          controller: _fc,
+          scrollDirection: Axis.vertical,
+          physics: const ReelPhysics(parent: ClampingScrollPhysics()),
+          itemCount: _items.length,
+          onPageChanged: (i) {
+            if (!_auto && i != _idx) _play(i, fromSwipe: true);
+          },
+          itemBuilder: (_, i) => _reel(i, bottom),
+        ),
+        // పైన నీడ — కదలదు
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: top + 110,
+          child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)])))),
+        ),
+        Positioned(top: top + 4, left: 0, right: 0, child: _topBar(() => _setMode(0))),
+      ]),
     );
   }
 
-  Widget _reel(int i) {
+  Widget _reel(int i, double bottom) {
     final s = _items[i].song;
     final isCur = i == _idx;
     final liked = Store.I.liked(_items[i].ref);
+    final frac = (!isCur || _dur.inMilliseconds == 0) ? 0.0 : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
     // Upload చేసిన thumbnail — అసలు ఆకారంలోనే, వెనుక అదే బొమ్మ మసకగా
     final img = s.reelImage; // admin లో పెట్టిన reels బొమ్మ (లేకపోతే thumbnail)
     // వెనుక మసక: home లో ఇప్పటికే load అయిన చిన్న thumbnail — తెరవగానే వెంటనే రంగు కనిపిస్తుంది
@@ -554,16 +516,16 @@ class _PlayerPageState extends State<PlayerPage> {
       onTap: isCur ? _toggle : null,
       child: Stack(fit: StackFit.expand, children: [
         ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: art)),
-        // reels video లాగా — ఏ బొమ్మ అయినా పైన time గీత దాకా screen మొత్తం నిండుగా, ఖాళీ లేకుండా
-        img != null ? pathImage(img, fit: BoxFit.cover, fade: false, cacheWidth: px, clearPlaceholder: true) : art,
+        // బొమ్మ పెద్దది (zoom) చేయకుండా, కత్తిరించకుండా అలాగే — 1080 × 2340 (9:19.5) బొమ్మ screen మొత్తం నిండుతుంది
+        img != null ? Center(child: pathImage(img, fit: BoxFit.contain, fade: false, cacheWidth: px, clearPlaceholder: true)) : art,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               // అంచు దగ్గర నలుపు లేదు — scroll లో రెండు బొమ్మల మధ్య నల్ల పట్టీ కనిపించదు
-              colors: [Color(0x00000000), Color(0x73000000), Color(0x00000000)],
-              stops: [.62, .88, 1],
+              colors: [Color(0x00000000), Color(0x99000000), Color(0x00000000)],
+              stops: [.55, .88, 1],
             ),
           ),
         ),
@@ -584,7 +546,7 @@ class _PlayerPageState extends State<PlayerPage> {
         // కుడివైపు — చిన్న icons ఒకదాని కింద ఒకటి (Instagram లాగా)
         Positioned(
           right: 8,
-          bottom: 76,
+          bottom: bottom + 112,
           child: Column(children: [
             ValueListenableBuilder<int>(
               valueListenable: Cloud.viewsTick,
@@ -602,13 +564,16 @@ class _PlayerPageState extends State<PlayerPage> {
         ),
         Positioned(
           left: 14,
-          right: 76,
-          bottom: 38,
-          // Instagram లాగా: రంగుల round లో Chinnari logo, పక్కన title, కింద subtitle
-          child: Row(children: [
+          right: 14,
+          bottom: bottom + 14,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            // Instagram లాగా: రంగుల round లో Chinnari logo, పక్కన తెలుగు title, కింద దగ్గరగా subtitle
+            Padding(
+              padding: const EdgeInsets.only(right: 58),
+              child: Row(children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 42,
+                  height: 42,
                   padding: const EdgeInsets.all(2.5),
                   decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
                   child: Container(
@@ -617,7 +582,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     child: Container(
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                       alignment: Alignment.center,
-                      child: Image.asset('assets/icons/logo_full.png', width: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                      child: Image.asset('assets/icons/logo_full.png', width: 27, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                     ),
                   ),
                 ),
@@ -626,10 +591,34 @@ class _PlayerPageState extends State<PlayerPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     MarqueeText(s.title, key: ValueKey('r${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 19, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
                     Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  ·  ${kSecShort[_items[i].sec]}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12, height: 1.1, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12, height: 1.15, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
                   ]),
                 ),
               ]),
+            ),
+            const SizedBox(height: 16),
+            SeekBar(
+              value: frac,
+              thick: 3,
+              enabled: isCur && _dur > Duration.zero,
+              onStart: () => setState(() => _dragging = true),
+              onChanged: (v) => setState(() => _pos = Duration(milliseconds: (v * _dur.inMilliseconds).round())),
+              onEnd: (v) async {
+                final p = Duration(milliseconds: (v * _dur.inMilliseconds).round());
+                setState(() {
+                  _pos = p;
+                  _dragging = false;
+                });
+                _pub();
+                await _ap.seek(p);
+              },
+            ),
+            Row(children: [
+              Text(isCur ? _mmss(_pos) : '0:00', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
+              const Spacer(),
+              Text(isCur && _dur > Duration.zero ? _mmss(_dur) : '', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
+            ]),
+          ]),
         ),
       ]),
     );
@@ -656,6 +645,8 @@ class _PlayerPageState extends State<PlayerPage> {
           ]),
         ),
       );
+
+  String _mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
   Widget _songView(BuildContext context) {
     final w = MediaQuery.of(context).size.width;

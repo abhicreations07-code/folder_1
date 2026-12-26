@@ -922,6 +922,7 @@ class _VideoReelsState extends State<VideoReels> {
   // ఎర్ర గీత — video తో పాటు పైకి పోకుండా, కిందే కదలకుండా (YouTube లాగా). ఇప్పటి video కి మాత్రమే.
   double? _seek;
   Drag? _swipe;
+  bool get _inSong => widget.header != null; // పాట player లోపల
   Widget _bar(double bottom) {
     final st = _pages[widget.items[_cur].id]?.currentState;
     final c = st != null && st._ready ? st._v : null;
@@ -940,6 +941,36 @@ class _VideoReelsState extends State<VideoReels> {
           if (mounted) setState(() => _seek = null);
           st?._pub();
         },
+      );
+    }
+
+    // పాట video — Music Flow లాగా: తెల్ల గీత, కింద సమయం
+    if (_inSong) {
+      Widget line(VideoPlayerValue? v) {
+        final total = v?.duration ?? Duration.zero;
+        final at = _seek != null ? total * _seek! : (v?.position ?? Duration.zero);
+        String t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+        const st = TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black87, blurRadius: 6)]);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          SeekBar(
+            value: total == Duration.zero ? 0.0 : (at.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0).toDouble(),
+            thick: 3,
+            enabled: total > Duration.zero,
+            onChanged: (x) => setState(() => _seek = x),
+            onEnd: (x) async {
+              await c?.seekTo(total * x);
+              if (mounted) setState(() => _seek = null);
+            },
+          ),
+          Row(children: [Text(t(at), style: st), const Spacer(), Text(total > Duration.zero ? t(total) : '', style: st)]),
+        ]);
+      }
+
+      return Positioned(
+        left: 14,
+        right: 14,
+        bottom: bottom + 14,
+        child: c == null ? line(null) : ValueListenableBuilder<VideoPlayerValue>(valueListenable: c, builder: (_, v, __) => line(v)),
       );
     }
 
@@ -991,13 +1022,15 @@ class _VideoReelsState extends State<VideoReels> {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: kReelBar, systemNavigationBarDividerColor: kReelBar),
+      value: _inSong
+          ? const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark)
+          : const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: kReelBar, systemNavigationBarDividerColor: kReelBar),
       child: Scaffold(
-        backgroundColor: kReelBar,
-        bottomNavigationBar: widget.embedded ? null : const ClassNavBar(dark: true),
+        backgroundColor: _inSong ? Colors.black : kReelBar,
+        bottomNavigationBar: widget.embedded || _inSong ? null : const ClassNavBar(dark: true),
         body: Stack(children: [
           // పైన time line (status bar) కింద నుంచి మొదలు
-          Padding(padding: EdgeInsets.only(top: top), child: PageView.builder(
+          Padding(padding: EdgeInsets.only(top: _inSong ? 0 : top), child: PageView.builder(
             controller: _pc,
             scrollDirection: Axis.vertical,
             physics: const ReelPhysics(parent: ClampingScrollPhysics()),
@@ -1210,8 +1243,11 @@ class _VideoPageState extends State<_VideoPage> {
       child: Stack(fit: StackFit.expand, children: [
         // thumbnail — video మొదలయ్యే వరకు
         if (_song && widget.l.thumb != null)
-          // Music Flow లాగా పాట బొమ్మ నిండుగా — video మొదలవ్వగానే దాని మీద వస్తుంది
-          pathImage(widget.l.thumb!, fit: BoxFit.cover, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)
+          // Music Flow లాగా పాట బొమ్మ, వెనుక అదే మసకగా — video మొదలవ్వగానే దాని మీద నిండుగా వస్తుంది
+          Stack(fit: StackFit.expand, children: [
+            ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: Opacity(opacity: .55, child: pathImage(widget.l.thumb!, cacheWidth: 240, fade: false))),
+            Center(child: pathImage(widget.l.thumb!, fit: BoxFit.contain, fade: false, cacheWidth: (MediaQuery.of(context).size.width * MediaQuery.of(context).devicePixelRatio).round(), clearPlaceholder: true)),
+          ])
         else if (Lesson.isSrc(widget.l.thumb) && widget.l.grp != 'bn') ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: pathImage(widget.l.thumb!, cacheWidth: 300, fade: false)),
         if (_ready && c != null)
           LayoutBuilder(builder: (_, box) {
@@ -1249,7 +1285,7 @@ class _VideoPageState extends State<_VideoPage> {
         // కుడివైపు icons — Bujji Badi reels లాగా
         Positioned(
           right: 8,
-          bottom: bottom + 76,
+          bottom: bottom + (_song ? 112 : 76),
           child: Column(children: [
             // views — YouTube లాగా
             ValueListenableBuilder<int>(
@@ -1286,7 +1322,7 @@ class _VideoPageState extends State<_VideoPage> {
         Positioned(
           left: 14,
           right: 76,
-          bottom: bottom + 38,
+          bottom: bottom + (_song ? 84 : 38),
           child: Row(children: [
             Container(
               width: 44,
