@@ -883,7 +883,7 @@ class _BillsTabState extends State<BillsTab> {
             autocorrect: false,
             enableSuggestions: false,
             decoration: InputDecoration(
-              hintText: 'Search name, phone or bill no.',
+              hintText: 'Search name, mobile or bill no.',
               prefixIcon: const Icon(Icons.search_rounded, color: C.mute),
               filled: true,
               fillColor: Colors.white,

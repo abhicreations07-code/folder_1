@@ -959,14 +959,14 @@ class _StaffRow extends StatelessWidget {
         ]),
         const SizedBox(height: 5),
         if (w.phone.isEmpty)
-          line('Phone', 'Not added')
+          line('Mobile', 'Not added')
         else
           InkWell(
             onTap: () => openUrl('tel:${w.phone}'),
             child: Padding(
               padding: const EdgeInsets.only(top: 9),
               child: Row(children: [
-                const Expanded(child: Text('Phone', style: TextStyle(fontSize: 14, color: C.ink))),
+                const Expanded(child: Text('Mobile', style: TextStyle(fontSize: 14, color: C.ink))),
                 const Icon(Icons.call_outlined, size: 19, color: C.nv),
                 const SizedBox(width: 7),
                 Text(w.phone, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
@@ -1317,7 +1317,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
                 ],
               ]),
               const SizedBox(height: 16),
-              _tf(phone, 'Phone number', kb: TextInputType.phone),
+              _tf(phone, 'Mobile number', kb: TextInputType.phone),
               _tf(upi, 'UPI ID (e.g. 98xxxxxx21@ybl)', kb: TextInputType.emailAddress),
               _tf(sal, 'Monthly salary (₹)', kb: TextInputType.number, num: true),
               if (isNew) _tf(loan, 'Borrow already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
@@ -1968,7 +1968,7 @@ Future<void> shareWorkerReport(Worker w, String m) async {
         child: pw.Column(children: [
           row('Name', w.name),
           row('Work', w.role.isEmpty ? 'Worker' : w.role),
-          if (w.phone.isNotEmpty) row('Phone', w.phone),
+          if (w.phone.isNotEmpty) row('Mobile', w.phone),
           row('Salary', '${inr0(w.salary)} per month'),
         ]),
       ),

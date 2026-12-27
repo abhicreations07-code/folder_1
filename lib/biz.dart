@@ -170,7 +170,7 @@ const labourMod = Mod(
   Color(0xFFFFF4E0),
   [
     Fd('leader', 'Team leader name'),
-    Fd('phone', 'Phone', FT.phone),
+    Fd('phone', 'Mobile', FT.phone),
     Fd('upi', 'UPI ID', FT.upi),
     Fd('work', 'Work', FT.choice,
         ['Flex fitting', 'Frame making', 'Fitting + frame', 'Board removing', 'Transport', 'Labour work', 'Other']),

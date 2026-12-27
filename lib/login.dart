@@ -498,7 +498,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
     final e = name.text.trim().isEmpty
         ? 'Enter the name.'
         : phone.text.replaceAll(RegExp(r'\D'), '').length < 10
-            ? 'Enter the 10 digit phone number.'
+            ? 'Enter the 10 digit mobile number.'
             : !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.text.trim())
                 ? 'Email is not correct.'
                 : pw.text.length < 6
@@ -535,7 +535,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
         appBar: whiteBar(context, 'Create ID'),
         body: ListView(padding: const EdgeInsets.fromLTRB(26, 4, 26, 30), children: [
           LoginField(name, 'Name', Icons.person_outline_rounded, cap: TextCapitalization.words),
-          LoginField(phone, 'Phone number', Icons.call_outlined, kb: TextInputType.phone),
+          LoginField(phone, 'Mobile number', Icons.call_outlined, kb: TextInputType.phone),
           LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
           LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true),
           const Padding(
