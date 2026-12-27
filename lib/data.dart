@@ -100,7 +100,7 @@ String words(double value) {
 class Item {
   String d, sz, r, k, q;
 
-  /// What the banner is for (Birthday - Ravi, Shop opening...); printed under the work name on the bill.
+  /// What the banner is for (Birthday - Ravi, Shop opening...); printed above the work name on the bill.
   String m;
 
   /// 'pc': r is the price of one flex. 'sq': r is ₹/sq.ft, kept for bills made before quantity was added.
@@ -112,8 +112,11 @@ class Item {
   double get pieces => offset || perSqft || q.trim().isEmpty ? 1 : numOf(q);
   bool get offset => k == 'offset';
 
-  /// "Flex Banner - Birthday Ravi"
-  String get title => [d.trim().isEmpty ? (offset ? 'Offset printing' : 'Flex printing') : d.trim(), if (m.trim().isNotEmpty) m.trim()].join(' - ');
+  /// "Birthday - Ravi (Flex Banner)"
+  String get title {
+    final w = d.trim().isEmpty ? (offset ? 'Offset printing' : 'Flex printing') : d.trim();
+    return m.trim().isEmpty ? w : '${m.trim()} ($w)';
+  }
   double get w => _parse().$1;
   double get h => _parse().$2;
   (double, double) _parse() {
