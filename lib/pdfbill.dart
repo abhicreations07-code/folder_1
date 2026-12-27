@@ -48,7 +48,7 @@ pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
     pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
 
 /// Telugu cannot be written with the PDF's own letters: the phone draws it and it goes in as a picture.
-Future<(Uint8List, double, double)?> _teluguLine(String s, double tw) async {
+Future<(Uint8List, double, double)?> _teluguLine(String s, double tw, {bool big = false}) async {
   if (!s.runes.any((r) => r > 0x2AF && r != 0x20B9 && r != 0x2013 && r != 0x2014 && r != 0x2018 && r != 0x2019)) return null;
   const k = 5.0;
   final tp = fp.TextPainter(
@@ -56,7 +56,7 @@ Future<(Uint8List, double, double)?> _teluguLine(String s, double tw) async {
       text: fp.TextSpan(
           text: s,
           style: const fp.TextStyle(
-              fontFamily: 'Inter', fontSize: 9.8 * k, height: 1.35, color: ui.Color(0xFF111827))))
+              fontFamily: 'Inter', fontSize: (big ? 11.5 : 9) * k, height: big ? 1.3 : 1.2, fontWeight: big ? ui.FontWeight.w600 : ui.FontWeight.w400, color: ui.Color(0xFF111827))))
     ..layout(maxWidth: tw * k);
   final rec = ui.PictureRecorder();
   tp.paint(ui.Canvas(rec), ui.Offset.zero);
@@ -67,7 +67,7 @@ Future<(Uint8List, double, double)?> _teluguLine(String s, double tw) async {
 
 Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   await _F.load();
-  final telugu = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165)};
+  final telugu = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165, big: true)};
   final dFor = b.designFor, dSz = Item(sz: b.designSize);
   final dTel = await _teluguLine(dFor, b.showFt ? 119 : 165);
   final t = b.t;
@@ -95,6 +95,19 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 pw.Text(s, style: _t(11.5, f: f ?? _F.m, c: c)),
               if (sub != null) pw.Text(sub, style: _t(10, f: _F.m)),
             ]),
+      );
+
+  // PARTICULARS: what it is for on top, the work close under it in small plain letters
+  String work(Item i) => i.d.trim().isEmpty
+      ? (i.offset ? 'Offset printing' : 'Flex printing')
+      : (i.offset ? '${i.d.trim()} (Offset printing)' : i.d.trim());
+  pw.Widget pic((Uint8List, double, double) x) => pw.Image(pw.MemoryImage(x.$1), width: x.$2, height: x.$3);
+  pw.Widget two(String a, (Uint8List, double, double)? aPic, String b2, [(Uint8List, double, double)? bPic]) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          if (aPic != null) pic(aPic) else pw.Text(a.isEmpty ? b2 : a, style: _t(11.5, f: _F.s)),
+          if (a.isNotEmpty && b2.isNotEmpty) bPic != null ? pic(bPic) : pw.Text(b2, style: _t(9)),
+        ]),
       );
 
   pw.Widget head(String s, {bool right = false, bool center = false}) => pw.Container(
@@ -149,21 +162,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      // the work, and under it in small letters what the banner is for
-      pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(), style: _t(11.5, f: _F.s)),
-          if (it.offset) pw.Text('Offset printing', style: _t(10, f: _F.m)),
-          if (it.m.trim().isNotEmpty) ...[
-            pw.SizedBox(height: 2),
-            if (telugu[it] case final x?)
-              pw.Image(pw.MemoryImage(x.$1), width: x.$2, height: x.$3)
-            else
-              pw.Text(it.m.trim(), style: _t(9.8).copyWith(lineSpacing: 1.5)),
-          ],
-        ]),
-      ),
+      two(it.m.trim(), telugu[it], work(it)),
       cell(
           it.offset
               ? '—'
@@ -182,19 +181,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text('Design charges', style: _t(11.5, f: _F.s)),
-          if (dFor.isNotEmpty) ...[
-            pw.SizedBox(height: 2),
-            if (dTel != null)
-              pw.Image(pw.MemoryImage(dTel.$1), width: dTel.$2, height: dTel.$3)
-            else
-              pw.Text(dFor, style: _t(9.8).copyWith(lineSpacing: 1.5)),
-          ],
-        ]),
-      ),
+      two('Design charges', null, dFor, dTel),
       cell(size(dSz), center: true, oneLine: true),
       cell(trimNum(b.designs), right: true),
       cell(_rs(numOf(b.design)), right: true),
