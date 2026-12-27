@@ -566,9 +566,6 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 if (pay.isNotEmpty)
                   pw.Container(
                     width: 208,
-                    padding: const pw.EdgeInsets.fromLTRB(11, 8, 9, 9),
-                    decoration: pw.BoxDecoration(
-                        color: _soft, borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _vl, width: .8)),
                     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.Text('PAYMENT INSTRUCTIONS', style: _t(8, f: _F.b, c: _ink, ls: .8)),
                       pw.SizedBox(height: 3),
