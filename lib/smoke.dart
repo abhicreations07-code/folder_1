@@ -27,12 +27,12 @@ Future<void> main() async {
   ];
   final b1 = await _file('assets/demo/b_2_1.jpg'), b2 = await _file('assets/demo/b_3_1.jpg');
   // Reels జాబితా: పాఠం, banner, వేరే తరగతి, పాట — అన్నీ రావాలి; sample, రెండోసారి వచ్చినది రాకూడదు
-  Store.I.lessons['x1'] = Lesson(id: 'x1', cls: 1, grp: 'sub', subj: 'te', title: 'Lesson class 1', video: v1, thumb: t1);
-  Store.I.lessons['x2'] = Lesson(id: 'x2', cls: 1, grp: 'bn', subj: 'bn', title: 'Banner class 1', video: v2, thumb: t2);
-  Store.I.lessons['x3'] = Lesson(id: 'x3', cls: 3, grp: 'sub', subj: 'ma', title: 'Lesson class 3', video: '$v1?3', thumb: t3);
-  Store.I.lessons['x4'] = Lesson(id: 'x4', cls: 0, grp: 'mm', subj: 'all', title: 'General', video: '$v1?4', thumb: t3);
-  Store.I.lessons['x5'] = Lesson(id: 'x5', cls: 2, grp: 'sub', subj: 'te', title: 'Same file again', video: v1, thumb: t3);
-  Store.I.songs(2, kSecs.first.id).add(Song(id: 's1', title: 'Song class 2', media: v1, thumb: t2, video: '$v2?s'));
+  Store.I.lessons['x1'] = Lesson(id: 'x1', cls: 1, grp: 'sub', subj: 'te', title: 'Lesson class 1', video: 'https://example.com/a.mp4', thumb: t1);
+  Store.I.lessons['x2'] = Lesson(id: 'x2', cls: 1, grp: 'bn', subj: 'bn', title: 'Banner class 1', video: 'https://example.com/b.mp4', thumb: t2);
+  Store.I.lessons['x3'] = Lesson(id: 'x3', cls: 3, grp: 'sub', subj: 'ma', title: 'Lesson class 3', video: 'https://example.com/c.mp4', thumb: t3);
+  Store.I.lessons['x4'] = Lesson(id: 'x4', cls: 0, grp: 'mm', subj: 'all', title: 'General', video: 'https://example.com/d.mp4', thumb: t3);
+  Store.I.lessons['x5'] = Lesson(id: 'x5', cls: 2, grp: 'sub', subj: 'te', title: 'Same file again', video: 'https://example.com/a.mp4', thumb: t3);
+  Store.I.songs(2, kSecs.first.id).add(Song(id: 's1', title: 'Song class 2', media: v1, thumb: t2, video: 'https://example.com/s.mp4'));
   String reels(int c) => [for (final l in allVideos(c)) l.title].join('\n');
   runApp(MaterialApp(
     debugShowCheckedModeBanner: false,
