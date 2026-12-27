@@ -546,6 +546,8 @@ Bill smokeBill() {
     print('RES ${m['id']} $a ${b.t.sub} ${c.t.sub} items=${c.items.map((i) => '${i.dz}/${i.dp}/${i.ch.map((x) => x.t)}').toList()} bill=${c.charges.map((x) => x.t).toList()}');
   }
   final b = Store.i.newBill();
+  Store.i.shop.pay = 'payment instructions\nTEST NAME\nA/c 000000000000\nIFSC code TEST0000000\nTEST BANK\nTEST BRANCH.';
+  b.occasion = 'Birthday';
   b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500';
   b.items
     ..clear()
