@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart' as fp;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -45,8 +47,27 @@ String _rs(double v) {
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
     pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
 
+/// Telugu cannot be written with the PDF's own letters: the phone draws it and it goes in as a picture.
+Future<(Uint8List, double, double)?> _teluguLine(String s, double tw) async {
+  if (!s.runes.any((r) => r > 0x2AF && r != 0x20B9 && r != 0x2013 && r != 0x2014 && r != 0x2018 && r != 0x2019)) return null;
+  const k = 5.0;
+  final tp = fp.TextPainter(
+      textDirection: ui.TextDirection.ltr,
+      text: fp.TextSpan(
+          text: s,
+          style: const fp.TextStyle(
+              fontFamily: 'Inter', fontSize: 9.8 * k, height: 1.35, color: ui.Color(0xFF111827))))
+    ..layout(maxWidth: tw * k);
+  final rec = ui.PictureRecorder();
+  tp.paint(ui.Canvas(rec), ui.Offset.zero);
+  final im = await rec.endRecording().toImage(tp.width.ceil(), tp.height.ceil());
+  final d = await im.toByteData(format: ui.ImageByteFormat.png);
+  return d == null ? null : (d.buffer.asUint8List(), tp.width / k, tp.height / k);
+}
+
 Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   await _F.load();
+  final telugu = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165)};
   final t = b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
@@ -126,8 +147,21 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(),
-          f: _F.s, sub: it.offset ? 'Offset printing' : null),
+      // the work, and under it in small letters what the banner is for
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text(it.d.trim().isEmpty ? (it.offset ? 'Offset printing' : 'Flex printing') : it.d.trim(), style: _t(11.5, f: _F.s)),
+          if (it.offset) pw.Text('Offset printing', style: _t(10, f: _F.m)),
+          if (it.m.trim().isNotEmpty) ...[
+            pw.SizedBox(height: 2),
+            if (telugu[it] case final x?)
+              pw.Image(pw.MemoryImage(x.$1), width: x.$2, height: x.$3)
+            else
+              pw.Text(it.m.trim(), style: _t(9.8).copyWith(lineSpacing: 1.5)),
+          ],
+        ]),
+      ),
       cell(
           it.offset
               ? '—'

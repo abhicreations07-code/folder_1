@@ -15,6 +15,7 @@ import 'ui.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
+import 'editor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,7 +40,7 @@ class ManirajApp extends StatelessWidget {
         title: 'Maniraj Flex Printing',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: firstOpenToday ? const Splash() : startPage(),
+        home: EditorPage(isNew: true, bill: smokeBill()),
       );
 }
 
@@ -527,4 +528,15 @@ class _TeluguTitle extends StatelessWidget {
           ),
         ]);
   }
+}
+
+Bill smokeBill() {
+  final b = Store.i.newBill();
+  b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500';
+  b.items
+    ..clear()
+    ..add(Item(d: 'Flex Banner', sz: '10 x 6', r: '900', q: '1', m: 'Birthday - Ravi'))
+    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి మెడికల్స్'))
+    ..add(Item(d: 'Vinyl Printing', sz: '4 x 3', r: '360', q: '1'));
+  return b;
 }
