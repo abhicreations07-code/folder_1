@@ -915,10 +915,36 @@ class _EditorPageState extends State<EditorPage> {
           ),
         ]),
         _pickField('Charge type', chargeNames[c.t] ?? c.t, () async {
-          final v = await _pickList('Charge type', chargeTypes, c.t,
+          final v = await _pickList('Charge type', chargeTypes, c.isPoleBuy ? 'Sticks rent' : c.t,
               labels: [for (final x in chargeTypes) chargeNames[x] ?? x]);
-          if (v != null) setState(() => c.t = v);
+          if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
         }),
+        if (c.isSticks || c.isPoleBuy) ...[
+          const SizedBox(height: 12),
+          Row(children: [
+            for (final (k, l) in const [('Sticks rent', 'Rent'), ('Sticks buy', 'Buy')]) ...[
+              if (k == 'Sticks buy') const SizedBox(width: 12),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => setState(() => c.t = k),
+                  child: Container(
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.t == k ? C.nv : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: c.t == k ? C.nv : const Color(0xFFCBD5E1)),
+                    ),
+                    child: Text(l,
+                        style: TextStyle(
+                            fontSize: 15.5, fontWeight: FontWeight.w600, color: c.t == k ? Colors.white : C.ink)),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ],
         if (c.hasSize) ...[
           const SizedBox(height: 12),
           TextFormField(
@@ -950,7 +976,7 @@ class _EditorPageState extends State<EditorPage> {
               onChanged: (v) => setState(() => c.q = v),
               keyboardType: TextInputType.number,
               inputFormatters: num,
-              decoration: dec(c.isRent ? 'How many days' : (c.isSticks ? 'How many sticks' : 'How many')),
+              decoration: dec(c.isRent ? 'How many days' : (c.isSticks || c.isPoleBuy ? 'How many poles' : 'How many')),
             ),
           ),
           const SizedBox(width: 12),
@@ -961,7 +987,7 @@ class _EditorPageState extends State<EditorPage> {
               onChanged: (v) => setState(() => c.r = v),
               keyboardType: TextInputType.number,
               inputFormatters: num,
-              decoration: dec(c.isRent ? '₹ / day' : (c.isSticks ? '₹ / stick / day' : '₹ each')),
+              decoration: dec(c.isRent ? '₹ / day' : (c.isSticks ? '₹ / pole / day' : (c.isPoleBuy ? '₹ / pole' : '₹ each'))),
             ),
           ),
         ]),

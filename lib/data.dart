@@ -148,7 +148,8 @@ class Charge {
   String m; // which banner it is for (may be empty)
   Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = '', this.d = '1', this.m = ''});
   bool get isRent => t == 'Rent';
-  bool get isSticks => t == 'Sticks rent';
+  bool get isSticks => t == 'Sticks rent'; // wooden poles on rent
+  bool get isPoleBuy => t == 'Sticks buy'; // wooden poles sold
   bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Cutout' || t == 'Flex joint';
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
   double get days => numOf(d) > 0 ? numOf(d) : 1;
@@ -158,14 +159,15 @@ class Charge {
         'Iron frame' => 'Iron frame making charges',
         'Wooden frame' => 'Wooden frame making charges',
         'Fitting' => 'Installation charges',
-        'Sticks rent' => 'Sticks rent charges',
+        'Sticks rent' => 'Wooden poles (Rent)',
+        'Sticks buy' => 'Wooden poles (Buy)',
         'Labour work' => 'Labour work charges',
         'Rent' => 'Iron frame rent charges',
         _ => '$t charges',
       };
   String get qtyText => isRent
       ? '${trimNum(qty)} days'
-      : (isSticks ? '${trimNum(qty)} sticks × ${trimNum(days)} days' : '${trimNum(qty)} nos');
+      : (isSticks ? '${trimNum(qty)} poles × ${trimNum(days)} days' : '${trimNum(qty)} nos');
   Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r, 'd': d, if (m.isNotEmpty) 'm': m};
   factory Charge.fromJson(Map m) => Charge(
       t: (m['t'] ?? 'Other').toString(),
@@ -195,7 +197,8 @@ const chargeNames = {
   'Cutout': 'Cutout charges',
   'Fitting': 'Installation',
   'Flex joint': 'Flex joint charges',
-  'Sticks rent': 'Sticks rent (కర్రల బాడుగ)',
+  'Sticks rent': 'Wooden poles Rent / Buy',
+  'Sticks buy': 'Wooden poles Rent / Buy',
   'Transport': 'Transport charges',
   'Labour work': 'Labour work charges',
   'Rent': 'Iron frame rent charges',
