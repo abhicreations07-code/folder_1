@@ -537,38 +537,38 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ]),
                     ),
                   ),
-            if (pay.isNotEmpty) ...[
-              pw.SizedBox(height: 10),
-              pw.Container(
-                width: 252,
-                padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 10),
-                decoration: pw.BoxDecoration(
-                    color: _soft, borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _vl, width: .8)),
-                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  pw.Text('PAYMENT INSTRUCTIONS', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
-                  pw.SizedBox(height: 4),
-                  pw.Text(pay.first, style: _t(11.5, f: _F.b, c: _nv)),
-                  for (final l in pay.skip(1))
-                    pw.Padding(
-                        padding: const pw.EdgeInsets.only(top: 2.5),
-                        child: pw.Text(l, style: _t(10.5, f: RegExp(r'\d{4}').hasMatch(l) ? _F.b : _F.m))),
-                ]),
-              ),
-            ],
                 ]),
               ),
             ]),
             // an estimate has only the owner's signature, and only when it is switched on
-            if (!b.estimate || b.sigOn) ...[
+            // the bank details stand at the left, beside the signatures
+            if (!b.estimate || b.sigOn || pay.isNotEmpty) ...[
               pw.SizedBox(height: 18),
               pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                // customer (left)
+                if (pay.isNotEmpty)
+                  pw.Container(
+                    width: 208,
+                    padding: const pw.EdgeInsets.fromLTRB(11, 8, 9, 9),
+                    decoration: pw.BoxDecoration(
+                        color: _soft, borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _vl, width: .8)),
+                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      pw.Text('PAYMENT INSTRUCTIONS', style: _t(8, f: _F.b, c: _ink, ls: .8)),
+                      pw.SizedBox(height: 3),
+                      pw.Text(pay.first, style: _t(11, f: _F.b, c: _nv)),
+                      for (final l in pay.skip(1))
+                        pw.Padding(
+                            padding: const pw.EdgeInsets.only(top: 2),
+                            child: pw.Text(l, style: _t(10, f: RegExp(r'\d{4}').hasMatch(l) ? _F.b : _F.m))),
+                    ]),
+                  ),
+                if (pay.isNotEmpty) pw.SizedBox(width: 12),
+                // customer
                 if (!b.estimate) pw.SizedBox(
-                  width: 210,
+                  width: pay.isEmpty ? 210 : 145,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.SizedBox(height: 50),
                     pw.Container(
-                      width: 180,
+                      width: pay.isEmpty ? 180 : 135,
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
@@ -578,8 +578,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 ),
                 pw.Spacer(),
                 // owner (right)
-                pw.SizedBox(
-                  width: 210,
+                if (!b.estimate || b.sigOn) pw.SizedBox(
+                  width: pay.isEmpty ? 210 : 170,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.RichText(
                         text: pw.TextSpan(text: 'For ', style: _t(10, f: _F.m), children: [
@@ -592,7 +592,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     ),
                     pw.SizedBox(height: 2),
                     pw.Container(
-                      width: 180,
+                      width: pay.isEmpty ? 180 : 155,
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
