@@ -635,27 +635,13 @@ class _EditorPageState extends State<EditorPage> {
           for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
           _addCharge('Other charges', otherCharges, b.charges),
           const SizedBox(height: 14),
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFEEF3FF), Color(0xFFE3EBFF)]),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFCFDCFB)),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const Expanded(
-                    child: Text('Total amount', style: TextStyle(fontWeight: FontWeight.w600, color: C.nv))),
-                Text(inr(t.grand), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv)),
-              ]),
-              const SizedBox(height: 2),
-              Text(
-                'Work ${inr(t.flex)}${t.design > 0 ? ' + Design ${inr(t.design)}' : ''}${t.ch + t.iron + t.other > 0 ? ' + Charges ${inr(t.ch + t.iron + t.other)}' : ''}${b.gstOn ? ' + GST ${inr(t.gst)}' : ''}',
-                style: const TextStyle(fontSize: 12, color: C.mute),
-              ),
-            ]),
-          ),
+          _totalBox('Total amount', t.grand, big: true, [
+            ('Work', t.flex),
+            ('Design charges', t.design),
+            ('Charges', t.ch + t.iron + t.other),
+            if (b.gstOn) ('GST', t.gst),
+          ]),
+          const SizedBox(height: 18),
           _f('Advance paid (₹)', b.adv, (v) => b.adv = v, kb: TextInputType.number, amt: true),
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -862,25 +848,61 @@ class _EditorPageState extends State<EditorPage> {
         border: Border.all(color: const Color(0xFFD5DEEC)),
       );
 
+  Widget _onOff(String l, bool v, ValueChanged<bool> on) => Row(children: [
+        Expanded(child: Text(l, style: const TextStyle(color: C.nv, fontWeight: FontWeight.w600, fontSize: 15))),
+        Text(v ? 'ON' : 'OFF',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: v ? const Color(0xFF15803D) : C.mute)),
+        Switch(
+          value: v,
+          onChanged: (x) => setState(() => on(x)),
+          activeColor: Colors.white,
+          activeTrackColor: const Color(0xFF15803D),
+        ),
+      ]);
+
+  /// Dark blue box with the parts in small letters and the total in big ones.
+  Widget _totalBox(String title, double total, List<(String, double)> parts, {bool big = false}) => Container(
+        padding: EdgeInsets.fromLTRB(16, big ? 15 : 13, 16, big ? 15 : 13),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0B1F52), Color(0xFF1B3FA6)]),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (l, v) in parts)
+            if (v > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Row(children: [
+                  Expanded(child: Text(l, style: const TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F7)))),
+                  Text(inr(v), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                ]),
+              ),
+          if (parts.any((p) => p.$2 > 0))
+            Container(margin: const EdgeInsets.only(top: 3, bottom: 11), height: 1, color: const Color(0x40FFFFFF)),
+          Row(children: [
+            Text(title, style: TextStyle(fontSize: big ? 16 : 15, fontWeight: FontWeight.w600, color: Colors.white)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(inr(total),
+                    style: TextStyle(fontSize: big ? 26 : 21, fontWeight: FontWeight.w800, color: const Color(0xFFFFD45C))),
+              ),
+            ),
+          ]),
+        ]),
+      );
+
   Widget _designBox(Item it) => Container(
         key: ValueKey('design${identityHashCode(it)}'),
         margin: const EdgeInsets.only(top: 14),
         padding: EdgeInsets.fromLTRB(12, 2, 4, it.don ? 13 : 2),
         decoration: _subBox,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Expanded(
-                child: Text('Design charges', style: TextStyle(color: C.nv, fontWeight: FontWeight.w600, fontSize: 15))),
-            Text(it.don ? 'ON' : 'OFF',
-                style: TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600, color: it.don ? const Color(0xFF15803D) : C.mute)),
-            Switch(
-              value: it.don,
-              onChanged: (x) => setState(() => it.don = x),
-              activeColor: Colors.white,
-              activeTrackColor: const Color(0xFF15803D),
-            ),
-          ]),
+          _onOff('Design charges', it.don, (x) => it.don = x),
           if (it.don) const SizedBox(height: 10),
           if (it.don) Row(children: [
             if (!it.offset) ...[
@@ -905,7 +927,7 @@ class _EditorPageState extends State<EditorPage> {
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
       decoration: _subBox,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _pickField(other ? 'Other charges' : 'Add charges', chargeNames[c.t] ?? c.t, () async {
+        _pickField(other ? 'Other charges' : 'Charge', chargeNames[c.t] ?? c.t, () async {
           final v = await _pickList(other ? 'other charge' : 'charge', types, c.isPoleBuy ? 'Sticks rent' : c.t,
               labels: [for (final x in types) chargeNames[x] ?? x]);
           if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
@@ -1152,29 +1174,24 @@ class _EditorPageState extends State<EditorPage> {
         ),
         ],
         _designBox(it),
-        for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
-        const SizedBox(height: 14),
-        _addCharge('Add charges', chargeTypes, it.ch),
+        Container(
+          margin: const EdgeInsets.only(top: 14),
+          padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+          decoration: _subBox,
+          child: _onOff('Add charges', it.con, (x) => it.con = x),
+        ),
+        if (it.con) ...[
+          for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
+          const SizedBox(height: 14),
+          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', chargeTypes, it.ch),
+        ],
         if (it.design + it.charges > 0) ...[
           const SizedBox(height: 14),
-          Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [
-              Text(it.offset ? 'Offset work $no total' : 'Flex $no total',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(inr(it.total),
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-                ),
-              ),
-            ]),
-          ),
+          _totalBox(it.offset ? 'Offset work $no total' : 'Flex $no total', it.total, [
+            (it.offset ? 'Offset printing' : 'Flex printing', it.amount),
+            ('Design charges', it.design),
+            ('Charges', it.charges),
+          ]),
         ],
       ]),
     );
