@@ -635,7 +635,7 @@ class _EditorPageState extends State<EditorPage> {
           for (var i = 0; i < b.charges.length; i++) _chargeCard(i),
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: _plainAdd('Add charge', () => b.charges.add(Charge()), sub: 'Frame, installation, transport, labour…'),
+            child: _plainAdd('Add charge', () => b.charges.add(Charge()), sub: 'Frame, fitting, installation, gumming, transport, labour…'),
           ),
           Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -964,7 +964,7 @@ class _EditorPageState extends State<EditorPage> {
           enableSuggestions: false,
           decoration: InputDecoration(
               labelText: 'Banner for (optional)',
-              hintText: c.t == 'Fitting' ? 'Pits digging & board fixing' : 'Birthday - Ravi',
+              hintText: c.t == 'Installation' ? 'Pits digging & board fixing' : 'Birthday - Ravi',
               suffixIcon: _flexArrow((it) => c.m = it.title)),
         ),
         const SizedBox(height: 12),

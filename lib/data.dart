@@ -150,7 +150,7 @@ class Charge {
   bool get isRent => t == 'Rent';
   bool get isSticks => t == 'Sticks rent'; // wooden poles on rent
   bool get isPoleBuy => t == 'Sticks buy'; // wooden poles sold
-  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Cutout' || t == 'Flex joint';
+  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Installation' || t == 'Gumming' || t == 'Cutout' || t == 'Flex joint';
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
   double get days => numOf(d) > 0 ? numOf(d) : 1;
   double get amount => qty * numOf(r) * (isSticks ? days : 1);
@@ -158,7 +158,8 @@ class Charge {
         'Other' => 'Other charges',
         'Iron frame' => 'Iron frame making charges',
         'Wooden frame' => 'Wooden frame making charges',
-        'Fitting' => 'Installation charges',
+        'Fitting' => 'Fitting labour charges',
+        'Gumming' => 'Flex gumming charges',
         'Sticks rent' => 'Wooden poles (Rent)',
         'Sticks buy' => 'Wooden poles (Buy)',
         'Labour work' => 'Labour work charges',
@@ -183,7 +184,9 @@ const chargeTypes = [
   'Wooden frame',
   'Cutout',
   'Fitting',
+  'Installation',
   'Flex joint',
+  'Gumming',
   'Sticks rent',
   'Transport',
   'Labour work',
@@ -195,7 +198,9 @@ const chargeNames = {
   'Iron frame': 'Iron frame making',
   'Wooden frame': 'Wooden frame making',
   'Cutout': 'Cutout charges',
-  'Fitting': 'Installation',
+  'Fitting': 'Fitting labour charges',
+  'Installation': 'Installation charges',
+  'Gumming': 'Flex gumming charges',
   'Flex joint': 'Flex joint charges',
   'Sticks rent': 'Wooden poles Rent / Buy',
   'Sticks buy': 'Wooden poles Rent / Buy',
