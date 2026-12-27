@@ -109,11 +109,13 @@ class Item {
   /// The design charge of this work: its size (empty = the flex size) and its price.
   String dz, dp;
   bool don; // design charge switched on
+  bool con; // its charges switched on
 
   /// Charges that belong to this work: frame, fitting, gumming...
   List<Charge> ch;
-  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, List<Charge>? ch})
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch})
       : don = don ?? dp.isNotEmpty,
+        con = con ?? (ch ?? const []).isNotEmpty,
         ch = ch ?? [];
   bool get perSqft => !offset && u == 'sq';
 
@@ -123,7 +125,7 @@ class Item {
 
   double get design => don ? numOf(dp) : 0;
   String get designSize => dz.trim().isEmpty ? sz.trim() : dz.trim();
-  double get charges => ch.fold(0.0, (s, c) => s + c.amount);
+  double get charges => !con ? 0 : ch.fold(0.0, (s, c) => s + c.amount);
 
   /// This work with its design and charges.
   double get total => amount + design + charges;
@@ -145,7 +147,7 @@ class Item {
   double get area => offset ? 0 : w * h * pieces;
   double get amount => offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
   Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u, if (m.isNotEmpty) 'm': m,
-        if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, 'don': don, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
+        if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, 'don': don, if (ch.isNotEmpty) 'con': con, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
@@ -160,6 +162,7 @@ class Item {
         dz: (m['dz'] ?? '').toString(),
         dp: (m['dp'] ?? '').toString(),
         don: m['don'] is bool ? m['don'] as bool : null,
+        con: m['con'] is bool ? m['con'] as bool : null,
         ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList());
   }
 }
@@ -347,6 +350,7 @@ class Bill {
         final it = of(c.m);
         if (c.m.trim() == it.title || c.m.trim() == it.m.trim()) c.m = '';
         it.ch.add(c);
+        it.con = true;
       }
     }
     design = dName = dSize = dQty = '';

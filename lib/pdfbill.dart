@@ -207,7 +207,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         cell(_rs(it.design), right: true, f: _F.s),
       ]));
     }
-    for (final c in it.ch) {
+    for (final c in it.con ? it.ch : const <Charge>[]) {
       final own = c.m.trim().isNotEmpty;
       charge(c, own ? c.m.trim() : (it.m.trim().isEmpty ? (blank ? '' : work(it)) : it.m.trim()), own ? chTel[c] : telS[it],
           it.offset ? '' : it.sz);
