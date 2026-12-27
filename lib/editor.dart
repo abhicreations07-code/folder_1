@@ -37,6 +37,7 @@ class _EditorPageState extends State<EditorPage> {
       b.charges.add(Charge(t: 'Fitting', r: b.other));
       b.other = '';
     }
+    b.tidy();
     if (!b.items.any((x) => x.offset)) b.items.add(Item(k: 'offset'));
     for (final it in b.items) {
       if (it.perSqft && numOf(it.r) == 0) it.u = 'pc'; // nothing priced yet
@@ -631,12 +632,9 @@ class _EditorPageState extends State<EditorPage> {
           ],
         ]),
         _box('Charges & payment', [
-          _designCard(t),
-          for (var i = 0; i < b.charges.length; i++) _chargeCard(i),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _plainAdd('Add charge', () => b.charges.add(Charge()), sub: 'Frame, fitting, installation, gumming, transport, labour…'),
-          ),
+          for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
+          _addCharge('Other charges', otherCharges, b.charges),
+          const SizedBox(height: 14),
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
@@ -798,125 +796,105 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ]);
 
-  Widget _plainAdd(String l, VoidCallback f, {String? sub}) => OutlinedButton.icon(
-        onPressed: () => setState(f),
-        icon: const Icon(Icons.add_rounded, size: 20),
-        label: sub == null
-            ? Text(l, style: const TextStyle(fontWeight: FontWeight.w600))
-            : Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                  const SizedBox(height: 2),
-                  Text(sub, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12.5, color: C.mute)),
-                ]),
-              ),
-        style: OutlinedButton.styleFrom(
-          alignment: sub == null ? null : Alignment.centerLeft,
-          padding: sub == null ? null : const EdgeInsets.symmetric(horizontal: 16),
-          foregroundColor: C.v,
-          minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: C.v, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  /// Closed box with an arrow: picking a name adds that charge under it.
+  Widget _addCharge(String label, List<String> types, List<Charge> to) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          FocusScope.of(context).unfocus();
+          final v = await _pickList(label == 'Other charges' ? 'other charge' : 'charge', types, '',
+              labels: [for (final x in types) chargeNames[x] ?? x]);
+          if (v != null && mounted) setState(() => to.add(Charge(t: v)));
+        },
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: C.v, width: 1.3),
+          ),
+          child: Row(children: [
+            Expanded(child: Text(label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.nv))),
+            const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
+          ]),
         ),
       );
 
-  int _dk = 0; // changes when a flex is picked, so the boxes show it
-
-  /// Arrow that picks one of the flexes already on this bill.
-  Widget? _flexArrow(void Function(Item) take) {
-    final list = b.items
-        .where((i) => b.useItem(i) && (i.d.trim().isNotEmpty || i.m.trim().isNotEmpty || i.sz.trim().isNotEmpty))
-        .toList();
-    if (list.isEmpty) return null;
-    return IconButton(
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
-      onPressed: () async {
-        FocusScope.of(context).unfocus();
-        final v = await _pickList('Flex', [for (var i = 0; i < list.length; i++) '$i'], '',
-            labels: [for (final i in list) '${i.title}${i.sz.trim().isEmpty ? '' : ' · ${i.sz.trim()}'}']);
-        if (v == null || !mounted) return;
-        setState(() {
-          take(list[int.parse(v)]);
-          _dk++;
-        });
-      },
-    );
-  }
-
-  /// Design charge: price, how many, and which flex it is for.
-  Widget _designCard(Totals t) {
-    Widget box(String k, String l, String h, String v, ValueChanged<String> on, {bool amt = false, Widget? end}) => TextFormField(
-          key: ValueKey('$k$_dk'),
+  /// A small box of a charge. An empty size shows the flex size, which is what the bill prints.
+  Widget _cell(Object key, String label, String hint, String v, ValueChanged<String> on, {int flex = 10, bool size = false}) =>
+      Expanded(
+        flex: flex,
+        child: TextFormField(
+          key: ValueKey(key),
           initialValue: v,
           onChanged: (x) => setState(() => on(x)),
           autocorrect: false,
           enableSuggestions: false,
-          keyboardType: amt ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-          inputFormatters: amt ? [AmountFmt()] : null,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-          decoration: InputDecoration(labelText: l, hintText: h, suffixIcon: end, floatingLabelBehavior: FloatingLabelBehavior.always),
-        );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFCFDFF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Design charges', style: TextStyle(color: C.mute, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: box('da', '₹ / design', '0', b.design, (v) => b.design = v, amt: true)),
-          const SizedBox(width: 12),
-          Expanded(child: box('dq', 'Quantity', '1', b.dQty, (v) => b.dQty = v, amt: true)),
-        ]),
-        if (numOf(b.design) > 0) ...[
-          const SizedBox(height: 16),
-          box('dn', 'Flex name', b.designFor.isEmpty ? 'Pick from list or type' : b.designFor, b.dName, (v) => b.dName = v,
-              end: _flexArrow((it) {
-                b.dName = it.title;
-                b.dSize = it.offset ? '' : it.sz.trim();
-              })),
-          const SizedBox(height: 16),
-          box('ds', 'Size (ft)', b.designSize.isEmpty ? '10 x 6' : b.designSize, b.dSize, (v) => b.dSize = v),
-          const SizedBox(height: 8),
-          Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
-            TextSpan(text: '${trimNum(b.designs)} × ₹${trimNum(numOf(b.design))} = '),
-            TextSpan(text: inr(t.design), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-          ])),
-        ],
-      ]),
-    );
-  }
+          keyboardType: size ? TextInputType.visiblePassword : const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: size ? null : [AmountFmt()],
+          decoration: _cellDec(label, hint).copyWith(
+              hintStyle: size && hint.isNotEmpty && RegExp(r'\d').hasMatch(hint)
+                  ? const TextStyle(fontSize: 16, color: C.ink)
+                  : null),
+        ),
+      );
 
-  Widget _chargeCard(int i) {
-    final c = b.charges[i];
-    InputDecoration dec(String l, [String? h]) => InputDecoration(labelText: l, hintText: h);
-    final num = [AmountFmt()];
-    return Container(
-      key: ObjectKey(c),
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFCFDFF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('Charge ${i + 1}', style: const TextStyle(color: C.mute, fontWeight: FontWeight.w600)),
-          const Spacer(),
-          TextButton(
-            onPressed: () => setState(() => b.charges.removeAt(i)),
-            child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
+  Widget _amountBar(String l, double v) => Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Text(l, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: C.mute)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(inr(v), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
+            ),
           ),
         ]),
-        _pickField('Charge type', chargeNames[c.t] ?? c.t, () async {
-          final v = await _pickList('Charge type', chargeTypes, c.isPoleBuy ? 'Sticks rent' : c.t,
-              labels: [for (final x in chargeTypes) chargeNames[x] ?? x]);
+      );
+
+  BoxDecoration get _subBox => BoxDecoration(
+        color: const Color(0xFFF8FAFF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD5DEEC)),
+      );
+
+  Widget _designBox(Item it) => Container(
+        key: ValueKey('design${identityHashCode(it)}'),
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+        decoration: _subBox,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Design charges', style: TextStyle(color: C.nv, fontWeight: FontWeight.w600, fontSize: 14.5)),
+          const SizedBox(height: 15),
+          Row(children: [
+            if (!it.offset) ...[
+              _cell('dz', 'Size (ft)', it.sz.trim(), it.dz, (v) => it.dz = v, size: true),
+              const SizedBox(width: 8),
+            ],
+            _cell('dp', 'Price (₹)', '0', it.dp, (v) => it.dp = v),
+          ]),
+        ]),
+      );
+
+  /// One charge: its name, then size, how many and price. [it] is the flex it belongs to.
+  Widget _chargeCard(List<Charge> list, int i, Item? it) {
+    final c = list[i];
+    final other = it == null;
+    final types = other ? otherCharges : chargeTypes;
+    const gap = SizedBox(width: 8);
+    return Container(
+      key: ObjectKey(c),
+      margin: EdgeInsets.only(top: other ? 0 : 14, bottom: other ? 14 : 0),
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
+      decoration: _subBox,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _pickField(other ? 'Other charges' : 'Add charges', chargeNames[c.t] ?? c.t, () async {
+          final v = await _pickList(other ? 'other charge' : 'charge', types, c.isPoleBuy ? 'Sticks rent' : c.t,
+              labels: [for (final x in types) chargeNames[x] ?? x]);
           if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
         }),
         if (c.isSticks || c.isPoleBuy) ...[
@@ -929,7 +907,7 @@ class _EditorPageState extends State<EditorPage> {
                   borderRadius: BorderRadius.circular(12),
                   onTap: () => setState(() => c.t = k),
                   child: Container(
-                    height: 46,
+                    height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: c.t == k ? C.nv : Colors.white,
@@ -945,67 +923,29 @@ class _EditorPageState extends State<EditorPage> {
             ],
           ]),
         ],
-        if (c.hasSize) ...[
-          const SizedBox(height: 12),
-          TextFormField(
-            initialValue: c.sz,
-            onChanged: (v) => setState(() => c.sz = v),
-            keyboardType: TextInputType.visiblePassword,
-            decoration: dec('Size in feet', '10 x 4'),
-          ),
-        ],
-        const SizedBox(height: 12),
-        TextFormField(
-          key: ValueKey('m$_dk'),
-          initialValue: c.m,
-          onChanged: (v) => setState(() => c.m = v),
-          textCapitalization: TextCapitalization.sentences,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(
-              labelText: 'Banner for (optional)',
-              hintText: c.t == 'Installation' ? 'Pits digging & board fixing' : (c.t == 'Punching' ? 'Holes on 4 corners' : 'Birthday - Ravi'),
-              suffixIcon: _flexArrow((it) => c.m = it.title)),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 15),
         Row(children: [
-          Expanded(
-            child: TextFormField(
-              key: ValueKey('q${c.t}'),
-              initialValue: c.q,
-              onChanged: (v) => setState(() => c.q = v),
-              keyboardType: TextInputType.number,
-              inputFormatters: num,
-              decoration: dec(c.isRent ? 'How many days' : (c.isSticks || c.isPoleBuy ? 'How many poles' : (c.perBanner ? 'How many banners' : 'How many'))),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextFormField(
-              key: ValueKey('r${c.t}'),
-              initialValue: c.r,
-              onChanged: (v) => setState(() => c.r = v),
-              keyboardType: TextInputType.number,
-              inputFormatters: num,
-              decoration: dec(c.isRent ? '₹ / day' : (c.isSticks ? '₹ / pole / day' : (c.isPoleBuy ? '₹ / pole' : '₹ each'))),
-            ),
-          ),
+          if (c.hasSize) ...[
+            _cell('sz', 'Size (ft)', it == null || it.offset || it.sz.trim().isEmpty ? '' : it.sz.trim(), c.sz, (v) => c.sz = v,
+                flex: 11, size: true),
+            gap,
+          ],
+          _cell('q', c.isRent ? 'Days' : (c.isSticks || c.isPoleBuy ? 'Poles' : 'Qty'), '1', c.q, (v) => c.q = v,
+              flex: c.hasSize || c.isSticks ? 8 : 10),
+          gap,
+          if (c.isSticks) ...[_cell('d', 'Days', '1', c.d, (v) => c.d = v, flex: 8), gap],
+          _cell('r', other ? 'Amount (₹)' : (c.isRent ? '₹ / day' : (c.isSticks ? '₹ / day' : 'Price (₹)')), '0', c.r,
+              (v) => c.r = v),
         ]),
-        if (c.isSticks) ...[
-          const SizedBox(height: 12),
-          TextFormField(
-            initialValue: c.d,
-            onChanged: (v) => setState(() => c.d = v),
-            keyboardType: TextInputType.number,
-            inputFormatters: num,
-            decoration: dec('How many days'),
+        const SizedBox(height: 11),
+        _amountBar('${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => setState(() => list.removeAt(i)),
+            child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
           ),
-        ],
-        const SizedBox(height: 8),
-        Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
-          TextSpan(text: '${c.qtyText} × ₹${trimNum(numOf(c.r))} = '),
-          TextSpan(text: inr(c.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-        ])),
+        ),
       ]),
     );
   }
@@ -1153,7 +1093,7 @@ class _EditorPageState extends State<EditorPage> {
                 onChanged: (v) => setState(() => it.q = v),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [AmountFmt()],
-                decoration: _cellDec('Quantity', '1'),
+                decoration: _cellDec('Qty', '1'),
               ),
             ),
             const SizedBox(width: 8),
@@ -1197,6 +1137,31 @@ class _EditorPageState extends State<EditorPage> {
             ),
           ]),
         ),
+        ],
+        _designBox(it),
+        for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
+        const SizedBox(height: 14),
+        _addCharge('Add charges', chargeTypes, it.ch),
+        if (it.design + it.charges > 0) ...[
+          const SizedBox(height: 14),
+          Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Text(it.offset ? 'Offset work $no total' : 'Flex $no total',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(inr(it.total),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                ),
+              ),
+            ]),
+          ),
         ],
       ]),
     );

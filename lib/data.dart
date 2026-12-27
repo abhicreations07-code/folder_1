@@ -105,12 +105,26 @@ class Item {
 
   /// 'pc': r is the price of one flex. 'sq': r is ₹/sq.ft, kept for bills made before quantity was added.
   String u;
-  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = ''});
+
+  /// The design charge of this work: its size (empty = the flex size) and its price.
+  String dz, dp;
+
+  /// Charges that belong to this work: frame, fitting, gumming...
+  List<Charge> ch;
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', List<Charge>? ch})
+      : ch = ch ?? [];
   bool get perSqft => !offset && u == 'sq';
 
   /// How many flexes of this size (left empty = 1).
   double get pieces => offset || perSqft || q.trim().isEmpty ? 1 : numOf(q);
   bool get offset => k == 'offset';
+
+  double get design => numOf(dp);
+  String get designSize => dz.trim().isEmpty ? sz.trim() : dz.trim();
+  double get charges => ch.fold(0.0, (s, c) => s + c.amount);
+
+  /// This work with its design and charges.
+  double get total => amount + design + charges;
 
   /// "Birthday - Ravi (Flex Banner)"
   String get title {
@@ -128,7 +142,8 @@ class Item {
 
   double get area => offset ? 0 : w * h * pieces;
   double get amount => offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
-  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u, if (m.isNotEmpty) 'm': m};
+  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u, if (m.isNotEmpty) 'm': m,
+        if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
@@ -139,7 +154,10 @@ class Item {
         k: (m['k'] ?? 'flex').toString(),
         q: (m['q'] ?? '').toString(),
         u: (m['u'] ?? 'sq').toString(),
-        m: (m['m'] ?? '').toString());
+        m: (m['m'] ?? '').toString(),
+        dz: (m['dz'] ?? '').toString(),
+        dp: (m['dp'] ?? '').toString(),
+        ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList());
   }
 }
 
@@ -182,6 +200,8 @@ class Charge {
       m: (m['m'] ?? '').toString());
 }
 
+/// Charges for the whole bill, not for one flex.
+const otherCharges = ['Transport', 'Removing', 'Reinstall'];
 const chargeTypes = [
   'Iron frame',
   'Wooden frame',
@@ -194,10 +214,8 @@ const chargeTypes = [
   'Punching',
   'Rivets',
   'Sticks rent',
-  'Transport',
   'Labour work',
   'Rent',
-  'Removing',
   'Other'
 ];
 const chargeNames = {
@@ -217,6 +235,8 @@ const chargeNames = {
   'Labour work': 'Labour work charges',
   'Rent': 'Iron frame rent charges',
   'Removing': 'Removing charges',
+  'Reinstall': 'Reinstall charges',
+  'Design': 'Design charges',
   'Other': 'Other',
 };
 
@@ -300,10 +320,38 @@ class Bill {
   String get designFor => dName.trim().isNotEmpty ? dName.trim() : (_only?.title ?? '');
   String get designSize => dSize.trim().isNotEmpty ? dSize.trim() : (dName.trim().isEmpty ? (_only?.sz.trim() ?? '') : '');
 
+  /// Bills made before charges were kept with their flex: puts them there. The total stays the same.
+  void tidy() {
+    final l = items.where(useItem).toList();
+    if (l.isEmpty) {
+      if (numOf(design) > 0) charges.add(Charge(t: 'Design', q: trimNum(designs), r: design, sz: dSize, m: dName));
+    } else {
+      Item of(String name) => l.firstWhere((i) => name.trim().isNotEmpty && (i.title == name.trim() || i.m.trim() == name.trim()),
+          orElse: () => l.first);
+      if (numOf(design) > 0) {
+        final it = of(dName);
+        if (it.design == 0) {
+          it.dp = trimNum(numOf(design) * designs);
+          it.dz = dSize.trim() == it.sz.trim() ? '' : dSize.trim();
+        } else {
+          charges.add(Charge(t: 'Design', q: trimNum(designs), r: design, sz: dSize, m: dName));
+        }
+      }
+      for (final c in charges.toList()) {
+        if (otherCharges.contains(c.t) || c.t == 'Design') continue;
+        charges.remove(c);
+        final it = of(c.m);
+        if (c.m.trim() == it.title || c.m.trim() == it.m.trim()) c.m = '';
+        it.ch.add(c);
+      }
+    }
+    design = dName = dSize = dQty = '';
+  }
+
   Totals get t {
     final flex = items.where(useItem).fold<double>(0, (s, i) => s + i.amount);
-    final ir = numOf(iron), ot = numOf(other), ds = numOf(design) * designs;
-    final ch = charges.fold<double>(0, (s, c) => s + c.amount);
+    final ir = numOf(iron), ot = numOf(other), ds = numOf(design) * designs + items.where(useItem).fold(0.0, (s, i) => s + i.design);
+    final ch = charges.fold<double>(0, (s, c) => s + c.amount) + items.where(useItem).fold(0.0, (s, i) => s + i.charges);
     final sub = flex + ir + ot + ds + ch;
     final rate = gstOn ? numOf(sgst) : 0.0;
     final gst = (sub * rate * 2).round() / 100; // SGST + CGST (same rate each)
