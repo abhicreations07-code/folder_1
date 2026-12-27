@@ -1256,6 +1256,35 @@ class _ProfileTabState extends State<ProfileTab> {
     if (mounted) toast(context, 'Profile photo saved');
   }
 
+  /// Bank details for the bill, typed or pasted once.
+  Future<void> _pay() async {
+    var v = Store.i.shop.pay;
+    final ok = await sheet<bool>(context,
+        title: 'Payment details on bill',
+        sub: 'Name, account number, IFSC, bank and branch, one on each line',
+        children: [
+          TextFormField(
+            initialValue: v,
+            onChanged: (x) => v = x,
+            minLines: 5,
+            maxLines: 7,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.multiline,
+            decoration: const InputDecoration(
+                labelText: 'Payment details', alignLabelWithHint: true, hintText: 'Name\nA/c No.\nIFSC code\nBank\nBranch'),
+          ),
+          const SizedBox(height: 14),
+          Builder(builder: (c) => PrimaryBtn('Save', onTap: () => Navigator.pop(c, true))),
+        ]);
+    if (ok != true || !mounted) return;
+    Store.i.shop.pay = v.trim();
+    await Store.i.saveShop();
+    if (!mounted) return;
+    setState(() {});
+    toast(context, 'Saved. It comes on every bill.');
+  }
+
   Future<void> _backup() async {
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/Maniraj-backup-${todayStr()}.json');
@@ -1463,6 +1492,9 @@ class _ProfileTabState extends State<ProfileTab> {
                 padding: EdgeInsets.fromLTRB(14, 14, 14, 4),
                 child: Text('Backup & data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
               ),
+              tile(Icons.account_balance_outlined, 'Payment details on bill',
+                  st.shop.pay.trim().isEmpty ? 'Add your bank account once, it comes on every bill' : 'ON · comes on every bill', _pay),
+              const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.record_voice_over_outlined, 'Voice language', 'Telugu or English',
                   () => voiceSheet(context)),
               const Divider(height: 1, indent: 66, color: C.line),

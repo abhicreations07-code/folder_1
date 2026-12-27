@@ -270,6 +270,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   // customer cards: taller when the occasion line is there
   final cardH = 72.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 10 : 26));
 
+  final pay = [
+    for (final l in shop.pay.split('\n'))
+      if (l.trim().isNotEmpty && !RegExp(r'^payment (instructions?|details):?$', caseSensitive: false).hasMatch(l.trim())) l.trim()
+  ];
   final addr = shop.addr.replaceFirst(', Trunk', ',\nTrunk');
 
   doc.addPage(pw.Page(
@@ -533,6 +537,24 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       ]),
                     ),
                   ),
+            if (pay.isNotEmpty) ...[
+              pw.SizedBox(height: 10),
+              pw.Container(
+                width: 252,
+                padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 10),
+                decoration: pw.BoxDecoration(
+                    color: _soft, borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _vl, width: .8)),
+                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Text('PAYMENT INSTRUCTIONS', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
+                  pw.SizedBox(height: 4),
+                  pw.Text(pay.first, style: _t(11.5, f: _F.b, c: _nv)),
+                  for (final l in pay.skip(1))
+                    pw.Padding(
+                        padding: const pw.EdgeInsets.only(top: 2.5),
+                        child: pw.Text(l, style: _t(10.5, f: RegExp(r'\d{4}').hasMatch(l) ? _F.b : _F.m))),
+                ]),
+              ),
+            ],
                 ]),
               ),
             ]),

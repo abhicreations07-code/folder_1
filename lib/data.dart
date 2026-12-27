@@ -423,6 +423,8 @@ class Bill {
 
 class Shop {
   String owner, addr, phone, gstin, mail;
+  /// Bank details printed on the bill, one per line. Typed in Profile: never written in this code, which is public.
+  String pay = '';
   Uint8List? sig;
   Uint8List? photo;
   Shop({
@@ -490,6 +492,7 @@ class Store extends ChangeNotifier {
         shop.phone = (m['phone'] ?? shop.phone).toString();
         shop.gstin = (m['gstin'] ?? shop.gstin).toString();
         shop.mail = (m['mail'] ?? shop.mail).toString();
+        shop.pay = (m['pay'] ?? shop.pay).toString();
         final sg = m['sig'];
         if (sg is String && sg.isNotEmpty) shop.sig = base64Decode(sg);
         final pf = m['photo'];
@@ -511,6 +514,7 @@ class Store extends ChangeNotifier {
           'phone': shop.phone,
           'gstin': shop.gstin,
           'mail': shop.mail,
+          'pay': shop.pay,
           'sig': shop.sig == null ? '' : base64Encode(shop.sig!),
           'photo': shop.photo == null ? '' : base64Encode(shop.photo!),
         }));
