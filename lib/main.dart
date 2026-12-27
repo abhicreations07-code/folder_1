@@ -537,7 +537,7 @@ Bill smokeBill() {
   b.charges.add(Charge(t: 'Sticks rent', q: '10', r: '20', d: '2'));
   b.charges.add(Charge(t: 'Sticks buy', q: '4', r: '150'));
   b.charges.add(Charge(t: 'Vinyl pasting', sz: '4 x 3', q: '1', r: '120', m: 'Vinyl Printing'));
-  b.charges.add(Charge(t: 'Rivets', sz: '10 x 6', q: '4', r: '10', m: 'Birthday - Ravi'));
+  b.charges.add(Charge(t: 'Rivets', sz: '10 x 6', q: '3', r: '50', m: 'Birthday - Ravi'));
   b.items
     ..clear()
     ..add(Item(d: 'Flex Banner', sz: '10 x 6', r: '900', q: '1', m: 'Birthday - Ravi'))
