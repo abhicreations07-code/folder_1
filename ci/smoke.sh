@@ -1,19 +1,13 @@
-mkdir -p out; P=com.abhicreations.maniraj
-adb install -r build/app/outputs/flutter-apk/app-release.apk; adb shell pm grant $P android.permission.CAMERA
-shot() { timeout 20 adb exec-out screencap -p > out/$1.png; echo "shot $1"; }
-tap() { timeout 40 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; timeout 10 adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
-  XY=$(python3 - "$1" <<'PY'
-import re,sys
-try: s=open('u.xml').read()
-except: s=''
-for m in re.finditer(r'<node[^>]*>',s):
-    n=m.group(0)
-    if sys.argv[1] in n:
-        b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n).group(1))));print((b[0]+b[2])//2,(b[1]+b[3])//2);break
-PY
-); echo "$1 -> $XY"; [ -n "$XY" ] && adb shell input tap $XY; sleep 3; }
-adb logcat -c; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 16; shot 1_staff
-tap 'Face Attendance'; sleep 7; shot 2_face; sleep 1; shot 3_face
-adb shell input keyevent 4; sleep 3; tap 'Owner'; shot 4_owner; tap 'Sign up'; shot 5_signup
-adb logcat -d | grep -E "FATAL|E flutter|E/flutter|mlkit|tflite|litert|CameraX" | tail -40 > out/log.txt; cat out/log.txt | tail -15
+set -x
+mkdir -p out
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+A=com.abhicreations.maniraj
+adb shell monkey -p $A -c android.intent.category.LAUNCHER 1
+sleep 25; adb exec-out screencap -p > out/1_first.png
+adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > out/2.png
+adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1; sleep 14; adb exec-out screencap -p > out/3_again.png
+W=$(adb shell wm size | sed 's/.*: //;s/x.*//'); H=$(adb shell wm size | sed 's/.*x//' | tr -d '\r')
+adb shell input tap $((W*9/10)) $((H*96/100)); sleep 4; adb exec-out screencap -p > out/4_profile.png
+for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 300; sleep 1; done; sleep 2; adb exec-out screencap -p > out/5_profile_end.png
+adb logcat -d | grep -iE "flutter|FATAL" | tail -30 > out/log.txt
 true

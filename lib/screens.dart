@@ -12,6 +12,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'avatar.dart';
+import 'cloud.dart';
+import 'login.dart';
 import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
@@ -1469,6 +1471,17 @@ class _ProfileTabState extends State<ProfileTab> {
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.cloud_upload_outlined, 'Backup all bills',
                   '${st.bills.length} bills · send the file to WhatsApp, Drive or Email', _backup),
+              // only for an owner who wants the bills on the server too; the app itself needs no login
+              const Divider(height: 1, indent: 66, color: C.line),
+              tile(
+                  cloud.owner ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+                  'Online backup',
+                  cloud.owner
+                      ? (cloud.saved == null ? 'On' : 'On · saved ${clock(cloud.saved!.millisecondsSinceEpoch)}')
+                      : 'Off · bills are only on this phone',
+                  () => cloud.owner
+                      ? cloud.sync()
+                      : Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()))),
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.settings_backup_restore_rounded, 'Restore from backup', 'Bring bills back from a backup file', _restore),
               if (st.hasCleared) ...[
@@ -1483,27 +1496,6 @@ class _ProfileTabState extends State<ProfileTab> {
                   st.bills.isEmpty ? null : _clear,
                   c: C.red),
             ]),
-          ),
-        ),
-        Container(
-          decoration: cardDeco(14),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            color: Colors.white,
-            child: tile(Icons.logout_rounded, 'Logout', 'Close the app', () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: const Text('Logout?'),
-                  content: const Text('The app will close. Your bills stay saved on this phone.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
-                  ],
-                ),
-              );
-              if (ok == true) SystemNavigator.pop();
-            }, c: C.red),
           ),
         ),
         const SizedBox(height: 16),
