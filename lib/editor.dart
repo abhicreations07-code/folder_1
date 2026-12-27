@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -16,15 +17,140 @@ import 'ui.dart';
 class EditorPage extends StatefulWidget {
   final Bill bill;
   final bool isNew;
-  const EditorPage({super.key, required this.bill, required this.isNew});
+  final bool draft; // an unfinished bill opened again
+  const EditorPage({super.key, required this.bill, required this.isNew, this.draft = false});
   @override
   State<EditorPage> createState() => _EditorPageState();
 }
 
-class _EditorPageState extends State<EditorPage> {
+class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   late Bill b = widget.bill.copy();
   int tab = 0;
+  final _scroll = ScrollController();
+  final _custTop = GlobalKey();
   final _items = <(TextEditingController, TextEditingController, TextEditingController, TextEditingController)>[];
+
+  // ---- flexes: only one is open, the finished ones are in the drop-down above it ----
+  Item? _cur; // the open one
+  Item? _back; // the one being typed when an earlier one was opened to change it
+  bool _edit = false; // the open one is an earlier flex
+  bool _listOpen = false;
+  final _flexTop = GlobalKey();
+
+  List<Item> get _flexes => b.items.where((i) => !i.offset).toList();
+  int _noOf(Item it) => _flexes.indexOf(it) + 1;
+
+  void _toFlexTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _flexTop.currentContext;
+        if (c != null) {
+          Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+        }
+      });
+
+  void _nextFlex() {
+    if (_cur != null && _cur!.empty) {
+      toast(context, 'Enter this flex first');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      final it = Item();
+      b.items.add(it);
+      _addCtl(it);
+      _cur = it;
+      _back = null;
+      _edit = _listOpen = false;
+    });
+    _toFlexTop();
+  }
+
+  void _doneFlex() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      final it = _cur;
+      _cur = _edit ? _back : null;
+      _back = null;
+      _edit = _listOpen = false;
+      if (it != null && it.empty && _flexes.length > 1) _drop(it);
+    });
+    _toFlexTop();
+  }
+
+  void _editFlex(Item it) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      final typing = _edit ? _back : _cur;
+      _back = typing == it ? null : typing;
+      _cur = it;
+      _edit = true;
+      _listOpen = false;
+    });
+    _toFlexTop();
+  }
+
+  void _drop(Item it) {
+    final i = b.items.indexOf(it);
+    if (i < 0) return;
+    b.items.removeAt(i);
+    final r = _items.removeAt(i);
+    // the boxes are still on the screen until it is drawn again
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      r.$1.dispose();
+      r.$2.dispose();
+      r.$3.dispose();
+      r.$4.dispose();
+    });
+  }
+
+  void _removeItem(Item it) => setState(() {
+        if (it == _cur) {
+          _cur = _edit ? _back : null;
+          _back = null;
+          _edit = false;
+        }
+        _drop(it);
+      });
+
+  // ---- nothing typed is lost: kept on the phone every two seconds, and when the app is left ----
+  late final String _start;
+  String _kept = '';
+  bool _closed = false;
+  Timer? _auto;
+
+  bool get _dirty => widget.draft || jsonEncode(b.toJson()) != _start;
+
+  void _autoSave() {
+    if (_closed) return;
+    final j = jsonEncode(b.toJson());
+    if (j == _kept || (j == _start && _kept.isEmpty)) return;
+    _kept = j;
+    Store.i.keepDraft(b, widget.isNew);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _autoSave();
+  }
+
+  Future<void> _leave() async {
+    if (_closed) return;
+    FocusScope.of(context).unfocus();
+    if (!_dirty) {
+      _closed = true;
+      await Store.i.dropDraft(b.id);
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    final v = await showDialog<String>(
+        context: context, barrierColor: const Color(0xB3081030), builder: (c) => _LeaveBox(bill: b, isNew: widget.isNew));
+    if (!mounted) return;
+    if (v == 'save') await _save();
+    if (v == 'no') {
+      _closed = true;
+      await Store.i.dropDraft(b.id);
+      if (mounted) Navigator.pop(context);
+    }
+  }
 
   @override
   void initState() {
@@ -43,6 +169,11 @@ class _EditorPageState extends State<EditorPage> {
       if (it.perSqft && numOf(it.r) == 0) it.u = 'pc'; // nothing priced yet
       _addCtl(it);
     }
+    final fx = _flexes;
+    if (fx.isNotEmpty && (widget.isNew || (fx.length == 1 && fx.first.empty))) _cur = fx.last;
+    _start = jsonEncode(b.toJson());
+    WidgetsBinding.instance.addObserver(this);
+    _auto = Timer.periodic(const Duration(seconds: 2), (_) => _autoSave());
   }
 
   void _addCtl(Item it) {
@@ -56,6 +187,9 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   void dispose() {
+    _auto?.cancel();
+    _scroll.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     for (final c in _items) {
       c.$1.dispose();
       c.$2.dispose();
@@ -69,9 +203,25 @@ class _EditorPageState extends State<EditorPage> {
     if (b.cName.trim().isEmpty) {
       toast(context, 'Enter customer name');
       setState(() => tab = 0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _custTop.currentContext;
+        if (c != null) {
+          Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 280));
+        } else if (_scroll.hasClients) {
+          _scroll.animateTo(0, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+        }
+      });
       return;
     }
+    if (_closed) return;
+    _closed = true;
+    if (_flexes.length > 1) {
+      for (final it in _flexes.where((i) => i.empty).toList()) {
+        if (_flexes.length > 1) b.items.remove(it);
+      }
+    }
     await Store.i.put(b);
+    await Store.i.dropDraft(b.id);
     if (!mounted) return;
     toast(context, 'Bill saved');
     Navigator.pop(context, true);
@@ -90,6 +240,16 @@ class _EditorPageState extends State<EditorPage> {
   @override
   Widget build(BuildContext context) {
     final t = b.t;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) _leave();
+      },
+      child: _page(t),
+    );
+  }
+
+  Widget _page(Totals t) {
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(
@@ -100,7 +260,7 @@ class _EditorPageState extends State<EditorPage> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 8),
           child: IconButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: _leave,
             icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           ),
         ),
@@ -113,7 +273,27 @@ class _EditorPageState extends State<EditorPage> {
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
             ),
-          const SizedBox(width: 6),
+          // always in sight, also above the keyboard
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 18),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('Total Amount',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white, height: 1.25)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(inrC(t.grand),
+                        style: const TextStyle(
+                            fontSize: 23, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2)),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(58),
@@ -178,12 +358,10 @@ class _EditorPageState extends State<EditorPage> {
         duration: const Duration(milliseconds: 250),
         child: tab == 0 ? _form(t) : _preview(),
       ),
-      bottomNavigationBar: Container(
+      bottomNavigationBar: tab == 0 ? null : Container(
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
         padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
-        child: tab == 0
-            ? PrimaryBtn('Save bill', onTap: _save)
-            : Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
                   Expanded(
                       child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download PDF', C.nv, () => _keep(jpg: false))),
@@ -244,7 +422,9 @@ class _EditorPageState extends State<EditorPage> {
       ),
     );
     if (ok == true) {
+      _closed = true;
       await Store.i.remove(b.id);
+      await Store.i.dropDraft(b.id);
       if (!mounted) return;
       toast(context, 'Bill deleted');
       Navigator.pop(context, true);
@@ -506,7 +686,8 @@ class _EditorPageState extends State<EditorPage> {
   Widget _form(Totals t) {
     return ListView(
       key: const ValueKey('form'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      controller: _scroll,
+      padding: EdgeInsets.fromLTRB(16, 14, 16, 30 + MediaQuery.of(context).padding.bottom),
       children: [
         // GST + signature switches
         Container(
@@ -566,6 +747,7 @@ class _EditorPageState extends State<EditorPage> {
             }),
           ]),
         ),
+        SizedBox(key: _custTop),
         _box('Customer', [
           if (!b.estimate) _f('Bill no.', b.billNo, (v) => b.billNo = v, kb: TextInputType.number),
           _date(b.estimate ? 'Estimate date' : 'Bill date', b.billDate, (v) => b.billDate = v),
@@ -605,8 +787,8 @@ class _EditorPageState extends State<EditorPage> {
                 ),
               ]),
             ),
-            for (var i = 0; i < b.items.length; i++)
-              if (!b.items[i].offset) _itemCard(i),
+            SizedBox(key: _flexTop),
+            ..._flexPart(),
             if (b.showFt && b.flexFt > 0)
               Container(
                 margin: const EdgeInsets.only(bottom: 14),
@@ -620,7 +802,7 @@ class _EditorPageState extends State<EditorPage> {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
                 ]),
               ),
-            _addBtn('Add flex', Item.new),
+            if (_cur == null) _addBtn('Add flex', _nextFlex),
           ],
           const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
           _workSwitch('Offset printing', 'Cards, calendars · qty × ₹/piece', Icons.style_outlined, b.offOn, (v) => b.offOn = v),
@@ -628,7 +810,11 @@ class _EditorPageState extends State<EditorPage> {
             const SizedBox(height: 10),
             for (var i = 0; i < b.items.length; i++)
               if (b.items[i].offset) _itemCard(i),
-            _addBtn('Offset work', () => Item(k: 'offset')),
+            _addBtn('Offset work', () => setState(() {
+                  final it = Item(k: 'offset');
+                  b.items.add(it);
+                  _addCtl(it);
+                })),
           ],
         ]),
         _box('Total & payment', [
@@ -663,6 +849,8 @@ class _EditorPageState extends State<EditorPage> {
                       color: t.bal <= 0 && t.grand > 0 ? C.ok : C.red)),
             ]),
           ),
+          const SizedBox(height: 16),
+          PrimaryBtn('Save bill', onTap: _save),
         ]),
         _box('For shop only · not in PDF', bg: const Color(0xFFF7F9FE), [
           _dd('Payment mode', ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'].contains(b.pMode) ? b.pMode : 'Cash',
@@ -987,12 +1175,8 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 
-  Widget _addBtn(String l, Item Function() make) => OutlinedButton.icon(
-        onPressed: () => setState(() {
-          final it = make();
-          b.items.add(it);
-          _addCtl(it);
-        }),
+  Widget _addBtn(String l, VoidCallback on) => OutlinedButton.icon(
+        onPressed: on,
         icon: const Icon(Icons.add_rounded, size: 20),
         label: Text(l, style: const TextStyle(fontWeight: FontWeight.w700)),
         style: OutlinedButton.styleFrom(
@@ -1002,6 +1186,105 @@ class _EditorPageState extends State<EditorPage> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       );
+
+  /// The finished flexes in one drop-down, then the open one.
+  List<Widget> _flexPart() {
+    final open = _edit ? _back : _cur;
+    final l = _flexes.where((i) => i != open).toList();
+    return [
+      if (l.isNotEmpty)
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFF),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _listOpen ? const Color(0xFFA9BEF2) : const Color(0xFFCBD5E1)),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              InkWell(
+                onTap: () {
+                  if (l.length == 1) return _editFlex(l.first);
+                  FocusScope.of(context).unfocus();
+                  setState(() => _listOpen = !_listOpen);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(l.length == 1 ? 'Flex ${_noOf(l.first)}  ·  ${_nameOf(l.first)}' : 'Flex ${_noOf(l.first)} - ${_noOf(l.last)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
+                        const SizedBox(height: 1),
+                        Text(l.length == 1 ? 'Tap to edit' : _listOpen ? 'Tap any flex to edit' : '${l.length} flexes added',
+                            style: const TextStyle(fontSize: 12.5, color: C.mute)),
+                      ]),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(inr0(l.fold(0.0, (a, i) => a + i.total)),
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: C.nv)),
+                    const SizedBox(width: 4),
+                    AnimatedRotation(
+                      turns: _listOpen ? .5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
+                    ),
+                  ]),
+                ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: !_listOpen
+                    ? const SizedBox(width: double.infinity)
+                    : Column(children: [
+                        for (final it in l) ...[
+                          const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                          InkWell(
+                            onTap: () => _editFlex(it),
+                            child: Container(
+                              color: it == _cur ? const Color(0xFFE3EBFF) : null,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              child: Row(children: [
+                                CircleAvatar(
+                                  radius: 13,
+                                  backgroundColor: const Color(0xFFE3EBFF),
+                                  child: Text('${_noOf(it)}',
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.nv)),
+                                ),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Text(_nameOf(it),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(inr0(it.total),
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                                const SizedBox(width: 12),
+                                const Icon(Icons.edit_outlined, size: 19, color: C.v),
+                              ]),
+                            ),
+                          ),
+                        ],
+                      ]),
+              ),
+            ]),
+          ),
+        ),
+      if (_cur != null && b.items.contains(_cur)) _itemCard(b.items.indexOf(_cur!)),
+    ];
+  }
+
+  String _nameOf(Item i) => i.m.trim().isNotEmpty
+      ? i.m.trim()
+      : (i.d.trim().isNotEmpty ? '${i.d.trim()}${i.sz.trim().isEmpty ? '' : ' ${i.sz.trim()}'}' : 'Flex');
 
   InputDecoration _cellDec(String l, String h) => InputDecoration(
       labelText: l,
@@ -1013,29 +1296,24 @@ class _EditorPageState extends State<EditorPage> {
     final it = b.items[i];
     final c = _items[i];
     final no = b.items.take(i + 1).where((x) => x.offset == it.offset).length;
+    final edit = _edit && it == _cur;
     return Container(
+      key: ValueKey('card${identityHashCode(it)}'),
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
       decoration: BoxDecoration(
         color: const Color(0xFFFCFDFF),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: edit ? C.v : const Color(0xFFCBD5E1), width: edit ? 1.5 : 1),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text(it.offset ? 'Offset work $no' : 'Flex $no',
-              style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.mute, fontWeight: FontWeight.w600)),
+          Text(it.offset ? 'Offset work $no' : (edit ? 'Edit Flex $no' : 'Flex $no'),
+              style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.ink, fontWeight: FontWeight.w600)),
           const Spacer(),
           if (b.items.length > 1)
             TextButton(
-              onPressed: () => setState(() {
-                b.items.removeAt(i);
-                final r = _items.removeAt(i);
-                r.$1.dispose();
-                r.$2.dispose();
-                r.$3.dispose();
-                r.$4.dispose();
-              }),
+              onPressed: () => _removeItem(it),
               child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
             ),
         ]),
@@ -1194,6 +1472,17 @@ class _EditorPageState extends State<EditorPage> {
             ('Design charges', it.design),
             ('Add charges', it.charges),
           ]),
+        ],
+        if (!it.offset) ...[
+          const SizedBox(height: 14),
+          if (edit)
+            PrimaryBtn(_back == null ? 'Update' : 'Update, back to Flex ${_noOf(_back!)}', onTap: _doneFlex)
+          else
+            Row(children: [
+              Expanded(flex: 10, child: PrimaryBtn('Done', outline: true, onTap: _doneFlex)),
+              const SizedBox(width: 10),
+              Expanded(flex: 15, child: PrimaryBtn('+ Next flex', onTap: _nextFlex)),
+            ]),
         ],
       ]),
     );
@@ -1386,4 +1675,146 @@ class _ZoomBillState extends State<_ZoomBill> with SingleTickerProviderStateMixi
       ),
     ]);
   }
+}
+
+/// "Save this bill?" when the page is left.
+class _LeaveBox extends StatelessWidget {
+  final Bill bill;
+  final bool isNew;
+  const _LeaveBox({required this.bill, required this.isNew});
+
+  Widget _fact(String l, String v) => Expanded(
+        child: Column(children: [
+          Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFFC9D6F7))),
+          const SizedBox(height: 3),
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(v, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final n = bill.items.where((i) => bill.useItem(i) && !i.empty).length;
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Text(isNew ? 'Save this bill?' : 'Save the changes?',
+                  style: const TextStyle(
+                      fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF0B1F52), letterSpacing: -.3)),
+            ),
+            Material(
+              color: const Color(0xFFF1F4FA),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Navigator.pop(context),
+                child: const Padding(
+                    padding: EdgeInsets.all(8), child: Icon(Icons.close_rounded, size: 20, color: Color(0xFF475569))),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          // the bill as a ticket
+          Stack(clipBehavior: Clip.none, children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0C2360), Color(0xFF1A3F9F)]),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Text('Total Amount',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFC9D6F7))),
+                SizedBox(
+                  height: 48,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(inrC(bill.t.grand),
+                        style: const TextStyle(
+                            fontSize: 38, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.8)),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(bill.cName.trim().isEmpty ? 'No customer name yet' : bill.cName.trim(),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFFFFDF8A))),
+                const SizedBox(height: 14),
+                const SizedBox(height: 2, child: CustomPaint(painter: _Dashes())),
+                const SizedBox(height: 14),
+                Row(children: [
+                  _fact(bill.estimate ? 'Type' : 'Bill No.', bill.estimate ? 'Estimate' : bill.billNo),
+                  _fact('Date', fmtD(bill.billDate)),
+                  _fact(bill.offOn ? 'Items' : 'Flexes', '$n'),
+                ]),
+              ]),
+            ),
+            for (final left in const [true, false])
+              Positioned(
+                left: left ? -10 : null,
+                right: left ? null : -10,
+                bottom: 17 + 37 + 14 - 9,
+                child: const CircleAvatar(radius: 10, backgroundColor: Colors.white),
+              ),
+          ]),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 54,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: () => Navigator.pop(context, 'save'),
+              child: const Text('Save bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(height: 11),
+          SizedBox(
+            height: 50,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: C.nv,
+                  side: const BorderSide(color: Color(0xFFC7D5F7), width: 1.4),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Continue editing', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+            onPressed: () => Navigator.pop(context, 'no'),
+            child: const Text("Don't save",
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFFC81E1E))),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Dashes extends CustomPainter {
+  const _Dashes();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = const Color(0x66FFFFFF)
+      ..strokeWidth = 1.4;
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, 1), Offset(x + 4, 1), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dashes old) => false;
 }

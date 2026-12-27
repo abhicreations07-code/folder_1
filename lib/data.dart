@@ -130,6 +130,9 @@ class Item {
   /// This work with its design and charges.
   double get total => amount + design + charges;
 
+  /// Nothing typed in it yet.
+  bool get empty => d.trim().isEmpty && m.trim().isEmpty && sz.trim().isEmpty && numOf(r) == 0 && total == 0;
+
   /// "Birthday - Ravi (Flex Banner)"
   String get title {
     final w = d.trim().isEmpty ? (offset ? 'Offset printing' : 'Flex printing') : d.trim();
@@ -437,6 +440,14 @@ class Shop {
   });
 }
 
+/// A bill that was started but not saved. It stays on this phone and is in no total.
+class Draft {
+  final Bill bill;
+  final bool isNew;
+  final int at;
+  Draft(this.bill, this.isNew, this.at);
+}
+
 class Store extends ChangeNotifier {
   static final Store i = Store._();
   Store._();
@@ -445,6 +456,26 @@ class Store extends ChangeNotifier {
   final Shop shop = Shop();
   late SharedPreferences _p;
   bool loaded = false;
+  final List<Draft> drafts = [];
+
+  Future<void> _saveDrafts() => _p.setString(
+      'drafts', jsonEncode([for (final d in drafts) {'b': d.bill.toJson(), 'new': d.isNew, 'at': d.at}]));
+
+  /// Called again and again while a bill is being typed; nothing on the screens changes.
+  Future<void> keepDraft(Bill b, bool isNew) async {
+    drafts.removeWhere((d) => d.bill.id == b.id);
+    drafts.insert(0, Draft(b.copy(), isNew, DateTime.now().millisecondsSinceEpoch));
+    await _saveDrafts();
+  }
+
+  Future<void> dropDraft(String id) async {
+    final n = drafts.length;
+    drafts.removeWhere((d) => d.bill.id == id);
+    if (drafts.length == n) return;
+    await _saveDrafts();
+    notifyListeners();
+  }
+
   bool damaged = false; // some saved bills could not be read; then nothing counts as deleted
 
   /// Bills that came from the owner's other phone.
@@ -483,6 +514,12 @@ class Store extends ChangeNotifier {
       // keep the text as it was, before anything is written over it
       if (damaged) await _p.setString('bills_damaged', raw);
     }
+    drafts.clear();
+    try {
+      for (final e in jsonDecode(_p.getString('drafts') ?? '[]') as List) {
+        drafts.add(Draft(Bill.fromJson((e as Map)['b'] as Map), e['new'] != false, e['at'] is int ? e['at'] as int : 0));
+      }
+    } catch (_) {}
     final s = _p.getString('shop');
     if (s != null) {
       try {
