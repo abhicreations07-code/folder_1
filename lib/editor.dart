@@ -461,7 +461,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Future<BillFile> _file(bool jpg) async {
     final pdf = await buildBillPdf(b, Store.i.shop);
     if (!jpg) return BillFile(pdf, billFileName(b));
-    final page = await Printing.raster(pdf, pages: const [0], dpi: 200).first;
+    final page = await Printing.raster(pdf, pages: const [0], dpi: 300).first; // HD on WhatsApp
     final bytes = await compute(_toJpg, (page.pixels, page.width, page.height));
     return BillFile(bytes, billFileName(b).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
   }
@@ -1493,12 +1493,16 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 /// RGBA page to JPG. Clear areas become white, JPG has no transparency.
 /// The empty part of the page under the bill is cut out, so the photo is just the bill.
 Uint8List _toJpg((Uint8List, int, int) x) {
-  final (px, w, h) = x;
+  final (px, pw, h) = x;
+  // narrower white sides than on paper, so the letters come bigger on a phone
+  final side = pw * 13 ~/ 595, w = pw - side * 2;
   final rgb = Uint8List(w * h * 3);
-  for (var i = 0, o = 0; i < w * h * 4; i += 4) {
-    final a = px[i + 3];
-    for (var k = 0; k < 3; k++) {
-      rgb[o++] = a == 255 ? px[i + k] : (px[i + k] * a + 255 * (255 - a)) ~/ 255;
+  for (var y = 0, o = 0; y < h; y++) {
+    for (var i = (y * pw + side) * 4, e = i + w * 4; i < e; i += 4) {
+      final a = px[i + 3];
+      for (var k = 0; k < 3; k++) {
+        rgb[o++] = a == 255 ? px[i + k] : (px[i + k] * a + 255 * (255 - a)) ~/ 255;
+      }
     }
   }
   final row = w * 3;
@@ -1521,13 +1525,13 @@ Uint8List _toJpg((Uint8List, int, int) x) {
     start = y + 1;
   }
   if (len <= gap) {
-    return img.encodeJpg(img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3), quality: 92);
+    return img.encodeJpg(img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3), quality: 95);
   }
   final cut = len - gap;
   final fit = Uint8List((h - cut) * row)
     ..setRange(0, from * row, rgb)
     ..setRange(from * row, (h - cut) * row, rgb, (from + cut) * row);
-  return img.encodeJpg(img.Image.fromBytes(width: w, height: h - cut, bytes: fit.buffer, numChannels: 3), quality: 92);
+  return img.encodeJpg(img.Image.fromBytes(width: w, height: h - cut, bytes: fit.buffer, numChannels: 3), quality: 95);
 }
 
 const offsetTypes = [
