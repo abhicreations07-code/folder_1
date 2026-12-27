@@ -964,7 +964,7 @@ class _EditorPageState extends State<EditorPage> {
           enableSuggestions: false,
           decoration: InputDecoration(
               labelText: 'Banner for (optional)',
-              hintText: c.t == 'Installation' ? 'Pits digging & board fixing' : (c.t == 'Punching' ? 'Rivets on 4 corners' : 'Birthday - Ravi'),
+              hintText: c.t == 'Installation' ? 'Pits digging & board fixing' : (c.t == 'Punching' ? 'Holes on 4 corners' : 'Birthday - Ravi'),
               suffixIcon: _flexArrow((it) => c.m = it.title)),
         ),
         const SizedBox(height: 12),
