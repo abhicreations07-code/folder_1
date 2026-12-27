@@ -545,15 +545,37 @@ class _ClassHead extends StatelessWidget {
   }
 }
 
-/// Reels tab — ఈ తరగతి videos అన్నీ
+/// App లోని videos అన్నీ, ఒక్కటీ వదలకుండా: ముందు ఈ తరగతివి, తర్వాత మిగతావి.
+/// పాఠాలు, banners, పాటలు — ఒకే video రెండు చోట్ల ఉన్నా ఒక్కసారే. Sample videos అసలైనవి లేనప్పుడు మాత్రమే.
+List<Lesson> allVideos(int cls) {
+  final own = <Lesson>[], rest = <Lesson>[];
+  int cmp(Lesson a, Lesson b) => a.cls != b.cls ? a.cls.compareTo(b.cls) : a.order.compareTo(b.order);
+  final ls = Store.I.lessons.values.where((l) => l.hasVideo).toList()..sort(cmp);
+  void put(Lesson l) => (l.cls == cls ? own : rest).add(l);
+  ls.where((l) => l.grp != 'bn').forEach(put);
+  ls.where((l) => l.grp == 'bn').forEach(put);
+  for (final p in [for (var c = 0; c <= 5; c++) ...classPicks(c), ...picksOf(-2, 'bg')]) {
+    if (p.song.hasVideo) put(Lesson(id: p.ref, cls: p.cls, grp: 'song', subj: p.sec, title: p.song.title, thumb: p.song.reelImage, video: p.song.video));
+  }
+  final all = [...own, ...rest], real = all.where((l) => !l.demo).toList(), seen = <String>{};
+  return (real.isEmpty ? all.where((l) => l.cls == cls).toList() : real).where((l) => l.demo || seen.add(l.video!)).toList();
+}
+
+/// Reels tab — app లోని videos అన్నీ
 class _ReelsTab extends StatelessWidget {
   final int cls;
   const _ReelsTab({required this.cls});
   @override
   Widget build(BuildContext context) {
-    final vids = Store.I.lessons.values.where((l) => l.cls == cls && l.grp != 'bn' && l.hasVideo).toList()..sort((a, b) => a.order.compareTo(b.order));
-    if (vids.isEmpty) return Center(child: Text('Videos త్వరలో వస్తాయి', style: TextStyle(color: C.sub)));
-    return VideoReels(items: vids, start: 0, embedded: true);
+    // కొత్త video రాగానే ఇక్కడ కూడా వస్తుంది
+    return ListenableBuilder(
+      listenable: Store.I,
+      builder: (_, __) {
+        final vids = allVideos(cls);
+        if (vids.isEmpty) return Center(child: Text('Videos త్వరలో వస్తాయి', style: TextStyle(color: C.sub)));
+        return VideoReels(items: vids, start: 0, embedded: true);
+      },
+    );
   }
 }
 
@@ -919,6 +941,21 @@ class _VideoReelsState extends State<VideoReels> {
     _warmNext(widget.start);
   }
 
+  // జాబితా మారినా (కొత్త video వచ్చినా) ఇప్పుడు చూస్తున్న video నే ఉండాలి
+  @override
+  void didUpdateWidget(covariant VideoReels old) {
+    super.didUpdateWidget(old);
+    if (identical(old.items, widget.items) || widget.items.isEmpty) return;
+    final id = _cur < old.items.length ? old.items[_cur].id : null;
+    var i = widget.items.indexWhere((x) => x.id == id);
+    if (i < 0) i = _cur.clamp(0, widget.items.length - 1).toInt();
+    if (i == _cur) return;
+    _cur = i;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pc.hasClients) _pc.jumpToPage(i);
+    });
+  }
+
   // ఎర్ర గీత — video తో పాటు పైకి పోకుండా, కిందే కదలకుండా (YouTube లాగా). ఇప్పటి video కి మాత్రమే.
   double? _seek;
   Drag? _swipe;
@@ -1022,6 +1059,7 @@ class _VideoReelsState extends State<VideoReels> {
             itemBuilder: (_, i) => _VideoPage(
               key: _pages.putIfAbsent(widget.items[i].id, () => GlobalKey<_VideoPageState>()),
               l: widget.items[i],
+              plain: _inSong,
               active: i == _cur,
               last: _after(i) < 0,
               onState: () {
@@ -1058,8 +1096,9 @@ class _VideoReelsState extends State<VideoReels> {
 class _VideoPage extends StatefulWidget {
   final Lesson l;
   final bool active, last;
+  final bool plain; // పాట player లో — video మీద ఏమీ ఉండదు
   final VoidCallback onDone, onState;
-  const _VideoPage({super.key, required this.l, required this.active, required this.last, required this.onDone, required this.onState});
+  const _VideoPage({super.key, required this.l, this.plain = false, required this.active, required this.last, required this.onDone, required this.onState});
   @override
   State<_VideoPage> createState() => _VideoPageState();
 }
@@ -1067,7 +1106,7 @@ class _VideoPage extends StatefulWidget {
 class _VideoPageState extends State<_VideoPage> {
   VideoPlayerController? _v;
   bool _ready = false, _ended = false;
-  bool get _song => widget.l.grp == 'song';
+  bool get _song => widget.plain;
   bool _paused = false; // user ఆపితేనే ▶ కనిపించాలి — swipe లో కాదు
 
   void _setPaused(bool v) {
@@ -1105,9 +1144,14 @@ class _VideoPageState extends State<_VideoPage> {
   @override
   void initState() {
     super.initState();
+    _open(0);
+  }
+
+  /// video తెరవడం. Phone లో దాచిన file పాడైనా, internet ఒక్క క్షణం పోయినా అక్కడే ఆగిపోకుండా మళ్ళీ ప్రయత్నిస్తుంది
+  void _open(int tries) {
     final src = widget.l.video;
     if (src == null) return; // పాటకి video ఇంకా లేదు — బొమ్మ మాత్రమే
-    final hit = MediaCache.path[src];
+    final hit = tries == 0 ? MediaCache.path[src] : null;
     final c = src.startsWith('asset:')
         ? VideoPlayerController.asset(src.substring(6))
         : hit != null && File(hit).existsSync()
@@ -1126,7 +1170,13 @@ class _VideoPageState extends State<_VideoPage> {
         c.play();
         _pub();
       }
-    }).catchError((_) {});
+    }).catchError((_) {
+      c.dispose();
+      if (!mounted || _v != c || tries >= 4) return;
+      Future.delayed(Duration(milliseconds: tries == 0 ? 100 : 1500 * tries), () {
+        if (mounted && _v == c) setState(() => _open(tries + 1));
+      });
+    });
     c.addListener(() {
       final v = c.value;
       if (v.isInitialized && v.duration > Duration.zero && !v.isPlaying && v.position >= v.duration - const Duration(milliseconds: 300) && !_ended) {
