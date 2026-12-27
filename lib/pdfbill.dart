@@ -319,11 +319,11 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             padding: const pw.EdgeInsets.only(bottom: 2.6),
             child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
               pw.Container(
-                  width: 2.4,
-                  height: 2.4,
-                  margin: const pw.EdgeInsets.only(top: 3.6, right: 6),
+                  width: 2,
+                  height: 2,
+                  margin: const pw.EdgeInsets.only(top: 3.3, right: 5),
                   decoration: pw.BoxDecoration(color: _nv, shape: pw.BoxShape.circle)),
-              pw.Expanded(child: pw.Text(l[i], style: _t(8, f: _F.m).copyWith(lineSpacing: 1.5))),
+              pw.Expanded(child: pw.Text(l[i], style: _t(7).copyWith(lineSpacing: 1.2))),
             ]),
           ),
       ]);
@@ -656,7 +656,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(height: .8, color: _vl),
           pw.SizedBox(height: 7),
-          pw.Text(b.estimate ? 'ESTIMATE NOTE' : 'TERMS & CONDITIONS', style: _t(8, f: _F.b, c: _nv, ls: .9)),
+          pw.Text(b.estimate ? 'ESTIMATE NOTE' : 'TERMS & CONDITIONS', style: _t(7.2, f: _F.b, c: _nv, ls: .9)),
           pw.SizedBox(height: 4),
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Expanded(child: list(terms.take((terms.length + 1) ~/ 2).toList())),
