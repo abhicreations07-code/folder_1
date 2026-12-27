@@ -242,7 +242,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       );
 
   // customer cards: taller when the occasion line is there
-  final cardH = 66.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 10 : 26));
+  final cardH = 72.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 10 : 26));
 
   final addr = shop.addr.replaceFirst(', Trunk', ',\nTrunk');
 
