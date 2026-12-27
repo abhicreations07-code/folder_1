@@ -533,6 +533,7 @@ class _TeluguTitle extends StatelessWidget {
 Bill smokeBill() {
   final b = Store.i.newBill();
   b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500'; b.design = '300'; b.dQty = '2'; b.dName = 'Birthday - Ravi (Flex Banner)'; b.dSize = '10 x 6';
+  b.charges.add(Charge(sz: '10 x 6', r: '1500', m: 'Birthday - Ravi (Flex Banner)'));
   b.items
     ..clear()
     ..add(Item(d: 'Flex Banner', sz: '10 x 6', r: '900', q: '1', m: 'Birthday - Ravi'))

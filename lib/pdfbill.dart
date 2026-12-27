@@ -69,6 +69,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   await _F.load();
   final telugu = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165, big: true)};
   final dFor = b.designFor, dSz = Item(sz: b.designSize);
+  final chTel = {for (final c in b.charges) c: await _teluguLine(c.m.trim(), b.showFt ? 119 : 165)};
   final dTel = await _teluguLine(dFor, b.showFt ? 119 : 165);
   final t = b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
@@ -216,7 +217,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     final it = Item(sz: c.sz);
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell(c.label, f: _F.s),
+      two(c.label, null, c.m.trim(), chTel[c]),
       cell(c.hasSize ? size(it) : '—', center: true),
       cell(c.qtyText.replaceFirst(RegExp(r' nos$'), ''), right: true),
       cell(_rs(numOf(c.r)), right: true),
