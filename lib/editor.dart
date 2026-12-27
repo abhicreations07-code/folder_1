@@ -823,6 +823,27 @@ class _EditorPageState extends State<EditorPage> {
 
   int _dk = 0; // changes when a flex is picked, so the boxes show it
 
+  /// Arrow that picks one of the flexes already on this bill.
+  Widget? _flexArrow(void Function(Item) take) {
+    final list = b.items
+        .where((i) => b.useItem(i) && (i.d.trim().isNotEmpty || i.m.trim().isNotEmpty || i.sz.trim().isNotEmpty))
+        .toList();
+    if (list.isEmpty) return null;
+    return IconButton(
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
+      onPressed: () async {
+        FocusScope.of(context).unfocus();
+        final v = await _pickList('Flex', [for (var i = 0; i < list.length; i++) '$i'], '',
+            labels: [for (final i in list) '${i.title}${i.sz.trim().isEmpty ? '' : ' · ${i.sz.trim()}'}']);
+        if (v == null || !mounted) return;
+        setState(() {
+          take(list[int.parse(v)]);
+          _dk++;
+        });
+      },
+    );
+  }
+
   /// Design charge: price, how many, and which flex it is for.
   Widget _designCard(Totals t) {
     Widget box(String k, String l, String h, String v, ValueChanged<String> on, {bool amt = false, Widget? end}) => TextFormField(
@@ -836,7 +857,6 @@ class _EditorPageState extends State<EditorPage> {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
           decoration: InputDecoration(labelText: l, hintText: h, suffixIcon: end, floatingLabelBehavior: FloatingLabelBehavior.always),
         );
-    final list = b.items.where((i) => b.useItem(i) && (i.d.trim().isNotEmpty || i.sz.trim().isNotEmpty)).toList();
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
@@ -856,22 +876,10 @@ class _EditorPageState extends State<EditorPage> {
         if (numOf(b.design) > 0) ...[
           const SizedBox(height: 16),
           box('dn', 'Flex name', b.designFor.isEmpty ? 'Pick from list or type' : b.designFor, b.dName, (v) => b.dName = v,
-              end: list.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
-                      onPressed: () async {
-                        FocusScope.of(context).unfocus();
-                        final v = await _pickList('Flex', [for (var i = 0; i < list.length; i++) '$i'], '',
-                            labels: [for (final i in list) '${i.title}${i.sz.trim().isEmpty ? '' : ' (${i.sz.trim()})'}']);
-                        if (v == null || !mounted) return;
-                        final it = list[int.parse(v)];
-                        setState(() {
-                          b.dName = it.title;
-                          b.dSize = it.offset ? '' : it.sz.trim();
-                          _dk++;
-                        });
-                      })),
+              end: _flexArrow((it) {
+                b.dName = it.title;
+                b.dSize = it.offset ? '' : it.sz.trim();
+              })),
           const SizedBox(height: 16),
           box('ds', 'Size (ft)', b.designSize.isEmpty ? '10 x 6' : b.designSize, b.dSize, (v) => b.dSize = v),
           const SizedBox(height: 8),
@@ -920,6 +928,19 @@ class _EditorPageState extends State<EditorPage> {
             decoration: dec('Size in feet', '10 x 4'),
           ),
         ],
+        const SizedBox(height: 12),
+        TextFormField(
+          key: ValueKey('m$_dk'),
+          initialValue: c.m,
+          onChanged: (v) => setState(() => c.m = v),
+          textCapitalization: TextCapitalization.sentences,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+              labelText: 'Banner for (optional)',
+              hintText: 'Birthday - Ravi',
+              suffixIcon: _flexArrow((it) => c.m = it.title)),
+        ),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(

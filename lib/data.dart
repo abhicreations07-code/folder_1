@@ -145,7 +145,8 @@ class Item {
 
 class Charge {
   String t, sz, q, r, d;
-  Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = '', this.d = '1'});
+  String m; // which banner it is for (may be empty)
+  Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = '', this.d = '1', this.m = ''});
   bool get isRent => t == 'Rent';
   bool get isSticks => t == 'Sticks rent';
   bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Cutout' || t == 'Flex joint';
@@ -165,13 +166,14 @@ class Charge {
   String get qtyText => isRent
       ? '${trimNum(qty)} days'
       : (isSticks ? '${trimNum(qty)} sticks × ${trimNum(days)} days' : '${trimNum(qty)} nos');
-  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r, 'd': d};
+  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r, 'd': d, if (m.isNotEmpty) 'm': m};
   factory Charge.fromJson(Map m) => Charge(
       t: (m['t'] ?? 'Other').toString(),
       sz: (m['sz'] ?? '').toString(),
       q: (m['q'] ?? '1').toString(),
       r: (m['r'] ?? '').toString(),
-      d: (m['d'] ?? '1').toString());
+      d: (m['d'] ?? '1').toString(),
+      m: (m['m'] ?? '').toString());
 }
 
 const chargeTypes = [
