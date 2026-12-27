@@ -531,17 +531,26 @@ class _TeluguTitle extends StatelessWidget {
 }
 
 Bill smokeBill() {
+  // bills saved by the earlier app must keep their total
+  for (final m in [
+    {'id': 'a', 'design': '300', 'dQty': '2', 'dName': 'B (Star Flex)', 'dSize': '8 x 4', 'iron': '100', 'other': '50',
+      'items': [{'d': 'Flex Banner', 'sz': '10 x 6', 'r': '900', 'q': '1', 'u': 'pc', 'm': 'A'}, {'d': 'Star Flex', 'sz': '8 x 4', 'r': '640', 'q': '2', 'u': 'pc', 'm': 'B'}],
+      'charges': [{'t': 'Sticks rent', 'q': '10', 'r': '20', 'd': '2', 'm': 'B'}, {'t': 'Transport', 'q': '2', 'r': '75'}, {'t': 'Fitting', 'q': '1', 'r': '400', 'm': 'A (Flex Banner)'}]},
+    {'id': 'b', 'flexOn': false, 'design': '500', 'items': [{'d': 'x', 'sz': '1 x 1', 'r': '5', 'u': 'pc'}], 'charges': [{'t': 'Rent', 'q': '3', 'r': '10'}]},
+    {'id': 'c', 'flexOn': false, 'offOn': true, 'design': '250', 'items': [{'d': 'Cards', 'k': 'offset', 'r': '2', 'q': '1000'}]},
+  ]) {
+    final b = Bill.fromJson(m);
+    final a = b.t.sub;
+    b.tidy();
+    final c = b.copy();
+    print('RES ${m['id']} $a ${b.t.sub} ${c.t.sub} items=${c.items.map((i) => '${i.dz}/${i.dp}/${i.ch.map((x) => x.t)}').toList()} bill=${c.charges.map((x) => x.t).toList()}');
+  }
   final b = Store.i.newBill();
-  b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500'; b.design = '300'; b.dQty = '2'; b.dName = 'Birthday - Ravi (Flex Banner)'; b.dSize = '10 x 6';
-  b.charges.add(Charge(t: 'Gumming', sz: '10 x 6', r: '1500', m: 'Birthday - Ravi (Flex Banner)'));
-  b.charges.add(Charge(t: 'Sticks rent', q: '10', r: '20', d: '2'));
-  b.charges.add(Charge(t: 'Sticks buy', q: '4', r: '150'));
-  b.charges.add(Charge(t: 'Vinyl pasting', sz: '4 x 3', q: '1', r: '120', m: 'Vinyl Printing'));
-  b.charges.add(Charge(t: 'Rivets', sz: '10 x 6', q: '3', r: '50', m: 'Birthday - Ravi'));
+  b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500';
   b.items
     ..clear()
-    ..add(Item(d: 'Flex Banner', sz: '10 x 6', r: '900', q: '1', m: 'Birthday - Ravi'))
-    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి మెడికల్స్'))
-    ..add(Item(d: 'Vinyl Printing', sz: '4 x 3', r: '360', q: '1'));
+    ..add(Item(d: 'Flex Banner', sz: '10 x 5', r: '500', q: '1', m: 'Birthday - Ravi', dp: '300', ch: [Charge(r: '1500'), Charge(t: 'Sticks rent', q: '10', r: '20', d: '2')]))
+    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి', ch: [Charge(t: 'Gumming', q: '2', r: '100')]));
+  b.charges..clear()..add(Charge(t: 'Transport', r: '200'))..add(Charge(t: 'Reinstall', q: '2', r: '250'));
   return b;
 }

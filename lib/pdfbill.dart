@@ -71,6 +71,12 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   final dFor = b.designFor, dSz = Item(sz: b.designSize);
   final chTel = {for (final c in b.charges) c: await _teluguLine(c.m.trim(), b.showFt ? 119 : 165)};
   final dTel = await _teluguLine(dFor, b.showFt ? 119 : 165);
+  final telS = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165)};
+  for (final i in b.items) {
+    for (final c in i.ch) {
+      chTel[c] = await _teluguLine(c.m.trim(), b.showFt ? 119 : 165);
+    }
+  }
   final t = b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
@@ -144,11 +150,24 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     final old = flex.any((i) => i.perSqft); // old bills have no quantity
     rows.add(pw.TableRow(decoration: pw.BoxDecoration(color: PdfColor.fromHex('#EAF0FF')), children: [
       c(''),
-      cell('Total', f: _F.b, c: _nv),
+      cell(flex.any((i) => i.design + i.charges > 0) ? 'Flex printing total' : 'Total', f: _F.b, c: _nv),
       c('${trimNum(b.flexFt)} ft', center: true),
       c(old ? '' : trimNum(flex.fold(0.0, (a, i) => a + i.pieces)), right: true),
       c(_rs(flex.fold(0.0, (a, i) => a + numOf(i.r))), right: true),
       c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
+    ]));
+  }
+
+  void charge(Charge c, String under, (Uint8List, double, double)? pic, String sz) {
+    if (c.amount <= 0) return;
+    n++;
+    rows.add(pw.TableRow(children: [
+      cell('$n', center: true),
+      two(c.label, null, under, pic),
+      cell(c.hasSize ? size(Item(sz: c.sz.trim().isEmpty ? sz : c.sz)) : '—', center: true, oneLine: true),
+      cell(c.qtyText.replaceFirst(RegExp(r' nos$'), ''), right: true),
+      cell(_rs(numOf(c.r)), right: true),
+      cell(_rs(c.amount), right: true, f: _F.s),
     ]));
   }
 
@@ -159,9 +178,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       flexTotal();
     }
     if (!b.useItem(it)) continue;
-    if (it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && numOf(it.q) == 0) continue;
-    n++;
-    rows.add(pw.TableRow(children: [
+    final blank = it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && (it.offset ? numOf(it.q) == 0 : true);
+    if (blank && it.total == 0) continue;
+    if (!blank) n++;
+    if (!blank) rows.add(pw.TableRow(children: [
       cell('$n', center: true),
       two(it.m.trim(), telugu[it], work(it)),
       cell(
@@ -176,9 +196,25 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell(_rs(numOf(it.r)), right: true),
       cell(_rs(it.amount), right: true, f: _F.s),
     ]));
+    if (it.design > 0) {
+      n++;
+      rows.add(pw.TableRow(children: [
+        cell('$n', center: true),
+        two('Design charges', null, it.m.trim().isEmpty ? (blank ? '' : work(it)) : it.m.trim(), telS[it]),
+        cell(it.offset ? '—' : size(Item(sz: it.designSize)), center: true, oneLine: true),
+        cell('1', right: true),
+        cell(_rs(it.design), right: true),
+        cell(_rs(it.design), right: true, f: _F.s),
+      ]));
+    }
+    for (final c in it.ch) {
+      final own = c.m.trim().isNotEmpty;
+      charge(c, own ? c.m.trim() : (it.m.trim().isEmpty ? (blank ? '' : work(it)) : it.m.trim()), own ? chTel[c] : telS[it],
+          it.offset ? '' : it.sz);
+    }
   }
   if (!flexDone) flexTotal();
-  if (t.design > 0) {
+  if (numOf(b.design) > 0) {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
@@ -186,7 +222,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       cell(size(dSz), center: true, oneLine: true),
       cell(trimNum(b.designs), right: true),
       cell(_rs(numOf(b.design)), right: true),
-      cell(_rs(t.design), right: true, f: _F.s),
+      cell(_rs(numOf(b.design) * b.designs), right: true, f: _F.s),
     ]));
   }
   if (t.iron > 0) {
@@ -212,17 +248,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     ]));
   }
   for (final c in b.charges) {
-    if (c.amount <= 0) continue;
-    n++;
-    final it = Item(sz: c.sz);
-    rows.add(pw.TableRow(children: [
-      cell('$n', center: true),
-      two(c.label, null, c.m.trim(), chTel[c]),
-      cell(c.hasSize ? size(it) : '—', center: true),
-      cell(c.qtyText.replaceFirst(RegExp(r' nos$'), ''), right: true),
-      cell(_rs(numOf(c.r)), right: true),
-      cell(_rs(c.amount), right: true, f: _F.s),
-    ]));
+    charge(c, c.m.trim(), chTel[c], '');
   }
 
   pw.Widget vline() => pw.Container(width: .8, color: _vl);
