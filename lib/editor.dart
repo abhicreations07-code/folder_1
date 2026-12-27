@@ -1213,9 +1213,7 @@ Uint8List _toJpg((Uint8List, int, int) x) {
     }
   }
   final row = w * 3;
-  final strip = (h * 12 / 842).ceil() + 2; // colour strip at the foot of the page
   final gap = h * 22 ~/ 842;
-  var last = h - strip - 1;
   bool blank(int y) {
     for (var i = y * row; i < (y + 1) * row; i++) {
       if (rgb[i] < 245) return false;
@@ -1223,17 +1221,24 @@ Uint8List _toJpg((Uint8List, int, int) x) {
     return true;
   }
 
-  while (last > 0 && blank(last)) {
-    last--;
+  // the widest empty band of the page (between the signatures and the terms)
+  var from = 0, len = 0;
+  for (var y = 0, start = 0; y <= h; y++) {
+    if (y < h && blank(y)) continue;
+    if (y - start > len) {
+      from = start;
+      len = y - start;
+    }
+    start = y + 1;
   }
-  final top = last + 1 + gap;
-  if (last <= 0 || top >= h - strip) {
+  if (len <= gap) {
     return img.encodeJpg(img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3), quality: 92);
   }
-  final fit = Uint8List((top + strip) * row)
-    ..setRange(0, top * row, rgb)
-    ..setRange(top * row, (top + strip) * row, rgb, (h - strip) * row);
-  return img.encodeJpg(img.Image.fromBytes(width: w, height: top + strip, bytes: fit.buffer, numChannels: 3), quality: 92);
+  final cut = len - gap;
+  final fit = Uint8List((h - cut) * row)
+    ..setRange(0, from * row, rgb)
+    ..setRange(from * row, (h - cut) * row, rgb, (from + cut) * row);
+  return img.encodeJpg(img.Image.fromBytes(width: w, height: h - cut, bytes: fit.buffer, numChannels: 3), quality: 92);
 }
 
 const offsetTypes = [
