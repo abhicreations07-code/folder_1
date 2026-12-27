@@ -55,8 +55,8 @@ Future<(Uint8List, double, double)?> _teluguLine(String s, double tw, {bool big 
       textDirection: ui.TextDirection.ltr,
       text: fp.TextSpan(
           text: s,
-          style: const fp.TextStyle(
-              fontFamily: 'Inter', fontSize: (big ? 11.5 : 9) * k, height: big ? 1.3 : 1.2, fontWeight: big ? ui.FontWeight.w600 : ui.FontWeight.w400, color: ui.Color(0xFF111827))))
+          style: fp.TextStyle(
+              fontFamily: 'Inter', fontSize: (big ? 11.5 : 9) * k, height: big ? 1.3 : 1.2, fontWeight: big ? ui.FontWeight.w600 : ui.FontWeight.w400, color: const ui.Color(0xFF111827))))
     ..layout(maxWidth: tw * k);
   final rec = ui.PictureRecorder();
   tp.paint(ui.Canvas(rec), ui.Offset.zero);
