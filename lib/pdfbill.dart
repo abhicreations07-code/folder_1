@@ -68,6 +68,8 @@ Future<(Uint8List, double, double)?> _teluguLine(String s, double tw) async {
 Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   await _F.load();
   final telugu = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165)};
+  final dFor = b.designFor, dSz = Item(sz: b.designSize);
+  final dTel = await _teluguLine(dFor, b.showFt ? 119 : 165);
   final t = b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
@@ -180,10 +182,22 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell('Design charges', f: _F.s),
-      cell('—', center: true),
-      cell('—', right: true),
-      cell('—', right: true),
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text('Design charges', style: _t(11.5, f: _F.s)),
+          if (dFor.isNotEmpty) ...[
+            pw.SizedBox(height: 2),
+            if (dTel != null)
+              pw.Image(pw.MemoryImage(dTel.$1), width: dTel.$2, height: dTel.$3)
+            else
+              pw.Text(dFor, style: _t(9.8).copyWith(lineSpacing: 1.5)),
+          ],
+        ]),
+      ),
+      cell(size(dSz), center: true, oneLine: true),
+      cell(trimNum(b.designs), right: true),
+      cell(_rs(numOf(b.design)), right: true),
       cell(_rs(t.design), right: true, f: _F.s),
     ]));
   }

@@ -111,6 +111,9 @@ class Item {
   /// How many flexes of this size (left empty = 1).
   double get pieces => offset || perSqft || q.trim().isEmpty ? 1 : numOf(q);
   bool get offset => k == 'offset';
+
+  /// "Flex Banner - Birthday Ravi"
+  String get title => [d.trim().isEmpty ? (offset ? 'Offset printing' : 'Flex printing') : d.trim(), if (m.trim().isNotEmpty) m.trim()].join(' - ');
   double get w => _parse().$1;
   double get h => _parse().$2;
   (double, double) _parse() {
@@ -213,6 +216,8 @@ class Totals {
 
 class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
+  /// The design charge: which flex it is for, its size, and how many designs (empty = 1).
+  String dName, dSize, dQty;
   bool gstOn, sigOn, estimate, flexOn, offOn;
   bool showFt; // print "12 × 8 = 96 ft" and the total feet (off unless the owner turns it on)
   int created;
@@ -232,6 +237,9 @@ class Bill {
     this.iron = '',
     this.frame = 'Iron frame',
     this.design = '',
+    this.dName = '',
+    this.dSize = '',
+    this.dQty = '',
     this.other = '',
     this.sgst = '2.5',
     this.cGstin = '',
@@ -259,9 +267,20 @@ class Bill {
   double get flexFt => items.where((i) => useItem(i)).fold(0.0, (s, i) => s + i.area);
   bool useItem(Item i) => i.offset ? offOn : flexOn;
 
+  double get designs => numOf(dQty) > 0 ? numOf(dQty) : 1;
+
+  /// With only one flex on the bill, the design is for that one unless something else is typed.
+  Item? get _only {
+    final l = items.where((i) => useItem(i) && (i.d.trim().isNotEmpty || i.sz.trim().isNotEmpty)).toList();
+    return l.length == 1 ? l.first : null;
+  }
+
+  String get designFor => dName.trim().isNotEmpty ? dName.trim() : (_only?.title ?? '');
+  String get designSize => dSize.trim().isNotEmpty ? dSize.trim() : (dName.trim().isEmpty ? (_only?.sz.trim() ?? '') : '');
+
   Totals get t {
     final flex = items.where(useItem).fold<double>(0, (s, i) => s + i.amount);
-    final ir = numOf(iron), ot = numOf(other), ds = numOf(design);
+    final ir = numOf(iron), ot = numOf(other), ds = numOf(design) * designs;
     final ch = charges.fold<double>(0, (s, c) => s + c.amount);
     final sub = flex + ir + ot + ds + ch;
     final rate = gstOn ? numOf(sgst) : 0.0;
@@ -273,7 +292,7 @@ class Bill {
 
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
-        'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
+        'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'dName': dName, 'dSize': dSize, 'dQty': dQty, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
         'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'showFt': showFt, 'created': created,
         'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
@@ -291,6 +310,9 @@ class Bill {
         iron: (m['iron'] ?? '').toString(),
         frame: (m['frame'] ?? 'Iron frame').toString(),
         design: (m['design'] ?? '').toString(),
+        dName: (m['dName'] ?? '').toString(),
+        dSize: (m['dSize'] ?? '').toString(),
+        dQty: (m['dQty'] ?? '').toString(),
         other: (m['other'] ?? '').toString(),
         sgst: (m['sgst'] ?? '2.5').toString(),
         cGstin: (m['cGstin'] ?? '').toString(),

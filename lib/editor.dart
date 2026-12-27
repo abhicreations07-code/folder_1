@@ -631,7 +631,7 @@ class _EditorPageState extends State<EditorPage> {
           ],
         ]),
         _box('Charges & payment', [
-          _f('Design charges (₹)', b.design, (v) => b.design = v, kb: TextInputType.number, amt: true),
+          _designCard(t),
           for (var i = 0; i < b.charges.length; i++) _chargeCard(i),
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -820,6 +820,69 @@ class _EditorPageState extends State<EditorPage> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       );
+
+  int _dk = 0; // changes when a flex is picked, so the boxes show it
+
+  /// Design charge: price, how many, and which flex it is for.
+  Widget _designCard(Totals t) {
+    Widget box(String k, String l, String h, String v, ValueChanged<String> on, {bool amt = false, Widget? end}) => TextFormField(
+          key: ValueKey('$k$_dk'),
+          initialValue: v,
+          onChanged: (x) => setState(() => on(x)),
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: amt ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          inputFormatters: amt ? [AmountFmt()] : null,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+          decoration: InputDecoration(labelText: l, hintText: h, suffixIcon: end, floatingLabelBehavior: FloatingLabelBehavior.always),
+        );
+    final list = b.items.where((i) => b.useItem(i) && (i.d.trim().isNotEmpty || i.sz.trim().isNotEmpty)).toList();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFCFDFF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Design charges', style: TextStyle(color: C.mute, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: box('da', '₹ / design', '0', b.design, (v) => b.design = v, amt: true)),
+          const SizedBox(width: 12),
+          Expanded(child: box('dq', 'Quantity', '1', b.dQty, (v) => b.dQty = v, amt: true)),
+        ]),
+        if (numOf(b.design) > 0) ...[
+          const SizedBox(height: 16),
+          box('dn', 'Flex name', b.designFor.isEmpty ? 'Pick from list or type' : b.designFor, b.dName, (v) => b.dName = v,
+              end: list.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
+                      onPressed: () async {
+                        FocusScope.of(context).unfocus();
+                        final v = await _pickList('Flex', [for (var i = 0; i < list.length; i++) '$i'], '',
+                            labels: [for (final i in list) '${i.title}${i.sz.trim().isEmpty ? '' : ' (${i.sz.trim()})'}']);
+                        if (v == null || !mounted) return;
+                        final it = list[int.parse(v)];
+                        setState(() {
+                          b.dName = it.title;
+                          b.dSize = it.offset ? '' : it.sz.trim();
+                          _dk++;
+                        });
+                      })),
+          const SizedBox(height: 16),
+          box('ds', 'Size (ft)', b.designSize.isEmpty ? '10 x 6' : b.designSize, b.dSize, (v) => b.dSize = v),
+          const SizedBox(height: 8),
+          Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
+            TextSpan(text: '${trimNum(b.designs)} × ₹${trimNum(numOf(b.design))} = '),
+            TextSpan(text: inr(t.design), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+          ])),
+        ],
+      ]),
+    );
+  }
 
   Widget _chargeCard(int i) {
     final c = b.charges[i];
