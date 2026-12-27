@@ -100,9 +100,12 @@ String words(double value) {
 class Item {
   String d, sz, r, k, q;
 
+  /// What the banner is for (Birthday - Ravi, Shop opening...); printed under the work name on the bill.
+  String m;
+
   /// 'pc': r is the price of one flex. 'sq': r is ₹/sq.ft, kept for bills made before quantity was added.
   String u;
-  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc'});
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = ''});
   bool get perSqft => !offset && u == 'sq';
 
   /// How many flexes of this size (left empty = 1).
@@ -119,7 +122,7 @@ class Item {
 
   double get area => offset ? 0 : w * h * pieces;
   double get amount => offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
-  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u};
+  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u, if (m.isNotEmpty) 'm': m};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
@@ -129,7 +132,8 @@ class Item {
         r: (m['r'] ?? '').toString(),
         k: (m['k'] ?? 'flex').toString(),
         q: (m['q'] ?? '').toString(),
-        u: (m['u'] ?? 'sq').toString());
+        u: (m['u'] ?? 'sq').toString(),
+        m: (m['m'] ?? '').toString());
   }
 }
 

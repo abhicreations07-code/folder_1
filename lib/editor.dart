@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:image/image.dart' as img;
@@ -395,18 +396,8 @@ class _EditorPageState extends State<EditorPage> {
   Widget _preview() => Container(
         key: const ValueKey('pv'),
         color: const Color(0xFFE9EEF7),
-        child: PdfPreview(
-          build: (_) => buildBillPdf(b, Store.i.shop),
-          canChangeOrientation: false,
-          canChangePageFormat: false,
-          canDebug: false,
-          allowPrinting: false,
-          allowSharing: false,
-          useActions: false,
-          pdfFileName: billFileName(b),
-          maxPageWidth: 700,
-          loadingWidget: const CircularProgressIndicator(color: C.nv),
-        ),
+        // two fingers or a double tap make it bigger; it can be moved with a finger
+        child: _ZoomBill(bill: b, key: ValueKey(jsonEncode(b.toJson()))),
       );
 
   Widget _box(String title, List<Widget> children, {Color? bg}) => Container(
@@ -986,6 +977,18 @@ class _EditorPageState extends State<EditorPage> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        TextFormField(
+          key: ObjectKey(it),
+          initialValue: it.m,
+          onChanged: (v) => setState(() => it.m = v),
+          textCapitalization: TextCapitalization.sentences,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+              labelText: it.offset ? 'Details (what is it for?)' : 'Banner for (name / function)',
+              hintText: it.offset ? 'Sri Sai Medicals' : 'Birthday - Ravi, Shop opening...'),
+        ),
         if (it.offset) ...[
         const SizedBox(height: 12),
         Row(children: [
@@ -1159,3 +1162,116 @@ const workTypes = [
   'Wall Poster',
   'Cutout',
 ];
+
+/// The bill page, sharp enough to read when it is made bigger.
+class _ZoomBill extends StatefulWidget {
+  final Bill bill;
+  const _ZoomBill({required this.bill, super.key});
+  @override
+  State<_ZoomBill> createState() => _ZoomBillState();
+}
+
+class _ZoomBillState extends State<_ZoomBill> with SingleTickerProviderStateMixin {
+  final _tc = TransformationController();
+  late final _an = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))..addListener(_step);
+  Animation<Matrix4>? _to;
+  Uint8List? _png;
+  bool _bad = false;
+  Offset _at = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _make();
+  }
+
+  void _step() {
+    if (_to != null) _tc.value = _to!.value;
+  }
+
+  Future<void> _make() async {
+    try {
+      final pdf = await buildBillPdf(widget.bill, Store.i.shop);
+      final page = await Printing.raster(pdf, pages: const [0], dpi: 260).first;
+      final png = await page.toPng();
+      if (mounted) setState(() => _png = png);
+    } catch (_) {
+      if (mounted) setState(() => _bad = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _an.dispose();
+    _tc.dispose();
+    super.dispose();
+  }
+
+  void _double() {
+    const k = 2.6;
+    final big = _tc.value.getMaxScaleOnAxis() > 1.05;
+    final end = big
+        ? Matrix4.identity()
+        : (Matrix4.identity()
+          ..setEntry(0, 0, k)
+          ..setEntry(1, 1, k)
+          ..setEntry(0, 3, -_at.dx * (k - 1))
+          ..setEntry(1, 3, -_at.dy * (k - 1)));
+    _to = Matrix4Tween(begin: _tc.value, end: end).animate(CurvedAnimation(parent: _an, curve: Curves.easeOutCubic));
+    _an.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_bad) return const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)));
+    if (_png == null) return const Center(child: CircularProgressIndicator(color: C.nv));
+    return Stack(children: [
+      Positioned.fill(
+        child: GestureDetector(
+          onDoubleTapDown: (d) => _at = d.localPosition,
+          onDoubleTap: _double,
+          child: InteractiveViewer(
+            transformationController: _tc,
+            minScale: 1,
+            maxScale: 6,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                      color: Colors.white, boxShadow: [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 4))]),
+                  child: Image.memory(_png!, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        right: 14,
+        bottom: 14,
+        child: Material(
+          color: C.nv,
+          shape: const CircleBorder(),
+          elevation: 3,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              final z = context.size ?? Size.zero;
+              _at = Offset(z.width / 2, z.height * .4);
+              _double();
+            },
+            child: ListenableBuilder(
+              listenable: _tc,
+              builder: (_, __) => Padding(
+                padding: const EdgeInsets.all(12),
+                child: Icon(_tc.value.getMaxScaleOnAxis() > 1.05 ? Icons.zoom_out_rounded : Icons.zoom_in_rounded,
+                    color: Colors.white, size: 25),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
