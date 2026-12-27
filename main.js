@@ -57,7 +57,7 @@ h('pick',async kind=>{const x=kind==='audio'?['mp3','m4a','aac','wav','ogg','opu
   const r=await dialog.showOpenDialog(win,{properties:['openFile','multiSelections'],filters:[{name:kind==='audio'?'Music':kind==='photo'?'Photos':'Videos, photos, music',extensions:x}]});return r.canceled?[]:bring(r.filePaths);});
 h('bring',bring);
 /** The project that is open now, on the disk at once: after a sudden end the program goes straight back to it. */
-h('opened',async id=>{const f=path.join(root(),'open.txt');if(id===undefined)return fsp.readFile(f,'utf8').then(async x=>x&&await readP(pf(x)+'.json')?x:null).catch(()=>null);await fsp.writeFile(f,String(id)).catch(()=>{});});
+h('opened',async id=>{const f=path.join(root(),'open.txt');if(id===undefined)return fsp.readFile(f,'utf8').then(async x=>x&&await readP(pf(x)+'.json')?x:null).catch(()=>null);/* never half written, also when the current fails */try{const d=await fsp.open(f+'.tmp','w');try{await d.writeFile(String(id));await d.sync().catch(()=>{});}finally{await d.close();}await fsp.rename(f+'.tmp',f);}catch{await fsp.writeFile(f,String(id)).catch(()=>{});}});
 /** Are two files the same inside? Looked at in five places of the file, so it is quick for a long video too. */
 h('alike',async(a,b)=>{const look=async u=>{const f=path.normalize(u);if(!okFile(f)&&!coming.has(f))return null;const fd=await fsp.open(real(f),'r');try{const{size}=await fd.stat(),o=[Buffer.from(String(size))],n=65536;for(const k of[0,.25,.5,.75,1]){const x=Buffer.alloc(n),r=await fd.read(x,0,n,Math.max(0,Math.floor((size-n)*k)));o.push(x.subarray(0,r.bytesRead));}return Buffer.concat(o);}finally{await fd.close();}};
   try{const x=await look(a),y=await look(b);return!!x&&!!y&&x.equals(y);}catch{return false;}});
@@ -151,6 +151,8 @@ app.whenReady().then(()=>{protocol.handle('app',serve);Menu.setApplicationMenu(n
   win.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(['media','display-capture','fullscreen','clipboard-read','clipboard-sanitized-write'].includes(p)));
   win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();});
   if(TEST){win.webContents.on('console-message',e=>fs.appendFileSync(path.join(TEST,'console.log'),`${e.level}: ${e.message}\n`));win.webContents.on('render-process-gone',(e,d)=>{fs.appendFileSync(path.join(TEST,'console.log'),'GONE '+JSON.stringify(d));app.exit(9);});for(const f of(process.env.PROCUT_FILES||'').split('|'))if(f)allowed.add(path.normalize(f));}
+  /* the editor itself broke down: it starts again by itself, in the same project at the same place. Not more than three times in a minute */
+  if(!TEST){const at=[];const again=()=>{const n=Date.now();while(at.length&&n-at[0]>60000)at.shift();if(sure||win.isDestroyed()||at.push(n)>3)return false;win.webContents.reload();return true;};win.webContents.on('render-process-gone',(e,d)=>{if(d.reason!=='clean-exit')setTimeout(again,300);});h('again',again);}
   // the editor saves first, then the window closes
   /* Windows is shutting down or logging out: never stand in the way, only write the last change */for(const n of['query-session-end','session-end'])win.on(n,()=>{sure=true;tell('closing');});
   win.on('close',e=>{if(sure||TEST)return;e.preventDefault();tell('closing');clearTimeout(ct);ct=setTimeout(()=>{sure=true;win.close();},2500);});h('closeNow',()=>{sure=true;win.close();});h('closeWait',()=>clearTimeout(ct));

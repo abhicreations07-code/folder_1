@@ -142,6 +142,8 @@ export class Renderer{
   target(name,w,h){let t=this.targets.get(name);const g=this.g;if(t&&t.w===w&&t.h===h)return t;if(t){g.deleteTexture(t.tex);g.deleteFramebuffer(t.fb);}
     const tex=this.newTex();g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tex,0);
     t={tex,fb,w,h};this.targets.set(name,t);return t;}
+  /** Another size of the screen picture: the old picture stays to be seen until a new one is drawn. */
+  resize(w,h){const g=this.g,W=this.c.width,H=this.c.height,t=this.newTex();g.bindFramebuffer(g.FRAMEBUFFER,null);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,t);/* the screen has no transparency, so its copy has none either */g.copyTexImage2D(g.TEXTURE_2D,0,g.RGB,0,0,W,H,0);this.c.width=w;this.c.height=h;this.into(null);g.disable(g.BLEND);const q=this.prog(S.copy);q.use();q.tex('uTex',t,0);this.draw();g.deleteTexture(t);}
   into(t){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,t?t.fb:null);g.viewport(0,0,t?t.w:this.c.width,t?t.h:this.c.height);}
   /** src: {img,w,h,v} v changes when the picture changes. */
   upload(key,src){const g=this.g;let t=this.tex.get(key);if(!t){t={tex:this.newTex(),v:null,w:1,h:1,used:0};this.tex.set(key,t);}
@@ -203,7 +205,8 @@ export class Renderer{
   /** t in ms. get(shot, msInSource, role) gives {img,w,h,v} or null while it is still loading. */
   render(p,t,get,opt={}){
     const g=this.g,W=this.c.width,H=this.c.height,base=this.target('base',W,H);this.late=false;
-    if(opt.hold&&p.clips.length){const i=clipAt(p,t),c=p.clips[i],lt=t-startOf(p,i);if(lt>=0&&lt<dur(c)+1&&!get(c,srcOf(c,lt),'now'))return false;}
+    if(opt.hold&&p.clips.length){const i=clipAt(p,t),c=p.clips[i],lt=t-startOf(p,i);if(lt>=0&&lt<dur(c)+1&&!get(c,srcOf(c,lt),'now'))return false;
+      /* the same for a transition and for videos on top: nothing disappears for a moment while it is on its way */if(opt.wait){const x=trAt(p,t);if(x&&trSrc(p.clips[x.b].tr)){const A=p.clips[x.a],B=p.clips[x.b];for(const[q,l,r]of[[A,dur(A)+t-x.cut,t<x.cut?'now':'tail'],[B,t-x.cut,t<x.cut?'head':'now']])if(!q.sc&&!q.hid&&!get(q,srcAt(q,l),r))return false;}for(const q of p.layers){const l=t-q.startMs;if(!q.hid&&!q.sc&&!q.adjl&&l>=0&&l<dur(q)&&!get(q,srcOf(q,l),'now'))return false;}}}
     this.into(base);g.disable(g.BLEND);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
     const i=p.clips.length?clipAt(p,t):-1;
     // one clip with all its colours and fades, drawn into dst
