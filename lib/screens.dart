@@ -838,6 +838,67 @@ class _BillsTabState extends State<BillsTab> {
   final Set<String> _shut = {};
   final Set<String> _opened = {};
 
+  /// A bill that was left before it was saved.
+  Widget _draft(Draft d) {
+    final n = d.bill.items.where((i) => d.bill.useItem(i) && !i.empty).length;
+    return Container(
+      key: ValueKey(d.bill.id),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF5B400), width: 1.2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(child: Text('Unfinished bill', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+          Text('Auto saved ${clock(d.at)}', style: const TextStyle(fontSize: 12, color: C.mute)),
+        ]),
+        const SizedBox(height: 5),
+        Text(d.bill.cName.trim().isEmpty ? 'No name yet' : d.bill.cName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+        const SizedBox(height: 2),
+        Text('${n == 1 ? '1 item' : '$n items'}  ·  ${inr0(d.bill.t.grand)}', style: const TextStyle(fontSize: 14, color: C.mute)),
+        const SizedBox(height: 13),
+        Row(children: [
+          Expanded(
+            flex: 10,
+            child: PrimaryBtn('Delete', outline: true, onTap: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Delete this unfinished bill?'),
+                  content: const Text('What was typed in it will be gone.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                    FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: C.red),
+                        onPressed: () => Navigator.pop(c, true),
+                        child: const Text('Delete')),
+                  ],
+                ),
+              );
+              if (ok != true) return;
+              await st.dropDraft(d.bill.id);
+              if (mounted) setState(() {});
+            }),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 16,
+            child: PrimaryBtn('Continue', onTap: () async {
+              await openDraft(context, d);
+              if (mounted) setState(() {});
+            }),
+          ),
+        ]),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = todayStr();
@@ -899,6 +960,7 @@ class _BillsTabState extends State<BillsTab> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 30),
           children: [
+            for (final d in st.drafts) _draft(d),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
             decoration: BoxDecoration(

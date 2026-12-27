@@ -1,0 +1,41 @@
+name: Maniraj bill steps
+on:
+  push:
+    branches: [maniraj-smoke]
+permissions:
+  contents: write
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Fonts (Inter + Ramabhadra)
+        run: |
+          set -e
+          curl -fsSL -o /tmp/inter.zip https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+          mkdir -p /tmp/inter && unzip -q -o /tmp/inter.zip -d /tmp/inter
+          for w in Regular Medium SemiBold Bold ExtraBold Black; do
+            f=$(find /tmp/inter -name "Inter-$w.ttf" | head -1)
+            test -n "$f" && cp "$f" assets/fonts/Inter-$w.ttf
+          done
+          curl -fsSL -o assets/fonts/Ramabhadra-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ramabhadra/Ramabhadra-Regular.ttf
+          ls -la assets/fonts
+
+      - name: Test
+        run: |
+          touch assets/img/google.png
+          sed -i 's/^dev_dependencies:/dev_dependencies:\n  flutter_test:\n    sdk: flutter/' pubspec.yaml
+          flutter pub get | tail -2
+          mkdir -p out test; cp ci/flow_test.dart test/flow_test.dart
+          flutter test test/flow_test.dart > out/log.txt 2>&1 || true
+          tail -60 out/log.txt
+      - name: Results
+        if: always()
+        run: |
+          mkdir -p out; cd out; git init -q -b maniraj-flow-shots; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
+          git add -A; git commit -q -m shots --allow-empty; git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-flow-shots

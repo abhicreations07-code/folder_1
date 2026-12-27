@@ -6,6 +6,14 @@ import 'ui.dart';
 
 Store get st => Store.i;
 
+/// Goes on with a bill that was left unfinished.
+Future<void> openDraft(BuildContext context, Draft d) async {
+  final b = d.bill.copy();
+  // its number may have gone to another bill in the meantime
+  if (d.isNew && st.bills.any((x) => x.id != b.id && x.billNo == b.billNo)) b.billNo = st.nextNo();
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPage(bill: b, isNew: d.isNew, draft: true)));
+}
+
 Future<void> openEditor(BuildContext context, {Bill? bill}) async {
   final isNew = bill == null;
   await Navigator.of(context).push(MaterialPageRoute(

@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart' as fp;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 import 'data.dart';
 
@@ -95,57 +96,78 @@ List<(String, String)> _payLines(String text) {
   return out;
 }
 
+/// Fills the whole width of its place. When there is too much for the height, everything is laid out on a
+/// wider sheet and that is made smaller, so a long bill gets smaller letters but never a narrow page.
+class _FillPage extends pw.SingleChildWidget {
+  _FillPage({required pw.Widget child}) : super(child: child);
+  double _k = 1;
+
+  @override
+  void layout(pw.Context context, pw.BoxConstraints constraints, {bool parentUsesSize = false}) {
+    final w = constraints.maxWidth, h = constraints.maxHeight;
+    for (_k = 1;; _k += .02) {
+      child!.layout(context, pw.BoxConstraints(minWidth: w * _k, maxWidth: w * _k), parentUsesSize: true);
+      if (child!.box!.height <= h * _k || _k > 5) break;
+    }
+    box = PdfRect(0, 0, w, h);
+  }
+
+  @override
+  void paint(pw.Context context) {
+    super.paint(context);
+    final f = 1 / _k;
+    context.canvas
+      ..saveContext()
+      ..setTransform(Matrix4.identity()
+        ..setEntry(0, 0, f)
+        ..setEntry(1, 1, f)
+        ..setEntry(0, 3, box!.x)
+        ..setEntry(1, 3, box!.y + box!.height - child!.box!.height * f));
+    child!.paint(context);
+    context.canvas.restoreContext();
+  }
+}
+
 Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   await _F.load();
-  final telugu = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165, big: true)};
-  final dFor = b.designFor, dSz = Item(sz: b.designSize);
-  final chTel = {for (final c in b.charges) c: await _teluguLine(c.m.trim(), b.showFt ? 119 : 165)};
-  final dTel = await _teluguLine(dFor, b.showFt ? 119 : 165);
-  final telS = {for (final i in b.items) i: await _teluguLine(i.m.trim(), b.showFt ? 119 : 165)};
-  for (final i in b.items) {
-    for (final c in i.ch) {
-      chTel[c] = await _teluguLine(c.m.trim(), b.showFt ? 119 : 165);
-    }
+  const tw = 150.0; // room for a Telugu name in PARTICULARS
+  final tel = <String, (Uint8List, double, double)?>{};
+  for (final (x, big) in [
+    for (final i in b.items) (i.m, true),
+    for (final c in [...b.charges, for (final i in b.items) ...i.ch]) (c.m, false),
+    (b.dName, false),
+  ]) {
+    tel['$big${x.trim()}'] ??= await _teluguLine(x.trim(), tw, big: big);
   }
   final t = b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
   // column widths (points) for S.No, Size, Qty, Rate, Amount; particulars flexes
-  final wS = b.showFt ? 122.0 : 76.0; // room for "12 × 8 = 96 ft" on one line
-  const wNo = 50.0, wQ = 66.0, wR = 78.0, wA = 90.0;
-  final occ = PdfColor.fromHex('#B4122B');
-  String size(Item i) => i.w > 0 ? '${trimNum(i.w)} × ${trimNum(i.h)} ft' : '—';
+  final wS = b.showFt ? 112.0 : 88.0; // room for "12 × 8 = 96" on one line
+  const wNo = 46.0, wQ = 58.0, wR = 84.0, wA = 96.0;
+  final occ = PdfColor.fromHex('#0F6B34');
 
-  // table text is never thinner than medium
-  pw.Widget cell(String s, {bool right = false, bool center = false, pw.Font? f, String? sub, PdfColor? c, bool oneLine = false}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 6.5),
-        child: pw.Column(
-            crossAxisAlignment: right
-                ? pw.CrossAxisAlignment.end
-                : center
-                    ? pw.CrossAxisAlignment.center
-                    : pw.CrossAxisAlignment.start,
-            children: [
-              if ((oneLine || s.startsWith('₹')) && s.isNotEmpty) // long amounts shrink instead of wrapping
-                pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.5, f: f ?? _F.m, c: c)))
-              else
-                pw.Text(s, style: _t(11.5, f: f ?? _F.m, c: c)),
-              if (sub != null) pw.Text(sub, style: _t(10, f: _F.m)),
-            ]),
-      );
-
-  // PARTICULARS: what it is for on top, the work close under it in small plain letters
+  // PARTICULARS: what it is for, and the work beside it in small letters inside brackets
   String work(Item i) => i.d.trim().isEmpty
       ? (i.offset ? 'Offset printing' : 'Flex printing')
-      : (i.offset ? '${i.d.trim()} (Offset printing)' : i.d.trim());
-  pw.Widget pic((Uint8List, double, double) x) => pw.Image(pw.MemoryImage(x.$1), width: x.$2, height: x.$3);
-  pw.Widget two(String a, (Uint8List, double, double)? aPic, String b2, [(Uint8List, double, double)? bPic]) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 6.5),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          if (aPic != null) pic(aPic) else pw.Text(a.isEmpty ? b2 : a, style: _t(11.5, f: _F.s)),
-          if (a.isNotEmpty && b2.isNotEmpty) bPic != null ? pic(bPic) : pw.Text(b2, style: _t(9)),
-        ]),
-      );
+      : (i.offset ? '${i.d.trim()} - Offset printing' : i.d.trim());
+  const side = 9.0;
+
+  pw.Widget txt(String s, {double fs = 11.5, pw.Font? f, PdfColor? c}) => s.startsWith('₹') // long amounts shrink
+      ? pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(fs, f: f ?? _F.m, c: c)))
+      : pw.Text(s, style: _t(fs, f: f ?? _F.m, c: c), textAlign: pw.TextAlign.center);
+
+  /// "20 × 10" with every × exactly under the one above.
+  pw.Widget dim(Item i) {
+    if (i.w <= 0) return txt('—');
+    pw.Widget n(String v, pw.Alignment a) => pw.Container(
+        width: 26, alignment: a, child: pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(v, style: _t(11.2, f: _F.m))));
+    return pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+      n(trimNum(i.w), pw.Alignment.centerRight),
+      pw.SizedBox(width: 17, child: pw.Center(child: pw.Text('×', style: _t(11.2, f: _F.m)))),
+      n(trimNum(i.h), pw.Alignment.centerLeft),
+    ]);
+  }
 
   pw.Widget head(String s, {bool right = false, bool center = false}) => pw.Container(
         color: _nv,
@@ -165,7 +187,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       head('S.NO.', center: true),
       head('PARTICULARS'),
       head('SIZE (FT)', center: true),
-      head('QTY.', right: true),
+      head('QTY.', center: true),
       head('RATE', right: true),
       head('AMOUNT', right: true),
     ])
@@ -173,32 +195,79 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   var n = 0;
   // Flexes first, then their total, then offset work and charges.
   final flex = b.items.where((i) => !i.offset && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
-  void flexTotal() {
-    if (flex.isEmpty || !b.showFt) return; // without feet: one plain box under the table
-    pw.Widget c(String v, {bool right = false, bool center = false}) =>
-        cell(v, right: right, center: center, f: _F.b, c: _nv, oneLine: true);
-    final old = flex.any((i) => i.perSqft); // old bills have no quantity
-    rows.add(pw.TableRow(decoration: pw.BoxDecoration(color: PdfColor.fromHex('#EAF0FF')), children: [
-      c(''),
-      cell(flex.any((i) => i.design + i.charges > 0) ? 'Flex printing total' : 'Total', f: _F.b, c: _nv),
-      c('${trimNum(b.flexFt)} ft', center: true),
-      c(old ? '' : trimNum(flex.fold(0.0, (a, i) => a + i.pieces)), right: true),
-      c(_rs(flex.fold(0.0, (a, i) => a + numOf(i.r))), right: true),
-      c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), right: true),
+
+  /// One line of the table. A line without a number belongs to the flex above it.
+  void line(String no, pw.Widget what, pw.Widget size, String q, String rate, String amount, {bool more = false}) {
+    final main = no.isNotEmpty;
+    final pad = pw.EdgeInsets.fromLTRB(side, main ? 6.5 : 1.6, side, more ? 2 : 6.5);
+    final fs = main ? 11.5 : 10.8;
+    pw.Widget at(pw.Alignment a, pw.Widget w) =>
+        pw.Container(padding: pad, alignment: a, child: w);
+    rows.add(pw.TableRow(
+      decoration: main ? pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _vl, width: .7))) : null,
+      children: [
+        at(pw.Alignment.topCenter, txt(no, f: _F.s)),
+        at(pw.Alignment.topLeft, what),
+        at(pw.Alignment.topCenter, size),
+        at(pw.Alignment.topCenter, txt(q, fs: fs, f: main ? _F.m : _F.r)),
+        at(pw.Alignment.topRight, txt(rate, fs: fs, f: main ? _F.m : _F.r)),
+        at(pw.Alignment.topRight, txt(amount, fs: fs, f: main ? _F.s : _F.r)),
+      ],
+    ));
+  }
+
+  /// Bold name, then the kind of work in brackets.
+  pw.Widget name(String a, String kind) {
+    final p = tel['true$a'];
+    if (p != null) {
+      return pw.Wrap(crossAxisAlignment: pw.WrapCrossAlignment.end, spacing: 5, children: [
+        pw.Image(pw.MemoryImage(p.$1), width: p.$2, height: p.$3),
+        if (kind.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(bottom: 1.5), child: pw.Text('($kind)', style: _t(9.4, c: _g5))),
+      ]);
+    }
+    if (a.isEmpty) return pw.Text(kind, style: _t(11.5, f: _F.s));
+    return pw.RichText(
+        text: pw.TextSpan(text: a, style: _t(11.5, f: _F.s), children: [
+      if (kind.isNotEmpty) pw.TextSpan(text: '  ($kind)', style: _t(9.4, c: _g5)),
     ]));
   }
 
-  void charge(Charge c, String under, (Uint8List, double, double)? pic, String sz) {
-    if (c.amount <= 0) return;
-    n++;
-    rows.add(pw.TableRow(children: [
-      cell('$n', center: true),
-      two(c.label, null, under, pic),
-      cell(c.hasSize ? size(Item(sz: c.sz.trim().isEmpty ? sz : c.sz)) : '—', center: true, oneLine: true),
-      cell(c.qtyText.replaceFirst(RegExp(r' nos$'), ''), right: true),
-      cell(_rs(numOf(c.r)), right: true),
-      cell(_rs(c.amount), right: true, f: _F.s),
-    ]));
+  /// A charge of a flex: small dot, plain letters.
+  pw.Widget part(String a, [String m = '']) => pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Container(
+            width: 2.8,
+            height: 2.8,
+            margin: const pw.EdgeInsets.only(top: 5.2, left: 1, right: 6),
+            decoration: pw.BoxDecoration(color: _v, shape: pw.BoxShape.circle)),
+        pw.Expanded(
+          child: tel['false$m'] != null
+              ? pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Text(a, style: _t(10.8)),
+                  pw.Image(pw.MemoryImage(tel['false$m']!.$1), width: tel['false$m']!.$2, height: tel['false$m']!.$3),
+                ])
+              : pw.Text(m.isEmpty ? a : '$a ($m)', style: _t(10.8)),
+        ),
+      ]);
+
+  String qtyOf(Charge c) => c.isSticks ? trimNum(numOf(c.q)) : c.qtyText.replaceFirst(RegExp(r' nos$'), '');
+  String nameOf(Charge c) => c.isSticks ? '${c.label} - ${trimNum(numOf(c.d))} days' : c.label;
+
+  void flexTotal() {
+    if (flex.isEmpty || !b.showFt) return; // without feet: one plain box under the table
+    pw.Widget c(String v, pw.Alignment a) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: side, vertical: 6.5), alignment: a, child: txt(v, f: _F.b, c: _nv));
+    final old = flex.any((i) => i.perSqft); // old bills have no quantity
+    rows.add(pw.TableRow(
+        decoration: pw.BoxDecoration(
+            color: PdfColor.fromHex('#EAF0FF'), border: pw.Border(top: pw.BorderSide(color: _vl, width: .7))),
+        children: [
+          c('', pw.Alignment.center),
+          c(flex.any((i) => i.design + i.charges > 0) ? 'Flex printing total' : 'Total', pw.Alignment.centerLeft),
+          c(trimNum(b.flexFt), pw.Alignment.center),
+          c(old ? '' : trimNum(flex.fold(0.0, (a, i) => a + i.pieces)), pw.Alignment.center),
+          c(_rs(flex.fold(0.0, (a, i) => a + numOf(i.r))), pw.Alignment.centerRight),
+          c(_rs(flex.fold(0.0, (a, i) => a + i.amount)), pw.Alignment.centerRight),
+        ]));
   }
 
   var flexDone = false;
@@ -210,92 +279,79 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     if (!b.useItem(it)) continue;
     final blank = it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && (it.offset ? numOf(it.q) == 0 : true);
     if (blank && it.total == 0) continue;
-    if (!blank) n++;
-    if (!blank) rows.add(pw.TableRow(children: [
-      cell('$n', center: true),
-      two(it.m.trim(), telugu[it], work(it)),
-      cell(
+    // the flex, its design and its charges, all under one number
+    final subs = [
+      if (it.design > 0)
+        ('Design charges', '', it.offset ? txt('—') : dim(Item(sz: it.designSize)), '1', it.design, it.design),
+      if (it.con)
+        for (final c in it.ch)
+          if (c.amount > 0)
+            (
+              nameOf(c),
+              c.m.trim(),
+              c.hasSize && !it.offset ? dim(Item(sz: c.sz.trim().isEmpty ? it.sz : c.sz)) : txt('—'),
+              qtyOf(c),
+              numOf(c.r),
+              c.amount
+            ),
+    ];
+    n++;
+    if (!blank) {
+      line(
+          '$n',
+          name(it.m.trim(), work(it)),
           it.offset
-              ? '—'
+              ? txt('—')
               : (b.showFt && it.w * it.h > 0
-                  ? '${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)} ft'
-                  : size(it)),
-          center: true,
-          oneLine: true),
-      cell(it.offset ? trimNum(numOf(it.q)) : (it.perSqft ? '${trimNum(it.area)} sq.ft' : trimNum(it.pieces)), right: true),
-      cell(_rs(numOf(it.r)), right: true),
-      cell(_rs(it.amount), right: true, f: _F.s),
-    ]));
-    if (it.design > 0) {
-      n++;
-      rows.add(pw.TableRow(children: [
-        cell('$n', center: true),
-        two('Design charges', null, it.m.trim().isEmpty ? (blank ? '' : work(it)) : it.m.trim(), telS[it]),
-        cell(it.offset ? '—' : size(Item(sz: it.designSize)), center: true, oneLine: true),
-        cell('1', right: true),
-        cell(_rs(it.design), right: true),
-        cell(_rs(it.design), right: true, f: _F.s),
-      ]));
+                  ? pw.FittedBox(
+                      fit: pw.BoxFit.scaleDown,
+                      child: txt('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)}'))
+                  : dim(it)),
+          it.offset ? trimNum(numOf(it.q)) : (it.perSqft ? '${trimNum(it.area)} sq.ft' : trimNum(it.pieces)),
+          _rs(numOf(it.r)),
+          _rs(it.amount),
+          more: subs.isNotEmpty);
     }
-    for (final c in it.con ? it.ch : const <Charge>[]) {
-      final own = c.m.trim().isNotEmpty;
-      charge(c, own ? c.m.trim() : (it.m.trim().isEmpty ? (blank ? '' : work(it)) : it.m.trim()), own ? chTel[c] : telS[it],
-          it.offset ? '' : it.sz);
+    for (var k = 0; k < subs.length; k++) {
+      final (l, m, sz, q, r, a) = subs[k];
+      final first = blank && k == 0;
+      line(first ? '$n' : '', first ? name(l, m) : part(l, m), sz, q, _rs(r), _rs(a), more: k < subs.length - 1);
     }
   }
   if (!flexDone) flexTotal();
   if (numOf(b.design) > 0) {
-    n++;
-    rows.add(pw.TableRow(children: [
-      cell('$n', center: true),
-      two('Design charges', null, dFor, dTel),
-      cell(size(dSz), center: true, oneLine: true),
-      cell(trimNum(b.designs), right: true),
-      cell(_rs(numOf(b.design)), right: true),
-      cell(_rs(numOf(b.design) * b.designs), right: true, f: _F.s),
-    ]));
+    line('${++n}', name('Design charges', b.designFor), dim(Item(sz: b.designSize)), trimNum(b.designs),
+        _rs(numOf(b.design)), _rs(numOf(b.design) * b.designs));
   }
   if (t.iron > 0) {
-    n++;
-    rows.add(pw.TableRow(children: [
-      cell('$n', center: true),
-      cell('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges', f: _F.s),
-      cell('—', center: true),
-      cell('—', right: true),
-      cell('—', right: true),
-      cell(_rs(t.iron), right: true, f: _F.s),
-    ]));
+    line('${++n}', name('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges', ''), txt('—'), '—', '—',
+        _rs(t.iron));
   }
-  if (t.other > 0) {
-    n++;
-    rows.add(pw.TableRow(children: [
-      cell('$n', center: true),
-      cell('Fitting / other charges', f: _F.s),
-      cell('—', center: true),
-      cell('—', right: true),
-      cell('—', right: true),
-      cell(_rs(t.other), right: true, f: _F.s),
-    ]));
-  }
+  if (t.other > 0) line('${++n}', name('Fitting / other charges', ''), txt('—'), '—', '—', _rs(t.other));
   for (final c in b.charges) {
-    charge(c, c.m.trim(), chTel[c], '');
+    if (c.amount <= 0) continue;
+    line('${++n}', name(nameOf(c), c.m.trim()), c.hasSize ? dim(Item(sz: c.sz)) : txt('—'), qtyOf(c), _rs(numOf(c.r)),
+        _rs(c.amount));
   }
 
-  pw.Widget vline() => pw.Container(width: .8, color: _vl);
-
-  pw.Widget totRow(String l, String v,
-          {PdfColor? bg, PdfColor? fc, pw.Font? f, double size = 13, bool last = false}) =>
-      pw.Container(
-        color: bg,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
-        decoration: bg == null && !last
-            ? pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _vl, width: .6)))
-            : null,
-        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text(l, style: _t(size, f: f ?? _F.s, c: fc ?? _ink)),
-          pw.Text(v, style: _t(size, f: f ?? _F.b, c: fc ?? _ink)),
+  /// The totals box: every line the same size, only the last one ([big]) stands out.
+  pw.Widget totRow(String l, String v, {PdfColor? bg, PdfColor? fc, bool big = false, bool lineUnder = false}) => pw.Container(
+        padding: pw.EdgeInsets.symmetric(horizontal: 13, vertical: big ? 9 : 7.5),
+        decoration: pw.BoxDecoration(
+            color: bg, border: lineUnder ? pw.Border(bottom: pw.BorderSide(color: _vl, width: .6)) : null),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+          pw.Text(l, style: _t(big ? 15.5 : 13, f: big ? _F.x : _F.s, c: fc)),
+          pw.SizedBox(width: 10),
+          pw.Expanded(
+            child: pw.Container(
+              alignment: pw.Alignment.centerRight,
+              child: pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown, child: pw.Text(v, style: _t(big ? 20.5 : 13, f: big ? _F.x : _F.s, c: fc))),
+            ),
+          ),
         ]),
       );
+  final pale = PdfColor.fromHex('#EAF0FF');
 
   // customer cards: taller when the occasion line is there
   final cardH = 72.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 3 : 20));
@@ -336,12 +392,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     build: (ctx) => pw.Column(children: [
       // A4 always: a long bill is made smaller to fit the page instead of being cut at the bottom
       pw.Expanded(
-        child: pw.FittedBox(
-        fit: pw.BoxFit.scaleDown,
-        alignment: pw.Alignment.topCenter,
-        child: pw.Container(
-          width: PdfPageFormat.a4.width,
-          padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 0),
+        child: pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 25),
+        child: _FillPage(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
             // header
             pw.Container(
@@ -514,7 +567,6 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       },
                       border: pw.TableBorder(
                         verticalInside: pw.BorderSide(color: _vl, width: 1),
-                        horizontalInside: pw.BorderSide(color: _vl, width: .7),
                       ),
                       children: rows,
                     ),
@@ -525,8 +577,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                             color: PdfColor.fromHex('#EAF0FF'),
                             border: pw.Border(top: pw.BorderSide(color: _nv, width: 1))),
                         child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-                          pw.Text(t.gst > 0 ? 'Total Amount (before GST)' : 'Total Amount', style: _t(13, f: _F.b, c: _nv)),
-                          pw.Text(_rs(t.sub), style: _t(14, f: _F.x, c: _nv)),
+                          pw.Text(t.gst > 0 ? 'Total Amount (before GST)' : 'Total Amount', style: _t(15, f: _F.b, c: _nv)),
+                          pw.Text(_rs(t.sub), style: _t(18, f: _F.x, c: _nv)),
                         ]),
                       ),
                   ]),
@@ -543,7 +595,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.SizedBox(height: 6),
                       pw.Text(showBal ? 'Balance amount' : 'Total amount', style: _t(11.5, f: _F.s, c: _ink)),
                       pw.SizedBox(height: 2),
-                      pw.Text(_rs(amt), style: _t(25, f: _F.x, c: _nv)),
+                      pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(_rs(amt), style: _t(33, f: _F.x, c: _nv))),
                       pw.SizedBox(height: 4),
                       pw.Text('${words(amt)} Rupees Only', style: _t(9.5, f: _F.m).copyWith(lineSpacing: 2)),
                       pw.SizedBox(height: 9),
@@ -569,7 +621,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               ),
               pw.SizedBox(width: 16),
               pw.SizedBox(
-                width: 252,
+                width: 270,
                 child: pw.Column(children: [
                   pw.Container(
                     decoration: pw.BoxDecoration(
@@ -578,22 +630,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       horizontalRadius: 8,
                       verticalRadius: 8,
                       child: pw.Column(children: [
-                        totRow('Sub total', _rs(t.sub)),
-                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
+                        totRow('Sub total', _rs(t.sub), lineUnder: b.gstOn),
+                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', _rs(t.gst / 2), lineUnder: true),
                         if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
                         if (b.estimate)
-                          totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5, last: true)
+                          totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white, big: true)
                         else ...[
-                          totRow('Total amount', _rs(t.grand),
-                              bg: _nv, fc: PdfColors.white, f: _F.b, size: 14.5),
-                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${_rs(t.paid)}',
-                              fc: _deep, f: _F.b, size: 14.5, last: true),
-                          pw.Container(
-                            margin: const pw.EdgeInsets.symmetric(horizontal: 12),
-                            height: 1,
-                            color: _nv,
-                          ),
-                          totRow('Balance due', _rs(t.bal), fc: _nv, f: _F.x, size: 14.5, last: true),
+                          totRow('Total amount', _rs(t.grand), bg: _nv, fc: PdfColors.white),
+                          totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${_rs(t.paid)}', fc: _deep),
+                          pw.Container(height: 1, color: _nv),
+                          totRow('Balance due', _rs(t.bal), bg: pale, fc: _nv, big: true),
                         ],
                       ]),
                     ),
@@ -607,11 +653,11 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
                 // customer
                 if (!b.estimate) pw.SizedBox(
-                  width: 210,
+                  width: 270,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-                    pw.SizedBox(height: 50),
+                    pw.SizedBox(height: 57),
                     pw.Container(
-                      width: 180,
+                      width: 270,
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
@@ -628,7 +674,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         text: pw.TextSpan(text: 'For ', style: _t(10, f: _F.m), children: [
                       pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(10, f: _F.b, c: _nv)),
                     ])),
-                    pw.SizedBox(height: 4),
+                    pw.SizedBox(height: 11),
                     pw.SizedBox(
                       height: 44,
                       child: b.sigOn ? pw.Image(sigImg, height: 44, fit: pw.BoxFit.contain) : pw.SizedBox(),
