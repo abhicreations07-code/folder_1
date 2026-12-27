@@ -865,17 +865,30 @@ class _EditorPageState extends State<EditorPage> {
   Widget _designBox(Item it) => Container(
         key: ValueKey('design${identityHashCode(it)}'),
         margin: const EdgeInsets.only(top: 14),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+        padding: EdgeInsets.fromLTRB(12, 2, 4, it.don ? 13 : 2),
         decoration: _subBox,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Design charges', style: TextStyle(color: C.nv, fontWeight: FontWeight.w600, fontSize: 14.5)),
-          const SizedBox(height: 15),
           Row(children: [
+            const Expanded(
+                child: Text('Design charges', style: TextStyle(color: C.nv, fontWeight: FontWeight.w600, fontSize: 15))),
+            Text(it.don ? 'ON' : 'OFF',
+                style: TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w600, color: it.don ? const Color(0xFF15803D) : C.mute)),
+            Switch(
+              value: it.don,
+              onChanged: (x) => setState(() => it.don = x),
+              activeColor: Colors.white,
+              activeTrackColor: const Color(0xFF15803D),
+            ),
+          ]),
+          if (it.don) const SizedBox(height: 10),
+          if (it.don) Row(children: [
             if (!it.offset) ...[
               _cell('dz', 'Size (ft)', it.sz.trim(), it.dz, (v) => it.dz = v, size: true),
               const SizedBox(width: 8),
             ],
             _cell('dp', 'Price (₹)', '0', it.dp, (v) => it.dp = v),
+            const SizedBox(width: 8),
           ]),
         ]),
       );
