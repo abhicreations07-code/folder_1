@@ -204,7 +204,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     n++;
     rows.add(pw.TableRow(children: [
       cell('$n', center: true),
-      cell('Fitting / other charges', f: _F.s),
+      cell('Installation / other charges', f: _F.s),
       cell('—', center: true),
       cell('—', right: true),
       cell('—', right: true),
