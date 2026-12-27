@@ -23,9 +23,14 @@ Future<void> shot(WidgetTester t, String n) async {
   });
 }
 
+Future<void> see(WidgetTester t, Finder f) async {
+  await Scrollable.ensureVisible(t.element(f), alignment: .5);
+  await t.pump(const Duration(milliseconds: 100));
+}
+
 Future<void> type(WidgetTester t, String label, String v, {int at = 0}) async {
   final f = find.widgetWithText(TextField, label).at(at);
-  await t.ensureVisible(f);
+  await see(t, f);
   await t.pump();
   await t.enterText(f, v);
   await t.pump();
@@ -33,7 +38,7 @@ Future<void> type(WidgetTester t, String label, String v, {int at = 0}) async {
 
 Future<void> tapT(WidgetTester t, String s, {int at = 0}) async {
   final f = find.text(s).at(at);
-  await t.ensureVisible(f);
+  await see(t, f);
   await t.pump(const Duration(milliseconds: 300));
   await t.tap(f);
   await t.pump();
@@ -114,7 +119,7 @@ void main() {
     expect(find.text('Temple festival'), findsOneWidget);
     // design + a charge
     final sw = find.byType(Switch);
-    await t.ensureVisible(find.text('Add charges'));
+    await see(t, find.text('Design charges'));
     await t.pump();
     await t.tap(find.descendant(of: find.ancestor(of: find.text('Design charges'), matching: find.byType(Row)).first, matching: sw));
     await t.pump(const Duration(milliseconds: 300));
