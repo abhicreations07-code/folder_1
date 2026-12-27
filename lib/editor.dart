@@ -633,12 +633,17 @@ class _EditorPageState extends State<EditorPage> {
         ]),
         _box('Charges & payment', [
           for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
-          _addCharge('Other charges', otherCharges, b.charges),
+          if (otherCharges.any((t) => !b.charges.any((c) => c.t == t))) // each one only once
+            _addCharge('Other charges', [
+              for (final t in otherCharges)
+                if (!b.charges.any((c) => c.t == t)) t
+            ], b.charges),
           const SizedBox(height: 14),
           _totalBox('Total amount', t.grand, big: true, [
             ('Work', t.flex),
             ('Design charges', t.design),
-            ('Charges', t.ch + t.iron + t.other),
+            ('Add charges', t.ch - b.charges.fold(0.0, (s, c) => s + c.amount)),
+            ('Other charges', b.charges.fold(0.0, (s, c) => s + c.amount) + t.iron + t.other),
             if (b.gstOn) ('GST', t.gst),
           ]),
           const SizedBox(height: 18),
@@ -860,14 +865,14 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ]);
 
-  /// Dark blue box with the parts in small letters and the total in big ones.
+  /// White box with the parts in small letters and the total in big ones.
   Widget _totalBox(String title, double total, List<(String, double)> parts, {bool big = false}) => Container(
         padding: EdgeInsets.fromLTRB(16, big ? 15 : 13, 16, big ? 15 : 13),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0B1F52), Color(0xFF1B3FA6)]),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+          border: Border.all(color: const Color(0xFFD5DEEC)),
+          boxShadow: const [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 12, offset: Offset(0, 4))],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final (l, v) in parts)
@@ -875,21 +880,21 @@ class _EditorPageState extends State<EditorPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 7),
                 child: Row(children: [
-                  Expanded(child: Text(l, style: const TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F7)))),
-                  Text(inr(v), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                  Expanded(child: Text(l, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.mute))),
+                  Text(inr(v), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
                 ]),
               ),
           if (parts.any((p) => p.$2 > 0))
-            Container(margin: const EdgeInsets.only(top: 3, bottom: 11), height: 1, color: const Color(0x40FFFFFF)),
+            Container(margin: const EdgeInsets.only(top: 3, bottom: 11), height: 1, color: const Color(0xFFE2E8F0)),
           Row(children: [
-            Text(title, style: TextStyle(fontSize: big ? 16 : 15, fontWeight: FontWeight.w600, color: Colors.white)),
+            Text(title, style: TextStyle(fontSize: big ? 16.5 : 15.5, fontWeight: FontWeight.w700, color: C.ink)),
             const SizedBox(width: 12),
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(inr(total),
-                    style: TextStyle(fontSize: big ? 26 : 21, fontWeight: FontWeight.w800, color: const Color(0xFFFFD45C))),
+                    style: TextStyle(fontSize: big ? 26 : 21, fontWeight: FontWeight.w800, color: C.nv)),
               ),
             ),
           ]),
@@ -919,17 +924,27 @@ class _EditorPageState extends State<EditorPage> {
   Widget _chargeCard(List<Charge> list, int i, Item? it) {
     final c = list[i];
     final other = it == null;
-    final types = other ? otherCharges : chargeTypes;
     const gap = SizedBox(width: 8);
+    final remove = TextButton(
+      onPressed: () => setState(() => list.removeAt(i)),
+      child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
+    );
     return Container(
       key: ObjectKey(c),
       margin: EdgeInsets.only(top: other ? 0 : 14, bottom: other ? 14 : 0),
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
+      padding: EdgeInsets.fromLTRB(12, other ? 4 : 16, 12, other ? 12 : 4),
       decoration: _subBox,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _pickField(other ? 'Other charges' : 'Charge', chargeNames[c.t] ?? c.t, () async {
-          final v = await _pickList(other ? 'other charge' : 'charge', types, c.isPoleBuy ? 'Sticks rent' : c.t,
-              labels: [for (final x in types) chargeNames[x] ?? x]);
+        if (other)
+          Row(children: [
+            Expanded(
+                child: Text(c.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv))),
+            remove,
+          ])
+        else
+        _pickField('Charge', chargeNames[c.t] ?? c.t, () async {
+          final v = await _pickList('charge', chargeTypes, c.isPoleBuy ? 'Sticks rent' : c.t,
+              labels: [for (final x in chargeTypes) chargeNames[x] ?? x]);
           if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
         }),
         if (c.isSticks || c.isPoleBuy) ...[
@@ -958,7 +973,7 @@ class _EditorPageState extends State<EditorPage> {
             ],
           ]),
         ],
-        const SizedBox(height: 15),
+        SizedBox(height: other ? 8 : 15),
         Row(children: [
           if (c.hasSize) ...[
             _cell('sz', 'Size (ft)', it == null || it.offset || it.sz.trim().isEmpty ? '' : it.sz.trim(), c.sz, (v) => c.sz = v,
@@ -974,13 +989,7 @@ class _EditorPageState extends State<EditorPage> {
         ]),
         const SizedBox(height: 11),
         _amountBar('${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () => setState(() => list.removeAt(i)),
-            child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
-          ),
-        ),
+        if (!other) Align(alignment: Alignment.centerRight, child: remove),
       ]),
     );
   }
@@ -1190,7 +1199,7 @@ class _EditorPageState extends State<EditorPage> {
           _totalBox(it.offset ? 'Offset work $no total' : 'Flex $no total', it.total, [
             (it.offset ? 'Offset printing' : 'Flex printing', it.amount),
             ('Design charges', it.design),
-            ('Charges', it.charges),
+            ('Add charges', it.charges),
           ]),
         ],
       ]),
