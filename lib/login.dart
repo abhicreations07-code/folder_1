@@ -10,12 +10,9 @@ import 'main.dart';
 import 'ui.dart';
 import 'workers.dart';
 
-/// The page the app opens on: the shop for the owner, the attendance page for staff, or the login.
-Widget startPage() => switch (cloud.role) {
-      'owner' => const Shell(),
-      'staff' => const StaffHome(),
-      _ => const LoginPage(),
-    };
+/// The app opens straight on the shop, without a login. A phone already set up for a staff member
+/// keeps its attendance page.
+Widget startPage() => cloud.role == 'staff' ? const StaffHome() : const Shell();
 
 void _goStart(BuildContext context) {
   cloud.start();
@@ -48,7 +45,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  bool staff = !cloud.hadApp;
+  bool staff = false;
   final email = TextEditingController(), sid = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
@@ -220,12 +217,6 @@ class _LoginPageState extends State<LoginPage> {
                       ] else
                         _link('New here?  ', 'Sign up',
                             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage(signUp: true)))),
-                      if (!staff && cloud.hadApp)
-                        TextButton(
-                          onPressed: () => Navigator.of(context)
-                              .pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const Shell()), (_) => false),
-                          child: const Text('Open without login', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: C.ink)),
-                        ),
                     ]),
                   ),
                 ),
@@ -1148,9 +1139,8 @@ class SavedSign extends StatelessWidget {
         listenable: cloud,
         builder: (_, __) {
           final p = cloud.problem;
-          final (ic, col, msg) = !cloud.owner
-              ? (Icons.cloud_off_rounded, const Color(0xFFFFC9C9), 'Bills are only on this phone. Login as owner to save them on the server.')
-              : p == null && cloud.saved == null
+          if (!cloud.owner) return const SizedBox(); // no online saving on this phone
+          final (ic, col, msg) = p == null && cloud.saved == null
                   ? (Icons.cloud_sync_rounded, Colors.white, 'Saving...')
                   : p == null
                       ? (Icons.cloud_done_rounded, const Color(0xFF9BE8B4), 'All bills are saved on the server · ${clock(cloud.saved!.millisecondsSinceEpoch)}')
@@ -1160,7 +1150,7 @@ class SavedSign extends StatelessWidget {
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-              if (!cloud.owner || p?.status == 401) {
+              if (p?.status == 401) {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
               } else {
                 cloud.sync();

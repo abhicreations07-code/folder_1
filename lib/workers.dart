@@ -855,7 +855,6 @@ class MyStaffPage extends StatelessWidget {
               PopupMenuButton<int>(
                 color: Colors.white,
                 iconColor: Colors.white,
-                onSelected: (_) => signOutAsk(context),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                       enabled: false,
@@ -864,7 +863,6 @@ class MyStaffPage extends StatelessWidget {
                               ? 'Not saved on the server yet'
                               : 'Bills saved on the server · ${clock(cloud.saved!.millisecondsSinceEpoch)}',
                           style: const TextStyle(fontSize: 13, color: C.ink))),
-                  const PopupMenuItem(value: 0, child: Text('Sign out')),
                 ],
               ),
           ],
