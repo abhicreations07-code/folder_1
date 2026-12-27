@@ -571,7 +571,7 @@ class _EditorPageState extends State<EditorPage> {
           _f('Customer name (M/s)', b.cName, (v) => b.cName = v, cap: TextCapitalization.words),
           _f('Occasion', b.occasion, (v) => b.occasion = v,
               hint: 'Birthday, function, ceremony…', cap: TextCapitalization.words),
-          _f('Phone', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
+          _f('Mobile', b.cPhone, (v) => b.cPhone = v, kb: TextInputType.phone, hint: 'Mobile number'),
           if (!b.estimate) _date('Delivery date', b.dDate, (v) => b.dDate = v),
           if (!b.estimate) _time(),
           if (!b.estimate) _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
