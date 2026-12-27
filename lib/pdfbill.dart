@@ -27,7 +27,6 @@ class _F {
 
 final _nv = PdfColor.fromHex('#0B2A6B');
 final _v = PdfColor.fromHex('#1D4ED8');
-final _gold = PdfColor.fromHex('#F5B400');
 final _ink = PdfColor.fromHex('#111827');
 final _brand = PdfColor.fromHex('#D7141A');
 final _g5 = PdfColor.fromHex('#374151'); // signature lines
@@ -63,6 +62,37 @@ Future<(Uint8List, double, double)?> _teluguLine(String s, double tw, {bool big 
   final im = await rec.endRecording().toImage(tp.width.ceil(), tp.height.ceil());
   final d = await im.toByteData(format: ui.ImageByteFormat.png);
   return d == null ? null : (d.buffer.asUint8List(), tp.width / k, tp.height / k);
+}
+
+/// The bank details as typed in Profile, each with its name: account, IFSC, bank, branch.
+List<(String, String)> _payLines(String text) {
+  final out = <(String, String)>[];
+  for (final raw in text.split('\n')) {
+    var l = raw.trim();
+    if (l.endsWith('.')) l = l.substring(0, l.length - 1).trim();
+    if (l.isEmpty || RegExp(r'^payment (instructions?|details)\s*:?$', caseSensitive: false).hasMatch(l)) continue;
+    final named = RegExp(r'^(.*[A-Za-z][^:]{0,24}?)\s*[:=-]\s+(.+)$').firstMatch(l);
+    final ifsc = RegExp(r'\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b').firstMatch(l);
+    final no = RegExp(r'\d[\d ]{7,}\d').firstMatch(l);
+    if (ifsc != null) {
+      out.add(('IFSC code', ifsc.group(0)!.toUpperCase()));
+    } else if (l.contains('@')) {
+      out.add(('UPI', l.replaceFirst(RegExp(r'^upi( id)?\s*[:=-]?\s*', caseSensitive: false), '')));
+    } else if (no != null && RegExp(r'a/?c|acc', caseSensitive: false).hasMatch(l)) {
+      out.add(('A/c No.', no.group(0)!));
+    } else if (no != null) {
+      out.add((RegExp('[A-Za-z]').hasMatch(l) ? '' : 'A/c No.', l));
+    } else if (named != null) {
+      out.add((named.group(1)!, named.group(2)!));
+    } else if (RegExp(r'\bbranch$', caseSensitive: false).hasMatch(l)) {
+      out.add(('Branch', l.replaceFirst(RegExp(r'\s*branch$', caseSensitive: false), '')));
+    } else if (RegExp(r'\bbank\b', caseSensitive: false).hasMatch(l)) {
+      out.add(('Bank', l));
+    } else {
+      out.add((out.isEmpty ? 'Account name' : '', l));
+    }
+  }
+  return out;
 }
 
 Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
@@ -283,20 +313,21 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
           'No cancellation or refund once printing starts.',
           'Collect within 7 days. Subject to Kavali jurisdiction.',
         ];
-  pw.Widget list(List<String> l, int from) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+  pw.Widget list(List<String> l) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         for (var i = 0; i < l.length; i++)
           pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 2.6),
             child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.SizedBox(width: 11, child: pw.Text('${from + i}.', style: _t(8, f: _F.s, c: _nv))),
+              pw.Container(
+                  width: 2.4,
+                  height: 2.4,
+                  margin: const pw.EdgeInsets.only(top: 3.6, right: 6),
+                  decoration: pw.BoxDecoration(color: _nv, shape: pw.BoxShape.circle)),
               pw.Expanded(child: pw.Text(l[i], style: _t(8, f: _F.m).copyWith(lineSpacing: 1.5))),
             ]),
           ),
       ]);
-  final pay = [
-    for (final l in shop.pay.split('\n'))
-      if (l.trim().isNotEmpty && !RegExp(r'^payment (instructions?|details):?$', caseSensitive: false).hasMatch(l.trim())) l.trim()
-  ];
+  final pay = _payLines(shop.pay);
   final addr = shop.addr.replaceFirst(', Trunk', ',\nTrunk');
 
   doc.addPage(pw.Page(
@@ -515,9 +546,25 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                       pw.Text(_rs(amt), style: _t(25, f: _F.x, c: _nv)),
                       pw.SizedBox(height: 4),
                       pw.Text('${words(amt)} Rupees Only', style: _t(9.5, f: _F.m).copyWith(lineSpacing: 2)),
-                      pw.SizedBox(height: 10),
+                      pw.SizedBox(height: 9),
                     ]);
                   }(),
+                  // bank details: a thin line, then name and value side by side
+                  if (pay.isNotEmpty) ...[
+                    pw.Container(height: .8, color: _vl),
+                    pw.SizedBox(height: 7),
+                    pw.Text('PAYMENT INSTRUCTIONS', style: _t(8, f: _F.b, c: _nv, ls: .9)),
+                    pw.SizedBox(height: 4),
+                    for (final (l, v) in pay)
+                      pw.Padding(
+                        padding: const pw.EdgeInsets.only(bottom: 2.4),
+                        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                          if (l.isNotEmpty) pw.SizedBox(width: 72, child: pw.Text(l, style: _t(9.4, f: _F.m, c: _g5))),
+                          if (l.isNotEmpty) pw.SizedBox(width: 10, child: pw.Text(':', style: _t(9.4, f: _F.m, c: _g5))),
+                          pw.Expanded(child: pw.Text(v, style: _t(9.8, f: _F.b))),
+                        ]),
+                      ),
+                  ],
                 ]),
               ),
               pw.SizedBox(width: 16),
@@ -555,31 +602,16 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               ),
             ]),
             // an estimate has only the owner's signature, and only when it is switched on
-            // the bank details stand at the left, beside the signatures
-            if (!b.estimate || b.sigOn || pay.isNotEmpty) ...[
-              pw.SizedBox(height: 12),
+            if (!b.estimate || b.sigOn) ...[
+              pw.SizedBox(height: 16),
               pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                if (pay.isNotEmpty)
-                  pw.Container(
-                    width: 208,
-                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('PAYMENT INSTRUCTIONS', style: _t(8, f: _F.b, c: _ink, ls: .8)),
-                      pw.SizedBox(height: 3),
-                      pw.Text(pay.first, style: _t(11, f: _F.b, c: _nv)),
-                      for (final l in pay.skip(1))
-                        pw.Padding(
-                            padding: const pw.EdgeInsets.only(top: 2),
-                            child: pw.Text(l, style: _t(10, f: RegExp(r'\d{4}').hasMatch(l) ? _F.b : _F.m))),
-                    ]),
-                  ),
-                if (pay.isNotEmpty) pw.SizedBox(width: 12),
                 // customer
                 if (!b.estimate) pw.SizedBox(
-                  width: pay.isEmpty ? 210 : 145,
+                  width: 210,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.SizedBox(height: 50),
                     pw.Container(
-                      width: pay.isEmpty ? 180 : 135,
+                      width: 180,
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
@@ -589,8 +621,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 ),
                 pw.Spacer(),
                 // owner (right)
-                if (!b.estimate || b.sigOn) pw.SizedBox(
-                  width: pay.isEmpty ? 210 : 170,
+                pw.SizedBox(
+                  width: 210,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.RichText(
                         text: pw.TextSpan(text: 'For ', style: _t(10, f: _F.m), children: [
@@ -603,7 +635,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                     ),
                     pw.SizedBox(height: 2),
                     pw.Container(
-                      width: pay.isEmpty ? 180 : 155,
+                      width: 180,
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
@@ -620,22 +652,19 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
       ),
       // the last thing on the page: a thin line and the terms in small letters
       pw.Padding(
-        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 9),
+        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 18),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(height: .8, color: _vl),
           pw.SizedBox(height: 7),
           pw.Text(b.estimate ? 'ESTIMATE NOTE' : 'TERMS & CONDITIONS', style: _t(8, f: _F.b, c: _nv, ls: .9)),
           pw.SizedBox(height: 4),
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Expanded(child: list(terms.take((terms.length + 1) ~/ 2).toList(), 1)),
+            pw.Expanded(child: list(terms.take((terms.length + 1) ~/ 2).toList())),
             pw.SizedBox(width: 18),
-            pw.Expanded(child: list(terms.skip((terms.length + 1) ~/ 2).toList(), (terms.length + 1) ~/ 2 + 1)),
+            pw.Expanded(child: list(terms.skip((terms.length + 1) ~/ 2).toList())),
           ]),
         ]),
       ),
-      pw.Container(
-          height: 12,
-          decoration: pw.BoxDecoration(gradient: pw.LinearGradient(colors: [_gold, _v, _nv], stops: [0, .3, 1]))),
     ]),
   ));
   return doc.save();
