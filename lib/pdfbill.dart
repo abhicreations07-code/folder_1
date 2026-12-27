@@ -279,13 +279,9 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         ]
       : const [
           '50% advance, balance on delivery. No credit.',
-          'Check the proof before approval. Errors after approval are the customer\'s responsibility.',
-          'Copyright is the customer\'s responsibility.',
-          'Colours may vary by 5-10%. Delays are possible.',
-          'No warranty for weather or installation.',
+          'Errors after proof approval are the customer\'s responsibility.',
           'No cancellation or refund once printing starts.',
-          'Collect the work within 7 days.',
-          'Subject to Kavali jurisdiction.',
+          'Collect within 7 days. Subject to Kavali jurisdiction.',
         ];
   pw.Widget list(List<String> l, int from) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         for (var i = 0; i < l.length; i++)
