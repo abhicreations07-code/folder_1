@@ -976,7 +976,7 @@ class _EditorPageState extends State<EditorPage> {
               onChanged: (v) => setState(() => c.q = v),
               keyboardType: TextInputType.number,
               inputFormatters: num,
-              decoration: dec(c.isRent ? 'How many days' : (c.isSticks || c.isPoleBuy ? 'How many poles' : 'How many')),
+              decoration: dec(c.isRent ? 'How many days' : (c.isSticks || c.isPoleBuy ? 'How many poles' : (c.perBanner ? 'How many banners' : 'How many'))),
             ),
           ),
           const SizedBox(width: 12),

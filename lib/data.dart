@@ -149,6 +149,7 @@ class Charge {
   Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = '', this.d = '1', this.m = ''});
   bool get isRent => t == 'Rent';
   bool get isSticks => t == 'Sticks rent'; // wooden poles on rent
+  bool get perBanner => const ['Fitting', 'Installation', 'Flex joint', 'Gumming', 'Punching', 'Rivets'].contains(t);
   bool get isPoleBuy => t == 'Sticks buy'; // wooden poles sold
   bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Installation' || t == 'Gumming' || t == 'Vinyl pasting' || t == 'Punching' || t == 'Rivets' || t == 'Cutout' || t == 'Flex joint';
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
