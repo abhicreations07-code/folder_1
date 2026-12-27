@@ -101,8 +101,8 @@ void main() {
     await tapT(t, '+ Next flex');
     await flex(t, 'Marriage - Suresh', '12 x 8', '1', '960');
     await tapT(t, '+ Next flex');
-    await flex(t, 'Temple festival', '10 x 8', '1', '64535.5');
-    expect(find.text('₹67,275.50'), findsOneWidget);
+    await flex(t, 'Temple festival', '10 x 8', '1', '64535');
+    expect(find.text('₹67,275'), findsOneWidget);
     await tapT(t, 'Flex 1 - 3');
     await shot(t, '3_list');
     await tapT(t, 'Marriage - Suresh');
@@ -124,7 +124,7 @@ void main() {
     await shot(t, '6_done');
     expect(find.text('+ Next flex'), findsNothing);
     expect(find.text('Save bill'), findsOneWidget);
-    final total = 500 + 1280 + 1200 + 64535.5 + 300;
+    final total = 500 + 1280 + 1200 + 64535 + 300;
     await t.pump(const Duration(seconds: 3));
     expect(Store.i.drafts.length, 1);
     expect(Store.i.drafts.first.bill.t.grand, total);

@@ -286,7 +286,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white, height: 1.25)),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(_commas(t.grand),
+                    child: Text(inrC(t.grand),
                         style: const TextStyle(
                             fontSize: 23, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2)),
                   ),
@@ -1187,11 +1187,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
       );
 
-  static String _commas(double v) {
-    final p = ((v * 100).round() % 100);
-    return p == 0 ? inrC(v) : '${inrC(v.truncateToDouble())}.${p.toString().padLeft(2, '0')}';
-  }
-
   /// The finished flexes in one drop-down, then the open one.
   List<Widget> _flexPart() {
     final open = _edit ? _back : _cur;
@@ -1211,6 +1206,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               InkWell(
                 onTap: () {
+                  if (l.length == 1) return _editFlex(l.first);
                   FocusScope.of(context).unfocus();
                   setState(() => _listOpen = !_listOpen);
                 },
@@ -1224,7 +1220,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
                         const SizedBox(height: 1),
-                        Text(_listOpen || l.length == 1 ? 'Tap any flex to edit' : '${l.length} flexes added',
+                        Text(l.length == 1 ? 'Tap to edit' : _listOpen ? 'Tap any flex to edit' : '${l.length} flexes added',
                             style: const TextStyle(fontSize: 12.5, color: C.mute)),
                       ]),
                     ),
@@ -1743,7 +1739,7 @@ class _LeaveBox extends StatelessWidget {
                   height: 48,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(_EditorPageState._commas(bill.t.grand),
+                    child: Text(inrC(bill.t.grand),
                         style: const TextStyle(
                             fontSize: 38, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.8)),
                   ),
