@@ -944,36 +944,6 @@ class _VideoReelsState extends State<VideoReels> {
       );
     }
 
-    // పాట video — Music Flow లాగా: తెల్ల గీత, కింద సమయం
-    if (_inSong) {
-      Widget line(VideoPlayerValue? v) {
-        final total = v?.duration ?? Duration.zero;
-        final at = _seek != null ? total * _seek! : (v?.position ?? Duration.zero);
-        String t(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-        const st = TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Colors.black87, blurRadius: 6)]);
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          SeekBar(
-            value: total == Duration.zero ? 0.0 : (at.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0).toDouble(),
-            thick: 3,
-            enabled: total > Duration.zero,
-            onChanged: (x) => setState(() => _seek = x),
-            onEnd: (x) async {
-              await c?.seekTo(total * x);
-              if (mounted) setState(() => _seek = null);
-            },
-          ),
-          Row(children: [Text(t(at), style: st), const Spacer(), Text(total > Duration.zero ? t(total) : '', style: st)]),
-        ]);
-      }
-
-      return Positioned(
-        left: 14,
-        right: 14,
-        bottom: bottom + 14,
-        child: c == null ? line(null) : ValueListenableBuilder<VideoPlayerValue>(valueListenable: c, builder: (_, v, __) => line(v)),
-      );
-    }
-
     return Positioned(
       left: 0,
       right: 0,
@@ -1075,7 +1045,8 @@ class _VideoReelsState extends State<VideoReels> {
             height: top + 110,
             child: const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80000000), Color(0x00000000)])))),
           ),
-          Positioned.fill(child: Builder(builder: (ctx) => Stack(children: [_bar(MediaQuery.of(ctx).padding.bottom)]))),
+          // పాట video: గీత, సమయం ఏమీ లేవు — video, దానిలోని subtitles మాత్రమే
+          if (!_inSong) Positioned.fill(child: Builder(builder: (ctx) => Stack(children: [_bar(MediaQuery.of(ctx).padding.bottom)]))),
           if (!widget.embedded && widget.header == null) Positioned(top: top + 8, left: 10, child: _backBtn(context)),
           if (widget.header != null) Positioned(top: top + 4, left: 0, right: 0, child: widget.header!),
         ]),
@@ -1096,7 +1067,6 @@ class _VideoPage extends StatefulWidget {
 class _VideoPageState extends State<_VideoPage> {
   VideoPlayerController? _v;
   bool _ready = false, _ended = false;
-  static bool _mute = false; // Music Flow లాగా Sound button — పాట videos కి
   bool get _song => widget.l.grp == 'song';
   bool _paused = false; // user ఆపితేనే ▶ కనిపించాలి — swipe లో కాదు
 
@@ -1148,7 +1118,6 @@ class _VideoPageState extends State<_VideoPage> {
     _v = c;
     c.initialize().then((_) {
       if (!mounted) return;
-      if (_song && _mute) c.setVolume(0);
       setState(() => _ready = true);
       widget.onState();
       if (VideoReels.pend.containsKey(widget.l.id)) {
@@ -1175,7 +1144,7 @@ class _VideoPageState extends State<_VideoPage> {
     if (c == null || !_ready) return;
     if (widget.active && !old.active) {
       _ended = false;
-      if (_song) c.setVolume(_mute ? 0 : 1);
+      if (_song) c.setVolume(1);
       if (VideoReels.pend.containsKey(widget.l.id)) {
         applyPend();
       } else {
@@ -1216,11 +1185,11 @@ class _VideoPageState extends State<_VideoPage> {
         onTap: f,
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: _song ? const EdgeInsets.fromLTRB(10, 0, 4, 15) : const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.only(bottom: 18),
           child: Column(children: [
-            Icon(ic, size: _song ? 22 : 28, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
-            SizedBox(height: _song ? 3 : 4),
-            Text(t, style: TextStyle(color: Colors.white, fontSize: _song ? 10 : 11.5, fontWeight: FontWeight.w500, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
+            Icon(ic, size: 28, color: col, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)]),
+            SizedBox(height: 4),
+            Text(t, style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
           ]),
         ),
       );
@@ -1266,9 +1235,9 @@ class _VideoPageState extends State<_VideoPage> {
         else if (widget.active)
           const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
         // అక్షరాల వెనుక మాత్రమే నీడ; అంచు దగ్గర ఉండదు — scroll లో నల్ల పట్టీ కనిపించదు
-        IgnorePointer(
+        if (!_song) const IgnorePointer(
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _song ? const [Color(0x00000000), Color(0x99000000), Color(0x00000000)] : const [Color(0x00000000), Color(0x73000000), Color(0x00000000)], stops: _song ? const [.55, .88, 1] : const [.62, .88, 1])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x73000000), Color(0x00000000)], stops: [.62, .88, 1])),
           ),
         ),
         if (_ready)
@@ -1279,10 +1248,10 @@ class _VideoPageState extends State<_VideoPage> {
               child: Container(width: 66, height: 66, decoration: const BoxDecoration(color: Color(0x59000000), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42)),
             ),
           ),
-        // కుడివైపు icons — Bujji Badi reels లాగా
-        Positioned(
+        // కుడివైపు icons — Bujji Badi reels లాగా (పాట video లో ఏమీ ఉండవు)
+        if (!_song) Positioned(
           right: 8,
-          bottom: bottom + (_song ? 112 : 76),
+          bottom: bottom + 76,
           child: Column(children: [
             // views — YouTube లాగా
             ValueListenableBuilder<int>(
@@ -1290,8 +1259,6 @@ class _VideoPageState extends State<_VideoPage> {
               builder: (_, __, ___) => _side(Icons.visibility_outlined, _fmtViews(Cloud.views[widget.l.id] ?? 0), Colors.white, () {}),
             ),
             _side(Store.I.liked(VideoReels.refOf(widget.l)) ? Icons.favorite_rounded : Icons.favorite_border_rounded, 'Like', Store.I.liked(VideoReels.refOf(widget.l)) ? const Color(0xFFFF4D6A) : Colors.white, () => setState(() => Store.I.toggleLike(VideoReels.refOf(widget.l)))),
-            // పాట video: Music Flow వరుసే — Like, Share, Save, Sound
-            if (_song) _side(Icons.share_outlined, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
             _side(Icons.download_rounded, 'Save', Colors.white, () async {
               if (widget.l.demo) {
                 toast(context, 'ఇది sample video');
@@ -1309,23 +1276,18 @@ class _VideoPageState extends State<_VideoPage> {
                 if (mounted) toast(context, 'Save కాలేదు', ok: false);
               }
             }),
-            if (!_song) _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
-            if (_song)
-              _side(_mute ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Sound', Colors.white, () {
-                setState(() => _mute = !_mute);
-                c?.setVolume(_mute ? 0 : 1);
-              }),
+            _side(Icons.share_rounded, 'Share', Colors.white, () => Share.share('${widget.l.title} — Chinnari app')),
           ]),
         ),
         // కింద ఎడమ — Instagram లాంటి రంగుల round లో Chinnari logo, పక్కన title, కింద subtitle (YouTube Shorts లాగా)
-        Positioned(
+        if (!_song) Positioned(
           left: 14,
           right: 76,
-          bottom: bottom + (_song ? 84 : 38),
+          bottom: bottom + 38,
           child: Row(children: [
             Container(
-              width: _song ? 42 : 44,
-              height: _song ? 42 : 44,
+              width: 44,
+              height: 44,
               padding: const EdgeInsets.all(2.5),
               decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
               child: Container(
@@ -1334,17 +1296,14 @@ class _VideoPageState extends State<_VideoPage> {
                 child: Container(
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                   alignment: Alignment.center,
-                  child: Image.asset('assets/icons/logo_full.png', width: _song ? 27 : 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  child: Image.asset('assets/icons/logo_full.png', width: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                if (_song)
-                  MarqueeText(widget.l.title, key: ValueKey('v${widget.l.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 19, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 8)]))
-                else
-                  Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
                 Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12, height: 1.1, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
               ]),
             ),
