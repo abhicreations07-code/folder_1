@@ -631,19 +631,12 @@ class _EditorPageState extends State<EditorPage> {
             _addBtn('Offset work', () => Item(k: 'offset')),
           ],
         ]),
-        _box('Charges & payment', [
+        _box('Total & payment', [
           for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
-          if (otherCharges.any((t) => !b.charges.any((c) => c.t == t))) // each one only once
-            _addCharge('Other charges', [
-              for (final t in otherCharges)
-                if (!b.charges.any((c) => c.t == t)) t
-            ], b.charges),
-          const SizedBox(height: 14),
           _totalBox('Total amount', t.grand, big: true, [
             ('Work', t.flex),
             ('Design charges', t.design),
-            ('Add charges', t.ch - b.charges.fold(0.0, (s, c) => s + c.amount)),
-            ('Other charges', b.charges.fold(0.0, (s, c) => s + c.amount) + t.iron + t.other),
+            ('Add charges', t.ch + t.iron + t.other),
             if (b.gstOn) ('GST', t.gst),
           ]),
           const SizedBox(height: 18),
@@ -792,7 +785,7 @@ class _EditorPageState extends State<EditorPage> {
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
           FocusScope.of(context).unfocus();
-          final v = await _pickList(label == 'Other charges' ? 'other charge' : 'charge', types, '',
+          final v = await _pickList('charge', types, '',
               labels: [for (final x in types) chargeNames[x] ?? x]);
           if (v != null && mounted) setState(() => to.add(Charge(t: v)));
         },

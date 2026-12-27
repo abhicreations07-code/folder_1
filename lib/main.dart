@@ -550,7 +550,7 @@ Bill smokeBill() {
   b.items
     ..clear()
     ..add(Item(d: 'Flex Banner', sz: '10 x 5', r: '500', q: '1', m: 'Birthday - Ravi', dp: '300', ch: [Charge(r: '1500'), Charge(t: 'Sticks rent', q: '10', r: '20', d: '2')]))
-    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి', ch: [Charge(t: 'Gumming', q: '2', r: '100')]));
-  b.charges..clear()..add(Charge(t: 'Transport', r: '200'))..add(Charge(t: 'Reinstall', q: '2', r: '250'));
+    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి', ch: [Charge(t: 'Gumming', q: '2', r: '100'), Charge(t: 'Transport', r: '200')]));
+  b.charges.clear();
   return b;
 }

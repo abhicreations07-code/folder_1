@@ -206,8 +206,6 @@ class Charge {
       m: (m['m'] ?? '').toString());
 }
 
-/// Charges for the whole bill, not for one flex.
-const otherCharges = ['Transport', 'Removing', 'Reinstall'];
 const chargeTypes = [
   'Iron frame',
   'Wooden frame',
@@ -222,6 +220,9 @@ const chargeTypes = [
   'Sticks rent',
   'Labour work',
   'Rent',
+  'Transport',
+  'Removing',
+  'Reinstall',
   'Other'
 ];
 const chargeNames = {
@@ -345,7 +346,7 @@ class Bill {
         }
       }
       for (final c in charges.toList()) {
-        if (otherCharges.contains(c.t) || c.t == 'Design') continue;
+        if (c.t == 'Design') continue;
         charges.remove(c);
         final it = of(c.m);
         if (c.m.trim() == it.title || c.m.trim() == it.m.trim()) c.m = '';
