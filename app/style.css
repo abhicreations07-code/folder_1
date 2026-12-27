@@ -515,3 +515,4 @@ select.sel{width:100%;height:32px;border-radius:7px;background:#1A202A;color:#E3
 .ruler canvas{position:absolute!important;top:0}.it{overflow:clip!important}.it .nm{position:sticky!important;top:auto!important;display:block;width:max-content;max-width:100%;padding-top:3px;z-index:2}.it .nm:empty{display:none}
 .in.run .it:hover:not(.on):after{display:none}.in.run .it:not(.on) .fd,.in.run .it:not(.on) .fb{opacity:0!important}
 .trimming .jt,.trimming .trb,.trimming .more{visibility:hidden}.it.trim{z-index:8!important;will-change:left,width}.in.trimming,.in.trimming *{cursor:ew-resize!important}
+.aset{background:#0F131A;border-radius:9px;padding:11px 12px 6px;margin-bottom:12px}.aset .chips{gap:5px}.aset .chip{flex:1;padding-left:4px;padding-right:4px;justify-content:center;white-space:nowrap}

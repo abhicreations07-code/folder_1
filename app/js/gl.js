@@ -246,7 +246,7 @@ export class Renderer{
     const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(LUT);q.use();q.tex('uTex',o.tex,0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_3D,x);q.i('uLut',1);q.f('uK',k);this.draw();}
   wheel(w,t,W,H){if(![...w.lift,...w.gam,...w.gain,...(w.all||[]),w.hal||0].some(x=>x))return;if(!this.ask(WHEEL)){this.late=true;return;}const o=this.target('wheel',W,H);this.into(o);let q=this.prog(S.copy);q.use();q.tex('uTex',t.tex,0);this.draw();this.into(t);q=this.prog(WHEEL);q.use();q.tex('uTex',o.tex,0);q.f3('uLift',w.lift);q.f3('uGam',w.gam);q.f3('uGain',w.gain);q.f3('uAll',w.all||[0,0,0]);q.f('uHal',w.hal||0);q.f2('uPx',Math.min(W,H)/1080/W,Math.min(W,H)/1080/H);this.draw();}
 
-  textures(o,W){const g=this.g,{x,y,rot,startMs,endMs,alpha,loop,id,...k}=o,key=JSON.stringify(k)+W+(o.kind==='photo'?!!photo(o.uri):'')+fontsV;let m=this.txt.get(o.id);
+  textures(o,W){const g=this.g,{x,y,rot,startMs,endMs,alpha,loop,lsp,lam,id,...k}=o,key=JSON.stringify(k)+W+(o.kind==='photo'?!!photo(o.uri):'')+fontsV;let m=this.txt.get(o.id);
     if(m&&m.key===key){m.used=performance.now();return m.l;}
     const im=o.kind==='photo'?photo(o.uri):null;if(o.kind==='photo'&&!im)return null;
     if(m)m.l.forEach(x=>g.deleteTexture(x.tex));

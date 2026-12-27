@@ -75,6 +75,8 @@ function shaped(f,s){if(!anu.has(f)&&!symbol.has(f))return{s,cut:null};const k=f
 const still=[1,1,0,0,0,1,1,0];
 const box=(c,o,L)=>{c.fillStyle=rgba(o.boxColor,o.boxA);c.beginPath();c.roundRect(0,0,L.W,L.H,L.fs*.22);c.fill();};
 
+/** How long a text comes or goes, in ms: what the maker chose (ait, aot), or by itself as long as it suits the animation. */
+export function animTime(o,out,auto,d=o.endMs-o.startMs){const id=out?o.aout:o.ain,own=auto?0:out?o.aot:o.ait,id0=o.ain>=20?o.ain:o.aout,std=id>=20?Math.min(o.sub?900:id0>=66?2300:1500,d*.42):Math.min(450,d/2);if(!own)return std;const max=d*.94;return out?Math.max(60,Math.min(own,max-(o.ain&&o.ain!==35&&o.ain!==36?Math.min(animTime(o,false,false,d),max*.6):0))):Math.max(60,Math.min(own,max));}
 export function pieces(o,cw,im){
   if(o.kind==='photo'){const[w,h]=photoSize(o,cw);return[{w,h,bx:0,by:0,own:()=>still,draw:c=>{const m=Math.min(w,h);c.save();c.beginPath();c.roundRect(0,0,w,h,m*.03);c.clip();c.imageSmoothingQuality='high';c.drawImage(im,0,0,w,h);c.restore();
     if(o.frame){const b=m*.018,g=c.createLinearGradient(0,0,w,h);['#B8802A','#FFE9A8','#D29A3A','#FFF0BE','#A86F1E'].forEach((k,i)=>g.addColorStop([0,.28,.5,.74,1][i],k));c.strokeStyle=g;c.lineWidth=b;c.beginPath();c.roundRect(b/2,b/2,w-b,h-b,m*.03);c.stroke();}}}];}
@@ -98,7 +100,7 @@ export function pieces(o,cw,im){
   const n=parts.length;space(mc,o,L.fs);mc.font=L.font;
   parts.forEach(({l,a,b},i)=>{const s=l.s.slice(a,b),x0=mc.measureText(l.s.slice(0,a)).width*L.wd,w=mc.measureText(s).width*L.wd,pw=w+L.pad*2,ph=L.lh+L.pad*1.2,bx=L.pad+l.x+x0+w/2-L.W/2,by=L.pad*.6+l.y+L.lh/2-L.H/2;
     out.push({w:pw,h:ph,bx,by,blur:L.fs*.5,draw:c=>paint(c,o,L,[{s,x:0,base:l.base-l.y}],L.pad,L.pad*.6-l.y*0,L.lh),own:(ms,d)=>{
-      const all=Math.min(o.sub?900:id0>=66?2300:1500,d*.42),len=id0===20?1:([25,45,46,53,55,56,57,59,64,65].includes(id0)||n===1?all:id0===37||id0===40||id0===66?all*.55:all*.5),step=n===1?0:(all-len)/(n-1);
+      const back=!(o.ain>=20&&ms<animTime(o,false,false,d)+1),all=animTime(o,back,false,d),len=id0===20?1:([25,45,46,53,55,56,57,59,64,65].includes(id0)||n===1?all:id0===37||id0===40||id0===66?all*.55:all*.5),step=n===1?0:(all-len)/(n-1);
       if(o.ain>=20&&ms<all+1)return letter(o.ain,cl((ms-step*i)/len,0,1),bx,ph,cw);
       if(o.aout>=20&&ms>d-all)return letter(o.aout,cl((d-ms-step*(n-1-i))/len,0,1),bx,ph,cw);return still;}});});
   return out;}
@@ -129,15 +131,15 @@ function letter(id,k,bx,hh,cw){const e=1-(1-k)**3,q=1-e,soon=Math.min(1,k*4);swi
   case 65:return[er,1,(rd-.5)*(1-er)*.12,(rd*7%1-.5)*(1-er)*.10,(rd-.5)*(1-er)*.9,1,1,(1-er)*.5];}
   return still;}
 
-function poseOf(o,ms){let a=o.alpha,s=1,dx=0,dy=0,r=0;const d=o.endMs-o.startMs,len=Math.min(450,d/2),t=ms/1000;
+function poseOf(o,ms){let a=o.alpha,s=1,dx=0,dy=0,r=0;const d=o.endMs-o.startMs,len=animTime(o),len2=animTime(o,true),t=ms/1000*(o.lsp||1),m=o.lam??1;
   const go=(id,k)=>{k=cl(k,0,1);const e=1-(1-k)**3,q=1-e;switch(id){case 1:a*=k;break;case 2:s*=Math.max(0,k>=1?1:1+2.2*(k-1)**3+1.2*(k-1)**2);a*=Math.min(1,k*4);break;case 3:dy+=q*.12;a*=e;break;case 4:dx+=q*.35;a*=e;break;case 5:s*=1+q*1.4;a*=e;break;case 6:dy-=q*.4;a*=Math.min(1,k*3);break;case 7:r-=q*PI;s*=Math.max(.01,e);a*=Math.min(1,k*3);break;}};
-  if(o.ain>0&&o.ain<20&&ms<len)go(o.ain,ms/len);if(o.aout>0&&o.aout<20&&ms>d-len)go(o.aout,(d-ms)/len);
-  switch(o.loop){case 1:s*=1+.06*Math.sin(t*PI*2);break;case 2:r+=.09*Math.sin(t*PI*1.6);break;case 3:dy+=.012*Math.sin(t*PI*1.4);break;case 4:dx+=.006*Math.sin(t*40);r+=.02*Math.sin(t*33);break;case 5:a*=(t*1.6)%1<.6?1:.15;break;
-    case 6:{const f=(t*1.1)%1;s*=1+.14*Math.exp(-60*(f-.12)**2)+.09*Math.exp(-60*(f-.34)**2);break;}case 8:s*=1+.10*ms/d;break;}
+  if(o.ain>0&&o.ain<20&&ms<len)go(o.ain,ms/len);if(o.aout>0&&o.aout<20&&ms>d-len2)go(o.aout,(d-ms)/len2);
+  switch(o.loop){case 1:s*=1+.06*m*Math.sin(t*PI*2);break;case 2:r+=.09*m*Math.sin(t*PI*1.6);break;case 3:dy+=.012*m*Math.sin(t*PI*1.4);break;case 4:dx+=.006*m*Math.sin(t*40);r+=.02*m*Math.sin(t*33);break;case 5:a*=(t*1.6)%1<.6?1:Math.max(0,1-.85*m);break;
+    case 6:{const f=(t*1.1)%1;s*=1+m*(.14*Math.exp(-60*(f-.12)**2)+.09*Math.exp(-60*(f-.34)**2));break;}case 8:s*=1+.10*m*Math.min(1,ms/d*(o.lsp||1));break;}
   return[cl(a,0,1),s,dx,dy,r];}
 
 export function pieceAt(o,p,ms,cw,whole,stay){const d=o.endMs-o.startMs,g=stay?[o.alpha,1,0,0,0]:poseOf(o,ms),l=p.own(stay&&!p.add?d/2:ms,d),a=o.rot+g[4],vx=(p.bx/cw+l[2])*g[1],vy=(p.by/cw+l[3])*g[1];let sh=-9;
-  if(o.loop===7&&!p.add)sh=((-.7+2*((ms/2600)%1))*whole-p.bx)/p.w+.5;
+  if(o.loop===7&&!p.add)sh=((-.7+2*((ms*(o.lsp||1)/2600)%1))*whole-p.bx)/p.w+.5;
   return[g[0]*l[0],g[1]*l[1],g[2]+vx*Math.cos(a)-vy*Math.sin(a),g[3]+vx*Math.sin(a)+vy*Math.cos(a),g[4]+l[4],l[5],l[6],l[7],sh];}
 
 const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
