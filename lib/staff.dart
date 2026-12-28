@@ -101,7 +101,12 @@ class BluePage extends StatelessWidget {
           statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F8FD),
-        body: refresh == null ? body : RefreshIndicator(color: C.nv, onRefresh: refresh!, child: body),
+        body: Stack(fit: StackFit.expand, children: [
+          refresh == null ? body : RefreshIndicator(color: C.nv, edgeOffset: q.padding.top, onRefresh: refresh!, child: body),
+          // the phone's time and battery stay white on blue, also when the page is moved up
+          Positioned(
+              left: 0, right: 0, top: 0, height: q.padding.top, child: IgnorePointer(child: ColoredBox(color: topBlue.colors.first))),
+        ]),
       ),
     );
   }

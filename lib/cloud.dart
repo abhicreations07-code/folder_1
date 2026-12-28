@@ -88,6 +88,9 @@ class Cloud extends ChangeNotifier {
   Map<String, String> _devs = {};
   List<String> get devs => _devs.values.toList();
 
+  /// Did the owner, or any staff member, sign in on this phone before?
+  bool knows(bool staff) => staff ? _devs.keys.any((k) => k != 'owner') : _devs.containsKey('owner');
+
   Future<void> _know() async {
     try {
       final r = await api('GET', '/dev'), key = owner ? 'owner' : '$id';

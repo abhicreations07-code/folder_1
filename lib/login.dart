@@ -63,7 +63,11 @@ class WhoPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFDDE4F0), width: 1.6)),
             child: InkWell(
               borderRadius: BorderRadius.circular(22),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(staff: staff))),
+              onTap: () async {
+                // the face first; the email page only the first time on a phone, or when the face is not used
+                if (cloud.knows(staff) && (await faceAttendance(context) || !context.mounted)) return;
+                Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(staff: staff)));
+              },
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
                 child: Row(children: [
@@ -122,55 +126,6 @@ class WhoPage extends StatelessWidget {
 class FaceStart extends StatelessWidget {
   const FaceStart({super.key});
 
-  /// Who registers: the owner (one person, one email) or a staff member.
-  Future<void> _register(BuildContext context) async {
-    final staff = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (c) {
-        Widget one(bool staff, String t, String sub) => Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Material(
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFDDE4F0), width: 1.5)),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => Navigator.pop(c, staff),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
-                    child: Row(children: [
-                      roundFace(staff, size: 56, frame: false),
-                      const SizedBox(width: 15),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(t, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv)),
-                          if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
-                        ]),
-                      ),
-                      const Icon(Icons.chevron_right_rounded, color: C.nv),
-                    ]),
-                  ),
-                ),
-              ),
-            );
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Face registration', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-              one(false, 'Owner', ''),
-              one(true, 'Staff', ''),
-            ]),
-          ),
-        );
-      },
-    );
-    if (staff == null || !context.mounted) return;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => staff ? const CreateIdPage() : const ShopCodePage(signUp: true)));
-  }
-
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Center(
@@ -194,7 +149,8 @@ class FaceStart extends StatelessWidget {
                 backgroundColor: Colors.white,
                 side: const BorderSide(color: Color(0xFFB9C7E0), width: 1.4),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-            onPressed: () => _register(context),
+            // only for staff: there is one owner, and nobody can register as another
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage())),
             icon: const Icon(Icons.person_add_alt_1_outlined, size: 21),
             label: const Text('Face registration', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
@@ -263,6 +219,17 @@ class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
+  bool noOwner = false; // a new shop without an owner; otherwise nobody can register as the owner
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.staff) {
+      cloud.api('GET', '/open').then((r) {
+        if (mounted && r['owner'] == false) setState(() => noOwner = true);
+      }, onError: (_) {});
+    }
+  }
 
   Future<void> _login() async {
     FocusScope.of(context).unfocus();
@@ -347,7 +314,10 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
       const SizedBox(height: 8),
-      _link(staff ? 'New staff? ' : 'New here? ', 'Sign up', () => open(staff ? const CreateIdPage() : const ShopCodePage(signUp: true))),
+      if (staff)
+        _link('New staff? ', 'Register', () => open(const CreateIdPage()))
+      else if (noOwner)
+        _link('New shop? ', 'Register the owner', () => open(const ShopCodePage(signUp: true))),
     ]);
   }
 }
@@ -696,7 +666,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
 /* ---------------- FACE ATTENDANCE ---------------- */
 
 /// Nothing to type: the face says who it is, and the login or logout is saved. The phone does not stay signed in.
-Future<void> faceAttendance(BuildContext context) async {
+Future<bool> faceAttendance(BuildContext context) async {
   final nav = Navigator.of(context);
   final s = await nav.push<FaceShots>(MaterialPageRoute(
       builder: (_) => FaceScanPage(
@@ -704,7 +674,7 @@ Future<void> faceAttendance(BuildContext context) async {
             final r = await cloud.api('POST', '/face', {'emb': e, if (cloud.role == null) 'devs': cloud.devs});
             return (r['open'] as Map?)?['role'] == 'owner' ? {...r, 'name': ownerName()} : r;
           })));
-  if (s == null || !context.mounted) return;
+  if (s == null || !context.mounted) return false;
   var wait = false;
   void close() {
     if (wait) nav.pop();
@@ -728,7 +698,7 @@ Future<void> faceAttendance(BuildContext context) async {
         } on CloudErr catch (_) {} // the page itself asks again
       }
       if (nav.context.mounted) goStart(nav.context);
-      return;
+      return true;
     }
     if (rec['out'] != null) {
       close();
@@ -736,7 +706,7 @@ Future<void> faceAttendance(BuildContext context) async {
     }
     if (rec['in'] != null) {
       close();
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
       final out = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
@@ -752,10 +722,10 @@ Future<void> faceAttendance(BuildContext context) async {
           ],
         ),
       );
-      if (out != true) return;
+      if (out != true) return true;
       kind = 'out';
     }
-    if (!context.mounted) return;
+    if (!context.mounted) return true;
     wait = true;
     showDialog<void>(
         context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)));
@@ -765,10 +735,12 @@ Future<void> faceAttendance(BuildContext context) async {
     await nav.push(MaterialPageRoute(
         builder: (_) => DonePage(kind: kind, name: name, rec: a['rec'] as Map, pic: s.pic)));
     if (cloud.role == null && nav.context.mounted) toast(nav.context, 'To open your page here, login with email once');
+    return true;
   } on CloudErr catch (e) {
     close();
     HapticFeedback.heavyImpact();
-    if (context.mounted && await failSheet(context, e, cloud.role == null) && context.mounted) await faceAttendance(context);
+    if (context.mounted && await failSheet(context, e, cloud.role == null) && context.mounted) return faceAttendance(context);
+    return e.status == 409;
   }
 }
 

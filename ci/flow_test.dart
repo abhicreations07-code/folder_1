@@ -917,6 +917,8 @@ void main() {
       }
       far = im.encodeJpg(all, quality: 92);
     });
+    await show(const LoginPage(), 'n2_owner');
+    expect(find.textContaining('Register the owner'), findsNothing);
     cloud.role = 'staff';
     final td = DateTime.now().toIso8601String().substring(0, 10);
     cloud.fake = (p, b) async => p.startsWith('/me')
@@ -934,9 +936,6 @@ void main() {
     await tapT(t, 'Face registration');
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'n5_reg');
-    await tapT(t, 'Owner');
-    await t.pump(const Duration(seconds: 1));
-    await shot(t, 'n6_owner');
     await show(const LoginPage(staff: true), 'n2_staff');
     await show(const LoginPage(), 'n2_owner');
     cloud.role = 'owner';
