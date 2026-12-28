@@ -945,6 +945,11 @@ void main() {
     await show(const LoginPage(), 'n2_owner');
     cloud.role = 'owner';
     cloud.fake = (p, b) async => {};
+    await show(const Scaffold(body: ProfileTab()), 'q3_top');
+    await t.scrollUntilVisible(find.text('Logout'), 400, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+    await t.pump(const Duration(seconds: 2));
+    await shot(t, 'q3_owner');
     cloud.members = [Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'})];
     await show(Scaffold(body: HomeTab(goTab: (_) {})), 'n7_home');
     expect(find.text('Approve'), findsOneWidget);
