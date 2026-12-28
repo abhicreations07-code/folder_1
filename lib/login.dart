@@ -296,23 +296,31 @@ class _LoginPageState extends State<LoginPage> {
       BigBtn('Sign in', busy: busy, onTap: _login),
       if (!staff) const OrLine(),
       if (!staff)
-      SizedBox(
-        height: 50,
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-              foregroundColor: C.ink,
-              side: const BorderSide(color: Color(0xFFD5DEEC), width: 1.4),
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-          onPressed: busy ? null : _google,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-              // Google's own picture, put in by the build
-              Image.asset('assets/img/google.png', height: 34, errorBuilder: (_, __, ___) => const SizedBox()),
-            const SizedBox(width: 9),
-            const Text('Sign in with Google', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-          ]),
+        Center(
+          child: Semantics(
+            button: true,
+            label: 'Sign in with Google',
+            child: Container(
+              width: 62,
+              height: 62,
+              decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [
+                BoxShadow(color: Color(0x260B2A6B), blurRadius: 16, offset: Offset(0, 6)),
+                BoxShadow(color: Color(0x140B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+              ]),
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: busy ? null : _google,
+                  // Google's own picture, put in by the build; its thin edge stays outside the circle
+                  child: Transform.scale(
+                      scale: 1.34, child: Image.asset('assets/img/google.png', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
       const SizedBox(height: 8),
       if (staff)
         _link('New staff? ', 'Register', () => open(const CreateIdPage()))

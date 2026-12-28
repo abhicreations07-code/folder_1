@@ -28,7 +28,9 @@ jobs:
 
       - name: Test
         run: |
-          touch assets/img/google.png
+          curl -fsSL -o /tmp/g.zip https://developers.google.com/static/identity/images/signin-assets.zip
+          unzip -q -o /tmp/g.zip -d /tmp/g
+          cp "$(find /tmp/g -path '*Android*@4x*' -name 'Theme=Light, Show text=No, Shape=Square*.png' | head -1)" assets/img/google.png
           sed -i 's/^dev_dependencies:/dev_dependencies:\n  flutter_test:\n    sdk: flutter/' pubspec.yaml
           flutter pub get | tail -2
           mkdir -p out test; cp ci/flow_test.dart test/flow_test.dart

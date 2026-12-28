@@ -919,6 +919,7 @@ void main() {
     });
     await show(const LoginPage(), 'n2_owner');
     expect(find.textContaining('Register the owner'), findsNothing);
+    Track.i.on = null; // before the staff page
     cloud.role = 'staff';
     final td = DateTime.now().toIso8601String().substring(0, 10);
     cloud.fake = (p, b) async => p.startsWith('/me')
