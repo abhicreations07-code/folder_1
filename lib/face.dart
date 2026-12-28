@@ -448,36 +448,23 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   /// Daily attendance: the camera fills the screen, a frame round the face, and who it is on the card below.
   Widget _wide(BuildContext context) {
-    final k = cam, q = MediaQuery.of(context), side = min(q.size.width * .74, 310.0), now = DateTime.now();
+    final k = cam, q = MediaQuery.of(context), side = min(min(q.size.width - 26, 420.0), max(200.0, q.size.height - q.padding.vertical - 290)), now = DateTime.now();
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     final h = now.hour % 12 == 0 ? 12 : now.hour % 12, time = '$h:${now.minute.toString().padLeft(2, '0')} ${now.hour < 12 ? 'AM' : 'PM'}';
-    final found = done, name = who.isNotEmpty ? who : widget.name, tint = ok ? const Color(0xFF22C55E) : Colors.white;
+    final found = done, name = who.isNotEmpty ? who : widget.name;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: const Color(0xFF071A45),
         body: Stack(fit: StackFit.expand, children: [
-          if (widget.shown != null)
-            Transform.flip(flipX: true, child: Image.memory(widget.shown!, fit: BoxFit.cover))
-          else if (k != null && k.value.isInitialized)
-            FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                  width: k.value.previewSize?.height ?? 720, height: k.value.previewSize?.width ?? 1280, child: CameraPreview(k)),
-            )
-          else
-            Center(
-                child: problem == null
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Icon(Icons.no_photography_outlined, size: 60, color: Colors.white)),
           const DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0xE6071A45), Color(0x8C071A45), Color(0x00071A45), Color(0x00071A45), Color(0x99071A45)],
-                    stops: [0, .15, .3, .68, 1])),
+                    colors: [Color(0xFF1D48C6), Color(0xFF113599), Color(0xFF0A1F5E)],
+                    stops: [0, .4, 1])),
           ),
           Column(children: [
             SafeArea(
@@ -506,10 +493,59 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
               child: Center(
                 child: SizedBox(
                   width: side,
-                  height: side * 1.14,
-                  child: AnimatedBuilder(
-                    animation: sweep,
-                    builder: (_, __) => CustomPaint(painter: _FramePainter(tint, done ? null : sweep.value)),
+                  height: side,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: part),
+                    duration: const Duration(milliseconds: 420),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, p, child) => AnimatedBuilder(
+                      animation: sweep,
+                      builder: (_, __) => CustomPaint(painter: _RingPainter(p, ok || k == null ? null : sweep.value), child: child),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(25),
+                      child: Stack(fit: StackFit.expand, children: [
+                        ClipOval(
+                          child: ColoredBox(
+                            color: const Color(0xFFE8EFFC),
+                            child: k == null || !k.value.isInitialized
+                                ? Center(
+                                    child: problem == null
+                                        ? const CircularProgressIndicator(color: C.nv)
+                                        : const Icon(Icons.no_photography_outlined, size: 60, color: C.nv))
+                                : FittedBox(
+                                    fit: BoxFit.cover,
+                                    child: SizedBox(
+                                        width: k.value.previewSize?.height ?? 720,
+                                        height: k.value.previewSize?.width ?? 1280,
+                                        child: CameraPreview(k)),
+                                  ),
+                          ),
+                        ),
+                        // the photo that was taken stays, with the tick beside it
+                        if (widget.shown != null || found && photos.isNotEmpty)
+                          ClipOval(
+                              child: Transform.flip(
+                                  flipX: true, child: Image.memory(widget.shown ?? photos.first, fit: BoxFit.cover, gaplessPlayback: true))),
+                        if (ok)
+                          Align(
+                            alignment: const Alignment(.94, .8),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: 1),
+                              duration: const Duration(milliseconds: 420),
+                              curve: Curves.easeOutBack,
+                              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                              child: Container(
+                                width: 78,
+                                height: 78,
+                                decoration: BoxDecoration(
+                                    color: kGreen, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 5)),
+                                child: const Icon(Icons.check_rounded, size: 46, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                      ]),
+                    ),
                   ),
                 ),
               ),
@@ -527,26 +563,17 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                 duration: const Duration(milliseconds: 260),
                 child: found
                     ? Row(key: ValueKey('found$ok'), children: [
-                        if (ok) ...[
-                          Container(
-                              width: 60,
-                              height: 60,
-                              decoration: const BoxDecoration(color: kGreen, shape: BoxShape.circle),
-                              child: const Icon(Icons.check_rounded, size: 38, color: Colors.white)),
-                          const SizedBox(width: 16),
-                        ],
                         Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
                             Text(ok && name.isNotEmpty ? name : say,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
+                                style: const TextStyle(fontSize: 25, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
                             Text(ok ? 'Face verified · $time' : 'Please wait',
                                 style: TextStyle(
                                     fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: ok ? kGreen : const Color(0xFF475569))),
                           ]),
                         ),
-                        if (!ok) const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.6, color: C.nv)),
                       ])
                     : Center(
                         key: const ValueKey('look'),

@@ -917,8 +917,8 @@ void main() {
       }
       far = im.encodeJpg(all, quality: 92);
     });
-    await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: far, looking: true), 'n3_look');
-    await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', name: 'Mani', shown: far), 'n4_found');
+    await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: jpg, looking: true), 'n3_look');
+    await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', name: 'Mani', shown: jpg), 'n4_found');
     await show(DonePage(kind: 'in', name: 'Suresh', rec: {'in': now}, pic: jpg), 'm9_done');
     await show(const WhoPage(), 'n1_who');
     await show(const LoginPage(staff: true), 'n2_staff');
