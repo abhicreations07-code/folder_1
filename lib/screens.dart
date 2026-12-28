@@ -104,7 +104,7 @@ class _HomeTabState extends State<HomeTab> {
 
     // the white of the title goes over softly into the page behind the card
     const white = BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF6F8FC)]),
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0xFFF6F8FC)], stops: [0, .5, 1]),
     );
     final topCard = Container(
                 decoration: BoxDecoration(
@@ -198,17 +198,41 @@ class _HomeTabState extends State<HomeTab> {
       color: C.nv,
       backgroundColor: Colors.white,
       strokeWidth: 2.4,
-      edgeOffset: 58, // over the white under the name row
+      edgeOffset: 70, // over the white under the name row
       displacement: 26,
       notificationPredicate: (_) => false, // started by [_pulled]
       onRefresh: () => refreshAll(context),
       child: Stack(clipBehavior: Clip.none, children: [
       CustomScrollView(controller: _sc, physics: const SoftEnds(parent: AlwaysScrollableScrollPhysics()), slivers: [
-      // Nothing stays on the way: the name row goes up under the clock too.
+      // The name row stays; everything else goes up under it and melts softly into its white.
       if (widget.header != null)
-        SliverToBoxAdapter(
+        PinnedHeaderSliver(
           child: Stack(clipBehavior: Clip.none, children: [
-            const Positioned(left: 0, right: 0, top: -90, height: 92, child: ColoredBox(color: Colors.white)), // seen when pulled down
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -16,
+              height: 17,
+              child: IgnorePointer(
+                child: ListenableBuilder(
+                  listenable: _sc,
+                  builder: (_, __) {
+                    final u = _sc.hasClients ? (_sc.offset / 24).clamp(0.0, 1.0) : 0.0;
+                    if (u == 0) return const SizedBox.shrink();
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, .35, 1],
+                          colors: [for (final x in const [1.0, .75, 0.0]) Colors.white.withValues(alpha: x * u)],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
             Container(
               color: Colors.white,
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -221,8 +245,8 @@ class _HomeTabState extends State<HomeTab> {
           Positioned(
             left: 0,
             right: 0,
-            top: -2, // under the name row's edge, so no thin line shows between them
-            height: 100,
+            top: -90, // also seen when the page is pulled down
+            height: 188,
             child: const DecoratedBox(decoration: white),
           ),
           Padding(
@@ -305,32 +329,6 @@ class _HomeTabState extends State<HomeTab> {
       ),
     ]),
       const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Colors.white)), // no thin line under the clock
-      // what goes under the clock melts into its white, without a hard line
-      Positioned(
-        left: 0,
-        right: 0,
-        top: 0,
-        height: 20,
-        child: IgnorePointer(
-          child: ListenableBuilder(
-            listenable: _sc,
-            builder: (_, __) {
-              final u = _sc.hasClients ? ((_sc.offset - 80) / 50).clamp(0.0, 1.0) : 0.0;
-              if (u == 0) return const SizedBox.shrink();
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0, .35, 1],
-                    colors: [for (final x in const [1.0, .8, 0.0]) Colors.white.withValues(alpha: x * u)],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
     ]))));
   }
 
