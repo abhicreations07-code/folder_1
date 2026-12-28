@@ -1,10 +1,10 @@
 {
- "build": 380,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-380/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-380/Maniraj-old-phones.apk",
+ "build": 381,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-381/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-381/Maniraj-old-phones.apk",
  "news": [
-  "New home page",
+  "Neat home page",
   "Smooth scrolling",
-  "Mic Bill letters"
+  "Names under icons"
  ]
 }
