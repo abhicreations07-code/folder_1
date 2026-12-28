@@ -700,9 +700,10 @@ void main() {
     await tapT(t, 'Staff attendance');
     expect(find.text('Suresh'), findsNothing);
     t.view.physicalSize = const Size(1080, 2400);
+    t.view.padding = const FakeViewPadding(top: 104);
     await t.pump();
     await shot(t, 'h7_top');
-    for (final (n, d) in [('h7_scrolled', 110.0), ('h8_scrolled', 260.0)]) {
+    for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 330.0)]) {
       await t.drag(find.byType(CustomScrollView), Offset(0, -d));
       await t.pump(const Duration(milliseconds: 600));
       await shot(t, n);
@@ -711,6 +712,7 @@ void main() {
     for (var i = 0; i < 60; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
+    t.view.resetPadding();
     t.view.physicalSize = const Size(1080, 4560);
     await t.pump();
     // pulled far down: the list moves only a little, and comes back

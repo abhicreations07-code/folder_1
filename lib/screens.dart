@@ -157,44 +157,14 @@ class _HomeTabState extends State<HomeTab> {
       color: C.nv,
       edgeOffset: 70, // under the name row
       onRefresh: () => refreshAll(context),
-      child: CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
-      // Only the name row stays; the card and everything else go up under it.
+      child: Stack(children: [
+      CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
+      // Nothing stays on the way: the name row goes up under the clock too.
       if (widget.header != null)
-        PinnedHeaderSliver(
-          child: ListenableBuilder(
-            listenable: _sc,
-            builder: (_, row) {
-              // 0 at the top of the page, 1 as soon as something is under the row
-              final u = _sc.hasClients ? (_sc.offset / 50).clamp(0.0, 1.0) : 0.0;
-              const top = Color(0xFF0F2A78);
-              return Stack(clipBehavior: Clip.none, children: [
-                // what goes up melts softly into the blue before it comes to the row, no hard cut
-                if (u > 0)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: -40,
-                    height: 41,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: const [0, .22, .45, .7, 1],
-                            colors: [for (final x in const [1.0, .9, .55, .18, 0.0]) top.withValues(alpha: x * u)],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                Container(
-                  color: top,
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                  child: row,
-                ),
-              ]);
-            },
+        SliverToBoxAdapter(
+          child: Container(
+            color: const Color(0xFF0F2A78),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: widget.header!,
           ),
         ),
@@ -288,6 +258,33 @@ class _HomeTabState extends State<HomeTab> {
               : const SizedBox.shrink(),
         ),
           ].map((w) => RepaintBoundary(child: w)).toList())),
+        ),
+      ),
+    ]),
+      // what goes under the clock melts into its blue, without a hard line
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: 18,
+        child: IgnorePointer(
+          child: ListenableBuilder(
+            listenable: _sc,
+            builder: (_, __) {
+              final u = _sc.hasClients ? ((_sc.offset - 110) / 60).clamp(0.0, 1.0) : 0.0;
+              if (u == 0) return const SizedBox.shrink();
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, .35, 1],
+                    colors: [for (final x in const [.85, .4, 0.0]) const Color(0xFF0F2A78).withValues(alpha: x * u)],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     ])));
