@@ -8,6 +8,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [swiftshader_indirect, swangle_indirect]
     steps:
       - uses: actions/checkout@v4
 
@@ -114,10 +118,10 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_5
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-front emulated
           script: bash ci/smoke.sh
       - name: Results
         if: always()
         run: |
-          mkdir -p out; cd out; git init -q -b maniraj-shots; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
-          git add -A; git commit -q -m shots --allow-empty; git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-shots
+          mkdir -p out; cd out; git init -q -b maniraj-shots${{ matrix.gpu == 'swangle_indirect' && '-b' || '' }}; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
+          git add -A; git commit -q -m shots --allow-empty; git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-shots${{ matrix.gpu == 'swangle_indirect' && '-b' || '' }}

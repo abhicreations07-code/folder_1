@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -13,7 +12,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'login.dart';
-import 'printing.dart';
 import 'staff.dart';
 import 'trip.dart';
 import 'ui.dart';
@@ -794,6 +792,58 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
   String wayFor = '';
   int wayAt = 0;
   double turn = 0;
+  List<Stop> stops = [];
+  // the bike and the pins are drawn by the app itself over the map, so that every phone shows them
+  final _moved = ValueNotifier(0);
+  late CameraPosition cam = CameraPosition(target: widget.shop == null ? _kavali : _at(widget.shop!), zoom: 14.5);
+
+  static double _wx(double lng, double z) => 512 * pow(2, z) * (lng + 180) / 360;
+  static double _wy(double lat, double z) {
+    final f = sin(lat * pi / 180);
+    return 512 * pow(2, z) * (.5 - log((1 + f) / (1 - f)) / (4 * pi));
+  }
+
+  Widget _marks() => IgnorePointer(
+        child: LayoutBuilder(
+          builder: (_, box) => ListenableBuilder(
+            listenable: _moved,
+            builder: (_, __) {
+              final z = cam.zoom, cx = _wx(cam.target.longitude, z), cy = _wy(cam.target.latitude, z), x = trip;
+              Widget put(LatLng p, double w, double h, Widget child, {bool tip = false}) => Positioned(
+                  left: box.maxWidth / 2 + _wx(p.longitude, z) - cx - w / 2,
+                  top: box.maxHeight / 2 + _wy(p.latitude, z) - cy - (tip ? h : h / 2),
+                  width: w,
+                  height: h,
+                  child: child);
+              return Stack(clipBehavior: Clip.hardEdge, fit: StackFit.expand, children: [
+                if (z > 12.5)
+                  for (final s in stops)
+                    put(
+                        LatLng(s.lat, s.lng),
+                        150,
+                        84,
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(9, 3, 9, 4),
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 5, offset: Offset(0, 1))]),
+                            child: Text('${clock(s.from)} · ${_mins(s.to - s.from)}',
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF9A3412))),
+                          ),
+                        )),
+                if (widget.shop != null) put(_at(widget.shop!), 38, 47.5, Image.asset('assets/img/m_shop.png'), tip: true),
+                for (final y in trips)
+                  if (y == x || x == null && y['start'] != null) put(_at(y), 38, 47.5, Image.asset('assets/img/m_go.png'), tip: true),
+                if (pts.isNotEmpty)
+                  put(_pos(at), 66, 66, Transform.rotate(angle: turn * pi / 180, child: Image.asset('assets/img/m_bike.png'))),
+              ]);
+            },
+          ),
+        ),
+      );
 
   Map? get trip {
     for (final x in trips) {
@@ -814,6 +864,7 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
   void dispose() {
     t?.cancel();
     anim?.cancel();
+    _moved.dispose();
     super.dispose();
   }
 
@@ -835,6 +886,7 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
         if (first && pts.isNotEmpty) at = (pts.length - 1).toDouble();
       });
       if (first && pts.isNotEmpty) {
+        stops = stopsOf(pts);
         _face();
         if (ready) {
           await _draw();
@@ -995,12 +1047,8 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
   Future<void> _made() async {
     final m = c;
     if (m == null || !mounted) return;
-    Future<void> pic(String n) async => m.addImage(n, (await rootBundle.load('assets/img/$n.png')).buffer.asUint8List());
-    for (final n in ['m_bike', 'm_shop', 'm_go']) {
-      await pic(n);
-    }
     final none = _fc([]);
-    for (final s in ['ahead', 'gone', 'stops', 'pins', 'bike']) {
+    for (final s in ['ahead', 'gone', 'stops']) {
       await m.addGeoJsonSource(s, none);
     }
     const round = 'round';
@@ -1009,36 +1057,6 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
     await m.addLineLayer('gone', 'l_gone0', const LineLayerProperties(lineColor: '#FFFFFF', lineWidth: 9, lineCap: round, lineJoin: round), enableInteraction: false);
     await m.addLineLayer('gone', 'l_gone', const LineLayerProperties(lineColor: ['get', 'c'], lineWidth: 6, lineCap: round, lineJoin: round), enableInteraction: false);
     await m.addCircleLayer('stops', 'l_stops', const CircleLayerProperties(circleRadius: 6, circleColor: '#FFFFFF', circleStrokeColor: '#C2570C', circleStrokeWidth: 4), enableInteraction: false);
-    await m.addSymbolLayer(
-        'stops',
-        'l_stopt',
-        const SymbolLayerProperties(
-            textField: ['get', 't'],
-            textFont: ['Noto Sans Regular'],
-            textSize: 13,
-            textColor: '#7C2D12',
-            textHaloColor: '#FFFFFF',
-            textHaloWidth: 2,
-            textOffset: [0, 1.1],
-            textAnchor: 'top',
-            textAllowOverlap: true),
-        enableInteraction: false);
-    // the pictures are four times (bike) and two and a half times as large as they are shown
-    final px = MediaQuery.of(context).devicePixelRatio;
-    await m.addSymbolLayer('pins', 'l_pins',
-        SymbolLayerProperties(iconImage: const ['get', 'p'], iconSize: 38 * px / 128, iconAnchor: 'bottom', iconAllowOverlap: true, iconIgnorePlacement: true),
-        enableInteraction: false);
-    await m.addSymbolLayer(
-        'bike',
-        'l_bike',
-        SymbolLayerProperties(
-            iconImage: 'm_bike',
-            iconSize: 62 * px / 208,
-            iconRotate: const ['get', 'r'],
-            iconRotationAlignment: 'map',
-            iconAllowOverlap: true,
-            iconIgnorePlacement: true),
-        enableInteraction: false);
     ready = true;
     await _draw();
     await _fit(true);
@@ -1051,16 +1069,13 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
 
   /// What does not move: the pins and the stops.
   Future<void> _still() async {
+    stops = stopsOf(pts);
+    _moved.value++;
     final m = c;
     if (m == null || !ready) return;
     try {
-      final x = trip;
-      await m.setGeoJsonSource('pins', _fc([
-        if (widget.shop != null) _dot(_at(widget.shop!), {'p': 'm_shop'}),
-        for (final y in trips) if (y == x || (x == null && y['start'] != null)) _dot(_at(y), {'p': 'm_go'}),
-      ]));
       await m.setGeoJsonSource('stops', _fc([
-        for (final s in stopsOf(pts)) _dot(LatLng(s.lat, s.lng), {'t': '${clock(s.from)}\n${_mins(s.to - s.from)}'}),
+        for (final s in stops) _dot(LatLng(s.lat, s.lng)),
       ]));
       if (pts.isNotEmpty) await _bike(false);
     } catch (_) {} // the page was closed meanwhile
@@ -1073,7 +1088,7 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
     try {
       _face(soft);
       final h = _pos(at);
-      await m.setGeoJsonSource('bike', _fc([_dot(h, {'r': turn})]));
+      _moved.value++;
       if (!soft || _n++ % 3 == 0) {
         await m.setGeoJsonSource('gone', _gone());
         final (l, _) = play == null ? _left() : (const <LatLng>[], 0.0);
@@ -1134,11 +1149,16 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
                     zoom: 14.5,
                     made: (m) => c = m,
                     ready: _made,
+                    move: (p) {
+                      cam = p;
+                      _moved.value++;
+                    },
                     touched: () {
                       if (follow) setState(() => follow = false);
                     },
                     info: const Point(12, 12)),
               ),
+              Positioned.fill(child: _marks()),
               _floatTop(
                   context,
                   widget.name,
