@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
+import 'printing.dart';
 import 'ui.dart';
 
 /* ======================= GENERIC STORE ======================= */
@@ -30,25 +31,74 @@ class BizStore extends ChangeNotifier {
       _saveUsage();
       return;
     }
-    var add = 0.0, ink = 0.0;
+    final n = counted.length;
+    // a print that was submitted comes off the stock at once
+    for (final e in of('print')) {
+      if (e['x'] == 1 || counted.contains('pr:${e['id']}')) continue;
+      _printUse(e, 1);
+      counted.add('pr:${e['id']}');
+    }
+    // a finished bill takes only what nobody submitted
     for (final b in done) {
       if (!counted.add(b.id)) continue;
-      for (final i in b.printed) {
-        ink += i.area;
-        final t = stockTypeOf(i);
-        if (t == 'Cloth') continue; // counted in pieces, not in feet
-        add += i.area;
-        final k = trimNum(widthIn(t, i));
-        usedT['$t|$k'] = (usedT['$t|$k'] ?? 0) + i.area;
-        if (isFlexType(t)) usedW[k] = (usedW[k] ?? 0) + i.area;
+      for (final j in jobsOf(b)) {
+        _take(j.t, j.sz, max(0.0, j.q - _printedOf(j.k)) * j.one);
       }
     }
-    if (ink > 0) {
-      usedSq += add;
-      usedInk += ink;
+    if (counted.length != n) {
       _saveUsage();
       notifyListeners();
     }
+  }
+
+  /// How many of this flex were submitted and are off the stock already.
+  double _printedOf(String k) => of('print')
+      .where((e) => e['x'] != 1 && e['k'] == k && counted.contains('pr:${e['id']}'))
+      .fold(0.0, (s, e) => s + numOf('${e['q']}'));
+
+  /// The feet of a print that the stock does not know yet; a finished bill took its own flexes already.
+  void _printUse(Map e, int sign) {
+    final k = '${e['k'] ?? ''}', q = numOf('${e['q']}'), j = k.isEmpty ? null : jobBy(k);
+    var use = q;
+    if (j != null && counted.contains(k.substring(0, k.indexOf('|')))) {
+      final was = _printedOf(k);
+      use = max(was + q, j.q) - max(was, j.q);
+    }
+    _take('${e['t']}', '${e['sz']}', sign * use * Item(sz: '${e['sz']}', q: '1').area);
+  }
+
+  void _take(String type, String sz, double ft) {
+    if (ft == 0) return;
+    final i = Item(d: type, sz: sz, q: '1'), t = stockTypeOf(i);
+    usedInk = max(0.0, usedInk + ft);
+    if (t == 'Cloth') return; // counted in pieces, not in feet
+    final k = trimNum(widthIn(t, i));
+    usedSq = max(0.0, usedSq + ft);
+    usedT['$t|$k'] = max(0.0, (usedT['$t|$k'] ?? 0) + ft);
+    if (isFlexType(t)) usedW[k] = max(0.0, (usedW[k] ?? 0) + ft);
+  }
+
+  /// A print submitted by mistake: the flex goes back into the stock.
+  Future<void> unprint(String id) async {
+    final i = of('print').indexWhere((e) => '${e['id']}' == id);
+    if (i < 0 || of('print')[i]['x'] == 1) return;
+    final e = {...of('print')[i], 'x': 1};
+    of('print')[i] = e; // before counting, so that it is not among the printed ones
+    if (counted.contains('pr:$id')) {
+      _printUse(e, -1);
+      await _saveUsage();
+    }
+    await save('print');
+  }
+
+  /// What the operators submitted, from the server.
+  Future<void> takePrints(List l) async {
+    final have = {for (final e in of('print')) '${e['id']}'};
+    final add = [for (final e in l) if (e is Map && !have.contains('${e['id']}')) Map<String, dynamic>.from(e)];
+    if (add.isEmpty) return;
+    of('print').insertAll(0, add);
+    await save('print');
+    syncUsage();
   }
 
   Future<void> resetUsage() async {
@@ -73,7 +123,7 @@ class BizStore extends ChangeNotifier {
   Future<void> load() async {
     if (loaded) return;
     final sp = await SharedPreferences.getInstance();
-    for (final k in ['labour', 'rent', 'supplier', 'stock']) {
+    for (final k in ['labour', 'rent', 'supplier', 'stock', 'print']) {
       final s = sp.getString('biz_$k');
       data[k] = s == null ? [] : (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
@@ -1958,13 +2008,18 @@ class StockLine {
   final all = have.values.fold(0.0, (a, b) => a + b);
   final old = _oldUse();
   var ordered = 0.0;
+  final did = <String, double>{};
+  for (final e in bz.of('print')) {
+    if (e['x'] != 1 && e['k'] != null) did['${e['k']}'] = (did['${e['k']}'] ?? 0) + numOf('${e['q']}');
+  }
   for (final b in Store.i.bills.where((b) => !b.done && !b.estimate)) {
-    for (final i in b.printed) {
-      ordered += i.area;
+    for (final j in jobsOf(b)) {
+      final ft = max(0.0, j.q - (did[j.k] ?? 0)) * j.one, i = Item(d: j.t, sz: j.sz, q: '1');
+      ordered += ft;
       final t = stockTypeOf(i);
       if (!isFlexType(t)) continue; // vinyl, films and cloth are not flex rolls
       final w = widthIn(t, i);
-      order[w] = (order[w] ?? 0) + i.area;
+      order[w] = (order[w] ?? 0) + ft;
     }
   }
   final litres = <String, double>{};

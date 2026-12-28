@@ -14,8 +14,11 @@ import 'data.dart';
 import 'mic.dart';
 import 'newbill.dart';
 import 'pdfbill.dart';
+import 'printing.dart';
 import 'staff.dart';
 import 'ui.dart';
+
+part 'statement.dart';
 
 class EditorPage extends StatefulWidget {
   final Bill bill;
@@ -358,14 +361,15 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
 
   /// Total and Save, always under the form (above the keyboard while typing).
   Widget _saveBar(Totals t) {
-    final typing = MediaQuery.of(context).viewInsets.bottom > 0;
-    return Container(
+    // Only the bar looks at the keyboard, in the Builder: the form behind it is not built again on every
+    // step while the keyboard slides, and the bar keeps its height, so it goes up smoothly.
+    return Builder(builder: (context) => Container(
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFDDE4F0))),
         boxShadow: [BoxShadow(color: Color(0x140B2A6B), blurRadius: 10, offset: Offset(0, -3))],
       ),
-      padding: EdgeInsets.fromLTRB(18, typing ? 6 : 11, 16, (typing ? 6 : 11) + MediaQuery.of(context).padding.bottom),
+      padding: EdgeInsets.fromLTRB(18, 9, 16, 9 + MediaQuery.paddingOf(context).bottom),
       child: Row(children: [
         Expanded(
           flex: 10,
@@ -382,7 +386,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
         const SizedBox(width: 14),
         Expanded(flex: 9, child: PrimaryBtn('Save bill', color: const Color(0xFF15803D), onTap: _save)),
       ]),
-    );
+    ));
   }
 
   Widget _page(Totals t) {
@@ -1856,6 +1860,15 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
             ),
           ),
         ]),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: ValueKey('pass${identityHashCode(it)}'),
+          initialValue: it.o['pass'] ?? '',
+          onChanged: (v) => v.trim().isEmpty ? it.o.remove('pass') : it.o['pass'] = v.trim(),
+          maxLength: 12,
+          keyboardType: TextInputType.number,
+          decoration: _cellDec('Pass, for the printing operator (optional)', '6').copyWith(counterText: ''),
+        ),
         if (b.showFt && !it.perSqft && it.w * it.h > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),

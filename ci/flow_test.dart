@@ -10,6 +10,9 @@ import 'package:maniraj/data.dart';
 import 'package:maniraj/screens.dart';
 import 'package:maniraj/sheets.dart';
 import 'package:maniraj/ui.dart';
+import 'package:maniraj/biz.dart';
+import 'package:maniraj/editor.dart';
+import 'package:maniraj/printing.dart';
 
 final key = GlobalKey();
 Future<void> shot(WidgetTester t, String n) async {
@@ -555,6 +558,99 @@ void main() {
     await t.pumpAndSettle();
     expect(Store.i.bills.length, keepN);
     await t.pump(const Duration(seconds: 4));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('printing and statement', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    Future<void> page(Widget w) async {
+      await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: w)));
+      await t.pump(const Duration(milliseconds: 600));
+    }
+
+    final d = todayStr();
+    Bill mk(String id, String no, List<Item> l) => Bill(id: id, billNo: no, billDate: d, cName: 'Ravi Kumar', cPhone: '9000000000', created: int.parse(no), items: l);
+    await t.runAsync(() async {
+      await Store.i.clearAll();
+      await bz.load();
+      bz.counted.clear();
+      bz.baseline = true;
+      await bz.put('stock', {'id': 'r1', 'cat': 'Star Flex', 'name': 'Star Flex · 10 ft', 'w': '10', 'len': '164', 'qty': '2', 'f': {}});
+      await Store.i.put(mk('q1', '104', [Item(d: 'Star Flex', sz: '10 x 5', q: '3', r: '500', o: {'pass': '6'}), Item(d: 'Star Flex', sz: '8 x 4', q: '2', r: '300')]));
+      await Store.i.put(mk('q2', '105', [Item(d: 'Vinyl Printing', sz: '6 x 3', q: '2', r: '300')]));
+    });
+    expect(openJobs().length, 3);
+    // the owner prints 2 of 3 without choosing the bill
+    await t.runAsync(() => ownerPrinted(t: 'Star Flex', sz: '10x5', pass: '6', q: 2));
+    expect(bz.usedInk, 100);
+    expect(openJobs().first.left + openJobs()[1].left + openJobs()[2].left, 1 + 2 + 2);
+    // an operator's print from the server, twice: counted once
+    final k = openJobs().firstWhere((j) => j.sz == '10 x 5').k;
+    final op = {'id': 'p1', 'k': k, 'no': '104', 't': 'Star Flex', 'sz': '10 x 5', 'pass': '8', 'q': 1, 'by': '103', 'name': 'Suresh', 'at': DateTime.now().millisecondsSinceEpoch - 5000};
+    await t.runAsync(() => bz.takePrints([op]));
+    await t.runAsync(() => bz.takePrints([op]));
+    expect(bz.usedInk, 150);
+    // the finished bill takes only the 8 x 4 ones that nobody submitted
+    await t.runAsync(() async {
+      await Store.i.put(Store.i.byId('q1')!.copy()..status = 'Completed');
+      bz.syncUsage();
+      bz.syncUsage();
+    });
+    expect(bz.usedInk, 150 + 64);
+    // submitted late, after the bill was finished: nothing more
+    final k2 = jobsOf(Store.i.byId('q1')!)[1].k;
+    await t.runAsync(() => bz.takePrints([{...op, 'id': 'p2', 'k': k2, 'sz': '8 x 4', 'q': 2}]));
+    expect(bz.usedInk, 214);
+    await t.runAsync(() => bz.takePrints([{...op, 'id': 'p3', 'k': k2, 'sz': '8 x 4', 'q': 1}])); // one more was printed again
+    expect(bz.usedInk, 246);
+    await t.runAsync(() => bz.unprint('p3'));
+    expect(bz.usedInk, 214);
+    await t.runAsync(() => bz.unprint('p3'));
+    expect(bz.usedInk, 214);
+    final js = jsonEncode(jobsForServer());
+    expect(js.contains('Ravi'), isFalse);
+    expect(js.contains('p3'), isTrue);
+
+    await page(const PrintingPage());
+    await shot(t, 'g1_new');
+    await tapT(t, 'Submit');
+    expect(find.text('Type the size (10 x 5) and qty'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    await type(t, 'Size (ft)', '20 x 10');
+    await type(t, 'Pass', '6');
+    await tapT(t, 'Submit');
+    await t.pump(const Duration(seconds: 4));
+    expect(bz.usedInk, 414);
+    await shot(t, 'g2_printed');
+    await tapT(t, 'To print (1)');
+    await shot(t, 'g3_wait');
+    await tapT(t, 'Vinyl Printing');
+    await t.pumpAndSettle();
+    await type(t, 'Pass', '8');
+    await shot(t, 'g4_job');
+    await tapT(t, 'Submit');
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 4));
+    expect(bz.usedInk, 450);
+    expect(find.text('To print (0)'), findsOneWidget);
+
+    await page(const StatementPage());
+    await shot(t, 'g5_statement');
+    await tapT(t, 'Custom date');
+    await shot(t, 'g6_custom');
+    await page(Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: const [ManageBoxes()])));
+    await shot(t, 'g7_manage');
+    await page(Scaffold(body: HomeTab(goTab: (_) {}, header: const SizedBox(height: 60))));
+    await shot(t, 'g8_home');
+    await t.fling(find.byType(CustomScrollView), const Offset(0, 420), 900);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'g9_refresh');
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('Up to date'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   });

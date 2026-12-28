@@ -15,6 +15,8 @@ import 'avatar.dart';
 import 'cloud.dart';
 import 'login.dart';
 import 'data.dart';
+import 'printing.dart';
+import 'editor.dart';
 import 'sheets.dart';
 import 'staff.dart';
 import 'ui.dart';
@@ -25,6 +27,14 @@ import 'workers.dart';
 import 'biz.dart';
 
 /* ---------------- HOME ---------------- */
+/// Brings what the other phones and the staff did, and saves what is here.
+Future<void> refreshAll(BuildContext context) async {
+  await Future.wait([cloud.sync(), Future.delayed(const Duration(milliseconds: 700))]);
+  if (context.mounted) {
+    toast(context, !cloud.owner ? 'Up to date' : cloud.problem == null ? 'Refreshed' : cloud.problem!.msg);
+  }
+}
+
 class HomeTab extends StatefulWidget {
   final void Function(int) goTab;
   final Widget? header;
@@ -154,9 +164,13 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
               );
     // Without Android's stretch effect, which pulled the fixed name row and card along.
-    return ScrollConfiguration(
+    return RefreshIndicator(
+      color: C.nv,
+      edgeOffset: 40,
+      onRefresh: () => refreshAll(context),
+      child: ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-      child: CustomScrollView(controller: _sc, physics: _CapPhysics(_cap), slivers: [
+      child: CustomScrollView(controller: _sc, physics: _CapPhysics(_cap, parent: const AlwaysScrollableScrollPhysics()), slivers: [
       // Name row and card stay fixed; everything else scrolls under them.
       PinnedHeaderSliver(
         child: Column(key: _pinKey, mainAxisSize: MainAxisSize.min, children: [
@@ -257,7 +271,7 @@ class _HomeTabState extends State<HomeTab> {
           ]),
         ),
       ),
-    ]));
+    ])));
   }
 
   String _greet() {
@@ -2057,7 +2071,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([ws, bz]),
+        listenable: Listenable.merge([ws, bz, Store.i]),
         builder: (_, __) {
           final t = todayStr();
           final n = ws.list.length;
@@ -2073,8 +2087,11 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(7)),
                 child: Text(x, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white)),
               );
-          return IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          final jobs = openJobs().where((x) => x.left > 0).length;
+          final month = Store.i.bills.where((b) => !b.estimate && b.billDate.startsWith(t.substring(0, 7)));
+          Widget row(List<Widget> l) => IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: l));
+          return Column(children: [
+            row([
               _box(
                 grad: const [Color(0xFF2A55E0), Color(0xFF081A52)],
                 icon: Icons.groups_outlined,
@@ -2126,7 +2143,33 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessPage())),
               ),
             ]),
-          );
+            const SizedBox(height: 10),
+            row([
+              _box(
+                grad: const [Color(0xFF7C3AED), Color(0xFF3B0F86)],
+                icon: Icons.print_outlined,
+                title: 'Printing',
+                sub: 'What is printed, by date',
+                subC: const Color(0xFFEDE4FF),
+                middle: Row(children: [chip(jobs == 0 ? 'Nothing waiting' : '$jobs to print')]),
+                v1: '${trimNum(printedFt(t))} sq.ft',
+                l1: 'Printed today',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrintingPage())),
+              ),
+              const SizedBox(width: 10),
+              _box(
+                grad: const [Color(0xFFD97706), Color(0xFF8A3B08)],
+                icon: Icons.receipt_long_outlined,
+                title: 'Statement',
+                sub: 'Shop work, A4 PDF',
+                subC: const Color(0xFFFFF0D9),
+                middle: Row(children: [chip('${month.length} bills')]),
+                v1: inrC(month.fold(0.0, (s, b) => s + b.t.grand)),
+                l1: 'This month work',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatementPage())),
+              ),
+            ]),
+          ]);
         },
       );
 }
