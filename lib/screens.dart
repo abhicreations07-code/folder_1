@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -47,20 +46,6 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   String mv = todayStr().substring(0, 7);
   final _sc = ScrollController();
-  final _pinKey = GlobalKey();
-  final _manageKey = GlobalKey();
-
-  /// Furthest the home page may scroll: "Manage" sits just under the pinned card.
-  double _cap() {
-    // sizes cannot be asked for while the page is being laid out
-    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) return double.infinity;
-    final pb = _pinKey.currentContext?.findRenderObject() as RenderBox?;
-    final mb = _manageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (pb == null || mb == null || !pb.attached || !mb.attached || !_sc.hasClients) return double.infinity;
-    final pinBottom = pb.localToGlobal(Offset.zero).dy + pb.size.height;
-    final manTop = mb.localToGlobal(Offset.zero).dy;
-    return max(0.0, _sc.offset + manTop - pinBottom);
-  }
 
   @override
   void dispose() {
@@ -173,10 +158,10 @@ class _HomeTabState extends State<HomeTab> {
       onRefresh: () => refreshAll(context),
       child: ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-      child: CustomScrollView(controller: _sc, physics: _CapPhysics(_cap, parent: const AlwaysScrollableScrollPhysics()), slivers: [
+      child: CustomScrollView(controller: _sc, physics: const _LightSwing(parent: AlwaysScrollableScrollPhysics()), slivers: [
       // Name row and card stay fixed; everything else scrolls under them.
       PinnedHeaderSliver(
-        child: Column(key: _pinKey, mainAxisSize: MainAxisSize.min, children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (widget.header != null)
             Container(
               color: const Color(0xFF0F2A78),
@@ -239,7 +224,7 @@ class _HomeTabState extends State<HomeTab> {
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
           ],
         ),
-        SecTitle('Manage', key: _manageKey),
+        const SecTitle('Manage'),
         const ManageBoxes(),
         SecTitle('Recent bills',
             trailing: TextButton(
@@ -298,29 +283,13 @@ class _HomeTabState extends State<HomeTab> {
 }
 
 /// Soft swing at both ends of the list. The pinned name row and card stay still; only what is under them moves.
-class _CapPhysics extends BouncingScrollPhysics {
-  final double Function() cap;
-  const _CapPhysics(this.cap, {super.parent});
+/// The home page moves freely from top to bottom, never stopping on the way, and swings softly at both ends.
+class _LightSwing extends BouncingScrollPhysics {
+  const _LightSwing({super.parent});
   @override
-  _CapPhysics applyTo(ScrollPhysics? ancestor) => _CapPhysics(cap, parent: buildParent(ancestor));
-
-  /// A fling that starts above "Manage" stops neatly with Manage under the card.
-  /// Scrolling again from there goes on to Recent bills as usual.
+  _LightSwing applyTo(ScrollPhysics? ancestor) => _LightSwing(parent: buildParent(ancestor));
   @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
-    final sim = super.createBallisticSimulation(position, velocity);
-    final c = cap();
-    if (!c.isFinite || c > position.maxScrollExtent || position.outOfRange) return sim;
-    final p = position.pixels;
-    if (p >= c - 0.5) return sim;
-    final end = sim == null ? p : sim.x(30.0) /* settled by then; infinity gives NaN here */;
-    if (end > c || (sim == null && c - p < 48)) {
-      return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .85),
-        p, c, velocity, tolerance: toleranceFor(position));
-    }
-    return sim;
-  }
+  SpringDescription get spring => SpringDescription.withDampingRatio(mass: .6, stiffness: 95, ratio: .82);
 }
 
 class _DateStrip extends StatelessWidget {
@@ -2002,72 +1971,90 @@ class ManageBoxes extends StatefulWidget {
 }
 
 class _ManageBoxesState extends State<ManageBoxes> {
+  final _sc = ScrollController();
+  int at = 0; // which half is in sight, for the dots
+
   @override
   void initState() {
     super.initState();
     ws.load();
     bz.load();
+    _sc.addListener(() {
+      final n = _sc.offset > _sc.position.maxScrollExtent / 2 ? 1 : 0;
+      if (n != at) setState(() => at = n);
+    });
   }
 
-  Widget _box({
-    required List<Color> grad,
-    required IconData icon,
-    required String title,
-    required String sub,
-    required Widget middle,
-    required String v1,
-    required String l1,
-    String? v2,
-    String? l2,
-    required Color subC,
-    required VoidCallback onTap,
-  }) =>
-      Expanded(
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: grad),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [BoxShadow(color: grad.last.withValues(alpha: .28), blurRadius: 14, offset: const Offset(0, 6))],
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: Colors.white, size: 21),
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  /// One box: its colour gets deep towards the bottom, the picture is on top and everything starts at the left.
+  Widget _box(double w, Color a, Color b, IconData icon, String title, String sub, String v, String l, Widget Function() page) => Container(
+        width: w,
+        height: w / .7, // 700 × 1000
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: const Alignment(-.14, -1), end: const Alignment(.14, 1), colors: [a, b], stops: const [.05, .88]),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 13, offset: Offset(0, 6))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
+              child: Stack(children: [
+                Positioned(
+                  right: -w * .2,
+                  bottom: -w * .22,
+                  child: Container(
+                      width: w * .6, height: w * .6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x17FFFFFF))),
                 ),
-                const Spacer(),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-              ]),
-              const SizedBox(height: 12),
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-              Text(sub, maxLines: 2, style: TextStyle(fontSize: 12.5, color: subC, height: 1.3)),
-              const SizedBox(height: 10),
-              SizedBox(height: 30, child: middle),
-              const SizedBox(height: 10),
-              Container(height: 1, color: Colors.white.withValues(alpha: .15)),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    FittedBox(
+                Positioned.fill(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(w * .1, w * .1, w * .1, w * .09),
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(v1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(
+                        width: w * .8,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Container(
+                            width: 62,
+                            height: 62,
+                            decoration: BoxDecoration(color: const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(18)),
+                            child: Icon(icon, color: Colors.white, size: 33),
+                          ),
+                          const SizedBox(height: 15),
+                          FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(title,
+                                  style: const TextStyle(fontSize: 18.5, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white))),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, color: Color(0xD9FFFFFF)))),
+                          const SizedBox(height: 16),
+                          Stack(children: [
+                            Container(height: 2, decoration: BoxDecoration(color: const Color(0x3DFFFFFF), borderRadius: BorderRadius.circular(2))),
+                            Container(
+                                width: 26, height: 2, decoration: BoxDecoration(color: const Color(0xB8FFFFFF), borderRadius: BorderRadius.circular(2))),
+                          ]),
+                          const SizedBox(height: 14),
+                          FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(v, style: const TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white))),
+                          Text(l, style: const TextStyle(fontSize: 13.5, height: 1.25, color: Color(0xE0FFFFFF))),
+                        ]),
+                      ),
                     ),
-                    Text(l1, style: TextStyle(fontSize: 11.5, color: subC)),
-                  ]),
+                  ),
                 ),
-                if (v2 != null)
-                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(v2, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                    Text(l2 ?? '', style: TextStyle(fontSize: 11.5, color: subC)),
-                  ]),
               ]),
-            ]),
+            ),
           ),
         ),
       );
@@ -2077,102 +2064,53 @@ class _ManageBoxesState extends State<ManageBoxes> {
         listenable: Listenable.merge([ws, bz, Store.i]),
         builder: (_, __) {
           final t = todayStr();
-          final n = ws.list.length;
-          final pr = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
-          final due = ws.list.fold(0.0, (s, w) => s + max(0.0, w.month(t.substring(0, 7)).left));
-          final toPay = bizToPay();
-          final rolls = bz.of('stock').where(isRoll).fold(0.0, (s, e) => s + numOf(e['qty']));
-          final rent = bz.of('rent');
-          final rentPaid = rent.isNotEmpty && rent.every((e) => balOf(rentMod, e) <= 0);
-          Widget chip(String x) => Container(
-                margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(7)),
-                child: Text(x, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white)),
-              );
+          final n = ws.list.length, came = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
           final jobs = openJobs().where((x) => x.left > 0).length;
-          final month = Store.i.bills.where((b) => !b.estimate && b.billDate.startsWith(t.substring(0, 7)));
-          Widget row(List<Widget> l) => IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: l));
-          return Column(children: [
-            row([
-              _box(
-                grad: const [Color(0xFF2A55E0), Color(0xFF081A52)],
-                icon: Icons.groups_outlined,
-                title: 'Office Staff',
-                sub: n == 0 ? 'Tap to add staff' : '$n staff · ${monShort[int.parse(t.substring(5, 7)) - 1]}',
-                subC: const Color(0xFFDCE6FF),
-                middle: n == 0
-                    ? const SizedBox()
-                    : Stack(children: [
-                        for (var i = 0; i < min(n, 4); i++)
-                          Positioned(
-                            left: i * 20.0,
-                            child: Container(
-                              padding: const EdgeInsets.all(1.6),
-                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                              child: Container(
-                                padding: const EdgeInsets.all(1.6),
-                                decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
-                                child: WAvatar(ws.list[i], size: 26),
-                              ),
-                            ),
-                          ),
-                        if (n > 4)
-                          Positioned(
-                            left: 4 * 20.0 + 4,
-                            top: 6,
-                            child: Text('+${n - 4}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                          ),
-                      ]),
-                v1: n == 0 ? '—' : '$pr/$n',
-                l1: 'Present today',
-                v2: inrC(due),
-                l2: 'Salary due',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkersPage())),
+          final month = Store.i.bills
+              .where((b) => !b.estimate && b.billDate.startsWith(t.substring(0, 7)))
+              .fold(0.0, (s, b) => s + b.t.grand);
+          return LayoutBuilder(builder: (_, c) {
+            const gap = 7.0, side = 16.0; // the row goes to the edges of the phone, over the page's own margin
+            final full = c.maxWidth + side * 2, w = min(230.0, (full - side - gap * 2 - 33) / 2); // two whole ones and a bit of the third
+            final l = [
+              _box(w, const Color(0xFF2A55E0), const Color(0xFF030B2B), Icons.groups_outlined, 'Office Staff', 'Login, salary',
+                  n == 0 ? '—' : '$came/$n', 'came today', () => const WorkersPage()),
+              _box(w, const Color(0xFF0E8A6A), const Color(0xFF012E22), Icons.business_center_outlined, 'Business', 'Rent, stock, labour',
+                  inrC(bizToPay()), 'to pay', () => const BusinessPage()),
+              _box(w, const Color(0xFF7C3AED), const Color(0xFF1E0550), Icons.print_outlined, 'Printing', 'Flex, size, pass', '$jobs',
+                  'to print', () => const PrintingPage()),
+              _box(w, const Color(0xFFD97706), const Color(0xFF4A1C02), Icons.receipt_long_outlined, 'Statement', 'Shop work, PDF',
+                  inrC(month), 'this month', () => const StatementPage()),
+            ];
+            return Column(children: [
+              SizedBox(
+                height: w / .7 + 18,
+                child: OverflowBox(
+                  minWidth: full,
+                  maxWidth: full,
+                  child: ListView.separated(
+                    controller: _sc,
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
+                    itemCount: l.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: gap),
+                    itemBuilder: (_, i) => l[i],
+                  ),
+                ),
               ),
-              const SizedBox(width: 10),
-              _box(
-                grad: const [Color(0xFF0E8A6A), Color(0xFF065F46)],
-                icon: Icons.business_center_outlined,
-                title: 'Business',
-                sub: 'Labour · Rent · Supplier · Stock',
-                subC: const Color(0xFFDFF7EE),
-                middle: Row(children: [
-                  if (rent.isNotEmpty) chip(rentPaid ? 'Rent paid ✓' : 'Rent due'),
-                  chip('${trimNum(rolls)} rolls'),
-                ]),
-                v1: inrC(toPay),
-                l1: 'To pay',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessPage())),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            row([
-              _box(
-                grad: const [Color(0xFF7C3AED), Color(0xFF3B0F86)],
-                icon: Icons.print_outlined,
-                title: 'Printing',
-                sub: 'What is printed, by date',
-                subC: const Color(0xFFEDE4FF),
-                middle: Row(children: [chip(jobs == 0 ? 'Nothing waiting' : '$jobs to print')]),
-                v1: '${trimNum(printedFt(t))} sq.ft',
-                l1: 'Printed today',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrintingPage())),
-              ),
-              const SizedBox(width: 10),
-              _box(
-                grad: const [Color(0xFFD97706), Color(0xFF8A3B08)],
-                icon: Icons.receipt_long_outlined,
-                title: 'Statement',
-                sub: 'Shop work, A4 PDF',
-                subC: const Color(0xFFFFF0D9),
-                middle: Row(children: [chip('${month.length} bills')]),
-                v1: inrC(month.fold(0.0, (s, b) => s + b.t.grand)),
-                l1: 'This month work',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatementPage())),
-              ),
-            ]),
-          ]);
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var i = 0; i < 2; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == at ? 20 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(color: i == at ? C.nv : const Color(0xFFC7D2E5), borderRadius: BorderRadius.circular(9)),
+                  ),
+              ]),
+            ]);
+          });
         },
       );
 }

@@ -158,83 +158,139 @@ class _UpdateBoxState extends State<_UpdateBox> {
     if (mounted) setState(() => busy = false);
   }
 
+  static Widget _round(double size) =>
+      Container(width: size, height: size, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x12FFFFFF)));
+
+  Widget _top() => Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment(-.2, -1), end: Alignment(.2, 1), colors: [Color(0xFF1D4ED8), Color(0xFF0B2A6B), Color(0xFF040E30)], stops: [0, .48, 1])),
+        child: Stack(clipBehavior: Clip.hardEdge, children: [
+          Positioned(left: -60, top: -60, child: _round(150)),
+          Positioned(right: -38, bottom: -52, child: _round(120)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+            child: Column(children: [
+              Center(child: Image.asset('assets/img/splash_logo.png', height: 78, fit: BoxFit.contain)),
+              const SizedBox(height: 13),
+              const Text('New update',
+                  style: TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.4)),
+              const SizedBox(height: 9),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(color: const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
+                child: Text('Version ${updater.build}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+              ),
+            ]),
+          ),
+        ]),
+      );
+
+  /// What is new, all in one box, a few words each.
+  Widget _new() => Container(
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.fromLTRB(16, 13, 16, 5),
+        decoration: BoxDecoration(
+            color: const Color(0xFFF3F6FF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFD3DEF7), width: 1.3)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('What is new', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.v)),
+          const SizedBox(height: 2),
+          for (final (i, x) in updater.news.indexed)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: i == updater.news.length - 1 ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFDCE5F8)))),
+              child: Row(children: [
+                Container(
+                  width: 21,
+                  height: 21,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFDCFCE7)),
+                  child: const Icon(Icons.check_rounded, size: 15, color: C.ok),
+                ),
+                const SizedBox(width: 11),
+                Expanded(child: Text(x, style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: C.ink))),
+              ]),
+            ),
+        ]),
+      );
+
+  List<Widget> _loading() => [
+        const SizedBox(height: 8),
+        Text(got >= 1 ? '100%' : '${(got * 100).round()}%',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 44, height: 1.1, fontWeight: FontWeight.w800, color: C.nv)),
+        Text(got >= 1 ? 'Opening...' : 'Downloading',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
+        const SizedBox(height: 18),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: LinearProgressIndicator(
+              value: got <= 0 ? null : got, minHeight: 12, color: const Color(0xFF16A34A), backgroundColor: const Color(0xFFE8EDF7)),
+        ),
+        const SizedBox(height: 16),
+        const Text('Bills and login stay safe', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B))),
+        const SizedBox(height: 14),
+      ];
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: !busy,
         child: Dialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 12),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Center(
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: C.heroGrad),
-                  child: const Icon(Icons.system_update_rounded, color: Colors.white, size: 32),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text('New update ready',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-              const SizedBox(height: 5),
-              const Text('Your bills and login stay as they are.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: C.mute)),
-              if (updater.news.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 5),
-                  decoration: BoxDecoration(color: const Color(0xFFF3F6FF), borderRadius: BorderRadius.circular(16)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final x in updater.news)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 7),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Padding(
-                              padding: EdgeInsets.only(top: 2, right: 8),
-                              child: Icon(Icons.check_circle_rounded, size: 16, color: C.ok)),
-                          Expanded(child: Text(x, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
-                        ]),
+          clipBehavior: Clip.antiAlias,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _top(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (busy)
+                      ..._loading()
+                    else ...[
+                      if (updater.news.isNotEmpty && !failed && !asked) _new(),
+                      if (failed || asked)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 18),
+                          child: Text(
+                              failed
+                                  ? 'Could not download. Check the internet and try again.'
+                                  : 'If the phone asks, turn on "Allow from this source", come back and tap Install.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w500, color: failed ? C.red : C.ink)),
+                        ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: const LinearGradient(
+                              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16A34A), Color(0xFF12703A)]),
+                          boxShadow: const [BoxShadow(color: Color(0x5515803D), blurRadius: 16, offset: Offset(0, 6))],
+                        ),
+                        child: SizedBox(
+                          height: 56,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                                foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                            onPressed: _go,
+                            child: Text(failed ? 'Try again' : asked ? 'Install' : 'Update now',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                          ),
+                        ),
                       ),
+                      const SizedBox(height: 5),
+                      TextButton(
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Later', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                      ),
+                    ],
                   ]),
                 ),
-              ],
-              const SizedBox(height: 18),
-              if (busy) ...[
-                Text(got >= 1 ? 'Opening...' : 'Downloading  ${(got * 100).round()}%',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
-                  child: LinearProgressIndicator(
-                      value: got <= 0 ? null : got, minHeight: 9, color: C.ok, backgroundColor: const Color(0xFFE2E8F0)),
-                ),
-                const SizedBox(height: 24),
-              ] else ...[
-                if (failed || asked)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                        failed
-                            ? 'Could not download. Check the internet and try again.'
-                            : 'If the phone asks, turn on "Allow from this source", come back and tap Install.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: failed ? C.red : C.mute)),
-                  ),
-                PrimaryBtn(failed ? 'Try again' : asked ? 'Install' : 'Update', color: C.ok, onTap: _go),
-                const SizedBox(height: 4),
-                TextButton(
-                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Later', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.mute)),
-                ),
-              ],
-            ]),
+              ]),
+            ),
           ),
         ),
       );

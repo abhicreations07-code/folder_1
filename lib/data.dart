@@ -109,6 +109,7 @@ class Item {
 
   /// The design charge of this work: its size (empty = the flex size) and its price.
   String dz, dp;
+  String dq; // how many designs (empty = 1); [dp] is the price of one
   bool don; // design charge switched on
   bool con; // its charges switched on
 
@@ -117,7 +118,7 @@ class Item {
 
   /// Offset work: copies, paper, sides... by the names in [offsetSpecs].
   Map<String, String> o;
-  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch, Map<String, String>? o})
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', this.dq = '', bool? don, bool? con, List<Charge>? ch, Map<String, String>? o})
       : don = don ?? dp.isNotEmpty,
         con = workNames.containsKey(k) || (con ?? (ch ?? const []).isNotEmpty),
         ch = ch ?? [],
@@ -132,7 +133,8 @@ class Item {
   bool get parts => workNames.containsKey(k); // everything typed is in [o]
   bool get isFlex => !offset && !parts;
 
-  double get design => don ? numOf(dp) : 0;
+  double get designs => numOf(dq) > 0 ? numOf(dq) : 1;
+  double get design => don ? numOf(dp) * designs : 0;
   String get designSize => dz.trim().isEmpty ? sz.trim() : dz.trim();
   double get charges => !con ? 0 : ch.fold(0.0, (s, c) => s + c.amount) + micLines.fold(0.0, (s, l) => s + l.amount);
 
@@ -284,7 +286,8 @@ class Item {
           'ch': [for (final l in micLines) Charge(t: workCharges[k]!.contains(l.name) && !mic && !auto ? '${l.name} ' : l.name, r: '${l.amount}').toJson(), for (final c in ch) c.toJson()]}
       : {'d': d, 'sz': sz, 'r': lot && numOf(q) > 0 ? '${numOf(r) / numOf(q)}' : r, 'k': k,
         'q': lot && numOf(q) == 0 ? '1' : q, 'u': lot ? 'pc' : u, if (lot) 'lot': r, if (o.isNotEmpty) 'o': o, if (m.isNotEmpty) 'm': m,
-        if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, 'don': don, if (ch.isNotEmpty) 'con': con, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
+        if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': designs == 1 ? dp : trimNum(numOf(dp) * designs), // an older app knows only the whole amount
+        if (dp.isNotEmpty && designs != 1) ...{'du': dp, 'dq': dq}, 'don': don, if (ch.isNotEmpty) 'con': con, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
@@ -314,7 +317,8 @@ class Item {
         o: o,
         m: (m['m'] ?? '').toString(),
         dz: (m['dz'] ?? '').toString(),
-        dp: (m['dp'] ?? '').toString(),
+        dp: (m['du'] ?? m['dp'] ?? '').toString(),
+        dq: (m['dq'] ?? '').toString(),
         don: m['don'] is bool ? m['don'] as bool : null,
         con: m['con'] is bool ? m['con'] as bool : null,
         ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList());
@@ -511,7 +515,7 @@ class Charge {
         'Fitting' => 'Flex board fitting charges',
         'Installation' => 'Flex board installation charges',
         'Gumming' => 'Flex gumming charges',
-        'Punching' => 'Flex banner punching charges',
+        'Punching' => 'Flex punching charges',
         'Rivets' => 'Flex rivets & labour charges',
         'Sticks rent' => 'Wooden poles (Rent)',
         'Sticks buy' => 'Wooden poles (Buy)',
@@ -537,9 +541,9 @@ class Charge {
 
 /// Flex charges as the owner calls them, then the rest.
 const labourTypes = [
-  'Installation', 'Fitting', 'Iron frame', 'Welding', 'Extra fitting', 'Sticks rent', 'Rent', 'Auto rent', 'Gumming', 'Vinyl pasting', 'Removing', 'Labour work' //
+  'Transport', 'Flex joint', 'Punching', 'Installation', 'Fitting', 'Iron frame', 'Welding', 'Extra fitting', 'Sticks rent', 'Rent', 'Auto rent', 'Gumming', 'Vinyl pasting', 'Removing', 'Labour work' //
 ];
-const moreCharges = ['Transport', 'Cutout', 'Punching', 'Rivets', 'Flex joint', 'Wooden frame', 'Reinstall'];
+const moreCharges = ['Cutout', 'Rivets', 'Wooden frame', 'Reinstall'];
 const chargeTypes = [...labourTypes, ...moreCharges, 'Other'];
 const chargeNames = {
   'Iron frame': 'Frame making (welding) charges',
@@ -554,7 +558,7 @@ const chargeNames = {
   'Installation': 'Flex board installation charges',
   'Gumming': 'Flex gumming charges',
   'Vinyl pasting': 'Vinyl pasting charges',
-  'Punching': 'Flex banner punching charges',
+  'Punching': 'Flex punching charges',
   'Rivets': 'Flex rivets & labour charges',
   'Flex joint': 'Flex joint charges',
   'Sticks rent': 'Wooden poles rent charges',
