@@ -1,10 +1,9 @@
 {
- "build": 385,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-385/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-385/Maniraj.apk",
+ "build": 386,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-386/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-386/Maniraj.apk",
  "news": [
-  "Easy face registration",
-  "Front face only",
-  "Works with spectacles"
+  "Face scan works again",
+  "Front face only"
  ]
 }
