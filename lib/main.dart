@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud.dart';
 import 'data.dart';
+import 'lock.dart';
 import 'login.dart';
 import 'screens.dart';
 import 'sheets.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
   runApp(const ManirajApp());
   cloud.start();
   updater.start();
+  AutoLock.i.begin(fresh: firstOpenToday);
 }
 
 bool firstOpenToday = true;

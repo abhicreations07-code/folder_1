@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'avatar.dart';
 import 'cloud.dart';
+import 'lock.dart';
 import 'login.dart';
 import 'data.dart';
 import 'printing.dart';
@@ -1638,6 +1639,12 @@ class _ProfileTabState extends State<ProfileTab> {
               if (cloud.owner)
                 tile(Icons.how_to_reg_outlined, 'Approve staff', cloud.waiting.isEmpty ? 'Nobody is waiting' : '${cloud.waiting.length} waiting for you',
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalsPage()))),
+              if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
+              if (cloud.owner)
+                tile(Icons.lock_clock_outlined, 'Auto logout', AutoLock.i.mins == 0 ? 'Never' : 'After ${AutoLock.words(AutoLock.i.mins)} without use', () async {
+                  await lockSheet(context);
+                  if (mounted) setState(() {});
+                }),
               if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.system_update_rounded, 'App update', updater.ready ? 'New update ready · tap to update' : 'Version 2.0.$kBuild · tap to check',
                   () => updater.tapped(context)),

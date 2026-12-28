@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'face.dart';
+import 'lock.dart';
 import 'login.dart';
 import 'main.dart';
 import 'printing.dart';
@@ -672,6 +673,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
     });
     try {
       final r = await cloud.api('POST', '/owner/att', {'kind': 'in', ...how});
+      if (how['emb'] case final List<double> e) await AutoLock.i.keep(e);
       cloud.sync();
       if (!mounted) return;
       await Navigator.push(context,
@@ -957,6 +959,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
     });
     try {
       final r = await cloud.api('POST', '/att', {'kind': kind, 'emb': s.emb.first});
+      await AutoLock.i.keep(s.emb.first);
       await _load();
       if (mounted) {
         await Navigator.push(
@@ -993,9 +996,10 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
         PopupMenuButton<int>(
           color: Colors.white,
           iconColor: Colors.white,
-          onSelected: (v) => v == 0 ? _again() : signOutAsk(context),
+          onSelected: (v) => v == 0 ? _again() : v == 2 ? lockSheet(context) : signOutAsk(context),
           itemBuilder: (_) => [
             if (me != null) const PopupMenuItem(value: 0, child: Text('Register face again')),
+            const PopupMenuItem(value: 2, child: Text('Auto logout')),
             const PopupMenuItem(value: 1, child: Text('Logout')),
           ],
         ),

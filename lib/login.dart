@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'face.dart';
+import 'lock.dart';
 import 'main.dart';
 import 'staff.dart';
 import 'trip.dart';
@@ -692,6 +693,7 @@ Future<bool> faceAttendance(BuildContext context) async {
     if (r['open'] != null && cloud.role == null) {
       // this phone knows the person: login for the day if it is not done yet, and the own page opens
       await cloud.openAs(r['open'] as Map);
+      await AutoLock.i.keep(s.emb.first);
       final own = cloud.owner;
       if (rec['in'] == null) {
         try {
@@ -755,6 +757,7 @@ Future<void> ownerFace(BuildContext context) async {
   if (s == null) return;
   try {
     await cloud.api('POST', '/owner/face', {'emb': s.emb});
+    await AutoLock.i.keep(s.emb.first);
     final r = await cloud.api('POST', '/owner/att', {'kind': 'in', 'emb': s.emb.first});
     (await SharedPreferences.getInstance()).setString('owner_day', todayStr());
     if (!context.mounted) return;
