@@ -2354,34 +2354,32 @@ class _StockStatsRowState extends State<StockStatsRow> {
           Future.microtask(bz.syncUsage);
           final (flex, ink) = stockLines();
           final need = [...flex, ...ink].where((x) => x.need >= 1).length;
-          final col = need > 0 ? C.red : const Color(0xFF0F7A3A);
+          final col = need > 0 ? const Color(0xFFFFB4B4) : const Color(0xFF86EFAC) /* on the blue box */;
           final bar = InkWell(
             borderRadius: open ? null : const BorderRadius.vertical(bottom: Radius.circular(24)),
             onTap: _drop,
             child: Column(children: [
               const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, color: Color(0xFFDDE4EF))),
+                  padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, color: Color(0x2EFFFFFF))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Row(children: [
-                  const Icon(Icons.inventory_2_outlined, size: 19, color: C.nv),
+                  const Icon(Icons.inventory_2_outlined, size: 19, color: Colors.white),
                   const SizedBox(width: 8),
-                  const Text('Stock', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv)),
+                  const Text('Stock', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Colors.white)),
                   const Spacer(),
                   Text(need > 0 ? '$need to buy' : 'Enough',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: col)),
                   const SizedBox(width: 10),
                   Container(
                     width: 34,
                     height: 30,
                     decoration: BoxDecoration(
-                        color: const Color(0xFFF3F6FC),
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(color: const Color(0xFFDDE4EF))),
+                        color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(9)),
                     child: AnimatedRotation(
                       turns: open ? .5 : 0,
                       duration: const Duration(milliseconds: 180),
-                      child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: C.nv),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: Colors.white),
                     ),
                   ),
                 ]),
@@ -2395,7 +2393,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: open
-                  ? ConstrainedBox(constraints: BoxConstraints(maxHeight: _room), child: _StockPanel(flex, ink))
+                  ? ConstrainedBox(constraints: BoxConstraints(maxHeight: _room), child: ColoredBox(color: Colors.white, child: _StockPanel(flex, ink)))
                   : const SizedBox(width: double.infinity),
             ),
           ]);

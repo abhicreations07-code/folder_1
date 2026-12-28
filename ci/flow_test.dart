@@ -703,6 +703,11 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 104);
     await t.pump();
     await shot(t, 'h7_top');
+    await tapT(t, 'Stock');
+    await t.pump(const Duration(milliseconds: 500));
+    await shot(t, 'h9_stock');
+    await tapT(t, 'Stock');
+    await t.pump(const Duration(milliseconds: 500));
     for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 330.0)]) {
       await t.drag(find.byType(CustomScrollView), Offset(0, -d));
       await t.pump(const Duration(milliseconds: 600));

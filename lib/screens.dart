@@ -93,31 +93,42 @@ class _HomeTabState extends State<HomeTab> {
     );
     final topCard = Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF2350CF), Color(0xFF14368F), Color(0xFF0D266F)],
+                      stops: [0, .55, 1]),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE6EBF3)),
-                  boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
+                  boxShadow: const [BoxShadow(color: Color(0x3D0F2A78), blurRadius: 20, offset: Offset(0, 9))],
                 ),
-                child: Column(children: [
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Stack(children: [
+                  // two very light circles, for depth
+                  const Positioned(
+                      right: -46, top: -58, width: 190, height: 190, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x12FFFFFF)))),
+                  const Positioned(
+                      left: -70, top: 74, width: 150, height: 150, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x0DFFFFFF)))),
+                Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: C.ink)),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFFDCE6FF))),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: C.nv)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white)),
                           ),
                           const SizedBox(height: 5),
                           Text('● ${inrC(rec)} received',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFF0F7A3A))),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFF86EFAC))),
                           const SizedBox(height: 2),
                           Text('● ${inrC(bal)} due',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFFB91C1C))),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFFFFB4B4))),
                         ]),
                       ),
                       const SizedBox(width: 12),
@@ -130,15 +141,15 @@ class _HomeTabState extends State<HomeTab> {
                             strokeWidth: 9,
                             strokeAlign: BorderSide.strokeAlignInside,
                             strokeCap: StrokeCap.round,
-                            backgroundColor: const Color(0xFFE8EDF5),
-                            valueColor: const AlwaysStoppedAnimation(Color(0xFF16A34A)),
+                            backgroundColor: const Color(0x33FFFFFF),
+                            valueColor: const AlwaysStoppedAnimation(Color(0xFF34D27B)),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: C.ink)),
+                                  style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
+                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFFDCE6FF))),
                             ])),
                           ),
                         ]),
@@ -147,6 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const StockStatsRow(),
                 ]),
+                ])),
               );
     // Without Android's stretch effect, which pulled the fixed name row and card along.
     return EdgeSwing(
