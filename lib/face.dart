@@ -1004,10 +1004,9 @@ class FacePage extends StatelessWidget {
                         ? SizedBox(height: size + 52, child: const Center(child: CircularProgressIndicator(color: C.nv)))
                         : ScanTap(onScan, size: size),
                     if (note != null) Padding(padding: const EdgeInsets.fromLTRB(28, 14, 28, 0), child: note),
-                    const Spacer(flex: 4),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 26),
                     if (end != null) end!,
-                    const SizedBox(height: 14),
+                    const Spacer(flex: 4),
                   ]),
                 ),
               ),

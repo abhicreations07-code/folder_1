@@ -119,7 +119,7 @@ class WhoPage extends StatelessWidget {
                       const SizedBox(height: 26),
                       one(false, 'Owner login', 'For daily attendance'),
                       one(true, 'Staff login', 'For daily attendance'),
-                      const Spacer(flex: 5),
+                      const SizedBox(height: 10),
                       if (!Navigator.canPop(context))
                         ListenableBuilder(
                           listenable: Store.i,
@@ -136,7 +136,7 @@ class WhoPage extends StatelessWidget {
                                 )
                               : const SizedBox(),
                         ),
-                      const SizedBox(height: 14),
+                      const Spacer(flex: 5),
                     ]),
                   ),
                 ),
