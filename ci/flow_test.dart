@@ -101,12 +101,14 @@ void main() {
     await shot(t, '1_flex1');
     await tapT(t, '+ Next flex');
     expect(find.text('Flex 2'), findsOneWidget);
+    expect(t.getTopLeft(find.text('Flex 2')).dy, inInclusiveRange(110, 260));
     // the cursor is in the new flex; typing goes there at once, with the keyboard open
     t.view.viewInsets = const FakeViewPadding(bottom: 800);
     await t.pump(const Duration(milliseconds: 600));
     t.testTextInput.enterText('Vinyl');
     await t.pump();
     expect(find.widgetWithText(TextField, 'Vinyl'), findsOneWidget);
+    expect(t.getTopLeft(find.text('Flex 2')).dy, inInclusiveRange(110, 260));
     await shot(t, '2a_keyboard');
     t.view.resetViewInsets();
     t.testTextInput.enterText('');

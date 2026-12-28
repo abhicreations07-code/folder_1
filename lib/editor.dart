@@ -61,10 +61,12 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       _back = null;
       _edit = _listOpen = false;
     });
-    _toFlexTop();
-    // the new flex is ready for typing at once
+    // the new flex takes the same place, ready for typing at once
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _firstField.requestFocus();
+      if (!mounted) return;
+      final c = _flexTop.currentContext;
+      if (c != null) Scrollable.ensureVisible(c);
+      _firstField.requestFocus();
     });
   }
 
