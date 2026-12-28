@@ -2,6 +2,8 @@
 //   db/secret.json            signing key for logins, made on first use
 //   db/shop.json              owner and staff accounts (passwords only as salted hashes)
 //   db/att/YYYY-MM.json       { "YYYY-MM-DD": { "<id>": { in: ms, out: ms } } }
+//   db/print/YYYY-MM.json     { items: { "<id>": what a printing operator printed } }
+//   db/jobs.json              flexes waiting to be printed, without prices or customers
 //   db/owner/<key>.json       the owner's own backup (salary, advances, borrows)
 //   photo/<id>/<set>/<n>.jpg  face photos; set = "now" (approved or first) or "new" (waiting after registering again)
 // The bucket is private: nothing in it can be opened without a login.
@@ -169,6 +171,19 @@ async function money(env, id) {
 const day = (ms = Date.now()) => new Date(ms + 19800e3).toISOString().slice(0, 10);
 const monthIn = (s) => (/^\d{4}-\d{2}$/.test(s || '') ? s : day().slice(0, 7));
 
+// The machine is run by an operator; the other staff do not see the printing work.
+const prints = (role) => /oper|print/i.test(role || '');
+async function printer(req, env) {
+  const { me } = await who(req, env, 'staff');
+  const id = JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0])).id;
+  if (me.status !== 'ok') throw new Err(403, 'The owner has not approved you yet.');
+  if (!prints(me.role) && !prints((await money(env, id))?.role)) throw new Err(403, 'Only the printing operator can do this.');
+  return { me, id };
+}
+const monthBefore = (m) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
+const printed = async (env, m) => Object.values((await read(env, `db/print/${m}.json`, { items: {} })).v.items);
+const JOBS = { jobs: [], drop: [] };
+
 const pub = (id, m) => ({ id, name: m.name, role: m.role, phone: m.phone, email: m.email, status: m.status, at: m.at, since: m.since || null, again: !!m.again, againAt: m.again?.at || null });
 
 // name -> version of every file under a folder, without opening the files
@@ -181,7 +196,7 @@ async function versions(env, prefix) {
   } while (cursor);
   return out;
 }
-const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base']);
+const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'biz_print', 'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base']);
 
 const R = {
   'GET /ping': async () => json({ ok: true, app: 'maniraj' }),
@@ -274,7 +289,26 @@ const R = {
     const p = JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0]));
     const m = monthIn(q.get('month')), att = (await read(env, `db/att/${m}.json`, {})).v, days = {};
     for (const [d, r] of Object.entries(att)) if (r[p.id]) days[d] = r[p.id];
-    return json({ ...pub(p.id, me), today: day(), now: Date.now(), days, money: me.status === 'ok' ? await money(env, p.id) : null });
+    const pay = me.status === 'ok' ? await money(env, p.id) : null;
+    return json({ ...pub(p.id, me), today: day(), now: Date.now(), days, money: pay, printer: me.status === 'ok' && (prints(me.role) || prints(pay?.role)) });
+  },
+  // ---- printing: what to print, and what was printed ----
+  'GET /print': async (req, env) => {
+    const { id } = await printer(req, env), m = day().slice(0, 7);
+    const [j, a, b] = await Promise.all([read(env, 'db/jobs.json', JOBS), printed(env, m), printed(env, monthBefore(m))]);
+    return json({ me: id, today: day(), jobs: j.v.jobs, drop: j.v.drop, prints: [...b, ...a] });
+  },
+  'POST /print': async (req, env, b) => {
+    const { me, id } = await printer(req, env);
+    const no = str(b.id, 40, 'Print?'), pass = str(b.pass, 12, 'Type the pass.'), q = Math.floor(+b.q);
+    if (!/^[A-Za-z0-9-]+$/.test(no)) throw new Err(400, 'Print?');
+    if (!(q >= 1 && q <= 999)) throw new Err(400, 'How many printed?');
+    const j = (await read(env, 'db/jobs.json', JOBS)).v.jobs.find((x) => x.k === b.k);
+    if (!j) throw new Err(404, 'This work is not in the list now.');
+    const at = Date.now(), e = { id: no, k: j.k, no: j.no, t: j.t, sz: j.sz, for: j.for || '', pass, q, by: id, name: me.name, at };
+    // the same Submit sent twice (weak internet) is written once
+    const kept = await change(env, `db/print/${day(at).slice(0, 7)}.json`, { items: {} }, (s) => (Object.hasOwn(s.items, no) ? s.items[no] : (s.items[no] = e)));
+    return json({ print: kept });
   },
   'POST /att': async (req, env, b) => {
     const { me } = await who(req, env, 'staff');
@@ -339,11 +373,19 @@ const R = {
     });
     return json({ day: d, rec });
   },
+  'POST /owner/jobs': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const ok = (x) => x && typeof x === 'object' && typeof x.k === 'string' && x.k.length <= 300 && typeof x.t === 'string' && typeof x.sz === 'string' && +x.q > 0;
+    if (!Array.isArray(b.jobs) || b.jobs.length > 3000 || !b.jobs.every(ok) || !Array.isArray(b.drop)) throw new Err(400, 'Printing work?');
+    const jobs = b.jobs.map((x) => ({ k: x.k, no: String(x.no || ''), t: x.t.slice(0, 60), sz: x.sz.slice(0, 30), q: +x.q, p: +x.p || 0, pass: String(x.pass || '').slice(0, 12), for: String(x.for || '').slice(0, 80) }));
+    await env.BUCKET.put('db/jobs.json', JSON.stringify({ at: Date.now(), jobs, drop: b.drop.map(String).slice(-2000) }));
+    return json({ ok: true });
+  },
   'GET /owner/state': async (req, env, b, q) => {
     const { sh } = await who(req, env, 'owner');
     const m = monthIn(q.get('month'));
     const [bills, parts] = await Promise.all([versions(env, 'db/owner/bill/'), versions(env, 'db/owner/part/')]);
-    return json({ today: day(), now: Date.now(), month: m, bills, parts, members: Object.entries(sh.members).map(([i, x]) => pub(i, x)), att: (await read(env, `db/att/${m}.json`, {})).v });
+    return json({ today: day(), now: Date.now(), month: m, bills, parts, members: Object.entries(sh.members).map(([i, x]) => pub(i, x)), att: (await read(env, `db/att/${m}.json`, {})).v, prints: await printed(env, m) });
   },
   'GET /owner/photo': async (req, env, b, q) => {
     await who(req, env, 'owner');
@@ -464,7 +506,7 @@ export default {
       let b = {};
       if (req.method === 'POST') {
         const t = await req.text();
-        const max = /^\/owner\/(backup|part|bills)$/.test(u.pathname) ? 20_000_000 : MAX_BODY;
+        const max = /^\/owner\/(backup|part|bills|jobs)$/.test(u.pathname) ? 20_000_000 : MAX_BODY;
         if (t.length > max) throw new Err(413, 'Too big');
         try { b = JSON.parse(t); } catch { throw new Err(400, 'Bad request'); }
         if (!b || typeof b !== 'object') throw new Err(400, 'Bad request');

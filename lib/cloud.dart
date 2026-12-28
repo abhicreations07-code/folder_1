@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'biz.dart';
 import 'data.dart';
+import 'printing.dart';
 import 'workers.dart';
 
 const kCloud = String.fromEnvironment('CLOUD', defaultValue: 'https://maniraj-cloud.chinnari-app.workers.dev');
@@ -108,7 +109,7 @@ class Cloud extends ChangeNotifier {
     ownerDays = {};
     noLogin = false;
     final sp = await SharedPreferences.getInstance();
-    for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name', 'no_login', 'owner_day']) {
+    for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name', 'no_login', 'owner_day', 'jobs_sum']) {
       await sp.remove(k);
     }
   }
@@ -206,6 +207,8 @@ class Cloud extends ChangeNotifier {
       members = ((s['members'] as List?) ?? []).map((e) => Member(e as Map)).toList();
       await _syncParts((s['parts'] as Map?) ?? {});
       await _syncBills((s['bills'] as Map?) ?? {});
+      await bz.takePrints((s['prints'] as List?) ?? const []);
+      bz.syncUsage();
       var changed = _merge((s['att'] as Map?) ?? {}, m);
       // the end of last month may have come in while this app was closed
       final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5));
@@ -214,11 +217,13 @@ class Cloud extends ChangeNotifier {
         try {
           final p = await api('GET', '/owner/state?month=$pm');
           if (_merge((p['att'] as Map?) ?? {}, pm)) changed = true;
+          await bz.takePrints((p['prints'] as List?) ?? const []);
         } catch (_) {
           _monthsDone.remove('$pm@$t');
         }
       }
       if (changed) await ws.save();
+      await _sendJobs();
       problem = null;
       saved = DateTime.now();
     } on CloudErr catch (e) {
@@ -306,6 +311,18 @@ class Cloud extends ChangeNotifier {
     return '${s.length}.$h';
   }
 
+  /// The flexes that wait for the machine, for the operator's phone.
+  Future<void> _sendJobs() async {
+    final sp = await SharedPreferences.getInstance(), j = jobsForServer(), sum = _sum(jsonEncode(j));
+    if (sp.getString('jobs_sum') == sum) return;
+    try {
+      await api('POST', '/owner/jobs', j);
+      await sp.setString('jobs_sum', sum);
+    } on CloudErr catch (e) {
+      if (e.status == 0 || e.status == 401) rethrow; // anything else must not stop the saving of the bills
+    }
+  }
+
   // ---- bills: only what changed goes and comes, so two phones never write over each other ----
 
   /// The month file a bill lives in; it never changes for a bill.
@@ -381,7 +398,7 @@ class Cloud extends ChangeNotifier {
 
   // ---- staff, shop details, stock, labour, rent, supplier ----
   static const _parts = [
-    'workers', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', //
+    'workers', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'biz_print', //
     'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base'
   ];
 

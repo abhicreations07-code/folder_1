@@ -11,6 +11,7 @@ import 'data.dart';
 import 'face.dart';
 import 'login.dart';
 import 'main.dart';
+import 'printing.dart';
 import 'ui.dart';
 import 'workers.dart';
 
@@ -1114,6 +1115,36 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
               ),
           ]),
         ),
+        if (m['printer'] == true)
+          Container(
+            margin: const EdgeInsets.only(top: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(colors: [Color(0xFF061539), Color(0xFF0B2A6B), Color(0xFF1A44B4)]),
+              boxShadow: const [BoxShadow(color: Color(0x400B2A6B), blurRadius: 16, offset: Offset(0, 6))],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorPage())),
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 17, 12, 17),
+                  child: Row(children: [
+                    Icon(Icons.print_rounded, size: 30, color: Colors.white),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Print work', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                        Text('Flex to print, and Submit', style: TextStyle(fontSize: 13.5, color: Color(0xFFDCE6FF))),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: Colors.white),
+                  ]),
+                ),
+              ),
+            ),
+          ),
         if (x == null || mm == null)
           const Panel(
               top: 14,
@@ -1471,6 +1502,9 @@ AppBar blueBar(String t) => AppBar(
       toolbarHeight: 66,
       elevation: 0,
       scrolledUnderElevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.white,
+          systemNavigationBarIconBrightness: Brightness.dark),
       flexibleSpace: const DecoratedBox(decoration: BoxDecoration(gradient: topBlue)),
     );
