@@ -1555,7 +1555,7 @@ const barBlue = [Color(0xFF0F2A78), Color(0xFF0D266F)];
 AppBar blueBar(String t) => AppBar(
       title: Text(t, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: Colors.white)),
       foregroundColor: Colors.white,
-      backgroundColor: C.nv,
+      backgroundColor: barBlue.last,
       toolbarHeight: 66,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -1565,5 +1565,6 @@ AppBar blueBar(String t) => AppBar(
           systemNavigationBarIconBrightness: Brightness.dark),
       flexibleSpace: const DecoratedBox(
           decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: barBlue))),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: barBlue)),
+          child: SizedBox.expand()),
     );
