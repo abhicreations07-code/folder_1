@@ -933,7 +933,7 @@ class _GlowArc extends CustomPainter {
 /// A whole white page around the big round: the title on top, the round in the middle, small words at the end.
 class FacePage extends StatelessWidget {
   final String title, name;
-  final bool back, busy;
+  final bool back, busy, up; // [up]: the name stands close under the title
   final VoidCallback onScan;
   final Widget? note, end;
   final List<Widget> actions;
@@ -943,6 +943,7 @@ class FacePage extends StatelessWidget {
       this.name = '',
       this.back = true,
       this.busy = false,
+      this.up = false,
       required this.onScan,
       this.note,
       this.end,
@@ -963,7 +964,7 @@ class FacePage extends StatelessWidget {
                 child: IntrinsicHeight(
                   child: Column(children: [
                     SizedBox(
-                      height: 60,
+                      height: up ? 48 : 60,
                       child: Row(children: [
                         SizedBox(
                             width: 56,
@@ -981,7 +982,7 @@ class FacePage extends StatelessWidget {
                         SizedBox(width: 56, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: actions)),
                       ]),
                     ),
-                    const Spacer(flex: 3),
+                    if (!up) const Spacer(flex: 3),
                     if (name.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),

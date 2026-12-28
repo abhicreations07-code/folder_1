@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -87,7 +85,6 @@ class WhoPage extends StatelessWidget {
             ),
           ),
         );
-    final q = MediaQuery.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: darkIcons,
       child: Scaffold(
@@ -102,21 +99,21 @@ class WhoPage extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 22),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       SizedBox(
-                          height: 60,
-                          child: Navigator.canPop(context)
-                              ? Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: IconButton(
-                                      onPressed: () => Navigator.maybePop(context),
-                                      icon: const Icon(Icons.arrow_back_rounded, color: C.nv)))
-                              : null),
-                      const Spacer(flex: 2),
-                      Image.asset('assets/img/logo.png', height: min(118, q.size.height * .14), fit: BoxFit.contain),
-                      const Spacer(flex: 3),
-                      const SizedBox(height: 20),
-                      const Text('Who are you?',
+                        height: 48,
+                        child: Stack(alignment: Alignment.center, children: [
+                          Text(longDay(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                          if (Navigator.canPop(context))
+                            Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                    onPressed: () => Navigator.maybePop(context),
+                                    icon: const Icon(Icons.arrow_back_rounded, color: C.nv))),
+                        ]),
+                      ),
+                      Text(hello(),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.7)),
+                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.8)),
+                      const Spacer(flex: 3),
                       const SizedBox(height: 24),
                       one(false, 'Owner login', 'For daily attendance'),
                       one(true, 'Staff login', 'For daily attendance'),

@@ -548,7 +548,7 @@ Widget _go(BuildContext context, String t, Widget Function() page, {String note 
 
 /* ---------------- EVERY DAY: FIRST THE FACE ---------------- */
 
-String _hello() {
+String hello() {
   final h = DateTime.now().hour;
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
@@ -581,7 +581,8 @@ class DayGate extends StatelessWidget {
   Widget build(BuildContext context) => FacePage(
         back: false,
         title: longDay(),
-        name: '${_hello()}, $name',
+        name: hello(),
+        up: true,
         busy: busy,
         onScan: onScan,
         actions: actions,
