@@ -87,12 +87,9 @@ class _HomeTabState extends State<HomeTab> {
     final monthName = '${monFull[m - 1]} $y';
     final recent = st.sorted(st.bills).take(3).toList();
 
-    const blue = BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF0F2A78), Color(0xFF0D266F)],
-      ),
+    // the white of the title goes over softly into the page behind the card
+    const white = BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF6F8FC)]),
     );
     final topCard = Container(
                 decoration: BoxDecoration(
@@ -163,7 +160,7 @@ class _HomeTabState extends State<HomeTab> {
       if (widget.header != null)
         SliverToBoxAdapter(
           child: Container(
-            color: const Color(0xFF0F2A78),
+            color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: widget.header!,
           ),
@@ -175,11 +172,9 @@ class _HomeTabState extends State<HomeTab> {
             right: 0,
             top: -2, // under the name row's edge, so no thin line shows between them
             height: 100,
-            child: Container(
-              decoration: blue.copyWith(borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
-            ),
+            child: const DecoratedBox(decoration: white),
           ),
-          // the blue stays, the card swings with the rest
+          // the white stays, the card swings with the rest
           SwingBody(
             by: swing,
             child: Padding(
@@ -261,13 +256,13 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ),
     ]),
-      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Color(0xFF0F2A78))), // no thin line under the clock
-      // what goes under the clock melts into its blue, without a hard line
+      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Colors.white)), // no thin line under the clock
+      // what goes under the clock melts into its white, without a hard line
       Positioned(
         left: 0,
         right: 0,
         top: 0,
-        height: 13,
+        height: 20,
         child: IgnorePointer(
           child: ListenableBuilder(
             listenable: _sc,
@@ -280,7 +275,7 @@ class _HomeTabState extends State<HomeTab> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: const [0, .35, 1],
-                    colors: [for (final x in const [.7, .28, 0.0]) const Color(0xFF0F2A78).withValues(alpha: x * u)],
+                    colors: [for (final x in const [1.0, .8, 0.0]) Colors.white.withValues(alpha: x * u)],
                   ),
                 ),
               );
