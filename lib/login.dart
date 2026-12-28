@@ -93,8 +93,8 @@ class WhoPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const FaceStart(),
             const OrLine(),
-            one(false, 'Owner login', ''),
-            one(true, 'Staff login', ''),
+            one(false, 'Owner login', 'For daily attendance'),
+            one(true, 'Staff login', 'For daily attendance'),
           ]),
         ),
         if (!Navigator.canPop(context))
