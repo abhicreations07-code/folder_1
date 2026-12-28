@@ -198,10 +198,11 @@ class _HomeTabState extends State<HomeTab> {
           SwingBody(
             by: swing,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const RepaintBoundary(child: StaffToday()),
                 RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
+                const SizedBox(height: 14),
+                const RepaintBoundary(child: StaffToday()),
               ]),
             ),
           ),
