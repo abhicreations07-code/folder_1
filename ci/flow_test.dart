@@ -760,10 +760,10 @@ void main() {
     Future<void> swipe(double d) async {
       final h = await t.startGesture(t.getCenter(find.byType(ManageBoxes)));
       for (var i = 0; i < 12; i++) {
-        await h.moveBy(Offset(d / 12, 0));
+        await h.moveBy(Offset(d / 12, 0), timeStamp: Duration(milliseconds: 16 * i));
         await t.pump(const Duration(milliseconds: 16));
       }
-      await h.up();
+      await h.up(timeStamp: const Duration(milliseconds: 180));
       for (var i = 0; i < 70; i++) {
         await t.pump(const Duration(milliseconds: 16));
       }
