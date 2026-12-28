@@ -1,10 +1,10 @@
 {
- "build": 376,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-376/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-376/Maniraj-old-phones.apk",
+ "build": 377,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-377/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-377/Maniraj-old-phones.apk",
  "news": [
-  "Full bill: join bills made separately, with all details",
-  "One bill for all, or only one of them",
-  "Fitting charges for each size in one box"
+  "Printing: flex type, size, pass, qty and Submit",
+  "Shop statement, A4 PDF with every bill",
+  "New bill page: 2 in a line, refresh on home"
  ]
 }
