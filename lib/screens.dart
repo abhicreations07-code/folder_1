@@ -155,34 +155,35 @@ class _HomeTabState extends State<HomeTab> {
     return EdgeSwing(
       builder: (_, swing) => RefreshIndicator(
       color: C.nv,
-      edgeOffset: 40,
+      edgeOffset: 70, // under the name row
       onRefresh: () => refreshAll(context),
       child: CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
-      // Name row and card stay fixed; everything else scrolls under them.
-      PinnedHeaderSliver(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (widget.header != null)
-            Container(
-              color: const Color(0xFF0F2A78),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: widget.header!,
-            ),
-          Container(
-          color: const Color(0xFFF6F8FC),
-          child: Stack(children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 108,
-              child: Container(
-                decoration: blue.copyWith(
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
-              ),
-            ),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), child: Material(type: MaterialType.transparency, child: topCard)),
-          ]),
+      // Only the name row stays; the card and everything else go up under it.
+      if (widget.header != null)
+        PinnedHeaderSliver(
+          child: Container(
+            color: const Color(0xFF0F2A78),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: widget.header!,
+          ),
         ),
+      SliverToBoxAdapter(
+        child: Stack(children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 98,
+            child: Container(
+              decoration: blue.copyWith(borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
+            ),
+          ),
+          // the blue stays, the card swings with the rest
+          SwingBody(
+            by: swing,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: Material(type: MaterialType.transparency, child: topCard)),
+          ),
         ]),
       ),
       SliverPadding(
