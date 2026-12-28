@@ -73,7 +73,7 @@ class WhoPage extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
                       const SizedBox(height: 1),
-                      Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
+                      if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
                     ]),
                   ),
                   const Icon(Icons.chevron_right_rounded, size: 28, color: C.nv),
@@ -93,8 +93,8 @@ class WhoPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const FaceStart(),
             const OrLine(),
-            one(false, 'Owner login', 'Bills, stock, staff'),
-            one(true, 'Staff login', 'My attendance, salary'),
+            one(false, 'Owner login', ''),
+            one(true, 'Staff login', ''),
           ]),
         ),
         if (!Navigator.canPop(context))
@@ -146,7 +146,7 @@ class FaceStart extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(t, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv)),
-                          Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                          if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
                         ]),
                       ),
                       const Icon(Icons.chevron_right_rounded, color: C.nv),
@@ -160,8 +160,8 @@ class FaceStart extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('Face registration', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-              one(false, 'Owner', 'Only one, with one email'),
-              one(true, 'Staff', 'Operator, designer, worker. Owner approves.'),
+              one(false, 'Owner', ''),
+              one(true, 'Staff', ''),
             ]),
           ),
         );
@@ -183,7 +183,6 @@ class FaceStart extends StatelessWidget {
         const Text('Face Attendance',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-        const Text('Daily login and logout', textAlign: TextAlign.center, style: _noteStyle),
         const SizedBox(height: 14),
         BigBtn('Scan face', onTap: () => faceAttendance(context)),
         const SizedBox(height: 10),
