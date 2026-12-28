@@ -11,7 +11,8 @@ import 'data.dart';
 
 class _F {
   static pw.Font? r, m, s, b, x, k;
-  static pw.MemoryImage? printer, sig0, auto, autoP;
+  static pw.MemoryImage? printer, sig0;
+  static final work = <String, pw.MemoryImage>{};
   static Future<void> load() async {
     if (r != null) return;
     Future<pw.Font> f(String n) async => pw.Font.ttf(await rootBundle.load('assets/fonts/$n.ttf'));
@@ -22,8 +23,10 @@ class _F {
     x = await f('Inter-ExtraBold');
     k = await f('Inter-Black');
     printer = pw.MemoryImage((await rootBundle.load('assets/img/printer.jpg')).buffer.asUint8List());
-    auto = pw.MemoryImage((await rootBundle.load('assets/img/auto.png')).buffer.asUint8List());
-    autoP = pw.MemoryImage((await rootBundle.load('assets/img/k_autop.png')).buffer.asUint8List());
+    for (final k in workNames.keys) {
+      final f = k == 'mic' ? 'auto' : k == 'auto' ? 'k_autop' : 'k_$k';
+      work[k] = pw.MemoryImage((await rootBundle.load('assets/img/$f.png')).buffer.asUint8List());
+    }
     sig0 = pw.MemoryImage((await rootBundle.load('assets/img/signature.png')).buffer.asUint8List());
   }
 }
@@ -45,6 +48,8 @@ String _rs(double v) {
   final head = n.length <= 3 ? '' : n.substring(0, n.length - 3).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
   return '₹${v < 0 ? '-' : ''}${head.isEmpty ? '' : '$head,'}$tail${p.length > 1 ? '.${p[1]}' : ''}';
 }
+
+const _charged = ['Design', 'Transport', 'Fitting', 'Extra labour'];
 
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
     pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
@@ -278,7 +283,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
     line(
         '${++n}',
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-          pw.Image(it.auto ? _F.autoP! : _F.auto!, width: 26),
+          pw.Image(_F.work[it.k]!, width: it.mic || it.auto ? 26 : 24),
           pw.SizedBox(width: 7),
           pw.Expanded(
               child: it.m.trim().isEmpty
@@ -288,18 +293,33 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
                       pw.Text(it.d, style: _t(9.4, c: _g5)),
                     ])),
         ]),
-        txt(''),
-        '',
+        it.k == 'selfie' && Item(sz: it.o['sz'] ?? '').w > 0 ? dim(Item(sz: it.o['sz']!)) : txt(''),
+        it.k == 'selfie' && numOf(it.o['days']) > 0 ? '${trimNum(numOf(it.o['days']))} ${numOf(it.o['days']) == 1 ? 'day' : 'days'}' : '',
         '',
         '',
         more: true);
     final parts = [
       for (final l in it.micLines)
-        (l.name == 'Fuel' ? 'Fuel charges' : l.name, l.detail, l.flex == null ? txt('') : dim(l.flex!), l.qty, l.rate, l.amount),
+        (
+          l.name == 'Fuel' || (l.flex == null && !it.mic && !it.auto && it.k != 'selfie' && !l.name.contains(' ')) || _charged.contains(l.name)
+              ? '${l.name} charges'
+              : l.name,
+          l.detail,
+          l.flex == null || l.flex!.w <= 0 ? txt('') : dim(l.flex!),
+          l.qty,
+          l.rate,
+          l.amount
+        ),
       for (final c in it.ch)
         if (c.amount > 0)
-          (c.perDay ? nameOf(c) : micCharge(c.t), c.m.trim(), c.hasSize && c.sz.trim().isNotEmpty ? dim(Item(sz: c.sz)) : txt(''), qtyOf(c), numOf(c.r), c.amount),
+          (c.t == 'Item' ? (c.m.trim().isEmpty ? 'Other item' : c.m.trim()) : c.perDay ? nameOf(c) : micCharge(c.t), c.t == 'Item' ? '' : c.m.trim(), c.hasSize && c.sz.trim().isNotEmpty ? dim(Item(sz: c.sz)) : txt(''), qtyOf(c), numOf(c.r), c.amount),
     ];
+    if (it.k == 'selfie') {
+      // the items that were typed stand with the ticked ones, before the charges
+      final own = parts.sublist(it.micLines.length);
+      parts.removeRange(it.micLines.length, parts.length);
+      parts.insertAll(it.micLines.where((l) => boothItems.contains(l.name)).length, own);
+    }
     for (var k = 0; k < parts.length; k++) {
       final (l, d, sz, q, r, a) = parts[k];
       line('', part(l, d), sz, q, _rs(r), _rs(a), more: k < parts.length - 1);
@@ -322,8 +342,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
   for (final it in [
     ...b.items.where((i) => i.isFlex),
     ...b.items.where((i) => i.offset),
-    ...b.items.where((i) => i.mic),
-    ...b.items.where((i) => i.auto)
+    for (final k in workNames.keys) ...b.items.where((i) => i.k == k)
   ]) {
     if (!it.isFlex && !flexDone) {
       flexDone = true;

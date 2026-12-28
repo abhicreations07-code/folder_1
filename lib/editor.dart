@@ -45,15 +45,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 
   List<Item> _of(String k) => b.items.where((i) => i.k == k).toList();
   int _noOf(Item it) => _of(it.k).indexOf(it) + 1;
-  static const _word = {'flex': 'Flex', 'offset': 'Offset', 'mic': 'Mic', 'auto': 'Auto'};
+  static const _word = {
+    'flex': 'Flex', 'offset': 'Offset', 'mic': 'Mic', 'auto': 'Auto', //
+    'led': 'LED', 'cutout': 'Cutout', 'placard': 'Placards', 'selfie': 'Selfie'
+  };
 
   /// Only the chosen kind of work is on the page, until another one is asked for.
   bool _all = false;
   late String _kind;
   bool _show(String k) => _all || k == _kind;
   String _titleOf(Item it) => '${_word[it.k] ?? 'Flex'} ${_noOf(it)}';
-  bool _on(String k) => k == 'mic' ? b.micOn : k == 'auto' ? b.autoOn : k == 'offset' ? b.offOn : b.flexOn;
-  void _setOn(String k, bool v) => k == 'mic' ? b.micOn = v : k == 'auto' ? b.autoOn = v : k == 'offset' ? b.offOn = v : b.flexOn = v;
+  bool _on(String k) => b.on(k);
+  void _setOn(String k, bool v) => b.setOn(k, v);
   late final _adv = TextEditingController(text: b.adv); // the same advance in the mic work and in the payment box
 
   void _toFlexTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -66,7 +69,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   void _next(String k) {
     final was = _edit ? null : _cur;
     if (was != null && was.empty && was.k == k) {
-      toast(context, k == 'flex' ? 'Enter this flex first' : k == 'mic' ? 'Enter this announcement first' : k == 'auto' ? 'Enter this publicity first' : 'Enter this offset work first');
+      toast(context, k == 'flex' ? 'Enter this flex first' : k == 'mic' ? 'Enter this announcement first' : k == 'offset' ? 'Enter this offset work first' : 'Enter this work first');
       return;
     }
     setState(() {
@@ -92,6 +95,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   static Item _fresh(String k) => switch (k) {
         'mic' => Item(k: k, d: micName, o: {'voice': 'Male', 'pf': 'MP3', 'pq': '1', 'aq': '1', 'ad': '1', 'sides': '3', 'flex': '1'}),
         'auto' => Item(k: k, d: autoName, o: {'aq': '1', 'ad': '1', 'sides': '3', 'flex': '1'}),
+        'selfie' => Item(k: k, d: workNames[k]!, o: {'days': '1'}),
+        'led' || 'cutout' || 'placard' => Item(k: k, d: workNames[k]!, o: {'q': '1'}),
         _ => Item(k: k),
       };
 
@@ -243,8 +248,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     b.tidy();
     b.items.removeWhere((x) => !x.isFlex && x.empty);
     if (!b.items.any((x) => x.offset)) b.offOn = false;
-    if (!b.items.any((x) => x.mic)) b.micOn = false;
-    if (!b.items.any((x) => x.auto)) b.autoOn = false;
+    for (final k in workNames.keys) {
+      if (!b.items.any((x) => x.k == k)) b.setOn(k, false);
+    }
     if (widget.isNew && !widget.draft && kinds.containsKey(widget.kind) && widget.kind != 'flex') {
       b.items = [_fresh(widget.kind)];
       b.flexOn = false;
@@ -317,8 +323,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       b.flexOn = true;
     }
     if (!b.items.any((i) => i.offset)) b.offOn = false;
-    if (!b.items.any((i) => i.mic)) b.micOn = false;
-    if (!b.items.any((i) => i.auto)) b.autoOn = false;
+    for (final k in workNames.keys) {
+      if (!b.items.any((i) => i.k == k)) b.setOn(k, false);
+    }
     await Store.i.put(b);
     await Store.i.dropDraft(b.id);
     if (!mounted) return;
@@ -397,9 +404,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                 ? 'Bill ${b.billNo}'
                 : _all
                     ? 'New bill'
-                    : _kind == 'auto'
-                        ? autoName
-                        : '${_word[_kind]} Bill',
+                    : const ['flex', 'offset', 'mic'].contains(_kind)
+                        ? '${_word[_kind]} Bill'
+                        : workNames[_kind]!,
             style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
         actions: [
           if (!widget.isNew)
@@ -972,7 +979,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
                 ]),
               ),
-          if (_cur == null && (b.flexOn || b.offOn || b.micOn || b.autoOn))
+          if (_cur == null && _word.keys.any(_on))
             for (final row in _addRows())
               Padding(
                 padding: const EdgeInsets.only(bottom: 9),
@@ -987,10 +994,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             ('offset', 'Offset printing', 'Cards · books · pamphlets', Icons.style_outlined),
             ('mic', micName, 'Voice · auto · battery', null),
             ('auto', autoName, 'Frame · flex on the auto', null),
+            ('led', 'LED Work', 'Boards · letters', null),
+            ('cutout', 'Cutout Work', 'Flex · vinyl · wood · iron', null),
+            ('placard', 'Placards', 'Hand boards', null),
+            ('selfie', 'Selfie Booth', 'Choose the items', null),
           ])
             if (_show(k)) ...[
               if (_all) const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
-              _workSwitch(t, sub, ic, _on(k), (v) => _useKind(k, v), img: k == 'mic' ? 'auto' : 'k_autop'),
+              _workSwitch(t, sub, ic, _on(k), (v) => _useKind(k, v), img: _img(k)),
             ],
           if (!_all) ...[
             const SizedBox(height: 6),
@@ -1002,11 +1013,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         _box('Total & payment', [
           for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
           _totalBox('Total amount', t.grand, big: true, [
-            if (b.offOn || b.micOn || b.autoOn) ...[
+            if (b.offOn || workNames.keys.any(_on)) ...[
               if (b.flexOn) ('Flex printing', b.items.where((i) => i.isFlex).fold(0.0, (a, i) => a + i.total)),
               if (b.offOn) ('Offset printing', _of('offset').fold(0.0, (a, i) => a + i.total)),
-              if (b.micOn) (micName, _of('mic').fold(0.0, (a, i) => a + i.total)),
-              if (b.autoOn) (autoName, _of('auto').fold(0.0, (a, i) => a + i.total)),
+              for (final e in workNames.entries)
+                if (_on(e.key)) (e.value, b.sumOf(e.key)),
               ('Other charges', b.charges.fold(0.0, (a, c) => a + c.amount) + t.iron + t.other),
             ] else ...[
               ('Work', t.flex),
@@ -1140,6 +1151,12 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
       );
 
+  static const _tint = {
+    'offset': Color(0xFF7C3AED), 'mic': Color(0xFFDC2626), 'auto': Color(0xFF16A34A), 'led': Color(0xFF0891B2), //
+    'cutout': Color(0xFFEA580C), 'placard': Color(0xFF0D9488), 'selfie': Color(0xFFDB2777)
+  };
+  static String _img(String k) => k == 'mic' ? 'auto' : k == 'auto' ? 'k_autop' : 'k_$k';
+
   Widget _workSwitch(String t, String sub, IconData? ic, bool v, ValueChanged<bool> on, {String img = 'auto'}) => Row(children: [
         Container(
           width: 40,
@@ -1165,7 +1182,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
       ]);
 
-  String _chargeName(List<String> types, String t) => types == micCharges || types == autoCharges ? micCharge(t) : chargeNames[t] ?? t;
+  String _chargeName(List<String> types, String t) => workCharges.containsValue(types) ? micCharge(t) : chargeNames[t] ?? t;
 
   /// The flex charges come in two groups: the labour in a list, the rest as small boxes under it.
   Future<String?> _pickCharge(List<String> types, String cur) {
@@ -1382,14 +1399,15 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ]),
       );
 
-  List<String> _chargesOf(Item it) => it.auto ? autoCharges : it.mic ? micCharges : it.offset ? offsetCharges : chargeTypes;
+  List<String> _chargesOf(Item it) => it.parts ? workCharges[it.k]! : it.offset ? offsetCharges : chargeTypes;
 
   /// One charge: its name, then size, how many and price. [it] is the flex it belongs to.
   Widget _chargeCard(List<Charge> list, int i, Item? it) {
     final c = list[i];
     final other = it == null;
     const gap = SizedBox(width: 8);
-    final what = c.t == 'Other' && it != null; // what it is for is typed
+    final sole = it != null && it.parts && _chargesOf(it).length == 1; // nothing to choose from
+    final what = (c.t == 'Other' || sole) && it != null; // what it is for is typed
     final remove = TextButton(
       onPressed: () => setState(() => list.removeAt(i)),
       child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
@@ -1406,7 +1424,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                 child: Text(c.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv))),
             remove,
           ])
-        else
+        else if (!sole)
         _pickField('Charge', _chargeName(_chargesOf(it), c.t), () async {
           final v = await _pickCharge(_chargesOf(it), c.isPoleBuy ? 'Sticks rent' : c.t);
           if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
@@ -1437,7 +1455,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             ],
           ]),
         ],
-        SizedBox(height: other ? 8 : 15),
+        SizedBox(height: other ? 8 : sole ? 2 : 15),
         if (what) ...[
           TextFormField(
             key: const ValueKey('what'),
@@ -1446,7 +1464,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             textCapitalization: TextCapitalization.sentences,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: _cellDec('What is it for?', 'Night work'),
+            decoration: _cellDec(
+                switch (c.t) { 'Extra fitting' when sole => 'What is needed?', 'Item' => 'Item name', _ => 'What is it for?' },
+                switch (c.t) { 'Extra fitting' when sole => 'Clamps, wire', 'Item' => 'Name board', _ => 'Night work' }),
           ),
           const SizedBox(height: 15),
         ],
@@ -1466,7 +1486,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
               (v) => c.r = v),
         ]),
         const SizedBox(height: 11),
-        _amountBar(what && c.qty == 1 ? 'Other charges' : '${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
+        _amountBar(what && c.qty == 1 ? (c.t == 'Item' ? 'Item' : _chargeName(const [], c.t)) : '${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
         if (!other) Align(alignment: Alignment.centerRight, child: remove),
       ]),
     );
@@ -1487,7 +1507,27 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 
   List<List<String>> _addRows() {
     final l = _word.keys.where(_on).toList();
-    return l.length == 4 ? [l.sublist(0, 2), l.sublist(2)] : [l];
+    if (l.length == 4) return [l.sublist(0, 2), l.sublist(2)];
+    return [for (var i = 0; i < l.length; i += 3) l.skip(i).take(3).toList()];
+  }
+
+  Widget _workForm(Item it) {
+    final key = ValueKey('mic${identityHashCode(it)}'), first = it == _cur ? _firstField : null;
+    void changed() => setState(() {});
+    void adv(String v) => setState(() => b.adv = v);
+    final bal = b.t.bal, alone = b.items.where(b.useItem).length == 1, types = _chargesOf(it);
+    final extra = [
+      for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
+      const SizedBox(height: 14),
+      if (types.length > 1)
+        _addCharge('+ Add charge', types, it.ch)
+      else
+        _addBtn(switch (it.k) { 'led' => 'Add tool', 'selfie' => 'Add item', _ => 'Add charge' },
+            () => setState(() => it.ch.add(Charge(t: types.first)))),
+    ];
+    return it.mic || it.auto
+        ? MicForm(key: key, it: it, first: first, changed: changed, adv: _adv, onAdv: adv, bal: bal, alone: alone, extra: extra)
+        : WorkForm(key: key, it: it, first: first, changed: changed, adv: _adv, onAdv: adv, bal: bal, alone: alone, extra: extra);
   }
 
   /// The finished flexes in one drop-down, the offset works in another, then the open one.
@@ -1532,7 +1572,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                     height: 34,
                     margin: const EdgeInsets.only(right: 11),
                     decoration: BoxDecoration(
-                        color: flex ? C.v : k == 'mic' ? const Color(0xFFDC2626) : k == 'auto' ? const Color(0xFF16A34A) : const Color(0xFF7C3AED), borderRadius: BorderRadius.circular(9))),
+                        color: flex ? C.v : _tint[k] ?? C.v, borderRadius: BorderRadius.circular(9))),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(n == 1 ? '${_titleOf(l.first)}  ·  ${_nameOf(l.first)}' : '${_titleOf(l.first)} - ${_noOf(l.last)}',
@@ -1549,7 +1589,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                                     ? '$n auto ${n == 1 ? 'publicity' : 'publicities'} added'
                                 : k == 'mic'
                                     ? '$n ${n == 1 ? 'announcement' : 'announcements'} added'
-                                    : '$n offset ${n == 1 ? 'work' : 'works'} added',
+                                    : '$n ${k == 'offset' ? 'offset ' : ''}${n == 1 ? 'work' : 'works'} added',
                         style: const TextStyle(fontSize: 12.5, color: C.mute)),
                   ]),
                 ),
@@ -1846,7 +1886,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           if (it.parts)
             Padding(
                 padding: const EdgeInsets.only(right: 10),
-                child: Image.asset('assets/img/${it.auto ? 'k_autop' : 'auto'}.png', width: 42)),
+                child: Image.asset('assets/img/${_img(it.k)}.png', width: 42)),
           Text('${edit ? 'Edit ' : ''}${it.parts ? it.d : it.offset ? 'Offset' : 'Flex'} $no',
               style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.ink, fontWeight: FontWeight.w600)),
           const Spacer(),
@@ -1858,22 +1898,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ]),
         const SizedBox(height: 10),
         if (pick) _offsetPick(it) else ...[
-        if (it.parts)
-          MicForm(
-            key: ValueKey('mic${identityHashCode(it)}'),
-            it: it,
-            first: it == _cur ? _firstField : null,
-            changed: () => setState(() {}),
-            adv: _adv,
-            onAdv: (v) => setState(() => b.adv = v),
-            bal: b.t.bal,
-            alone: b.items.where(b.useItem).length == 1,
-            extra: [
-              for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
-              const SizedBox(height: 14),
-              _addCharge('+ Add charge', _chargesOf(it), it.ch),
-            ],
-          )
+        if (it.parts) _workForm(it)
         else ...[
         if (it.offset && !typed)
           _pickField('Work type', it.d, () async {
