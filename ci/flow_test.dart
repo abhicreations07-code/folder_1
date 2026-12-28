@@ -10,7 +10,7 @@ import 'package:maniraj/data.dart';
 import 'package:maniraj/screens.dart';
 import 'package:maniraj/sheets.dart';
 import 'package:maniraj/ui.dart';
-import 'package:maniraj/main.dart' show Shell;
+import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
 import 'package:maniraj/printing.dart';
@@ -660,6 +660,7 @@ void main() {
     t.view.physicalSize = const Size(1080, 4560);
     t.view.devicePixelRatio = 2.75;
     debugDisableShadows = false;
+    app0.firstOpenToday = false; // no welcome box over the page
     final d = todayStr();
     await t.runAsync(() async {
       await Store.i.clearAll();
@@ -670,7 +671,7 @@ void main() {
             items: [Item(d: 'Star Flex', sz: sz, q: '1', r: r, m: c)]));
       }
     });
-    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: const Shell())));
+    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: const app0.Shell())));
     await t.pump(const Duration(milliseconds: 100));
     await t.runAsync(() async {
       for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
