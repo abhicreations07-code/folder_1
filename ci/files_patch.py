@@ -26,6 +26,15 @@ class MainActivity : FlutterActivity() {
                 "whatsapps" -> result.success(listOf("com.whatsapp", "com.whatsapp.w4b").filter {
                     packageManager.getLaunchIntentForPackage(it) != null
                 })
+                "install" -> try {
+                    val uri = FileProvider.getUriForFile(this, "$packageName.bills", File(call.argument<String>("path")!!))
+                    startActivity(Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("install", e.message, null)
+                }
                 "send" -> try {
                     val mime = call.argument<String>("mime")!!
                     val uri = FileProvider.getUriForFile(this, "$packageName.bills", File(call.argument<String>("path")!!))
@@ -50,7 +59,7 @@ class MainActivity : FlutterActivity() {
 
 os.makedirs(A + 'res/xml', exist_ok=True)
 open(A + 'res/xml/bill_files.xml', 'w').write(
-    '<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="bills" path="bills/"/></paths>\n')
+    '<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="bills" path="bills/"/><cache-path name="update" path="update/"/></paths>\n')
 
 M = A + 'AndroidManifest.xml'
 s = open(M).read()
@@ -61,6 +70,7 @@ if '.bills"' not in s:
         </provider>
     </application>''' % pkg, 1)
     assert '<queries>' in s
+    s = s.replace('<queries>', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <queries>', 1)
     s = s.replace('<queries>', '<queries>\n        <package android:name="com.whatsapp"/>\n        <package android:name="com.whatsapp.w4b"/>', 1)
     open(M, 'w').write(s)
 

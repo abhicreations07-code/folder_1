@@ -113,10 +113,14 @@ class Item {
 
   /// Charges that belong to this work: frame, fitting, gumming...
   List<Charge> ch;
-  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch})
+
+  /// Offset work: copies, paper, sides... by the names in [offsetSpecs].
+  Map<String, String> o;
+  Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch, Map<String, String>? o})
       : don = don ?? dp.isNotEmpty,
         con = con ?? (ch ?? const []).isNotEmpty,
-        ch = ch ?? [];
+        ch = ch ?? [],
+        o = o ?? {};
   bool get perSqft => !offset && u == 'sq';
 
   /// How many flexes of this size (left empty = 1).
@@ -131,7 +135,9 @@ class Item {
   double get total => amount + design + charges;
 
   /// Nothing typed in it yet.
-  bool get empty => d.trim().isEmpty && m.trim().isEmpty && sz.trim().isEmpty && numOf(r) == 0 && total == 0;
+  bool get empty => offset
+      ? m.trim().isEmpty && numOf(q) == 0 && numOf(r) == 0 && total == 0
+      : d.trim().isEmpty && m.trim().isEmpty && sz.trim().isEmpty && numOf(r) == 0 && total == 0;
 
   /// "Birthday - Ravi (Flex Banner)"
   String get title {
@@ -148,8 +154,36 @@ class Item {
   }
 
   double get area => offset ? 0 : w * h * pieces;
-  double get amount => offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
-  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': r, 'k': k, 'q': q, 'u': u, if (m.isNotEmpty) 'm': m,
+  /// The price typed is for all of them together (1000 cards for 450), not for one.
+  bool get lot => offset && u == 'lot';
+  OffsetSpec? get spec => offset ? offsetSpecs[d.trim()] : null;
+
+  /// Offset size as it is printed: "A4", "3.5 × 2 in".
+  String get offSize {
+    final p = RegExp(r'([\d.]+)\s*[x×X*]\s*([\d.]+)').firstMatch(sz);
+    return p == null ? sz.trim() : '${p.group(1)} × ${p.group(2)} in';
+  }
+
+  /// Last number of the bill books: 10 books of 50 from 101 go up to 600.
+  int get lastNo {
+    final a = numOf(o['no']).round(), n = (numOf(q) * numOf(o['sets'])).round();
+    return a > 0 && n > 0 ? a + n - 1 : 0;
+  }
+
+  /// What was chosen for this offset work, two on a line, for the bill.
+  List<String> get offLines {
+    final l = <String>[
+      for (final f in [for (final row in spec?.rows ?? const <List<OffsetField>>[]) ...row])
+        if (f.k != 'sz' && (o[f.k] ?? '').trim().isNotEmpty)
+          f.k == 'no' && lastNo > 0 ? 'No. ${o['no']!.trim()} to $lastNo' : f.show.replaceAll('%', o[f.k]!.trim()),
+    ];
+    return [for (var i = 0; i < l.length; i += 2) l.skip(i).take(2).join(', ')];
+  }
+
+  double get amount => lot ? numOf(r) : offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
+  // A price for all is also written as a price for one, so that an older app shows the same total.
+  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': lot && numOf(q) > 0 ? '${numOf(r) / numOf(q)}' : r, 'k': k,
+        'q': lot && numOf(q) == 0 ? '1' : q, 'u': lot ? 'pc' : u, if (lot) 'lot': r, if (o.isNotEmpty) 'o': o, if (m.isNotEmpty) 'm': m,
         if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, 'don': don, if (ch.isNotEmpty) 'con': con, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
@@ -157,10 +191,11 @@ class Item {
     return Item(
         d: (m['d'] ?? '').toString(),
         sz: sz,
-        r: (m['r'] ?? '').toString(),
+        r: (m['lot'] ?? m['r'] ?? '').toString(),
         k: (m['k'] ?? 'flex').toString(),
         q: (m['q'] ?? '').toString(),
-        u: (m['u'] ?? 'sq').toString(),
+        u: m['lot'] != null ? 'lot' : (m['u'] ?? 'sq').toString(),
+        o: {for (final e in ((m['o'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'},
         m: (m['m'] ?? '').toString(),
         dz: (m['dz'] ?? '').toString(),
         dp: (m['dp'] ?? '').toString(),
@@ -169,6 +204,105 @@ class Item {
         ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList());
   }
 }
+
+/// One box of an offset work. [show] is how it is printed on the bill, % being what was chosen.
+class OffsetField {
+  final String k, label, show;
+  final List<String> opts; // empty: typed
+  final bool number;
+  const OffsetField(this.k, this.label, {this.show = '%', this.opts = const [], this.number = false});
+}
+
+/// Which boxes each offset work needs.
+class OffsetSpec {
+  final String who, qty, one; // "Printed for", "Books", "book"
+  final bool lot; // one price for all
+  final List<List<OffsetField>> rows;
+  final Map<String, String> first; // filled in at the start
+  const OffsetSpec(this.who, this.qty, this.one, this.rows, {this.lot = false, this.first = const {}});
+}
+
+const _colours = ['Single colour', 'Two colour', 'Multi colour'];
+const _sides = ['One side', 'Both sides'];
+const _papers = ['70 GSM', '80 GSM', '90 GSM', '100 GSM', '130 GSM', '170 GSM', '250 GSM', '300 GSM'];
+const _sheetSizes = ['A3', 'A4', 'A5', 'A6'];
+
+const offsetSpecs = <String, OffsetSpec>{
+  'Bill Books': OffsetSpec('Printed for (shop name)', 'Books', 'book', [
+    [
+      OffsetField('sz', 'Size', opts: ['A4', 'A5', 'A6', '1/3', '1/4', '1/5', '1/6', '1/8']),
+      OffsetField('copy', 'Copies', show: '% copy', opts: ['Single', '1 + 1', '1 + 2', '1 + 3'])
+    ],
+    [
+      OffsetField('sets', 'Sets per book', show: '% sets per book', opts: ['25', '50', '100']),
+      OffsetField('no', 'Number from', show: 'No. from %', number: true)
+    ],
+    [OffsetField('col', 'Colour', opts: _colours)],
+  ], first: {'sz': 'A4', 'copy': '1 + 1', 'sets': '50', 'col': 'Single colour'}),
+  'Visiting Cards': OffsetSpec('Name', 'Cards', 'card', [
+    [OffsetField('sz', 'Size (inch)'), OffsetField('side', 'Sides', opts: _sides)],
+    [
+      OffsetField('fin', 'Finish',
+          opts: ['Plain', 'Gloss lamination', 'Matt lamination', 'Velvet', 'Spot UV', 'PVC', 'Texture'])
+    ],
+  ], lot: true, first: {'sz': '3.5 x 2'}),
+  'Wedding Cards': OffsetSpec('Names', 'Cards', 'card', [
+    [OffsetField('model', 'Card model no.', show: 'Model no. %'), OffsetField('sz', 'Size (inch)')],
+    [OffsetField('env', 'Envelope', opts: ['With envelope', 'Without envelope'])],
+  ]),
+  'Calendars': OffsetSpec('Printed for (shop name)', 'Calendars', 'calendar', [
+    [OffsetField('type', 'Type', show: '% calendar', opts: ['Wall', 'Table']), OffsetField('sz', 'Size (inch)')],
+    [
+      OffsetField('sheet', 'Sheets', opts: ['1 sheet', '4 sheets', '6 sheets', '12 sheets']),
+      OffsetField('year', 'Year', show: 'Year %', number: true)
+    ],
+  ]),
+  'Pamphlets': OffsetSpec('Printed for', 'Quantity', 'pamphlet', [
+    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('paper', 'Paper', opts: _papers)],
+    [OffsetField('side', 'Sides', opts: _sides), OffsetField('col', 'Colour', opts: _colours)],
+  ], lot: true),
+  'Brochures': OffsetSpec('Printed for', 'Quantity', 'brochure', [
+    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('paper', 'Paper', opts: _papers)],
+    [OffsetField('fold', 'Fold', opts: ['No fold', '2 fold', '3 fold', '4 fold'])],
+  ], lot: true),
+  'Letter Heads': OffsetSpec('Printed for', 'Quantity', 'letter head', [
+    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('paper', 'Paper', opts: _papers)],
+    [OffsetField('col', 'Colour', opts: _colours)],
+  ], lot: true),
+  'Envelopes': OffsetSpec('Printed for', 'Quantity', 'envelope', [
+    [
+      OffsetField('sz', 'Size (inch)', opts: ['9 x 4', '10 x 4.5', '11 x 5', '10 x 8', '12 x 10', '16 x 12']),
+      OffsetField('col', 'Colour', opts: _colours)
+    ],
+    [OffsetField('paper', 'Paper', opts: _papers)],
+  ], lot: true),
+  'ID Cards': OffsetSpec('School / office', 'Cards', 'card', [
+    [OffsetField('type', 'Type', opts: ['PVC', 'Paper laminated']), OffsetField('side', 'Sides', opts: _sides)],
+    [OffsetField('tag', 'Tag', opts: ['With tag and holder', 'With tag', 'With holder', 'Card only'])],
+  ]),
+  'Stickers': OffsetSpec('Printed for', 'Quantity', 'sticker', [
+    [
+      OffsetField('sz', 'Size (inch)'),
+      OffsetField('shape', 'Shape', opts: ['Square', 'Round', 'Oval', 'Die cut'])
+    ],
+    [OffsetField('mat', 'Material', opts: ['Paper', 'Vinyl', 'Transparent'])],
+  ], lot: true),
+  'Posters': OffsetSpec('Printed for', 'Quantity', 'poster', [
+    [
+      OffsetField('sz', 'Size (inch)', opts: ['12 x 18', '18 x 23', '19 x 25', '20 x 30']),
+      OffsetField('paper', 'Paper', opts: _papers)
+    ],
+    [OffsetField('side', 'Sides', opts: _sides)],
+  ], lot: true),
+};
+
+/// Boxes of an offset work that is not in the list, and of old bills.
+const offsetOther = OffsetSpec('Details (what is it for?)', 'Quantity', 'piece', [
+  [OffsetField('sz', 'Size')]
+]);
+
+/// Extra charges that offset work can have.
+const offsetCharges = ['Transport', 'Packing', 'Binding', 'Lamination', 'Cutting', 'Folding', 'Plate', 'Urgent work', 'Other'];
 
 class Charge {
   String t, sz, q, r, d;
@@ -242,6 +376,13 @@ const chargeNames = {
   'Sticks rent': 'Wooden poles Rent / Buy',
   'Sticks buy': 'Wooden poles Rent / Buy',
   'Transport': 'Transport charges',
+  'Packing': 'Packing charges',
+  'Binding': 'Binding charges',
+  'Lamination': 'Lamination charges',
+  'Cutting': 'Cutting charges',
+  'Folding': 'Folding charges',
+  'Plate': 'Plate charges',
+  'Urgent work': 'Urgent work charges',
   'Labour work': 'Labour work charges',
   'Rent': 'Iron frame rent charges',
   'Removing': 'Removing charges',

@@ -15,6 +15,7 @@ import 'ui.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
+import 'update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,8 +27,10 @@ Future<void> main() async {
   final today = todayStr();
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);
+  updater.splash = firstOpenToday;
   runApp(const ManirajApp());
   cloud.start();
+  updater.start();
 }
 
 bool firstOpenToday = true;
@@ -37,6 +40,7 @@ class ManirajApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Maniraj Flex Printing',
+        navigatorKey: updNav,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
         home: firstOpenToday ? const Splash() : startPage(),
@@ -73,6 +77,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
   void _go() {
     if (gone) return;
     gone = true;
+    updater.splash = false;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 600),
       pageBuilder: (_, __, ___) => startPage(),

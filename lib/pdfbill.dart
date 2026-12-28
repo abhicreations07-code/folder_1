@@ -150,7 +150,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   // PARTICULARS: what it is for, and the work beside it in small letters inside brackets
   String work(Item i) => i.d.trim().isEmpty
       ? (i.offset ? 'Offset printing' : 'Flex printing')
-      : (i.offset ? '${i.d.trim()} - Offset printing' : i.d.trim());
+      : i.d.trim();
   const side = 9.0;
 
   pw.Widget txt(String s, {double fs = 11.5, pw.Font? f, PdfColor? c}) => s.startsWith('₹') // long amounts shrink
@@ -186,7 +186,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     pw.TableRow(children: [
       head('S.NO.', center: true),
       head('PARTICULARS'),
-      head('SIZE (FT)', center: true),
+      head(b.items.any((i) => !i.offset && b.useItem(i) && i.w > 0) ? 'SIZE (FT)' : 'SIZE', center: true),
       head('QTY.', center: true),
       head('RATE', right: true),
       head('AMOUNT', right: true),
@@ -299,16 +299,21 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     if (!blank) {
       line(
           '$n',
-          name(it.m.trim(), work(it)),
+          it.offLines.isEmpty
+              ? name(it.m.trim(), work(it))
+              : pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  name(it.m.trim(), work(it)),
+                  for (final x in it.offLines) pw.Padding(padding: const pw.EdgeInsets.only(top: 3), child: part(x)),
+                ]),
           it.offset
-              ? txt('—')
+              ? pw.FittedBox(fit: pw.BoxFit.scaleDown, child: txt(it.offSize.isEmpty ? '—' : it.offSize, fs: 11.2))
               : (b.showFt && it.w * it.h > 0
                   ? pw.FittedBox(
                       fit: pw.BoxFit.scaleDown,
                       child: txt('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)}'))
                   : dim(it)),
           it.offset ? trimNum(numOf(it.q)) : (it.perSqft ? '${trimNum(it.area)} sq.ft' : trimNum(it.pieces)),
-          _rs(numOf(it.r)),
+          it.lot ? '—' : _rs(numOf(it.r)),
           _rs(it.amount),
           more: subs.isNotEmpty);
     }
