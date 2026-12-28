@@ -36,6 +36,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   bool _edit = false; // the open one is an earlier flex
   bool _listOpen = false;
   final _flexTop = GlobalKey();
+  final _firstField = FocusNode(); // of the open flex
 
   List<Item> get _flexes => b.items.where((i) => !i.offset).toList();
   int _noOf(Item it) => _flexes.indexOf(it) + 1;
@@ -52,7 +53,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       toast(context, 'Enter this flex first');
       return;
     }
-    FocusScope.of(context).unfocus();
     setState(() {
       final it = Item();
       b.items.add(it);
@@ -61,7 +61,13 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       _back = null;
       _edit = _listOpen = false;
     });
-    _toFlexTop();
+    // the new flex takes the same place, ready for typing at once
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final c = _flexTop.currentContext;
+      if (c != null) Scrollable.ensureVisible(c);
+      _firstField.requestFocus();
+    });
   }
 
   void _doneFlex() {
@@ -173,6 +179,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     if (fx.isNotEmpty && (widget.isNew || (fx.length == 1 && fx.first.empty))) _cur = fx.last;
     _start = jsonEncode(b.toJson());
     WidgetsBinding.instance.addObserver(this);
+    if (widget.draft && _cur != null) _toFlexTop(); // where it was left
     _auto = Timer.periodic(const Duration(seconds: 2), (_) => _autoSave());
   }
 
@@ -189,6 +196,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   void dispose() {
     _auto?.cancel();
     _scroll.dispose();
+    _firstField.dispose();
     WidgetsBinding.instance.removeObserver(this);
     for (final c in _items) {
       c.$1.dispose();
@@ -249,6 +257,35 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     );
   }
 
+  /// Total and Save, always under the form (above the keyboard while typing).
+  Widget _saveBar(Totals t) {
+    final typing = MediaQuery.of(context).viewInsets.bottom > 0;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFDDE4F0))),
+        boxShadow: [BoxShadow(color: Color(0x140B2A6B), blurRadius: 10, offset: Offset(0, -3))],
+      ),
+      padding: EdgeInsets.fromLTRB(18, typing ? 6 : 11, 16, (typing ? 6 : 11) + MediaQuery.of(context).padding.bottom),
+      child: Row(children: [
+        Expanded(
+          flex: 10,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Total Amount', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: C.mute, height: 1.2)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(inrC(t.grand),
+                  style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: C.nv, height: 1.2)),
+            ),
+          ]),
+        ),
+        const SizedBox(width: 14),
+        Expanded(flex: 9, child: PrimaryBtn('Save bill', onTap: _save)),
+      ]),
+    );
+  }
+
   Widget _page(Totals t) {
     return Scaffold(
       backgroundColor: C.bg,
@@ -273,27 +310,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
             ),
-          // always in sight, also above the keyboard
-          Padding(
-            padding: const EdgeInsets.only(left: 4, right: 18),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 170),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text('Total Amount',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white, height: 1.25)),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(inrC(t.grand),
-                        style: const TextStyle(
-                            fontSize: 23, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2)),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const SizedBox(width: 6),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(58),
@@ -354,10 +371,16 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ),
         ),
       ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
-        child: tab == 0 ? _form(t) : _preview(),
-      ),
+      // the form stays behind the preview, so it is still at the same place afterwards
+      body: Column(children: [
+        Expanded(
+          child: Stack(fit: StackFit.expand, children: [
+            Offstage(offstage: tab != 0, child: TickerMode(enabled: tab == 0, child: _form(t))),
+            if (tab == 1) _preview(),
+          ]),
+        ),
+        if (tab == 0) _saveBar(t),
+      ]),
       bottomNavigationBar: tab == 0 ? null : Container(
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
         padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
@@ -687,7 +710,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     return ListView(
       key: const ValueKey('form'),
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(16, 14, 16, 30 + MediaQuery.of(context).padding.bottom),
+      padding: EdgeInsets.fromLTRB(16, 14, 16, 30),
       children: [
         // GST + signature switches
         Container(
@@ -849,8 +872,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                       color: t.bal <= 0 && t.grand > 0 ? C.ok : C.red)),
             ]),
           ),
-          const SizedBox(height: 16),
-          PrimaryBtn('Save bill', onTap: _save),
         ]),
         _box('For shop only · not in PDF', bg: const Color(0xFFF7F9FE), [
           _dd('Payment mode', ['Cash', 'UPI / PhonePe / GPay', 'Bank transfer'].contains(b.pMode) ? b.pMode : 'Cash',
@@ -1320,6 +1341,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         const SizedBox(height: 10),
         TextField(
           controller: c.$1,
+          focusNode: it == _cur ? _firstField : null,
           onChanged: (v) => setState(() => it.d = v),
           textCapitalization: TextCapitalization.sentences,
           autocorrect: false,
