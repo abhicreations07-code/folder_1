@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -47,20 +46,6 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   String mv = todayStr().substring(0, 7);
   final _sc = ScrollController();
-  final _pinKey = GlobalKey();
-  final _manageKey = GlobalKey();
-
-  /// Furthest the home page may scroll: "Manage" sits just under the pinned card.
-  double _cap() {
-    // sizes cannot be asked for while the page is being laid out
-    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) return double.infinity;
-    final pb = _pinKey.currentContext?.findRenderObject() as RenderBox?;
-    final mb = _manageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (pb == null || mb == null || !pb.attached || !mb.attached || !_sc.hasClients) return double.infinity;
-    final pinBottom = pb.localToGlobal(Offset.zero).dy + pb.size.height;
-    final manTop = mb.localToGlobal(Offset.zero).dy;
-    return max(0.0, _sc.offset + manTop - pinBottom);
-  }
 
   @override
   void dispose() {
@@ -173,10 +158,10 @@ class _HomeTabState extends State<HomeTab> {
       onRefresh: () => refreshAll(context),
       child: ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-      child: CustomScrollView(controller: _sc, physics: _CapPhysics(_cap, parent: const AlwaysScrollableScrollPhysics()), slivers: [
+      child: CustomScrollView(controller: _sc, physics: const _LightSwing(parent: AlwaysScrollableScrollPhysics()), slivers: [
       // Name row and card stay fixed; everything else scrolls under them.
       PinnedHeaderSliver(
-        child: Column(key: _pinKey, mainAxisSize: MainAxisSize.min, children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (widget.header != null)
             Container(
               color: const Color(0xFF0F2A78),
@@ -239,7 +224,7 @@ class _HomeTabState extends State<HomeTab> {
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
           ],
         ),
-        SecTitle('Manage', key: _manageKey),
+        const SecTitle('Manage'),
         const ManageBoxes(),
         SecTitle('Recent bills',
             trailing: TextButton(
@@ -298,29 +283,13 @@ class _HomeTabState extends State<HomeTab> {
 }
 
 /// Soft swing at both ends of the list. The pinned name row and card stay still; only what is under them moves.
-class _CapPhysics extends BouncingScrollPhysics {
-  final double Function() cap;
-  const _CapPhysics(this.cap, {super.parent});
+/// The home page moves freely from top to bottom, never stopping on the way, and swings softly at both ends.
+class _LightSwing extends BouncingScrollPhysics {
+  const _LightSwing({super.parent});
   @override
-  _CapPhysics applyTo(ScrollPhysics? ancestor) => _CapPhysics(cap, parent: buildParent(ancestor));
-
-  /// A fling that starts above "Manage" stops neatly with Manage under the card.
-  /// Scrolling again from there goes on to Recent bills as usual.
+  _LightSwing applyTo(ScrollPhysics? ancestor) => _LightSwing(parent: buildParent(ancestor));
   @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
-    final sim = super.createBallisticSimulation(position, velocity);
-    final c = cap();
-    if (!c.isFinite || c > position.maxScrollExtent || position.outOfRange) return sim;
-    final p = position.pixels;
-    if (p >= c - 0.5) return sim;
-    final end = sim == null ? p : sim.x(30.0) /* settled by then; infinity gives NaN here */;
-    if (end > c || (sim == null && c - p < 48)) {
-      return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .85),
-        p, c, velocity, tolerance: toleranceFor(position));
-    }
-    return sim;
-  }
+  SpringDescription get spring => SpringDescription.withDampingRatio(mass: .6, stiffness: 95, ratio: .82);
 }
 
 class _DateStrip extends StatelessWidget {
