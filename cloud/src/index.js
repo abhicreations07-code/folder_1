@@ -85,6 +85,16 @@ async function who(req, env, role) {
 }
 
 // Wrong passwords: eight from one place, or eighty from everywhere, close that login for ten minutes.
+// A phone that somebody signed in on with the password keeps a key for that account. The key opens nothing alone:
+// only together with the face of the same person (see POST /face). A new password makes old keys useless.
+async function known(env, sh, t) {
+  const [b, s] = String(t || '').split('.');
+  if (!b || !s || !same(s, await sign(env, b))) return null;
+  const p = JSON.parse(unb64u(b));
+  if (p.r !== 'dev' || p.exp < Date.now()) return null;
+  const me = p.id === 'owner' ? sh.owner : Object.hasOwn(sh.members, p.id) ? sh.members[p.id] : null;
+  return me && me.ver === p.ver && me.emb && (p.id === 'owner' || me.status === 'ok') ? { id: p.id, me } : null;
+}
 async function guard(env, req, name, tryIt, few = 8, many = 80) {
   const ip = req.headers.get('cf-connecting-ip') || '-';
   const slots = await Promise.all([[name + '|' + ip, few], [name, many]].map(async ([n, max]) => {
@@ -263,12 +273,23 @@ const R = {
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
   },
 
+  'GET /dev': async (req, env) => {
+    const p = JSON.parse(unb64u((req.headers.get('authorization') || 'Bearer e30').slice(7).split('.')[0]) || '{}');
+    const { me } = await who(req, env, p.r === 'owner' ? 'owner' : 'staff');
+    return json({ dev: await token(env, 'dev', p.r === 'owner' ? 'owner' : p.id, me.ver) });
+  },
+
   // Face attendance without typing anything: whose face is it? The pass works for ten minutes.
   'POST /face': async (req, env, b) => {
     if (!vecOk(b.emb)) throw new Err(400, 'Face is not clear.');
     const e = unit(b.emb), sh = await shop(env); let hit = null;
+    const mine = (await Promise.all((Array.isArray(b.devs) ? b.devs.slice(0, 8) : []).map((t) => known(env, sh, t)))).filter(Boolean);
+    let open = null;
     try {
       await guard(env, req, 'face', async () => {
+        // this phone knows the person: the face opens their own page
+        const best = mine.map((x) => ({ ...x, s: Math.max(...x.me.emb.map((v) => like(v, e))) })).sort((a, c) => c.s - a.s)[0];
+        if (best && best.s >= FACE_RESET) { open = best; return true; }
         const all = Object.entries(sh.members).filter(([, m]) => m.status === 'ok')
           .map(([id, m]) => ({ id, m, s: Math.max(...m.emb.map((x) => like(x, e))) })).sort((a, c) => c.s - a.s);
         if (all.length && all[0].s >= FACE_ANY && (all.length < 2 || all[0].s - all[1].s >= 0.08)) hit = all[0];
@@ -278,7 +299,11 @@ const R = {
       if (x.status !== 403) throw x;
       throw new Err(422, 'Face is not known. Come to the light, or use your ID.');
     }
-    const d = day(), rec = ((await read(env, `db/att/${d.slice(0, 7)}.json`, {})).v[d] || {})[hit.id] || {};
+    const d = day(), rec = ((await read(env, `db/att/${d.slice(0, 7)}.json`, {})).v[d] || {})[(open || hit).id] || {};
+    if (open) {
+      const r = open.id === 'owner' ? 'owner' : 'staff';
+      return json({ id: open.id, name: open.me.name || '', day: d, rec, open: { role: r, ...(r === 'staff' ? { id: open.id, name: open.me.name } : {}), token: await token(env, r, open.id, open.me.ver) } });
+    }
     return json({ id: hit.id, name: hit.m.name, day: d, rec, token: await token(env, 'staff', hit.id, hit.m.ver, 600e3) });
   },
 

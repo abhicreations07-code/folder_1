@@ -191,7 +191,7 @@ class FaceScanPage extends StatefulWidget {
 }
 
 class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  late final AnimationController sweep = AnimationController(vsync: this, duration: Duration(milliseconds: widget.register ? 1500 : 2600))..repeat();
+  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat();
   bool ok = false; // the scan is complete
   CameraController? cam;
   final det = FaceDetector(
@@ -203,6 +203,9 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   double part = 0; // how much of the ring is green
   int step = 0, bad = 0; // [bad]: pictures in a row that could not be read
   final seen = Stopwatch(), none = Stopwatch(); // since a face is there; since there is none
+  final held = Stopwatch(); // how long the face was looked at: the light goes round three times, then it is taken
+  static const _long = 3000;
+  bool moved = false;
   Timer? _late;
   final emb = <List<double>>[];
   final photos = <Uint8List>[];
@@ -281,7 +284,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   void _tell(String s, double p) {
     if (!mounted || (say == s && part == p)) return;
-    if (p > part) HapticFeedback.selectionClick();
+    if (s != say) HapticFeedback.selectionClick();
     setState(() {
       say = s;
       part = p;
@@ -305,7 +308,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       ));
       if (!mounted || done) return;
       bad = 0;
-      final base = widget.register ? step / 3 : 0.0;
+      final base = widget.register ? min(.97, held.elapsedMilliseconds / _long) : 0.0;
       if (faces.isEmpty) {
         seen
           ..stop()
@@ -339,7 +342,10 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   }
 
   void _lost(String s, double p) {
+    held.stop();
     if (!widget.register) {
+      held.reset();
+      moved = false;
       sum = null;
       openMost = 0;
       openLeast = 1;
@@ -347,6 +353,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       yawMax = -90;
       _late?.cancel();
       _late = null;
+      turnNow = false;
     }
     _tell(s, p);
   }
@@ -355,24 +362,35 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   /// Spectacles often make the eyes look closed, so closed eyes hold it back only for a second.
   void _registerStep(CamFrame f, Face face, List<Offset> mk, double yaw) {
     final shut = max(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) < .25;
-    if (yaw.abs() > 22) return _tell('Look straight', step / 3);
-    if (shut && seen.elapsedMilliseconds < 1200) return _tell('Look at the camera', step / 3);
+    double p() => min(.97, held.elapsedMilliseconds / _long);
+    if (yaw.abs() > 18) {
+      held.stop();
+      return _tell('Look straight', p());
+    }
+    held.start();
+    // one picture in every round, so that the last ones are calm and clear
+    if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Hold still', p());
+    if (shut && seen.elapsedMilliseconds < _long + 2500) return _tell('Open your eyes', p());
     final e = FaceNet.of(f, mk);
     if (step > 0 && FaceNet.like(emb[0], e) < .5) {
       // the first one was not clear, or somebody else came in: begin again
       emb.clear();
       photos.clear();
       step = 0;
+      held.reset();
       return _tell('Look at the camera', 0);
     }
     emb.add(e);
     photos.add(_photo(f, face.boundingBox));
     step++;
     if (step == 3) {
+      final first = photos.removeLast(); // the calmest picture is the one that is shown everywhere
+      photos.insert(0, first);
+      emb.insert(0, emb.removeLast());
       _finish();
       return;
     }
-    _tell('Hold still', step / 3);
+    _tell('Hold still', p());
   }
 
   double openMost = 0, openLeast = 1, yawMin = 90, yawMax = -90;
@@ -384,16 +402,23 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     openLeast = min(openLeast, eyes);
     yawMin = min(yawMin, yaw);
     yawMax = max(yawMax, yaw);
+    held.start();
+    final p = min(.97, held.elapsedMilliseconds / _long);
     if (sum == null) {
-      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look at the camera', 0);
+      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look at the camera', p * .3);
       sum = FaceNet.of(f, mk);
       if (widget.find != null) asked = _ask(sum!);
-      _tell('Blink once', .6);
-      return;
+      return _tell('Blink once', p);
     }
-    if (openMost - openLeast > .4 || yawMax - yawMin > 8) {
-      // the next open-eyed picture is the second look; behind spectacles the eyes may never look open
-      if ((eyes < .4 && openMost > .55) || yaw.abs() > 25) return;
+    if (!moved && (openMost - openLeast > .4 || yawMax - yawMin > 8)) {
+      moved = true;
+      _late?.cancel();
+    }
+    if (moved) {
+      // the light finishes its rounds; then a calm picture with open eyes, looking at the camera
+      if (held.elapsedMilliseconds < _long) return _tell('Hold still', p);
+      if (held.elapsedMilliseconds < _long + 2500 && ((eyes < .5 && openMost > .55) || yaw.abs() > 14)) return _tell('Look at the camera', p);
+      if (yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
       if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0); // somebody else came in
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
@@ -401,8 +426,11 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       _finish();
       return;
     }
-    _late ??= Timer(const Duration(milliseconds: 2500), () => _tell('Turn your head a little', .75));
+    _late ??= Timer(const Duration(milliseconds: 3500), () => turnNow = true);
+    _tell(turnNow ? 'Turn your head a little' : 'Blink once', min(p, .85));
   }
+
+  bool turnNow = false;
 
   /// Is there enough light on the face?
   static bool _dark(CamFrame f, Rect b) {
@@ -442,7 +470,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       say = 'Done';
       part = 1;
     });
-    await Future.delayed(const Duration(milliseconds: 1300)); // the photo and the tick can be seen
+    await Future.delayed(const Duration(milliseconds: 1600)); // the photo and the tick can be seen
     if (mounted) Navigator.pop(context, FaceShots(emb, photos, found));
   }
 
