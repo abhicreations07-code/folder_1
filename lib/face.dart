@@ -272,7 +272,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     _late?.cancel();
     sweep.dispose();
     cam?.dispose();
-    det.close();
+    det.close().catchError((_) {});
     super.dispose();
   }
 

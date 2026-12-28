@@ -254,7 +254,6 @@ class _LoginPageState extends State<LoginPage> {
     final staff = widget.staff;
     void open(Widget p) => Navigator.push(context, MaterialPageRoute(builder: (_) => p));
     return _FormPage(staff: staff, title: staff ? 'Staff sign in' : 'Owner sign in', children: [
-      if (staff) ...const [SizedBox(height: 8), FaceStart(), OrLine()],
       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
       Align(
