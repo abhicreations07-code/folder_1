@@ -161,19 +161,59 @@ class _HomeTabState extends State<HomeTab> {
       // Only the name row stays; the card and everything else go up under it.
       if (widget.header != null)
         PinnedHeaderSliver(
-          child: Container(
-            color: const Color(0xFF0F2A78),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: ListenableBuilder(
+            listenable: _sc,
+            builder: (_, row) {
+              // 0 at the top of the page, 1 as soon as something is under the row
+              final u = _sc.hasClients ? (_sc.offset / 50).clamp(0.0, 1.0) : 0.0;
+              const page = Color(0xFFF6F8FC);
+              return Stack(clipBehavior: Clip.none, children: [
+                // what goes up melts softly into the page before it is under the row, no hard cut
+                if (u > 0)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -26,
+                    height: 26 + 26,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0, .5, .72, 1],
+                            colors: [
+                              page.withValues(alpha: u),
+                              page.withValues(alpha: u),
+                              page.withValues(alpha: .62 * u),
+                              page.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F2A78),
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+                    boxShadow: [BoxShadow(color: const Color(0xFF0B2A6B).withValues(alpha: .16 * u), blurRadius: 16, offset: const Offset(0, 5))],
+                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                  child: row,
+                ),
+              ]);
+            },
             child: widget.header!,
           ),
         ),
       SliverToBoxAdapter(
-        child: Stack(children: [
+        child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: 0,
             right: 0,
-            top: 0,
-            height: 98,
+            top: -27, // goes on behind the round corners of the name row
+            height: 125,
             child: Container(
               decoration: blue.copyWith(borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
             ),
@@ -182,7 +222,7 @@ class _HomeTabState extends State<HomeTab> {
           SwingBody(
             by: swing,
             child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard))),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard))),
           ),
         ]),
       ),
