@@ -752,7 +752,7 @@ class _RingPainter extends CustomPainter {
   final double part;
   final double? sweep; // a light that goes round while the face is being looked for
   final bool rich; // deeper shadow and a line that shines
-  _RingPainter(this.part, this.sweep, [this.rich = false]);
+  const _RingPainter(this.part, this.sweep, [this.rich = false]);
   @override
   void paint(Canvas c, Size s) {
     final m = s.center(Offset.zero), r = s.width / 2;
@@ -868,43 +868,166 @@ class ScanSign extends StatelessWidget {
       );
 }
 
-/// The big round sign on the first page: a white disc with a green line round it, like the scan itself.
-class ScanDisc extends StatelessWidget {
+/// The big round sign: a white disc with a green line that goes slowly round it, like the scan itself.
+class ScanDisc extends StatefulWidget {
   final double size;
   const ScanDisc({super.key, this.size = 204});
   @override
+  State<ScanDisc> createState() => _ScanDiscState();
+}
+
+class _ScanDiscState extends State<ScanDisc> with SingleTickerProviderStateMixin {
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200))..repeat();
+
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _RingPainter(.75, null, true),
-          child: Center(
+        width: widget.size,
+        height: widget.size,
+        child: Stack(fit: StackFit.expand, children: [
+          const CustomPaint(painter: _RingPainter(0, null, true)),
+          RepaintBoundary(child: RotationTransition(turns: a, child: const CustomPaint(painter: _GlowArc()))),
+          Center(
             child: Container(
-              width: size - 52,
-              height: size - 52,
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1F5FD)),
-              child: Center(child: ScanSign(size: size * .43)),
+              width: widget.size - 58,
+              height: widget.size - 58,
+              decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7FAFF), Color(0xFFE6EEFC)])),
+              child: Center(child: ScanSign(size: widget.size * .42)),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// The green line itself: it grows out of nothing, to a bright end.
+class _GlowArc extends CustomPainter {
+  const _GlowArc();
+  @override
+  void paint(Canvas c, Size s) {
+    final m = s.center(Offset.zero), r = s.width / 2 - 14, box = Rect.fromCircle(center: m, radius: r);
+    Paint line(double w) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = w;
+    const colors = [Color(0x0022C55E), Color(0xFF34D06F), Color(0xFF0E8439)], stops = [0.0, .45, .76];
+    c.drawArc(box, .1, 4.6, false, line(13)
+      ..shader = const SweepGradient(colors: [Color(0x0022C55E), Color(0x4022C55E), Color(0x4022C55E)], stops: stops).createShader(box)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+    c.drawArc(box, .1, 4.6, false, line(8)..shader = const SweepGradient(colors: colors, stops: stops).createShader(box));
+    c.drawCircle(m + Offset(cos(4.7), sin(4.7)) * r, 7.5, Paint()..color = Colors.white);
+    c.drawCircle(m + Offset(cos(4.7), sin(4.7)) * r, 5, Paint()..color = kGreen);
+  }
+
+  @override
+  bool shouldRepaint(_GlowArc o) => false;
+}
+
+/// A whole white page around the big round: the title on top, the round in the middle, small words at the end.
+class FacePage extends StatelessWidget {
+  final String title, name;
+  final bool back, busy;
+  final VoidCallback onScan;
+  final Widget? note, end;
+  final List<Widget> actions;
+  const FacePage(
+      {super.key,
+      this.title = '',
+      this.name = '',
+      this.back = true,
+      this.busy = false,
+      required this.onScan,
+      this.note,
+      this.end,
+      this.actions = const []});
+
+  @override
+  Widget build(BuildContext context) {
+    final q = MediaQuery.of(context), size = min(min(q.size.width - 72, 330.0), max(190.0, q.size.height * .4));
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: darkIcons,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (_, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(children: [
+                    SizedBox(
+                      height: 60,
+                      child: Row(children: [
+                        SizedBox(
+                            width: 56,
+                            child: back
+                                ? IconButton(
+                                    onPressed: () => Navigator.maybePop(context),
+                                    icon: const Icon(Icons.arrow_back_rounded, color: C.nv))
+                                : null),
+                        Expanded(
+                            child: Text(title,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
+                        SizedBox(width: 56, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: actions)),
+                      ]),
+                    ),
+                    const Spacer(flex: 3),
+                    if (name.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(name,
+                              style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.8, color: C.nv)),
+                        ),
+                      ),
+                    const Spacer(flex: 3),
+                    const SizedBox(height: 14),
+                    busy
+                        ? SizedBox(height: size + 52, child: const Center(child: CircularProgressIndicator(color: C.nv)))
+                        : ScanTap(onScan, size: size),
+                    if (note != null) Padding(padding: const EdgeInsets.fromLTRB(28, 14, 28, 0), child: note),
+                    const Spacer(flex: 4),
+                    const SizedBox(height: 14),
+                    if (end != null) end!,
+                    const SizedBox(height: 14),
+                  ]),
+                ),
+              ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// The big round and the words under it: one touch anywhere on it starts the scan.
 class ScanTap extends StatelessWidget {
   final VoidCallback onTap;
-  const ScanTap(this.onTap, {super.key});
+  final double size;
+  const ScanTap(this.onTap, {super.key, this.size = 244});
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: const Column(children: [
-            ScanDisc(size: 244),
-            SizedBox(height: 16),
-            Text('Tap to scan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv)),
-            SizedBox(height: 4),
+          child: Column(children: [
+            ScanDisc(size: size),
+            const SizedBox(height: 18),
+            const Text('Tap to scan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv)),
+            const SizedBox(height: 4),
           ]),
         ),
       );
