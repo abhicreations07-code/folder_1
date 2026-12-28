@@ -699,6 +699,21 @@ void main() {
     await shot(t, 'h3_staff');
     await tapT(t, 'Staff attendance');
     expect(find.text('Suresh'), findsNothing);
+    // pulled far down: the list moves only a little, and comes back
+    final y0 = t.getTopLeft(find.text('Staff attendance')).dy;
+    final g = await t.startGesture(t.getCenter(find.text('Staff attendance')));
+    for (var i = 0; i < 30; i++) {
+      await g.moveBy(const Offset(0, 5));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    final y1 = t.getTopLeft(find.text('Staff attendance')).dy;
+    debugPrint('SWING ${y1 - y0}');
+    expect(y1 - y0, inInclusiveRange(5, 22));
+    await g.up();
+    for (var i = 0; i < 90; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect((t.getTopLeft(find.text('Staff attendance')).dy - y0).abs(), lessThan(1));
     await t.drag(find.text('Office Staff'), const Offset(-600, 0));
     await t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3)).catchError((_) => 0);
     await shot(t, 'h2_swipe');

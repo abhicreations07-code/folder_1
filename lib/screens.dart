@@ -152,13 +152,12 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
               );
     // Without Android's stretch effect, which pulled the fixed name row and card along.
-    return RefreshIndicator(
+    return EdgeSwing(
+      builder: (_, swing) => RefreshIndicator(
       color: C.nv,
       edgeOffset: 40,
       onRefresh: () => refreshAll(context),
-      child: ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-      child: CustomScrollView(controller: _sc, physics: const _LightSwing(parent: AlwaysScrollableScrollPhysics()), slivers: [
+      child: CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
       // Name row and card stay fixed; everything else scrolls under them.
       PinnedHeaderSliver(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -188,8 +187,8 @@ class _HomeTabState extends State<HomeTab> {
       ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
-        sliver: SliverList(
-          delegate: SliverChildListDelegate([
+        sliver: SliverToBoxAdapter(
+          child: SwingBody(by: swing, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const StaffToday(),
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
@@ -256,7 +255,7 @@ class _HomeTabState extends State<HomeTab> {
                 )
               : const SizedBox.shrink(),
         ),
-          ]),
+          ])),
         ),
       ),
     ])));
@@ -280,16 +279,6 @@ class _HomeTabState extends State<HomeTab> {
           TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ])),
       ]);
-}
-
-/// Soft swing at both ends of the list. The pinned name row and card stay still; only what is under them moves.
-/// The home page moves freely from top to bottom, never stopping on the way, and swings softly at both ends.
-class _LightSwing extends BouncingScrollPhysics {
-  const _LightSwing({super.parent});
-  @override
-  _LightSwing applyTo(ScrollPhysics? ancestor) => _LightSwing(parent: buildParent(ancestor));
-  @override
-  SpringDescription get spring => SpringDescription.withDampingRatio(mass: .6, stiffness: 95, ratio: .82);
 }
 
 class _DateStrip extends StatelessWidget {
@@ -2088,14 +2077,21 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 child: OverflowBox(
                   minWidth: full,
                   maxWidth: full,
-                  child: ListView.separated(
-                    controller: _sc,
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
-                    itemCount: l.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: gap),
-                    itemBuilder: (_, i) => l[i],
+                  child: EdgeSwing(
+                    axis: Axis.horizontal,
+                    builder: (_, swing) => SwingBody(
+                      by: swing,
+                      axis: Axis.horizontal,
+                      child: ListView.separated(
+                        controller: _sc,
+                        scrollDirection: Axis.horizontal,
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
+                        itemCount: l.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: gap),
+                        itemBuilder: (_, i) => l[i],
+                      ),
+                    ),
                   ),
                 ),
               ),
