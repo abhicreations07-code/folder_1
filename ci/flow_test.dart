@@ -927,7 +927,7 @@ void main() {
            'days': {td: {'in': now - 3300000, 'out': now}}, 'money': {'id': 'w', 'name': 'Mani', 'role': 'Operator', 'salary': 0, 'att': {}, 'times': {}, 'tx': []}}
         : p == '/trip' ? {'now': now, 'trips': [], 'shop': null} : {};
     await show(const StaffHome(), 'q1_staff');
-    cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'days': {}, 'money': null} : {};
+    cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'days': {}, 'money': null} : {'now': now};
     await show(const StaffHome(), 'q2_gate');
     cloud.role = 'owner';
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: jpg, looking: true), 'n3_look');
