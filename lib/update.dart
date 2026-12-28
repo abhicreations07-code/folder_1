@@ -174,7 +174,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
             padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
             child: Column(children: [
               // the owner's round photo with the shop's name beside it, as on the home page
-              const FittedBox(
+              const Center(child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   OwnerAvatar(size: 62),
@@ -185,7 +185,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
                         style: TextStyle(fontSize: 11.5, height: 1.1, letterSpacing: 2.3, fontWeight: FontWeight.w600, color: Color(0xFFDCE6FF))),
                   ]),
                 ]),
-              ),
+              )),
               const SizedBox(height: 18),
               const Text('New update',
                   style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white)),
