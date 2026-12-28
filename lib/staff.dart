@@ -1548,11 +1548,14 @@ class TimesTable extends StatelessWidget {
   }
 }
 
+/// The blue of the home page's top, from its upper to its lower edge.
+const barBlue = [Color(0xFF0F2A78), Color(0xFF0D266F)];
+
 /// The blue bar on top of a page that has a fixed part at the bottom.
 AppBar blueBar(String t) => AppBar(
       title: Text(t, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: Colors.white)),
       foregroundColor: Colors.white,
-      backgroundColor: C.nv,
+      backgroundColor: barBlue.last,
       toolbarHeight: 66,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -1560,5 +1563,8 @@ AppBar blueBar(String t) => AppBar(
           statusBarColor: Colors.transparent,
           systemNavigationBarColor: Colors.white,
           systemNavigationBarIconBrightness: Brightness.dark),
-      flexibleSpace: const DecoratedBox(decoration: BoxDecoration(gradient: topBlue)),
+      flexibleSpace: const DecoratedBox(
+          decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: barBlue)),
+          child: SizedBox.expand()),
     );
