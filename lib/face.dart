@@ -210,7 +210,8 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   Future<(Map?, Object?)> _ask(List<double> e) async {
     try {
-      return (await widget.find!(e), null);
+      final Map m = await widget.find!(e);
+      return (m, null);
     } catch (x) {
       return (null, x);
     }

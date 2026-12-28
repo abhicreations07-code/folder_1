@@ -16,6 +16,8 @@ import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
 import 'package:maniraj/cloud.dart';
+import 'package:maniraj/staff.dart';
+import 'package:maniraj/login.dart';
 import 'package:maniraj/face.dart';
 import 'package:maniraj/trip.dart';
 import 'package:maniraj/livemap.dart';
