@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'editor.dart';
 import 'newbill.dart';
+import 'staff.dart';
 import 'ui.dart';
 
 /// Full bill: the bills of one customer that were made separately, put together as one bill.
@@ -155,7 +156,7 @@ class _JoinPageState extends State<JoinPage> {
     final j = Joined(bills.where((b) => ticked.contains(b.id))), n = j.all.length, c = bills.first;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FD),
-      appBar: AppBar(title: const Text('Full Bill')),
+      appBar: blueBar('Full Bill'),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 20), children: [
         Material(
           color: Colors.white,

@@ -524,6 +524,7 @@ void main() {
     // ---- another size of the same charge
     await tapT(t, '+ New full bill');
     await pics(t);
+    await t.scrollUntilVisible(find.text('+ Next flex'), 300, scrollable: find.byType(Scrollable).first);
     await flex(t, 'Shop opening', '10 x 5', '3', '500');
     await see(t, find.text('Add charges'));
     await t.tap(find.descendant(of: find.ancestor(of: find.text('Add charges'), matching: find.byType(Row)).first, matching: find.byType(Switch)));

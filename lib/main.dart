@@ -17,6 +17,7 @@ import 'welcome.dart';
 import 'notify.dart';
 import 'update.dart';
 import 'editor.dart';
+import 'join.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,7 +45,7 @@ class ManirajApp extends StatelessWidget {
         navigatorKey: updNav,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: EditorPage(isNew: true, bill: smokeBill()),
+        home: smokeJoin(),
       );
 }
 
@@ -571,4 +572,13 @@ Bill smokeBill() {
   b.offOn = true;
   b.charges.clear();
   return b;
+}
+
+Widget smokeJoin() {
+  final b = smokeBill();
+  Bill part(String k, String no, int c, String adv) => b.only(k)..id = 's$no'..billNo = no..created = c..adv = adv;
+  final f = part('flex', '101', 1, '1000');
+  f.items.first..q = '3'..ch = [Charge(t: 'Fitting', q: '2', r: '300'), Charge(t: 'Fitting', q: '1', r: '500', sz: '20 x 10')];
+  Store.i.bills..clear()..addAll([f, part('offset', '103', 2, ''), part('mic', '104', 3, '2000'), part('led', '98', 0, '')]);
+  return const JoinPage();
 }

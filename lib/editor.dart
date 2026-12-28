@@ -14,6 +14,7 @@ import 'data.dart';
 import 'mic.dart';
 import 'newbill.dart';
 import 'pdfbill.dart';
+import 'staff.dart';
 import 'ui.dart';
 
 class EditorPage extends StatefulWidget {
@@ -2246,7 +2247,7 @@ class _JoinedPageState extends State<JoinedPage> with _Sending<JoinedPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFE9EEF7),
-        appBar: AppBar(title: const Text('Full Bill')),
+        appBar: blueBar('Full Bill'),
         body: _single ? _ZoomBill(bill: j.all.first) : _ZoomBill(bill: j.bill, joined: j),
         bottomNavigationBar: _sendBar(),
       );
