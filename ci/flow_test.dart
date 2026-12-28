@@ -759,8 +759,8 @@ void main() {
     await shot(t, 'h2_swipe');
     expect(find.text('Statement'), findsOneWidget);
     t.view.physicalSize = const Size(1080, 2400);
-    updater.build = 378;
-    updater.news = ['Manage boxes', 'Design charge Qty', 'Staff attendance button'];
+    updater.build = 381;
+    updater.news = ['Neat home page', 'Smooth scrolling', 'Names under icons'];
     unawaited(updater.show());
     await t.pump();
     await pics(t);

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'avatar.dart';
 import 'billfile.dart';
 import 'ui.dart';
 
@@ -172,10 +173,22 @@ class _UpdateBoxState extends State<_UpdateBox> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
             child: Column(children: [
-              Center(child: Image.asset('assets/img/splash_logo.png', height: 78, fit: BoxFit.contain)),
-              const SizedBox(height: 13),
+              // the owner's round photo with the shop's name beside it, as on the home page
+              const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  OwnerAvatar(size: 62),
+                  SizedBox(width: 14),
+                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('మణిరాజ్', style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 38, height: 1, color: Colors.white)),
+                    Text('FLEX & OFFSET',
+                        style: TextStyle(fontSize: 11.5, height: 1.1, letterSpacing: 2.3, fontWeight: FontWeight.w600, color: Color(0xFFDCE6FF))),
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 18),
               const Text('New update',
-                  style: TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.4)),
+                  style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white)),
               const SizedBox(height: 9),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
