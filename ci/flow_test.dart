@@ -184,7 +184,8 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pen-flex-2')));
     await t.pump(const Duration(milliseconds: 900));
     await tapT(t, 'Update, back to Offset 1');
-    expect(find.text('Sri Sai Medicals'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Sri Sai Medicals'), findsWidgets);
+    expect(find.text('Numbers 101 to 600'), findsOneWidget);
     await tapT(t, '+ Next offset');
     await tapT(t, 'Visiting Cards');
     await type(t, 'Name', 'Ravi Studio');
