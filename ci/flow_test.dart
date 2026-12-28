@@ -708,6 +708,9 @@ void main() {
     await t.pump();
     await shot(t, 'h7_top');
     for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 330.0)]) {
+    await t.drag(find.text('Business').first, const Offset(-600, 0));
+    await t.pump(const Duration(seconds: 2));
+    await shot(t, 'h9_boxes');
       await t.drag(find.byType(CustomScrollView), Offset(0, -d));
       await t.pump(const Duration(milliseconds: 600));
       await shot(t, n);
