@@ -36,6 +36,7 @@ class BluePage extends StatelessWidget {
   final bool back;
   final Widget? head; // instead of the title
   final bool wide; // the head uses the whole line, beside the menu
+  final bool white; // login and face pages: everything on plain white
   final Widget? face; // a round picture on the edge of the first box
   final List<Widget> actions;
   final List<Widget> children;
@@ -49,6 +50,7 @@ class BluePage extends StatelessWidget {
       this.back = true,
       this.head,
       this.wide = false,
+      this.white = false,
       this.face,
       this.actions = const [],
       this.refresh,
@@ -62,7 +64,7 @@ class BluePage extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: q.size.height),
         child: Stack(children: [
-          Container(height: top, decoration: const BoxDecoration(gradient: topBlue)),
+          if (!white) Container(height: top, decoration: const BoxDecoration(gradient: topBlue)),
           if (title != null || head != null)
             Positioned(
               left: wide ? 20 : 60,
@@ -86,7 +88,7 @@ class BluePage extends StatelessWidget {
               top: q.padding.top + 6,
               child: IconButton(
                   onPressed: () => Navigator.maybePop(context),
-                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+                  icon: Icon(Icons.arrow_back_rounded, color: white ? C.nv : Colors.white)),
             ),
           Positioned(right: 6, top: q.padding.top + 6, child: Row(children: actions)),
           Padding(
@@ -98,15 +100,17 @@ class BluePage extends StatelessWidget {
       ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: darkIcons.copyWith(
-          statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
+      value: white
+          ? darkIcons
+          : darkIcons.copyWith(
+              statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF6F8FD),
+        backgroundColor: white ? Colors.white : const Color(0xFFF6F8FD),
         body: Stack(fit: StackFit.expand, children: [
           refresh == null ? body : RefreshIndicator(color: C.nv, edgeOffset: q.padding.top, onRefresh: refresh!, child: body),
           // the phone's time and battery stay white on blue, also when the page is moved up
           Positioned(
-              left: 0, right: 0, top: 0, height: q.padding.top, child: IgnorePointer(child: ColoredBox(color: topBlue.colors.first))),
+              left: 0, right: 0, top: 0, height: q.padding.top, child: IgnorePointer(child: ColoredBox(color: white ? Colors.white : topBlue.colors.first))),
         ]),
       ),
     );
@@ -118,8 +122,14 @@ class Panel extends StatelessWidget {
   final EdgeInsets pad;
   final double top;
   final Color? edge;
+  final bool flat; // on a white page there is no box to be seen
   const Panel(
-      {super.key, required this.child, this.pad = const EdgeInsets.fromLTRB(18, 18, 18, 18), this.top = 0, this.edge});
+      {super.key,
+      required this.child,
+      this.pad = const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      this.top = 0,
+      this.edge,
+      this.flat = false});
   @override
   Widget build(BuildContext context) => Container(
         margin: EdgeInsets.only(top: top),
@@ -128,7 +138,7 @@ class Panel extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
           border: edge == null ? null : Border.all(color: edge!, width: 1.6),
-          boxShadow: const [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 24, offset: Offset(0, 8))],
+          boxShadow: flat ? null : const [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 24, offset: Offset(0, 8))],
         ),
         child: Material(color: Colors.transparent, child: child),
       );
@@ -570,18 +580,20 @@ class DayGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BluePage(
         back: false,
+        white: true,
         high: 240,
         over: 146,
         actions: actions,
         head: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xD9FFFFFF))),
+            Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
             const SizedBox(height: 4),
             FittedBox(
                 child: Text('${_hello()}, $name',
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white))),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: C.nv))),
           ]),
         children: [
               Panel(
+                flat: true,
                 pad: const EdgeInsets.fromLTRB(20, 26, 20, 20),
                 child: Column(children: [
                   if (busy)
@@ -777,15 +789,17 @@ class _DonePageState extends State<DonePage> {
     final mins = a != null && b != null ? ((b - a) / 60000).round() : 0;
     return BluePage(
       back: false,
-      high: 240,
+      white: true,
+        high: 240,
       over: 146,
       head: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xD9FFFFFF))),
+          Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
           const SizedBox(height: 4),
-          FittedBox(child: Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white))),
+          FittedBox(child: Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: C.nv))),
         ]),
       children: [
           Panel(
+                flat: true,
             pad: const EdgeInsets.fromLTRB(20, 34, 20, 20),
             child: Column(children: [
               TweenAnimationBuilder<double>(
@@ -981,10 +995,17 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
     }
   }
 
+  /// The menu's dots are dark on the white pages: waiting for the owner, and the daily face.
+  bool get _dark {
+    final m = me;
+    if (m == null || m['status'] != 'ok') return true;
+    return !look && (((m['days'] as Map?) ?? {})[m['today']] as Map?)?['in'] == null;
+  }
+
   List<Widget> get _menu => [
         PopupMenuButton<int>(
           color: Colors.white,
-          iconColor: Colors.white,
+          iconColor: _dark ? C.nv : Colors.white,
           onSelected: (v) => v == 0 ? _again() : v == 2 ? lockSheet(context) : signOutAsk(context),
           itemBuilder: (_) => [
             if (me != null) const PopupMenuItem(value: 0, child: Text('Register face again')),
@@ -1034,8 +1055,9 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
 
   Widget _wait(Map m) {
     final no = m['status'] == 'rejected';
-    return BluePage(back: false, high: 126, actions: _menu, face: roundFace(true), refresh: _load, children: [
+    return BluePage(back: false, white: true, high: 126, actions: _menu, face: roundFace(true), refresh: _load, children: [
       Panel(
+        flat: true,
         pad: const EdgeInsets.fromLTRB(20, 66, 20, 24),
         child: Column(children: [
           Text('${m['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv)),

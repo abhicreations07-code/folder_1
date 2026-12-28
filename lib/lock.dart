@@ -122,8 +122,9 @@ class _LockPageState extends State<LockPage> {
     final who = cloud.owner ? ownerName() : '${cloud.name ?? ''}';
     return PopScope(
       canPop: open,
-      child: BluePage(back: false, high: 176, face: roundFace(!cloud.owner), children: [
+      child: BluePage(white: true, back: false, high: 156, face: roundFace(!cloud.owner), children: [
         Panel(
+          flat: true,
           pad: const EdgeInsets.fromLTRB(20, 62, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(who,

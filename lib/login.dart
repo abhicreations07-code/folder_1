@@ -84,12 +84,14 @@ class WhoPage extends StatelessWidget {
           ),
         );
     return BluePage(
+      white: true,
       high: 226,
       back: Navigator.canPop(context),
       head: Padding(
-          padding: const EdgeInsets.only(top: 14), child: Image.asset('assets/img/splash_logo.png', width: 160, fit: BoxFit.contain)),
+          padding: const EdgeInsets.only(top: 14), child: Image.asset('assets/img/logo.png', height: 92, fit: BoxFit.contain)),
       children: [
         Panel(
+          flat: true,
           pad: const EdgeInsets.fromLTRB(18, 26, 18, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Who are you?', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
@@ -147,8 +149,9 @@ class _FormPage extends StatelessWidget {
   final List<Widget> children;
   const _FormPage({required this.staff, required this.title, required this.children});
   @override
-  Widget build(BuildContext context) => BluePage(high: 176, face: roundFace(staff), children: [
+  Widget build(BuildContext context) => BluePage(white: true, high: 156, face: roundFace(staff), children: [
         Panel(
+          flat: true,
           pad: const EdgeInsets.fromLTRB(20, 62, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(title,
