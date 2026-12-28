@@ -163,8 +163,8 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
                   Row(children: [
                     const Text('Total bill amount', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv)),
                     const SizedBox(width: 10),
-                    const Spacer(),
-                    Flexible(
+                    
+                    Expanded(
                         child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,

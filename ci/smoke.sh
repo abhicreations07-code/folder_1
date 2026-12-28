@@ -16,8 +16,11 @@ adb shell input tap $((W/2)) $((H/2+D*78/160)); sleep 12; S 0_update5
 adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1; sleep 22
 adb shell input keyevent 4; sleep 2; S 1_wide
 S 2_3
-adb shell input tap $((W/2)) $((H-D*62/160)); sleep 25; S 3_preview
-adb shell input tap $((W/4)) $((H-D*48/160)); sleep 5; S 6_which
-adb shell input tap $((W/2)) $((H-D*319/160)); sleep 5; S 7_jpg; adb shell input tap $((W/2)) $((H-D*105/160)); sleep 25; S 8_after
+N() { adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1; sleep 22; }
+adb shell input tap $((W*3/4)) $((H-D*62/160)); sleep 25; S 8_after
+N; adb shell input keyevent 4; sleep 2; S 3_preview
+N; adb shell input keyevent 4; sleep 2; S 6_which; adb shell input tap $((W/2)) $((H*62/100)); sleep 4; S 6_key
+N; adb shell input keyevent 4; sleep 2; S 5_print
+N; adb shell input keyevent 4; sleep 5; S 7_jpg
 adb logcat -d | grep -iE "flutter|FATAL" | tail -30 > out/log.txt
 true

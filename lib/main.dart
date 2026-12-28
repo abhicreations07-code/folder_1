@@ -1,3 +1,4 @@
+import 'package:printing/printing.dart';
 import 'package:animations/animations.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -17,6 +18,9 @@ import 'welcome.dart';
 import 'notify.dart';
 import 'update.dart';
 import 'editor.dart';
+import 'printing.dart';
+import 'pdfbill.dart';
+import 'newbill.dart';
 import 'join.dart';
 
 Future<void> main() async {
@@ -30,6 +34,8 @@ Future<void> main() async {
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);
   
+  smokeN = (sp.getInt('sn') ?? 0) + 1;
+  await sp.setInt('sn', smokeN);
   runApp(const ManirajApp());
   cloud.start();
   updater.start();
@@ -45,7 +51,7 @@ class ManirajApp extends StatelessWidget {
         navigatorKey: updNav,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: smokeJoin(),
+        home: smokePage(),
       );
 }
 
@@ -581,4 +587,24 @@ Widget smokeJoin() {
   f.items.first..q = '3'..ch = [Charge(t: 'Fitting', q: '2', r: '300'), Charge(t: 'Fitting', q: '1', r: '500', sz: '20 x 10')];
   Store.i.bills..clear()..addAll([f, part('offset', '103', 2, ''), part('mic', '104', 3, '2000'), part('led', '98', 0, '')]);
   return const JoinPage();
+}
+
+int smokeN = 0;
+Widget smokePage() {
+  smokeJoin();
+  for (final b in Store.i.bills.toList()) {
+    Store.i.bills.add(b.copy()..id = '${b.id}t'..billNo = '${numOf(b.billNo).round() + 10}'..cName = 'శ్రీ సాయి మెడికల్స్');
+  }
+  return switch (smokeN) {
+    4 => const NewBillPage(),
+    5 => EditorPage(isNew: true, bill: Store.i.newBill(), kind: 'flex'),
+    6 => const PrintingPage(),
+    7 => Scaffold(body: FutureBuilder(
+        future: () async {
+          final pdf = await buildStatementPdf(Store.i.bills, Store.i.shop, '2026-12-01', '2026-12-28');
+          return (await Printing.raster(pdf, pages: const [0], dpi: 130).first).toPng();
+        }(),
+        builder: (_, x) => x.hasError ? Text('${x.error}') : x.data == null ? const SizedBox() : Center(child: Image.memory(x.data!)))),
+    _ => const StatementPage(),
+  };
 }

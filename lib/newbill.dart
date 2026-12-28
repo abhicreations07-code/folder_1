@@ -144,7 +144,7 @@ class NewBillPage extends StatelessWidget {
                   const KindIcon('full', size: 64),
                   const SizedBox(width: 15),
                   const Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Full Bill', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
                       Text('All in one', style: TextStyle(fontSize: 14, color: Color(0xFFDCE6FF))),
                     ]),
