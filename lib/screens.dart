@@ -111,30 +111,44 @@ class _HomeTabState extends State<HomeTab> {
                       left: -70, top: 74, width: 150, height: 150, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x08FFFFFF)))),
                 Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w500, color: Colors.white)),
+                              style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: Colors.white)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 27, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+                                style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                           const SizedBox(height: 5),
-                          Text('● ${inrC(rec)} received',
-                              style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: Color(0xFFA6F5C3))),
-                          const SizedBox(height: 2),
-                          Text('● ${inrC(bal)} due',
-                              style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: Color(0xFFFFCACA))),
+                          // white words, only the dot has the colour: easy to read on the blue
+                          for (final (dot, words) in [
+                            (const Color(0xFF4ADE80), '${inrC(rec)} received'),
+                            (const Color(0xFFFF8A8A), '${inrC(bal)} due'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(children: [
+                                Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(words,
+                                        style: const TextStyle(fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600, color: Colors.white)),
+                                  ),
+                                ),
+                              ]),
+                            ),
                         ]),
                       ),
                       const SizedBox(width: 12),
                       SizedBox(
-                        width: 100,
-                        height: 100,
+                        width: 106,
+                        height: 106,
                         child: Stack(fit: StackFit.expand, children: [
                           CircularProgressIndicator(
                             value: pc,
@@ -148,7 +162,7 @@ class _HomeTabState extends State<HomeTab> {
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
+                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
                               const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
                             ])),
                           ),
@@ -156,7 +170,6 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ]),
                   ),
-                  const StockStatsRow(),
                 ]),
                 ])),
               );
@@ -2089,6 +2102,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([ws, bz, Store.i]),
         builder: (_, __) {
+          Future.microtask(bz.syncUsage); // what the bills used is taken from the stock
           final t = todayStr();
           final n = ws.list.length, came = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
           final jobs = openJobs().where((x) => x.left > 0).length;
