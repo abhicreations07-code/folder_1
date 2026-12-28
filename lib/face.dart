@@ -448,7 +448,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   /// Daily attendance: the camera fills the screen, a frame round the face, and who it is on the card below.
   Widget _wide(BuildContext context) {
-    final k = cam, q = MediaQuery.of(context), side = min(min(q.size.width - 26, 420.0), max(200.0, q.size.height - q.padding.vertical - 290)), now = DateTime.now();
+    final k = cam, q = MediaQuery.of(context), side = min(min(q.size.width - 26, 420.0), max(200.0, q.size.height - q.padding.vertical - 330)), now = DateTime.now();
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     final h = now.hour % 12 == 0 ? 12 : now.hour % 12, time = '$h:${now.minute.toString().padLeft(2, '0')} ${now.hour < 12 ? 'AM' : 'PM'}';
@@ -463,25 +463,23 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  IconButton(
-                      onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
+                child: Row(children: [
+                  IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
                   Expanded(
-                    child: Column(children: [
-                      const SizedBox(height: 9),
-                      Text(widget.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
-                      Text(time,
-                          style: const TextStyle(
-                              fontSize: 40, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.8, color: C.nv)),
-                      Text('${days[now.weekday - 1]}, ${now.day} ${mons[now.month - 1]}',
-                          style: const TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
-                    ]),
-                  ),
+                      child: Text(widget.title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv))),
                   const SizedBox(width: 48),
                 ]),
               ),
             ),
-            Expanded(
+            const Spacer(flex: 3),
+            Text(time,
+                style: const TextStyle(fontSize: 46, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -1.4, color: Color(0xFF0F172A))),
+            Text('${days[now.weekday - 1]}, ${now.day} ${mons[now.month - 1]}',
+                style: const TextStyle(fontSize: 15.5, color: Color(0xFF475569))),
+            const Spacer(flex: 3),
+            SizedBox(
               child: Center(
                 child: SizedBox(
                   width: side,
@@ -492,10 +490,10 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                     curve: Curves.easeOutCubic,
                     builder: (_, p, child) => AnimatedBuilder(
                       animation: sweep,
-                      builder: (_, __) => CustomPaint(painter: _RingPainter(p, ok || k == null ? null : sweep.value), child: child),
+                      builder: (_, __) => CustomPaint(painter: _RingPainter(p, ok || k == null ? null : sweep.value, true), child: child),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(25),
+                      padding: const EdgeInsets.all(29),
                       child: Stack(fit: StackFit.expand, children: [
                         ClipOval(
                           child: ColoredBox(
@@ -542,49 +540,48 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                 ),
               ),
             ),
-            Container(
-              width: double.infinity,
-              margin: EdgeInsets.fromLTRB(14, 0, 14, 14 + q.padding.bottom),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              constraints: const BoxConstraints(minHeight: 112),
-              decoration: BoxDecoration(color: const Color(0xFFF3F6FC), borderRadius: BorderRadius.circular(26)),
+            const Spacer(flex: 3),
+            SizedBox(
+              height: 112,
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
-                child: found
-                    ? Row(key: ValueKey('found$ok'), children: [
-                        Expanded(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(ok && name.isNotEmpty ? name : say,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 25, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
-                            Text(ok ? 'Face verified · $time' : 'Please wait',
-                                style: TextStyle(
-                                    fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: ok ? kGreen : const Color(0xFF475569))),
-                          ]),
-                        ),
-                      ])
-                    : Center(
-                        key: const ValueKey('look'),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(problem ?? say,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: problem == null ? 21 : 15.5, height: 1.35, fontWeight: FontWeight.w700, color: C.nv)),
-                          if (problem == null) ...[
-                            const SizedBox(height: 13),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween(end: part),
-                                duration: const Duration(milliseconds: 420),
-                                builder: (_, v, __) =>
-                                    LinearProgressIndicator(value: v, minHeight: 7, color: kGreen, backgroundColor: const Color(0xFFE6ECF6)),
-                              ),
-                            ),
-                          ],
+                duration: const Duration(milliseconds: 280),
+                child: Padding(
+                  key: ValueKey('$ok$say$problem'),
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  child: Column(children: [
+                    Text(problem ?? (ok && name.isNotEmpty ? name : say),
+                        maxLines: problem == null ? 1 : 4,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: problem != null ? 16 : ok ? 31 : 23,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: problem == null ? -.5 : 0,
+                            color: C.nv)),
+                    if (problem == null) const SizedBox(height: 8),
+                    if (ok)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(13, 7, 17, 7),
+                        decoration: BoxDecoration(color: const Color(0xFFE7F6EC), borderRadius: BorderRadius.circular(30)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.verified_rounded, size: 21, color: kGreen),
+                          const SizedBox(width: 7),
+                          Text('Face verified  ·  $time', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kGreen)),
                         ]),
-                      ),
+                      )
+                    else if (problem == null)
+                      Text(found ? 'Please wait' : 'Keep your face inside the circle',
+                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, color: Color(0xFF475569))),
+                  ]),
+                ),
               ),
+            ),
+            const Spacer(flex: 4),
+            Padding(
+              padding: EdgeInsets.only(bottom: 16 + q.padding.bottom),
+              child: const Text('Maniraj Flex & Offset',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: .3, color: Color(0xFF64748B))),
             ),
           ]),
         ]),
@@ -737,14 +734,20 @@ class _FramePainter extends CustomPainter {
 class _RingPainter extends CustomPainter {
   final double part;
   final double? sweep; // a light that goes round while the face is being looked for
-  _RingPainter(this.part, this.sweep);
+  final bool rich; // deeper shadow and a line that shines
+  _RingPainter(this.part, this.sweep, [this.rich = false]);
   @override
   void paint(Canvas c, Size s) {
     final m = s.center(Offset.zero), r = s.width / 2;
+    if (rich) {
+      c.drawCircle(m + const Offset(0, 16), r - 12, Paint()
+        ..color = const Color(0x2E0B2A6B)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24));
+    }
     c.drawCircle(m + const Offset(0, 4), r - 3, Paint()
       ..color = const Color(0x1C0B2A6B)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
-    c.drawCircle(m, r, Paint()..color = const Color(0xFFFBFCFF));
+    c.drawCircle(m, r, Paint()..color = rich ? Colors.white : const Color(0xFFFBFCFF));
     final box = Rect.fromCircle(center: m, radius: r - 14);
     Paint line(double w) => Paint()
       ..style = PaintingStyle.stroke
@@ -765,7 +768,18 @@ class _RingPainter extends CustomPainter {
       c.drawCircle(Offset(r - 14, 0), 5, Paint()..color = const Color(0xFF2F63D8));
       c.restore();
     }
-    if (part > 0) c.drawArc(box, -pi / 2, 2 * pi * part, false, line(6)..color = kGreen);
+    if (part <= 0) return;
+    if (!rich) {
+      c.drawArc(box, -pi / 2, 2 * pi * part, false, line(6)..color = kGreen);
+      return;
+    }
+    c.drawArc(box, -pi / 2, 2 * pi * part, false, line(12)
+      ..color = const Color(0x5222C55E)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    c.drawArc(box, -pi / 2, 2 * pi * part, false, line(8)
+      ..shader = const SweepGradient(
+              colors: [Color(0xFF16A34A), Color(0xFF34D06F), Color(0xFF0E8439), Color(0xFF16A34A)], transform: GradientRotation(-pi / 2))
+          .createShader(box));
   }
 
   @override
