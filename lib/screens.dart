@@ -307,7 +307,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ),
     ]),
-      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Colors.white)), // no thin line under the clock
+      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: homeBlue)), // no thin line under the clock
     ]))));
   }
 
