@@ -928,6 +928,12 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'n6_owner');
     await show(const LoginPage(staff: true), 'n2_staff');
+    cloud.role = 'owner';
+    cloud.members = [Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'})];
+    await show(const Shell(), 'n7_home');
+    expect(find.text('Approve'), findsOneWidget);
+    await show(const ApprovalsPage(), 'n8_ok');
+    cloud.members = [];
     Track.i.on = null;
     Track.i.trips = [];
     cloud.fake = null;
