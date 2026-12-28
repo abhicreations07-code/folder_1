@@ -36,6 +36,9 @@ Future<void> refreshAll(BuildContext context) async {
   }
 }
 
+/// The blue behind the time, the name and the upper half of the white box on the home page.
+const homeBlue = Color(0xFF1D48C6), homeBlue2 = Color(0xFF153C9F);
+
 class HomeTab extends StatefulWidget {
   final void Function(int) goTab;
   final Widget? header;
@@ -103,19 +106,11 @@ class _HomeTabState extends State<HomeTab> {
     final monthName = '${monFull[m - 1]} $y';
     final recent = st.sorted(st.bills).take(3).toList();
 
-    // the white of the title goes over softly into the page behind the card
-    const white = BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Color(0xFFF6F8FC)], stops: [0, .5, 1]),
-    );
     final topCard = Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      begin: Alignment.bottomCenter, // deep at the bottom, brighter straight up, the same on both sides
-                      end: Alignment.topCenter,
-                      colors: [Color(0xFF0A1F5E), Color(0xFF0B256E), Color(0xFF113599), Color(0xFF1D48C6)],
-                      stops: [0, .3, .7, 1]),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [BoxShadow(color: Color(0x1F0F2A78), blurRadius: 7, offset: Offset(0, 3))],
+                  boxShadow: const [BoxShadow(color: Color(0x260B2A6B), blurRadius: 20, offset: Offset(0, 8))],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
@@ -127,24 +122,24 @@ class _HomeTabState extends State<HomeTab> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Colors.white)),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: C.nv)),
                           ),
                           // a thin line under the amount
                           Container(
                             height: 1,
                             width: 150,
                             margin: const EdgeInsets.only(top: 9, bottom: 9),
-                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x8CFFFFFF), Color(0x1FFFFFFF)])),
+                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFC3D0E6), Color(0x33C3D0E6)])),
                           ),
-                          // bright green and light red, easy to read on the deep blue
+                          // deep green and red, easy to read on white
                           for (final (dot, words) in [
-                            (const Color(0xFF7DF5A8), 'Received: ${inrC(rec)}'),
-                            (const Color(0xFFFFA8A8), 'Due: ${inrC(bal)}'),
+                            (const Color(0xFF15803D), 'Received: ${inrC(rec)}'),
+                            (const Color(0xFFC81E1E), 'Due: ${inrC(bal)}'),
                           ])
                             Padding(
                               padding: EdgeInsets.zero,
@@ -155,7 +150,7 @@ class _HomeTabState extends State<HomeTab> {
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(words,
-                                        style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500, color: dot)),
+                                        style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600, color: dot)),
                                   ),
                                 ),
                               ]),
@@ -172,15 +167,15 @@ class _HomeTabState extends State<HomeTab> {
                             strokeWidth: 9,
                             strokeAlign: BorderSide.strokeAlignInside,
                             strokeCap: StrokeCap.round,
-                            backgroundColor: const Color(0x33FFFFFF),
-                            valueColor: const AlwaysStoppedAnimation(Color(0xFF34D27B)),
+                            backgroundColor: const Color(0xFFE6ECF7),
+                            valueColor: const AlwaysStoppedAnimation(Color(0xFF1FA855)),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white)),
+                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: C.nv)),
+                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                             ])),
                           ),
                         ]),
@@ -210,7 +205,8 @@ class _HomeTabState extends State<HomeTab> {
         PinnedHeaderSliver(
           child: Stack(clipBehavior: Clip.none, children: [
             Container(
-              color: Colors.white,
+              decoration: const BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [homeBlue, homeBlue2])),
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: widget.header!,
             ),
@@ -222,11 +218,17 @@ class _HomeTabState extends State<HomeTab> {
             left: 0,
             right: 0,
             top: -90, // also seen when the page is pulled down
-            height: 188,
-            child: const DecoratedBox(decoration: white),
+            height: 164, // down to the middle of the white box
+            child: const DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [homeBlue2, homeBlue2, Color(0xFF0C2670)],
+                        stops: [0, .54, 1]))),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
           ),
         ]),
@@ -305,7 +307,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ),
     ]),
-      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Colors.white)), // no thin line under the clock
+      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: homeBlue)), // no thin line under the clock
     ]))));
   }
 

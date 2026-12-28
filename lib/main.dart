@@ -303,10 +303,10 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        // the home page is white up to the clock, the others are blue there
-        statusBarColor: tab == 0 ? Colors.white : tab == 3 ? const Color(0xFF14358F) : const Color(0xFF0F2A78),
-        statusBarIconBrightness: tab == 0 ? Brightness.dark : Brightness.light,
-        statusBarBrightness: tab == 0 ? Brightness.light : Brightness.dark,
+        // blue up to the clock on every page, with white letters
+        statusBarColor: tab == 0 ? homeBlue : tab == 3 ? const Color(0xFF14358F) : const Color(0xFF0F2A78),
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -350,7 +350,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: Column(children: [
-        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? Colors.white : const Color(0xFF14358F)),
+        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? homeBlue : const Color(0xFF14358F)),
         Expanded(child: AnimatedBuilder(
         animation: Store.i,
         builder: (context, _) => PageTransitionSwitcher(
@@ -433,9 +433,9 @@ class _ShellState extends State<Shell> {
           const SizedBox(width: 11),
           const _TeluguTitle(),
           const Spacer(),
-          const SavedSign(onWhite: true),
+          const SavedSign(),
           const SizedBox(width: 10),
-          Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
+          Image.asset('assets/img/splash_logo.png', height: 34, fit: BoxFit.contain),
         ]),
       );
 
@@ -482,7 +482,7 @@ class _TeluguTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     const ls = 1.9;
     const subStyle = TextStyle(
-        fontFamily: 'Inter', fontSize: 9.3, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF334155), letterSpacing: ls);
+        fontFamily: 'Inter', fontSize: 9.3, height: 1.1, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: ls);
     final sp = TextPainter(text: const TextSpan(text: 'FLEX & OFFSET', style: subStyle), textDirection: TextDirection.ltr)
       ..layout();
     final w = sp.width - ls; // drop trailing spacing so both lines end together
@@ -497,7 +497,7 @@ class _TeluguTitle extends StatelessWidget {
               fit: BoxFit.fitWidth,
               alignment: Alignment.centerLeft,
               child: Text('మణిరాజ్',
-                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: C.nv, height: .98)),
+                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: Colors.white, height: .98)),
             ),
           ),
           SizedBox(
