@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'face.dart';
 import 'package:animations/animations.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -26,6 +28,8 @@ import 'printing.dart';
 import 'pdfbill.dart';
 import 'newbill.dart';
 import 'join.dart';
+import 'livemap.dart';
+import 'trip.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -618,12 +622,32 @@ Future<void> faceCheck() async {
   }
 }
 
+Widget smokeMap() {
+  final t0 = DateTime.now().millisecondsSinceEpoch;
+  final way = <List>[[t0 - 5400000, 14.9132, 79.9929, 1], [t0 - 5300000, 14.9160, 79.9925], [t0 - 5200000, 14.9190, 79.9920], [t0 - 4000000, 14.9190, 79.9920], [t0 - 3900000, 14.9132, 79.9929],
+    [t0 - 300000, 14.9132, 79.9929, 1], [t0 - 200000, 14.9140, 79.9905], [t0 - 100000, 14.9150, 79.9880], [t0 - 50000, 14.9155, 79.9870]];
+  cloud.fake = (p, b) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!p.startsWith('/owner')) print('TRIPAPI $p ${jsonEncode(b)}');
+    if (p == '/trip' && b == null) return {'now': now, 'shop': {'lat': 14.9132, 'lng': 79.9929}, 'trips': [{'id': 'b', 'place': 'Ravi', 'lat': 14.93, 'lng': 79.97, 'on': true, 'start': t0}]};
+    if (p.startsWith('/trip')) return {'on': true, 'trip': {}};
+    final s = int.parse(Uri.parse('http://x$p').queryParameters['since'] ?? '0');
+    final l = [...way, for (var i = 1; i < (now - t0) ~/ 5000; i++) [t0 + i * 5000, 14.9155 + i * .0002, 79.9870 - i * .0003]];
+    return {'now': now, 'last': {'t': now}, 'km': 3.4, 'pts': [for (final x in l) if ((x[0] as int) > s) x],
+      'trips': [{'id': 'a', 'place': 'School', 'lat': 14.919, 'lng': 79.992, 'start': t0 - 5400000, 'back': t0 - 3900000}, {'id': 'b', 'place': 'Ravi Kumar', 'lat': 14.9300, 'lng': 79.9700, 'start': t0 - 300000, 'on': true}]};
+  };
+  Track.i.start('b').then((e) => print('TRIPSTART $e'), onError: (e) => print('TRIPSTART ERR $e'));
+  return const LiveMapPage(id: '101', name: 'Suresh', phone: '9000000001', shop: {'lat': 14.9132, 'lng': 79.9929});
+}
+
 Widget smokePage() {
   smokeJoin();
   for (final b in Store.i.bills.toList()) {
     Store.i.bills.add(b.copy()..id = '${b.id}t'..billNo = '${numOf(b.billNo).round() + 10}'..cName = 'శ్రీ సాయి మెడికల్స్');
   }
   return switch (smokeN) {
+    2 => smokeMap(),
+    3 => const PinPage(title: 'Put the pin on the place', name: 'Ravi Kumar', at: LatLng(14.9200, 79.9900), from: LatLng(14.9132, 79.9929), button: 'Send here'),
     4 => const Shell(),
     5 => EditorPage(isNew: true, bill: Store.i.newBill(), kind: 'flex'),
     6 => const PrintingPage(),

@@ -167,7 +167,12 @@ class FaceNet {
 class FaceShots {
   final List<List<double>> emb;
   final List<Uint8List> photos;
-  FaceShots(this.emb, this.photos);
+  final Map? found; // whose face it is, when it was asked for
+  final Object? err; // why it was not found
+  FaceShots(this.emb, this.photos, [this.found, this.err]);
+
+  /// The clearest picture for the result page: only shown, never kept.
+  Uint8List? get pic => photos.isEmpty ? null : photos.first;
 }
 
 /// Round face scan. Registering is one look from the front; otherwise one clear look and a blink.
@@ -176,7 +181,9 @@ class FaceScanPage extends StatefulWidget {
   final String title, name;
   @visibleForTesting
   final Uint8List? shown; // a page test has no camera: the finished page with this photo
-  const FaceScanPage({super.key, required this.register, required this.title, this.name = '', this.shown});
+  /// Asks whose face it is while the scan still goes on, so that the name is there at once.
+  final Future<Map> Function(List<double>)? find;
+  const FaceScanPage({super.key, required this.register, required this.title, this.name = '', this.shown, this.find});
   @override
   State<FaceScanPage> createState() => _FaceScanPageState();
 }
@@ -198,6 +205,16 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   final emb = <List<double>>[];
   final photos = <Uint8List>[];
   List<double>? sum;
+  Future<(Map?, Object?)>? asked;
+  String who = '';
+
+  Future<(Map?, Object?)> _ask(List<double> e) async {
+    try {
+      return (await widget.find!(e), null);
+    } catch (x) {
+      return (null, x);
+    }
+  }
 
   @override
   void initState() {
@@ -207,6 +224,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       photos.add(widget.shown!);
       ok = done = true;
       say = 'Done';
+      who = widget.find == null ? '' : widget.name;
       part = 1;
       return;
     }
@@ -365,6 +383,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (sum == null) {
       if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look here', 0);
       sum = FaceNet.of(f, mk);
+      if (widget.find != null) asked = _ask(sum!);
       _tell('Blink', .6);
       return;
     }
@@ -400,6 +419,18 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (done) return;
     done = true;
     _late?.cancel();
+    try {
+      cam?.stopImageStream().catchError((_) {});
+    } catch (_) {}
+    Map? found;
+    if (asked != null) {
+      setState(() => say = 'Checking'); // the photo is shown already, the light goes round until the name is known
+      final (m, e) = await asked!;
+      if (!mounted) return;
+      if (m == null) return Navigator.pop(context, FaceShots(emb, photos, null, e));
+      found = m;
+      who = '${m['name'] ?? ''}';
+    }
     HapticFeedback.mediumImpact();
     sweep.stop();
     setState(() {
@@ -407,24 +438,23 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       say = 'Done';
       part = 1;
     });
-    try {
-      await cam?.stopImageStream();
-    } catch (_) {}
     await Future.delayed(const Duration(milliseconds: 1300)); // the photo and the tick can be seen
-    if (mounted) Navigator.pop(context, FaceShots(emb, photos));
+    if (mounted) Navigator.pop(context, FaceShots(emb, photos, found));
   }
 
   @override
   Widget build(BuildContext context) {
-    final k = cam, size = min(MediaQuery.of(context).size.width - 70, 310.0);
+    final k = cam, size = min(MediaQuery.of(context).size.width - 48, 350.0);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: whiteBar(context, widget.title),
       body: SafeArea(
-        child: Padding(
+        child: Container(
+          width: double.infinity,
           padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
           child: Column(children: [
-            if (widget.name.isNotEmpty) Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: C.ink)),
+            if ((ok && who.isNotEmpty ? who : widget.name).isNotEmpty)
+              Text(ok && who.isNotEmpty ? who : widget.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: C.ink)),
             const Spacer(),
             SizedBox(
               width: size,
@@ -459,7 +489,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                     ),
                   ),
                   // the photo that was taken, as it was seen in the camera
-                  if (ok && photos.isNotEmpty)
+                  if (done && photos.isNotEmpty)
                     ClipOval(child: Transform.flip(flipX: true, child: Image.memory(photos.first, fit: BoxFit.cover, gaplessPlayback: true))),
                   if (ok)
                     Align(
@@ -559,3 +589,32 @@ PreferredSizeWidget whiteBar(BuildContext context, String t, {bool back = true, 
       title: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
       systemOverlayStyle: darkIcons,
     );
+
+/// The photo just taken, round, with a tick beside it.
+class TickPhoto extends StatelessWidget {
+  final Uint8List jpg;
+  final double size;
+  final Color color;
+  const TickPhoto(this.jpg, {super.key, this.size = 150, this.color = kGreen});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: Stack(fit: StackFit.expand, children: [
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: color, width: 4)),
+            child: ClipOval(child: Transform.flip(flipX: true, child: Image.memory(jpg, fit: BoxFit.cover, gaplessPlayback: true))),
+          ),
+          Align(
+            alignment: const Alignment(1, .86),
+            child: Container(
+              width: size * .32,
+              height: size * .32,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+              child: Icon(Icons.check_rounded, size: size * .2, color: Colors.white),
+            ),
+          ),
+        ]),
+      );
+}

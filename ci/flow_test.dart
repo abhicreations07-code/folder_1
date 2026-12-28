@@ -899,6 +899,9 @@ void main() {
     late final Uint8List jpg;
     await t.runAsync(() async => jpg = (await rootBundle.load('assets/img/owner.jpg')).buffer.asUint8List());
     await show(FaceScanPage(register: true, title: 'Face registration', name: 'Mani', shown: jpg), 'm8_face');
+    await show(DonePage(kind: 'in', name: 'Suresh', rec: {'in': now}, pic: jpg), 'm9_done');
+    await show(const WhoPage(), 'n1_who');
+    await show(const LoginPage(staff: true), 'n2_staff');
     Track.i.on = null;
     Track.i.trips = [];
     cloud.fake = null;
