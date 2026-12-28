@@ -2238,7 +2238,7 @@ class _JoinedPageState extends State<JoinedPage> with _Sending<JoinedPage> {
   @override
   String _fileOf(String kind) => billFileName(_single ? j.all.first : kind.isEmpty ? j.bill : _one(kind));
   @override
-  Future<String?> _askKind(String what) async => j.all.length < 2 ? '' : whichBill(context, '${j.bill.cName.trim()} · $what', [
+  Future<String?> _askKind(String what) async => _single ? '' : await whichBill(context, '${j.bill.cName.trim()} · $what', [
         ('', 'full', 'One bill for all', 'Bill ${j.numbers}', j.t.grand),
         for (final b in j.all) (b.id, b.oneKind, billTitle(b), 'Bill ${b.billNo} · ${nice(b.billDate)}', b.t.grand),
       ]);
