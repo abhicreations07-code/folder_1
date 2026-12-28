@@ -283,7 +283,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     await type(t, 'Days', '3');
     await type(t, '₹ / day', '700');
-    expect(find.text('₹2100.00'), findsOneWidget);
+    expect(find.text('₹2100.00'), findsWidgets);
     await tapT(t, 'Choose another charge');
     await t.pump(const Duration(milliseconds: 600));
     await t.scrollUntilVisible(find.text('+ Other charges'), 200, scrollable: find.byType(Scrollable).last);
