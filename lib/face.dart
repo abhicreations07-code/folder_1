@@ -454,18 +454,10 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     final h = now.hour % 12 == 0 ? 12 : now.hour % 12, time = '$h:${now.minute.toString().padLeft(2, '0')} ${now.hour < 12 ? 'AM' : 'PM'}';
     final found = done, name = who.isNotEmpty ? who : widget.name;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: darkIcons,
       child: Scaffold(
-        backgroundColor: const Color(0xFF071A45),
+        backgroundColor: Colors.white,
         body: Stack(fit: StackFit.expand, children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF1D48C6), Color(0xFF113599), Color(0xFF0A1F5E)],
-                    stops: [0, .4, 1])),
-          ),
           Column(children: [
             SafeArea(
               bottom: false,
@@ -473,16 +465,16 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   IconButton(
-                      onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+                      onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, color: C.nv)),
                   Expanded(
                     child: Column(children: [
                       const SizedBox(height: 9),
-                      Text(widget.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+                      Text(widget.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
                       Text(time,
                           style: const TextStyle(
-                              fontSize: 40, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.8, color: Colors.white)),
+                              fontSize: 40, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.8, color: C.nv)),
                       Text('${days[now.weekday - 1]}, ${now.day} ${mons[now.month - 1]}',
-                          style: const TextStyle(fontSize: 14.5, color: Colors.white)),
+                          style: const TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
                     ]),
                   ),
                   const SizedBox(width: 48),
@@ -555,10 +547,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
               margin: EdgeInsets.fromLTRB(14, 0, 14, 14 + q.padding.bottom),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               constraints: const BoxConstraints(minHeight: 112),
-              decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 18, offset: Offset(0, 6))]),
+              decoration: BoxDecoration(color: const Color(0xFFF3F6FC), borderRadius: BorderRadius.circular(26)),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 260),
                 child: found
