@@ -76,7 +76,7 @@ abstract class _Boxes extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(t,
                         style: TextStyle(
-                            fontSize: l.length > 3 ? 13 : 15, // four in a line: smaller, so nothing touches the edge
+                            fontSize: l.length > 3 ? 11.5 : 15, // four in a line: smaller, so nothing touches the edge
                             letterSpacing: 0, fontWeight: FontWeight.w600, color: v == cur ? Colors.white : const Color(0xFF334155))),
                   ),
                 ),

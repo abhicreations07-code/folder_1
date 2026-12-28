@@ -699,7 +699,7 @@ void main() {
     await shot(t, 'h3_staff');
     await tapT(t, 'Staff attendance');
     expect(find.text('Suresh'), findsNothing);
-    t.view.physicalSize = const Size(786, 1746);
+    t.view.physicalSize = const Size(1080, 2400);
     await t.pump();
     await shot(t, 'h7_top');
     for (final (n, d) in [('h7_scrolled', 110.0), ('h8_scrolled', 260.0)]) {
@@ -711,7 +711,7 @@ void main() {
     for (var i = 0; i < 60; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    t.view.physicalSize = const Size(786, 3317);
+    t.view.physicalSize = const Size(1080, 4560);
     await t.pump();
     // pulled far down: the list moves only a little, and comes back
     final y0 = t.getTopLeft(find.text('Staff attendance')).dy;
