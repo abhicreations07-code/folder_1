@@ -14,6 +14,7 @@ import 'data.dart';
 import 'mic.dart';
 import 'newbill.dart';
 import 'pdfbill.dart';
+import 'staff.dart';
 import 'ui.dart';
 
 class EditorPage extends StatefulWidget {
@@ -26,7 +27,7 @@ class EditorPage extends StatefulWidget {
   State<EditorPage> createState() => _EditorPageState();
 }
 
-class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
+class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _Sending<EditorPage> {
   late Bill b = widget.bill.copy();
   int tab = 0;
   final _scroll = ScrollController();
@@ -486,28 +487,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
         if (tab == 0) _saveBar(t),
       ]),
-      bottomNavigationBar: tab == 0 ? null : Container(
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
-        padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  Expanded(
-                      child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download PDF', C.nv, () => _keep(jpg: false))),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download JPG', C.v, () => _keep(jpg: true))),
-                ]),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(
-                      child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 21, height: 21), 'WhatsApp',
-                          const Color(0xFF15803D), _whatsApp)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: _pdfBtn(const Icon(Icons.share_outlined, size: 20), 'Share', const Color(0xFF0E7490), _share)),
-                ]),
-              ]),
-      ),
+      bottomNavigationBar: tab == 0 ? null : _sendBar(),
     );
   }
 
@@ -559,195 +539,20 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
   }
 
-  Widget _pdfBtn(Widget ic, String l, Color c, VoidCallback f) => SizedBox(
-        height: 48,
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-              backgroundColor: c,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          onPressed: f, // only the pressed one shows that it is working
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (_busy == l)
-                const SizedBox(
-                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              else
-                ic,
-              const SizedBox(width: 7),
-              Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            ]),
-          ),
-        ),
-      );
+  @override
+  Future<Uint8List> _pdfOf(String kind) => buildBillPdf(kind.isEmpty ? b : b.only(kind), Store.i.shop, kind: kind);
+  @override
+  String _fileOf(String kind) => billFileName(b, kind);
 
-  String? _busy; // label of the button that is working
-
-  /// The bill as a file: the PDF itself, or its page as a JPG photo.
-  Future<BillFile> _file(bool jpg, String kind) async {
-    final pdf = await buildBillPdf(kind.isEmpty ? b : b.only(kind), Store.i.shop, kind: kind);
-    if (!jpg) return BillFile(pdf, billFileName(b, kind));
-    final page = await Printing.raster(pdf, pages: const [0], dpi: 300).first; // HD on WhatsApp
-    final bytes = await compute(_toJpg, (page.pixels, page.width, page.height));
-    return BillFile(bytes, billFileName(b, kind).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
-  }
-
-  Future<T?> _run<T>(String button, Future<T> Function() job) async {
-    if (_busy != null) return null;
-    setState(() => _busy = button);
-    try {
-      return await job();
-    } catch (_) {
-      if (mounted) toast(context, 'Could not make the file. Try again.');
-      return null;
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
-  }
-
-  Future<void> _keep({required bool jpg}) async {
-    var saved = false;
-    if (_busy != null) return;
-    final kind = await _askKind(jpg ? 'Download JPG' : 'Download PDF');
-    if (kind == null || !mounted) return;
-    final f = await _run(jpg ? 'Download JPG' : 'Download PDF', () async {
-      final f = await _file(jpg, kind);
-      try {
-        final dir = Directory('/storage/emulated/0/Download/Maniraj');
-        await dir.create(recursive: true);
-        await File('${dir.path}/${f.name}').writeAsBytes(f.bytes, flush: true);
-        saved = true;
-      } catch (_) {
-        // older phones do not allow it: system "Save as PDF" for the PDF, sending for the photo
-        if (!jpg) await Printing.layoutPdf(onLayout: (_) async => f.bytes, name: f.name);
-      }
-      return f;
-    });
-    if (f == null || !mounted || (!saved && !jpg)) return;
-    await _after(f, saved);
-  }
-
-  /// After a download: send it on WhatsApp or share it.
-  Future<void> _after(BillFile f, bool saved) async {
-    final kind = f.jpg ? 'JPG' : 'PDF';
-    final v = await sheet<String>(context,
-        title: saved ? '$kind downloaded' : '$kind ready',
-        sub: saved ? 'Saved in Download / Maniraj' : 'This phone did not allow saving. Send it from here.',
-        children: [
-          Builder(
-            builder: (c) => Column(children: [
-              for (final (k, l, ic, col) in [
-                ('wa', 'Send on WhatsApp', Image.asset('assets/img/wa_white.png', width: 22, height: 22),
-                    const Color(0xFF15803D)),
-                ('share', 'Share', const Icon(Icons.share_outlined, size: 21), const Color(0xFF0E7490)),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                          backgroundColor: col,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                      onPressed: () => Navigator.pop(c, k),
-                      icon: ic,
-                      label: Text(l, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-        ]);
-    if (v == null || !mounted) return;
-    try {
-      if (v == 'wa') {
-        await _toWhatsApp(f);
-      } else {
-        await _shareFile(f);
-      }
-    } catch (_) {
-      if (mounted) toast(context, 'Could not send the file. Try again.');
-    }
-  }
-
-  Future<void> _shareFile(BillFile f) =>
-      Share.shareXFiles([XFile.fromData(f.bytes, name: f.name, mimeType: f.mime)]);
-
-  /// Straight into WhatsApp, where the customer is picked. Without WhatsApp: the usual share list.
-  Future<void> _toWhatsApp(BillFile f) async {
-    final apps = await BillFile.whatsApps();
-    if (!mounted) return;
-    var app = apps.firstOrNull;
-    if (apps.length > 1) {
-      app = await pickSheet(context, 'WhatsApp', apps, '',
-          labels: [for (final a in apps) a.endsWith('w4b') ? 'WhatsApp Business' : 'WhatsApp']);
-      if (app == null) return;
-    }
-    if (app == null || !await f.sendTo(app)) await _shareFile(f);
-  }
-
-  /// With more than one kind of work: the full bill, or only one of them? '' is the full bill.
+  /// With more than one kind of work: the full bill, or only one of them?
+  @override
   Future<String?> _askKind(String what) async {
     final l = b.used;
     if (l.length < 2) return '';
-    return sheet<String>(context, title: 'Which bill?', sub: [if (b.cName.trim().isNotEmpty) b.cName.trim(), what].join(' · '), children: [
-      Builder(
-        builder: (c) {
-          Widget row(String k, String t, double v) => Padding(
-                padding: const EdgeInsets.only(top: 9),
-                child: Material(
-                  color: k.isEmpty ? const Color(0xFFF3F7FF) : Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17),
-                      side: BorderSide(color: k.isEmpty ? C.v : const Color(0xFFDDE4F0), width: 1.3)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(17),
-                    onTap: () => Navigator.pop(c, k),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(9, 9, 10, 9),
-                      child: Row(children: [
-                        KindIcon(k.isEmpty ? 'full' : k, size: 48),
-                        const SizedBox(width: 13),
-                        Expanded(
-                            child: Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.nv))),
-                        Text(inrC(v), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv)),
-                        const Icon(Icons.chevron_right_rounded, color: C.nv),
-                      ]),
-                    ),
-                  ),
-                ),
-              );
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            row('', 'Full bill', b.t.grand),
-            const Padding(
-                padding: EdgeInsets.fromLTRB(3, 16, 0, 2),
-                child: Text('Only one of them', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
-            for (final k in l) row(k, kinds[k]!, b.only(k).t.grand),
-          ]);
-        },
-      ),
+    return whichBill(context, [if (b.cName.trim().isNotEmpty) b.cName.trim(), what].join(' · '), [
+      ('', 'full', 'Full bill', '', b.t.grand),
+      for (final k in l) (k, k, kinds[k]!, '', b.only(k).t.grand),
     ]);
-  }
-
-  Future<bool?> _askJpg() async {
-    final v = await pickSheet(context, 'File to send', const ['jpg', 'pdf'], '', labels: const ['JPG photo', 'PDF file']);
-    return v == null ? null : v == 'jpg';
-  }
-
-  Future<void> _whatsApp() => _send('WhatsApp', _toWhatsApp);
-  Future<void> _share() => _send('Share', _shareFile);
-
-  Future<void> _send(String button, Future<void> Function(BillFile) to) async {
-    if (_busy != null) return;
-    final kind = await _askKind(button);
-    if (kind == null || !mounted) return;
-    final jpg = await _askJpg();
-    if (jpg == null || !mounted) return;
-    await _run(button, () async => to(await _file(jpg, kind)));
   }
 
   Widget _preview() => Container(
@@ -1263,14 +1068,16 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   }
 
   /// Closed box with an arrow: picking a name adds that charge under it.
-  Widget _addCharge(String label, List<String> types, List<Charge> to, {VoidCallback? then}) => InkWell(
+  Widget _addCharge(String label, List<String> types, List<Charge> to, {VoidCallback? then, String qty = '1'}) => InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
           FocusScope.of(context).unfocus();
           final v = await _pickCharge(types, '');
           if (v != null && mounted) {
             setState(() {
-              to.add(Charge(t: v));
+              final c = Charge(t: v);
+              if (c.perBanner) c.q = qty; // one for every flex
+              to.add(c);
               then?.call();
             });
           }
@@ -1404,8 +1211,13 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// One charge: its name, then size, how many and price. [it] is the flex it belongs to.
   Widget _chargeCard(List<Charge> list, int i, Item? it) {
     final c = list[i];
+    bool sized(Charge x) => it != null && it.isFlex && x.hasSize;
+    if (i > 0 && sized(c) && c.sameAs(list[i - 1])) return const SizedBox.shrink(); // in the box of the one before
+    final group = [c];
+    while (sized(c) && i + group.length < list.length && list[i + group.length].sameAs(c)) {
+      group.add(list[i + group.length]);
+    }
     final other = it == null;
-    const gap = SizedBox(width: 8);
     final sole = it != null && it.parts && _chargesOf(it).length == 1; // nothing to choose from
     final what = (c.t == 'Other' || sole) && it != null; // what it is for is typed
     final remove = TextButton(
@@ -1427,7 +1239,13 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         else if (!sole)
         _pickField('Charge', _chargeName(_chargesOf(it), c.t), () async {
           final v = await _pickCharge(_chargesOf(it), c.isPoleBuy ? 'Sticks rent' : c.t);
-          if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
+          if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) {
+            setState(() {
+              for (final x in group) {
+                x.t = v;
+              }
+            });
+          }
         }),
         if (c.isSticks || c.isPoleBuy) ...[
           const SizedBox(height: 12),
@@ -1470,9 +1288,62 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 15),
         ],
+        for (final (k, x) in group.indexed)
+          KeyedSubtree(
+            key: ObjectKey(x),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (k > 0) ...[
+                const SizedBox(height: 14),
+                const SizedBox(height: 1, width: double.infinity, child: CustomPaint(painter: _Dashes(Color(0xFFCBD5E1)))),
+                const SizedBox(height: 20),
+              ],
+              ..._chargeRow(x, it, other: other, what: what, first: k == 0),
+              if (k > 0)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => setState(() => list.remove(x)),
+                    child: const Text('Remove this size', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+            ]),
+          ),
+        if (sized(c)) ...[
+          SizedBox(height: group.length > 1 ? 2 : 12),
+          SizedBox(
+            height: 46,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: C.nv,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF9DB2DC), width: 1.2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              onPressed: () => setState(() => list.insert(i + group.length, Charge(t: c.t, m: c.m))),
+              child: const Text('+ Another size', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ],
+        if (!other)
+          Align(
+            alignment: Alignment.centerRight,
+            child: group.length == 1
+                ? remove
+                : TextButton(
+                    onPressed: () => setState(() => list.removeWhere(group.contains)),
+                    child: const Text('Remove all sizes', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
+                  ),
+          ),
+      ]),
+    );
+  }
+
+  /// Size, quantity and price of a charge, with what it comes to.
+  List<Widget> _chargeRow(Charge c, Item? it, {required bool other, required bool what, required bool first}) {
+    const gap = SizedBox(width: 8);
+    return [
         Row(children: [
           if (c.hasSize && it?.parts != true) ...[
-            _cell('sz', 'Size (ft)', it == null || it.offset || it.sz.trim().isEmpty ? '' : it.sz.trim(), c.sz, (v) => c.sz = v,
+            _cell('sz', 'Size (ft)', !first || it == null || it.offset || it.sz.trim().isEmpty ? '' : it.sz.trim(), c.sz, (v) => c.sz = v,
                 flex: 11, size: true),
             gap,
           ],
@@ -1487,9 +1358,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ]),
         const SizedBox(height: 11),
         _amountBar(what && c.qty == 1 ? (c.t == 'Item' ? 'Item' : _chargeName(const [], c.t)) : '${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
-        if (!other) Align(alignment: Alignment.centerRight, child: remove),
-      ]),
-    );
+    ];
   }
 
   Widget _addBtn(String l, VoidCallback on) => OutlinedButton.icon(
@@ -2027,7 +1896,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         if (it.con) ...[
           for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
           const SizedBox(height: 14),
-          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', chargeTypes, it.ch),
+          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', chargeTypes, it.ch, qty: trimNum(it.pieces)),
         ],
         if (it.design + it.charges > 0) ...[
           const SizedBox(height: 14),
@@ -2122,9 +1991,272 @@ const workTypes = [
 ];
 
 /// The bill page, sharp enough to read when it is made bigger.
+/// The whole bill first ('' as its key), then the ones it is made of.
+Future<String?> whichBill(BuildContext context, String sub, List<(String, String, String, String, double)> l) =>
+    sheet<String>(context, title: 'Which bill?', sub: sub, children: [
+      Builder(builder: (c) {
+        Widget row((String, String, String, String, double) x) {
+          final (key, icon, t, small, v) = x;
+          return Padding(
+            padding: const EdgeInsets.only(top: 9),
+            child: Material(
+              color: key.isEmpty ? const Color(0xFFF3F7FF) : Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(17),
+                  side: BorderSide(color: key.isEmpty ? C.v : const Color(0xFFDDE4F0), width: 1.3)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(17),
+                onTap: () => Navigator.pop(c, key),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(9, 9, 10, 9),
+                  child: Row(children: [
+                    KindIcon(icon, size: 48),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.nv)),
+                        if (small.isNotEmpty) Text(small, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(inrC(v), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv)),
+                    const Icon(Icons.chevron_right_rounded, color: C.nv),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          row(l.first),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(3, 16, 0, 2),
+              child: Text('Only one of them', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
+          for (final x in l.skip(1)) row(x),
+        ]);
+      }),
+    ]);
+
+/// Download, WhatsApp and share: the same for one bill and for bills put together.
+mixin _Sending<T extends StatefulWidget> on State<T> {
+  Widget _sendBar() => Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
+        padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Expanded(
+                      child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download PDF', C.nv, () => _keep(jpg: false))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download JPG', C.v, () => _keep(jpg: true))),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                      child: _pdfBtn(Image.asset('assets/img/wa_white.png', width: 21, height: 21), 'WhatsApp',
+                          const Color(0xFF15803D), _whatsApp)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _pdfBtn(const Icon(Icons.share_outlined, size: 20), 'Share', const Color(0xFF0E7490), _share)),
+                ]),
+              ]),
+      );
+
+  Widget _pdfBtn(Widget ic, String l, Color c, VoidCallback f) => SizedBox(
+        height: 48,
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+              backgroundColor: c,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          onPressed: f, // only the pressed one shows that it is working
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_busy == l)
+                const SizedBox(
+                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              else
+                ic,
+              const SizedBox(width: 7),
+              Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      );
+
+  String? _busy; // label of the button that is working
+
+  Future<Uint8List> _pdfOf(String kind);
+  String _fileOf(String kind);
+
+  /// Which of the bills is wanted: '' is the whole one, null when it was closed.
+  Future<String?> _askKind(String what);
+
+  /// The bill as a file: the PDF itself, or its page as a JPG photo.
+  Future<BillFile> _file(bool jpg, String kind) async {
+    final pdf = await _pdfOf(kind);
+    if (!jpg) return BillFile(pdf, _fileOf(kind));
+    final page = await Printing.raster(pdf, pages: const [0], dpi: 300).first; // HD on WhatsApp
+    final bytes = await compute(_toJpg, (page.pixels, page.width, page.height));
+    return BillFile(bytes, _fileOf(kind).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
+  }
+
+  Future<T?> _run<T>(String button, Future<T> Function() job) async {
+    if (_busy != null) return null;
+    setState(() => _busy = button);
+    try {
+      return await job();
+    } catch (_) {
+      if (mounted) toast(context, 'Could not make the file. Try again.');
+      return null;
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _keep({required bool jpg}) async {
+    var saved = false;
+    if (_busy != null) return;
+    final kind = await _askKind(jpg ? 'Download JPG' : 'Download PDF');
+    if (kind == null || !mounted) return;
+    final f = await _run(jpg ? 'Download JPG' : 'Download PDF', () async {
+      final f = await _file(jpg, kind);
+      try {
+        final dir = Directory('/storage/emulated/0/Download/Maniraj');
+        await dir.create(recursive: true);
+        await File('${dir.path}/${f.name}').writeAsBytes(f.bytes, flush: true);
+        saved = true;
+      } catch (_) {
+        // older phones do not allow it: system "Save as PDF" for the PDF, sending for the photo
+        if (!jpg) await Printing.layoutPdf(onLayout: (_) async => f.bytes, name: f.name);
+      }
+      return f;
+    });
+    if (f == null || !mounted || (!saved && !jpg)) return;
+    await _after(f, saved);
+  }
+
+  /// After a download: send it on WhatsApp or share it.
+  Future<void> _after(BillFile f, bool saved) async {
+    final kind = f.jpg ? 'JPG' : 'PDF';
+    final v = await sheet<String>(context,
+        title: saved ? '$kind downloaded' : '$kind ready',
+        sub: saved ? 'Saved in Download / Maniraj' : 'This phone did not allow saving. Send it from here.',
+        children: [
+          Builder(
+            builder: (c) => Column(children: [
+              for (final (k, l, ic, col) in [
+                ('wa', 'Send on WhatsApp', Image.asset('assets/img/wa_white.png', width: 22, height: 22),
+                    const Color(0xFF15803D)),
+                ('share', 'Share', const Icon(Icons.share_outlined, size: 21), const Color(0xFF0E7490)),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: col,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: () => Navigator.pop(c, k),
+                      icon: ic,
+                      label: Text(l, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ]);
+    if (v == null || !mounted) return;
+    try {
+      if (v == 'wa') {
+        await _toWhatsApp(f);
+      } else {
+        await _shareFile(f);
+      }
+    } catch (_) {
+      if (mounted) toast(context, 'Could not send the file. Try again.');
+    }
+  }
+
+  Future<void> _shareFile(BillFile f) =>
+      Share.shareXFiles([XFile.fromData(f.bytes, name: f.name, mimeType: f.mime)]);
+
+  /// Straight into WhatsApp, where the customer is picked. Without WhatsApp: the usual share list.
+  Future<void> _toWhatsApp(BillFile f) async {
+    final apps = await BillFile.whatsApps();
+    if (!mounted) return;
+    var app = apps.firstOrNull;
+    if (apps.length > 1) {
+      app = await pickSheet(context, 'WhatsApp', apps, '',
+          labels: [for (final a in apps) a.endsWith('w4b') ? 'WhatsApp Business' : 'WhatsApp']);
+      if (app == null) return;
+    }
+    if (app == null || !await f.sendTo(app)) await _shareFile(f);
+  }
+
+  Future<bool?> _askJpg() async {
+    final v = await pickSheet(context, 'File to send', const ['jpg', 'pdf'], '', labels: const ['JPG photo', 'PDF file']);
+    return v == null ? null : v == 'jpg';
+  }
+
+  Future<void> _whatsApp() => _send('WhatsApp', _toWhatsApp);
+  Future<void> _share() => _send('Share', _shareFile);
+
+  Future<void> _send(String button, Future<void> Function(BillFile) to) async {
+    if (_busy != null) return;
+    final kind = await _askKind(button);
+    if (kind == null || !mounted) return;
+    final jpg = await _askJpg();
+    if (jpg == null || !mounted) return;
+    await _run(button, () async => to(await _file(jpg, kind)));
+  }
+}
+
+/// Several bills of one customer as one bill: seen here, then sent.
+class JoinedPage extends StatefulWidget {
+  final Joined joined;
+  const JoinedPage(this.joined, {super.key});
+  @override
+  State<JoinedPage> createState() => _JoinedPageState();
+}
+
+class _JoinedPageState extends State<JoinedPage> with _Sending<JoinedPage> {
+  Joined get j => widget.joined;
+  Bill _one(String id) => j.all.firstWhere((b) => b.id == id);
+  bool get _single => j.all.length == 1;
+  @override
+  Future<Uint8List> _pdfOf(String kind) => _single
+      ? buildBillPdf(j.all.first, Store.i.shop)
+      : kind.isEmpty
+          ? buildBillPdf(j.bill, Store.i.shop, joined: j)
+          : buildBillPdf(_one(kind), Store.i.shop);
+  @override
+  String _fileOf(String kind) => billFileName(_single ? j.all.first : kind.isEmpty ? j.bill : _one(kind));
+  @override
+  Future<String?> _askKind(String what) async => _single ? '' : await whichBill(context, '${j.bill.cName.trim()} · $what', [
+        ('', 'full', 'One bill for all', 'Bill ${j.numbers}', j.t.grand),
+        for (final b in j.all) (b.id, b.oneKind, billTitle(b), 'Bill ${b.billNo} · ${nice(b.billDate)}', b.t.grand),
+      ]);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFE9EEF7),
+        appBar: blueBar('Full Bill'),
+        body: _single ? _ZoomBill(bill: j.all.first) : _ZoomBill(bill: j.bill, joined: j),
+        bottomNavigationBar: _sendBar(),
+      );
+}
+
 class _ZoomBill extends StatefulWidget {
   final Bill bill;
-  const _ZoomBill({required this.bill, super.key});
+  final Joined? joined;
+  const _ZoomBill({required this.bill, this.joined, super.key});
   @override
   State<_ZoomBill> createState() => _ZoomBillState();
 }
@@ -2149,7 +2281,7 @@ class _ZoomBillState extends State<_ZoomBill> with SingleTickerProviderStateMixi
 
   Future<void> _make() async {
     try {
-      final pdf = await buildBillPdf(widget.bill, Store.i.shop);
+      final pdf = await buildBillPdf(widget.bill, Store.i.shop, joined: widget.joined);
       final page = await Printing.raster(pdf, pages: const [0], dpi: 260).first;
       final png = await page.toPng();
       if (mounted) setState(() => _png = png);

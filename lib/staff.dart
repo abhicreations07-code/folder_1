@@ -1462,3 +1462,15 @@ class TimesTable extends StatelessWidget {
     ]);
   }
 }
+
+/// The blue bar on top of a page that has a fixed part at the bottom.
+AppBar blueBar(String t) => AppBar(
+      title: Text(t, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: Colors.white)),
+      foregroundColor: Colors.white,
+      backgroundColor: C.nv,
+      toolbarHeight: 66,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      flexibleSpace: const DecoratedBox(decoration: BoxDecoration(gradient: topBlue)),
+    );
