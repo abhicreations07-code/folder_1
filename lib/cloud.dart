@@ -59,6 +59,9 @@ class Cloud extends ChangeNotifier {
   CloudErr? problem; // why the last saving did not work
   DateTime? saved; // when everything was last safe on the server
   final Set<String> _monthsDone = {};
+  Map<String, Map> ownerDays = {}; // the owner's own login and logout, day by day
+  int lateAt = 570; // minutes after midnight; a login after this is late
+  bool noLogin = false; // the owner opened the shop on this phone without a login
 
   List<Member> get waiting => members.where((m) => m.waiting).toList();
   bool get owner => role == 'owner';
@@ -71,6 +74,8 @@ class Cloud extends ChangeNotifier {
     token = sp.getString('cloud_token');
     id = sp.getString('cloud_id');
     name = sp.getString('cloud_name');
+    lateAt = sp.getInt('late_at') ?? 570;
+    noLogin = sp.getBool('no_login') ?? false;
   }
 
   Future<void> _keep(Map r) async {
@@ -85,12 +90,25 @@ class Cloud extends ChangeNotifier {
     if (name != null) await sp.setString('cloud_name', name!);
   }
 
+  Future<void> setLate(int m) async {
+    lateAt = m;
+    await (await SharedPreferences.getInstance()).setInt('late_at', m);
+    notifyListeners();
+  }
+
+  Future<void> openPlain() async {
+    noLogin = true;
+    await (await SharedPreferences.getInstance()).setBool('no_login', true);
+  }
+
   Future<void> signOut() async {
     stop();
     role = token = id = name = null;
     members = [];
+    ownerDays = {};
+    noLogin = false;
     final sp = await SharedPreferences.getInstance();
-    for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name']) {
+    for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name', 'no_login', 'owner_day']) {
       await sp.remove(k);
     }
   }
@@ -139,8 +157,8 @@ class Cloud extends ChangeNotifier {
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
   Future<void> ownerGoogle(String idToken) async => _keep(await api('POST', '/owner/google', {'idToken': idToken}));
-  Future<void> forgot(String id, String email, String pw, List<double> emb) async =>
-      _keep(await api('POST', '/forgot', {'id': id, 'email': email, 'password': pw, 'emb': emb}));
+  Future<void> forgot(String email, String pw, List<double> emb) async =>
+      _keep(await api('POST', '/forgot', {'email': email, 'password': pw, 'emb': emb}));
   Future<void> staffLogin(String id, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'staff', 'id': id, 'password': pw}));
   Future<void> register(Map<String, dynamic> who, List<Uint8List> photos, List<List<double>> emb) async =>
@@ -223,6 +241,10 @@ class Cloud extends ChangeNotifier {
   bool _merge(Map att, String month) {
     var changed = false;
     final today = todayStr();
+    att.forEach((d, all) {
+      final r = (all as Map)['owner'];
+      if (r is Map) ownerDays['$d'] = r;
+    });
     for (final mb in members) {
       if (mb.status != 'ok') continue;
       final w = ws.byCode(mb.id);

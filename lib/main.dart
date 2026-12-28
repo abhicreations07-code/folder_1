@@ -12,6 +12,7 @@ import 'login.dart';
 import 'screens.dart';
 import 'sheets.dart';
 import 'ui.dart';
+import 'workers.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
@@ -434,6 +435,10 @@ class _ShellState extends State<Shell> {
     final n = DateTime.now();
     final d = todayStr();
     final hm = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}';
+    if (hm == '10:30' && cloud.owner && n.weekday != DateTime.sunday && _spoken.add('staff$d')) {
+      final no = ws.list.where((w) => w.code.isNotEmpty && w.came(d) == null && w.att[d] == null).map((w) => w.name).toList();
+      if (no.isNotEmpty && mounted) toast(context, 'Not come yet: ${no.join(', ')}');
+    }
     for (final b in Store.i.bills) {
       if (b.done || b.dDate != d || b.dTime != hm || _spoken.contains(b.id)) continue;
       _spoken.add(b.id);

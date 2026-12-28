@@ -16,6 +16,7 @@ import 'cloud.dart';
 import 'login.dart';
 import 'data.dart';
 import 'sheets.dart';
+import 'staff.dart';
 import 'ui.dart';
 import 'update.dart';
 import 'welcome.dart';
@@ -187,6 +188,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverList(
           delegate: SliverChildListDelegate([
+        const StaffToday(),
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
@@ -1578,6 +1580,10 @@ class _ProfileTabState extends State<ProfileTab> {
                       ? cloud.sync()
                       : Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()))),
               const Divider(height: 1, indent: 66, color: C.line),
+              if (cloud.owner) ...[
+                tile(Icons.logout_rounded, 'Sign out', 'Bills stay safe on this phone and on the server', () => signOutAsk(context)),
+                const Divider(height: 1, indent: 66, color: C.line),
+              ],
               tile(Icons.settings_backup_restore_rounded, 'Restore from backup', 'Bring bills back from a backup file', _restore),
               if (st.hasCleared) ...[
                 const Divider(height: 1, indent: 66, color: C.line),

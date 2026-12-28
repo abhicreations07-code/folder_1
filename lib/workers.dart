@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'login.dart';
+import 'staff.dart';
 import 'ui.dart';
 
 /* ---------------- DATA ---------------- */
@@ -21,10 +22,11 @@ import 'ui.dart';
 class WTx {
   String date, kind, note;
   double amt;
-  WTx(this.date, this.kind, this.amt, [this.note = '']);
-  Map<String, dynamic> toJson() => {'d': date, 'k': kind, 'a': amt, 'n': note};
+  String on; // the day it really happened, when [date] only says which month's salary it belongs to
+  WTx(this.date, this.kind, this.amt, [this.note = '', this.on = '']);
+  Map<String, dynamic> toJson() => {'d': date, 'k': kind, 'a': amt, 'n': note, if (on.isNotEmpty) 'o': on};
   factory WTx.fromJson(Map m) =>
-      WTx('${m['d']}', '${m['k']}', (m['a'] as num?)?.toDouble() ?? 0, '${m['n'] ?? ''}');
+      WTx('${m['d']}', '${m['k']}', (m['a'] as num?)?.toDouble() ?? 0, '${m['n'] ?? ''}', '${m['o'] ?? ''}');
 }
 
 class Worker {
@@ -32,6 +34,7 @@ class Worker {
   double salary, emi;
   Uint8List? photo;
   Map<String, String> att; // ymd -> P / A / H
+  String from; // joined on; empty: worked the whole month
   String code; // staff ID of the login; empty when this person has none
   Map<String, String> times; // ymd -> login|logout, in milliseconds
   List<WTx> tx;
@@ -45,6 +48,7 @@ class Worker {
     this.emi = 0,
     this.photo,
     this.code = '',
+    this.from = '',
     Map<String, String>? att,
     Map<String, String>? times,
     List<WTx>? tx,
@@ -55,6 +59,7 @@ class Worker {
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'phone': phone, 'upi': upi, 'role': role, 'salary': salary, 'emi': emi,
         'photo': photo == null ? null : base64Encode(photo!), 'att': att, 'code': code, 'times': times,
+        if (from.isNotEmpty) 'from': from,
         'tx': tx.map((e) => e.toJson()).toList(),
       };
 
@@ -69,6 +74,7 @@ class Worker {
         photo: m['photo'] == null ? null : base64Decode('${m['photo']}'),
         att: (m['att'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
         code: '${m['code'] ?? ''}',
+        from: '${m['from'] ?? ''}',
         times: (m['times'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
         tx: ((m['tx'] as List?) ?? []).map((e) => WTx.fromJson(e as Map)).toList(),
       );
@@ -96,17 +102,30 @@ class Worker {
       if (v == 'H') h++;
     });
     final perDay = salary / days;
-    final earned = (p + h * .5) * perDay;
+    // From December 2026 the salary is for the whole month and only leave is cut from it.
+    // Older months stay as they were worked out and paid then.
+    final byDays = m.compareTo('2026-12') < 0;
+    var base = salary;
+    if (from.length == 10 && !byDays) {
+      if (from.substring(0, 7).compareTo(m) > 0) base = 0;
+      if (from.startsWith(m)) base = perDay * (days - int.parse(from.substring(8)) + 1);
+    }
+    final leaveCut = byDays ? 0.0 : min(base, (a + h * .5) * perDay);
+    final earned = byDays ? (p + h * .5) * perDay : base - leaveCut;
     final adv = sum('adv', m), paid = sum('sal', m), cut = sum('rep', m);
     final left = earned - adv - paid - cut;
-    return WMonth(days, p, a, h, perDay, earned, adv, paid, cut, left);
+    return WMonth(days, p, a, h, byDays, perDay, base, leaveCut, earned, adv, paid, cut, left);
   }
 }
 
 class WMonth {
   final int days, p, a, h;
-  final double perDay, earned, adv, paid, cut, left;
-  WMonth(this.days, this.p, this.a, this.h, this.perDay, this.earned, this.adv, this.paid, this.cut, this.left);
+  final bool byDays; // an old month: paid by the days that were worked
+  final double perDay, base, leaveCut, earned, adv, paid, cut, left;
+  WMonth(this.days, this.p, this.a, this.h, this.byDays, this.perDay, this.base, this.leaveCut, this.earned, this.adv,
+      this.paid, this.cut, this.left);
+  double get worked => p + h * .5;
+  double get missed => a + h * .5;
 }
 
 class WStore extends ChangeNotifier {
@@ -496,6 +515,10 @@ class _WorkersPageState extends State<WorkersPage> {
         titleSpacing: 0,
         title: const Text('Office Staff', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
         actions: [
+          IconButton(
+              tooltip: 'Attendance',
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendancePage())),
+              icon: const Icon(Icons.fact_check_outlined, color: Colors.white, size: 25)),
           if (cloud.owner)
             IconButton(
                 tooltip: 'Face Attendance',
@@ -1017,9 +1040,9 @@ class _StaffRow extends StatelessWidget {
           ),
         const SizedBox(height: 14),
         Row(children: [
-          btn('Advance', Icons.add_rounded, C.nv, const Color(0xFFE8EFFC), () => _payWorker(context, w, 'adv', m)),
+          btn('Advance', Icons.add_rounded, Colors.white, kAdv, () => _payWorker(context, w, 'adv', m)),
           const SizedBox(width: 10),
-          btn('Borrow', Icons.add_rounded, C.nv, const Color(0xFFE8EFFC), () => _payWorker(context, w, 'loan', m)),
+          btn('Borrow', Icons.add_rounded, Colors.white, kBorrow, () => _payWorker(context, w, 'loan', m)),
         ]),
         const SizedBox(height: 10),
         Row(children: [
@@ -1206,7 +1229,7 @@ class _WorkerCardState extends State<_WorkerCard> {
                           line('Days came', '${trimNum(mm.p + mm.h / 2)} days', c: _deep),
                           if (mm.h > 0) line('Half days', '${mm.h}'),
                           line('Absent', '${mm.a} days'),
-                          line('Earned this month', inr0(mm.earned)),
+                          if (mm.byDays) line('Earned this month', inr0(mm.earned)) else if (mm.leaveCut > 0) line('Leave cut', '− ${inr0(mm.leaveCut)}'),
                           if (mm.adv > 0) line('Advance taken', '− ${inr0(mm.adv)}'),
                           if (mm.cut > 0) line('Borrow cut', '− ${inr0(mm.cut)}'),
                           if (mm.paid > 0) line('Salary paid', '− ${inr0(mm.paid)}'),
@@ -1322,7 +1345,26 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               _tf(sal, 'Monthly salary (₹)', kb: TextInputType.number, num: true),
               if (isNew) _tf(loan, 'Borrow already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
               _tf(emi, 'Borrow cut every month (₹) · optional', kb: TextInputType.number, num: true),
-              const SizedBox(height: 4),
+              InkWell(
+                onTap: () async {
+                  final d = await showDatePicker(
+                      context: c,
+                      helpText: 'Joined on',
+                      initialDate: w.from.isEmpty ? DateTime.now() : parseYmd(w.from),
+                      firstDate: DateTime(2015),
+                      lastDate: DateTime.now());
+                  if (d != null) set(() => w.from = ymd(d));
+                },
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                      labelText: 'Joined on · only for a new person',
+                      suffixIcon: w.from.isEmpty
+                          ? const Icon(Icons.calendar_today_rounded, size: 19)
+                          : IconButton(onPressed: () => set(() => w.from = ''), icon: const Icon(Icons.close_rounded, size: 20))),
+                  child: Text(w.from.isEmpty ? 'Full month salary' : fmtD(w.from), style: const TextStyle(fontSize: 15.5, color: C.ink)),
+                ),
+              ),
+              const SizedBox(height: 14),
               PrimaryBtn(isNew ? 'Add staff' : 'Save', onTap: () async {
                 if (name.text.trim().isEmpty) {
                   toast(c, 'Enter worker name');
@@ -1377,303 +1419,167 @@ class _WorkerPageState extends State<WorkerPage> {
     setState(() => m = ymd(DateTime(y, mo + d, 1)).substring(0, 7));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: ws,
-      builder: (_, __) {
-        final w = ws.list.where((x) => x.id == widget.id).firstOrNull;
-        if (w == null) return const Scaffold(body: SizedBox());
-        final mm = w.month(m);
-        final y = int.parse(m.substring(0, 4)), mo = int.parse(m.substring(5, 7));
-        final hist = [...w.tx]..sort((a, b) => b.date.compareTo(a.date));
-        return Scaffold(
-          backgroundColor: const Color(0xFFF6F8FC),
-          appBar: AppBar(
-            backgroundColor: const Color(0xFF0F2A78),
-            surfaceTintColor: const Color(0xFF0F2A78),
-            elevation: 0,
-            leading:
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
-            titleSpacing: 0,
-            title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
-            actions: [
-              IconButton(onPressed: () => editWorker(context, w), icon: const Icon(Icons.edit_outlined, color: Colors.white)),
-              IconButton(
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: Text('Remove ${w.name}?'),
-                        content: const Text('All attendance and payment records of this worker will be removed.'),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                          FilledButton(
-                              style: FilledButton.styleFrom(backgroundColor: C.red),
-                              onPressed: () => Navigator.pop(c, true),
-                              child: const Text('Remove')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) {
-                      await ws.remove(w);
-                      if (context.mounted) Navigator.pop(context);
-                    }
-                  },
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
-            ],
-          ),
-          body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 30), children: [
-            // profile over blue curve
-            Stack(clipBehavior: Clip.none, children: [
-              Positioned(
-                left: -16,
-                right: -16,
-                top: 0,
-                height: 110,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF0F2A78), Color(0xFF081A52)],
-                    ),
-                    borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
-                  ),
-                ),
-              ),
-              Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: cardDeco(16),
-              child: Column(children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                WPhoto(w, width: 96),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: SizedBox(
-                    height: 120,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          Text(w.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
-                          Text(w.role.isEmpty ? 'Worker' : w.role,
-                              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
-                          Text(w.upi.isEmpty ? 'UPI ID not added' : 'UPI  ${w.upi}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13.5, color: w.upi.isEmpty ? _red : C.mute)),
-                          Text('Salary ${inr0(w.salary)} / month',
-                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F7A3A))),
-                        ]),
-                  ),
-                ),
-                ]),
-                if (w.phone.isNotEmpty) ...[
-                  const Divider(height: 22, thickness: 1, color: C.line),
-                  Row(children: [
-                    callBtn(w.phone, size: 32),
-                    const SizedBox(width: 12),
-                    Text(w.phone,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: .5)),
-                  ]),
-                ],
-              ]),
-            ),
-            ),
-            ]),
-            // loan (shown first)
-            if (w.sum('loan') > 0) ...[
-              const SecTitle('Borrow from owner'),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: cardDeco(16).copyWith(color: const Color(0xFFFFF7F7)),
-                child: Column(children: [
-                  _kv('Borrow taken', inr0(w.sum('loan'))),
-                  _kv('Repaid so far', inr0(w.sum('rep')), c: _green),
-                  _kv('Cut every month', w.emi > 0 ? inr0(w.emi) : 'Not set'),
-                  const Divider(height: 18, color: C.line),
-                  _kv('Borrow remaining', inr0(w.loanLeft), c: _red, big: true),
-                ]),
-              ),
-            ],
-            // month
-            const SizedBox(height: 6),
-            Row(children: [
-              const Expanded(child: SecTitle('Attendance summary')),
-              Container(
-                decoration: BoxDecoration(
-                    color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
-                child: Row(children: [
-                  IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv)),
-                  Text('${monShort[mo - 1]} $y', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-                  IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded, color: C.nv)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: cardDeco(16),
-              child: Row(children: [
-                _sumBox(Icons.check_circle_rounded, const Color(0xFF16A34A), '${mm.p}', 'Present'),
-                _sumBox(Icons.timelapse_rounded, const Color(0xFFD97706), '${mm.h}', 'Half day'),
-                _sumBox(Icons.cancel_rounded, const Color(0xFFDC2626), '${mm.a}', 'Absent'),
-                _sumBox(Icons.event_available_rounded, C.nv, trimNum(mm.p + mm.h / 2), 'Worked days'),
-              ]),
-            ),
-            const SecTitle('Payment summary'),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: cardDeco(16),
-              child: Column(children: [
-                _kv('One day salary', inr0(mm.perDay.roundToDouble())),
-                _kv('Earned this month', inr0(mm.earned), bold: true),
-                _kv('Advance taken', '− ${inr0(mm.adv)}', c: _amber),
-                if (mm.cut > 0) _kv('Borrow cut', '− ${inr0(mm.cut)}', c: _red),
-                _kv('Salary paid', '− ${inr0(mm.paid)}', c: _green),
-                const Divider(height: 18, color: C.line),
-                _kv('Remaining to pay', inr0(max(0, mm.left)), c: C.nv, big: true),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                  child: _act(Icons.payments_outlined, 'Pay salary', C.nv, () => _payWorker(context, w, 'sal', m))),
-              const SizedBox(width: 10),
-              Expanded(child: _act(Icons.bolt_rounded, 'Give advance', _amber, () => _payWorker(context, w, 'adv', m))),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _act(Icons.account_balance_outlined, 'Give borrow', _red, () => _payWorker(context, w, 'loan', m))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: _act(Icons.content_cut_rounded, 'Borrow cut', const Color(0xFF0E7490),
-                      w.loanLeft > 0 ? () => _cut(context, w) : null)),
-            ]),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 52,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F2A78),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: () => shareWorkerReport(w, m),
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-                label: const Text('Share report PDF', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-            ),
-            // attendance calendar
-            const SecTitle('Attendance'),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: cardDeco(16),
-              child: Column(children: [
-                Row(children: [
-                  for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-                    Expanded(
-                        child: Center(
-                            child: Text(d, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)))),
-                ]),
-                const SizedBox(height: 6),
-                GridView.count(
-                  crossAxisCount: 7,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  children: [
-                    for (var i = 1; i < DateTime(y, mo, 1).weekday; i++) const SizedBox(),
-                    for (var d = 1; d <= mm.days; d++) _day(w, y, mo, d),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text('Tap a day: ✓ Present → ✕ Absent → ½ Half day → clear',
-                    style: TextStyle(fontSize: 11.5, color: C.mute)),
-              ]),
-            ),
-            // history
-            if (hist.isNotEmpty) ...[
-              const SecTitle('Payment history'),
-              Container(
-                decoration: cardDeco(16),
-                clipBehavior: Clip.antiAlias,
-                child: Column(children: [
-                  for (var i = 0; i < hist.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, color: C.line),
-                    _histRow(context, w, hist[i]),
-                  ]
-                ]),
-              ),
-            ],
-          ]),
-        );
-      },
-    );
-  }
-
-  Widget _day(Worker w, int y, int mo, int d) {
-    final key = ymd(DateTime(y, mo, d));
-    final v = w.att[key];
-    final isToday = key == todayStr();
-    const dg = Color(0xFF0F7A3A);
-    final (Color bg, Color bd, Color fg, IconData? ic) = isToday
-        ? (dg, const Color(0xFF111111), Colors.white,
-            v == 'P' ? Icons.check_rounded : v == 'A' ? Icons.close_rounded : null)
-        : switch (v) {
-            'P' => (const Color(0xFFF0FBF4), const Color(0xFF86D9A5), C.ink, Icons.check_rounded),
-            'A' => (const Color(0xFFFFF5F5), const Color(0xFFF5A3A3), C.ink, Icons.close_rounded),
-            'H' => (const Color(0xFFFFF8EC), const Color(0xFFF5C77E), C.ink, null),
-            _ => (Colors.white, const Color(0xFFE2E8F0), C.ink, null),
-          };
-    final mark = isToday
-        ? Colors.white
-        : v == 'P'
-            ? const Color(0xFF16A34A)
-            : const Color(0xFFDC2626);
-    return GestureDetector(
-      onTap: () async {
-        const order = [null, 'P', 'A', 'H'];
-        final n = order[(order.indexOf(v) + 1) % order.length];
-        if (n == null) {
-          w.att.remove(key);
-        } else {
-          w.att[key] = n;
-        }
-        await ws.put(w);
-      },
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: bd, width: isToday ? 1.2 : 1.1),
-        ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('$d', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
-          if (ic != null) Icon(ic, size: 13, color: mark),
-          if (v == 'H') Text('½', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? Colors.white : const Color(0xFFB45309))),
-        ]),
+  Future<void> _remove(Worker w) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Remove ${w.name}?'),
+        content: const Text('All attendance and payment records of this worker will be removed.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: C.red),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Remove')),
+        ],
       ),
     );
+    if (ok == true) {
+      await ws.remove(w);
+      if (mounted) Navigator.pop(context);
+    }
   }
+
+  Future<void> _tapDay(Worker w, String key) async {
+    if (key.compareTo(todayStr()) > 0) return;
+    const order = [null, 'P', 'A', 'H'];
+    final n = order[(order.indexOf(w.att[key]) + 1) % order.length];
+    if (n == null) {
+      w.att.remove(key);
+    } else {
+      w.att[key] = n;
+    }
+    await ws.put(w);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: ws,
+        builder: (_, __) {
+          final w = ws.list.where((x) => x.id == widget.id).firstOrNull;
+          if (w == null) return const Scaffold(body: SizedBox());
+          final mm = w.month(m), now = m == todayStr().substring(0, 7);
+          final hist = [...w.tx]..sort((a, b) => b.date.compareTo(a.date));
+          final timed = w.times.keys.where((d) => d.startsWith(m) && w.came(d) != null).toList()..sort((a, b) => b.compareTo(a));
+          Widget act(String t, Color c, VoidCallback? f) => Expanded(
+                child: SizedBox(
+                  height: 50,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        backgroundColor: c,
+                        disabledBackgroundColor: const Color(0xFFCBD5E1),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                    onPressed: f,
+                    child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ),
+                ),
+              );
+          return BluePage(
+            high: 168,
+            face: w.photo == null
+                ? roundFace(true)
+                : Container(
+                    width: 100,
+                    height: 100,
+                    padding: const EdgeInsets.all(5),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: ClipOval(child: Image.memory(w.photo!, fit: BoxFit.cover))),
+            actions: [
+              IconButton(
+                  tooltip: 'Share report PDF',
+                  onPressed: () => shareWorkerReport(w, m),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, color: Colors.white)),
+              IconButton(
+                  tooltip: 'Edit',
+                  onPressed: () => editWorker(context, w),
+                  icon: const Icon(Icons.edit_outlined, color: Colors.white)),
+              IconButton(
+                  tooltip: 'Remove',
+                  onPressed: () => _remove(w),
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
+            ],
+            children: [
+              Panel(
+                pad: const EdgeInsets.fromLTRB(16, 58, 16, 16),
+                child: Column(children: [
+                  Text(w.name.isEmpty ? 'No name' : w.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv)),
+                  Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                  if (w.phone.isNotEmpty)
+                    TextButton.icon(
+                        onPressed: () => openUrl('tel:${w.phone}'),
+                        icon: const Icon(Icons.call_outlined, size: 19, color: C.nv),
+                        label: Text(w.phone, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv))),
+                  Row(children: [
+                    IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 28)),
+                    Expanded(
+                        child: Text('${monthName(m)} ${m.substring(0, 4)}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv))),
+                    IconButton(
+                        onPressed: now ? null : () => _shift(1),
+                        icon: Icon(Icons.chevron_right_rounded, color: now ? const Color(0xFFCBD5E1) : C.nv, size: 28)),
+                  ]),
+                  DaysBoxes(mm),
+                  navyBar(now ? 'To give this month' : 'To give', inrC(max(0, mm.left))),
+                ]),
+              ),
+              MoneyTiles(w, m),
+              const SizedBox(height: 14),
+              Row(children: [
+                act('+ Advance', kAdv, () => _payWorker(context, w, 'adv', m)),
+                const SizedBox(width: 10),
+                act('+ Borrow', kBorrow, () => _payWorker(context, w, 'loan', m)),
+                const SizedBox(width: 10),
+                act('Cut', C.nv, w.loanLeft > 0 ? () => _payWorker(context, w, 'rep', m) : null),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [act('Pay salary', C.nv, () => _payWorker(context, w, 'sal', m))]),
+              Panel(
+                  top: 14,
+                  pad: const EdgeInsets.fromLTRB(18, 7, 18, 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: monthLines(w, m, owner: true))),
+              if (w.sum('loan') > 0) ...[const SizedBox(height: 14), BorrowBox(w)],
+              Panel(
+                top: 14,
+                pad: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                child: Column(children: [
+                  panelTitle('Attendance', blueChip('${halfNum(mm.worked)} days')),
+                  const SizedBox(height: 12),
+                  MarkCalendar(w, m, onDay: (d) => _tapDay(w, d)),
+                  const SizedBox(height: 10),
+                  const Text('Tap a day to change the mark', style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                ]),
+              ),
+              if (timed.isNotEmpty)
+                Panel(top: 14, pad: const EdgeInsets.fromLTRB(16, 16, 16, 6), child: TimesTable(w, timed)),
+              if (hist.isNotEmpty)
+                Panel(
+                  top: 14,
+                  pad: const EdgeInsets.fromLTRB(0, 16, 0, 6),
+                  child: Column(children: [
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: panelTitle('All payments')),
+                    for (final t in hist) _histRow(context, w, t),
+                  ]),
+                ),
+            ],
+          );
+        },
+      );
 
   Widget _histRow(BuildContext context, Worker w, WTx t) {
     final (l, c, sign) = switch (t.kind) {
-      'sal' => ('Salary paid', _green, '−'),
-      'adv' => ('Advance', _amber, '−'),
-      'loan' => ('Borrow given', _red, '+'),
-      _ => ('Borrow cut', const Color(0xFF0E7490), '−'),
+      'sal' => ('Salary paid', C.nv, '−'),
+      'adv' => ('Advance', kAdv, '−'),
+      'loan' => ('Borrow given', kBorrow, '+'),
+      _ => ('Borrow cut', C.nv, '−'),
     };
     return ListTile(
       dense: true,
       title: Text(l, style: TextStyle(fontWeight: FontWeight.w600, color: c, fontSize: 14)),
-      subtitle: Text('${nice(t.date)}${t.note.isNotEmpty ? ' · ${t.note}' : ''}',
+      subtitle: Text('${nice(t.on.isEmpty ? t.date : t.on)}${t.note.isNotEmpty ? ' · ${t.note}' : ''}',
           style: const TextStyle(fontSize: 12, color: C.mute)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Text('$sign ${inr0(t.amt)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
@@ -1700,192 +1606,177 @@ class _WorkerPageState extends State<WorkerPage> {
     );
   }
 
-  Future<void> _cut(BuildContext context, Worker w) async {
-    final amt = TextEditingController(text: trimNum(min(w.emi > 0 ? w.emi : w.loanLeft, w.loanLeft)));
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (c) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Borrow cut · ${w.name}',
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: const Color(0xFFFFF5F5), borderRadius: BorderRadius.circular(16)),
-                child: Row(children: [
-                  const Icon(Icons.account_balance_outlined, color: _red, size: 26),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                      child: Text('Borrow remaining', style: TextStyle(fontSize: 15.5, color: Color(0xFF1B2434)))),
-                  Text(inr0(w.loanLeft), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _red)),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              const Text('This amount is cut from this month\'s salary.',
-                  style: TextStyle(fontSize: 14.5, height: 1.4, color: Color(0xFF1B2434))),
-              const SizedBox(height: 18),
-              TextField(
-                controller: amt,
-                keyboardType: TextInputType.number,
-                inputFormatters: [AmountFmt()],
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-                decoration: const InputDecoration(labelText: 'Amount to cut (₹)'),
-              ),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 52,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                      onPressed: () => Navigator.pop(c, false),
-                      child: const Text('Cancel', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF0E7490),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                      onPressed: () => Navigator.pop(c, true),
-                      child: const Text('Cut from salary', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                ),
-              ]),
-            ]),
+}
+
+/// Pay salary, give an advance, give a borrow or cut it; [m] is the month's salary it belongs to.
+Future<void> _payWorker(BuildContext context, Worker w, String kind, String m) =>
+    Navigator.push(context, MaterialPageRoute(builder: (_) => GivePage(w, kind, m)));
+
+class GivePage extends StatefulWidget {
+  final Worker w;
+  final String kind, m;
+  const GivePage(this.w, this.kind, this.m, {super.key});
+  @override
+  State<GivePage> createState() => _GivePageState();
+}
+
+class _GivePageState extends State<GivePage> {
+  late final w = widget.w;
+  late final kind = widget.kind, m = widget.m;
+  late final mm = w.month(m);
+  late final amt = TextEditingController(
+      text: switch (kind) {
+    'sal' when mm.left >= 1 => trimNum(mm.left.roundToDouble()),
+    'rep' => trimNum(min(w.emi > 0 ? w.emi : w.loanLeft, w.loanLeft)),
+    _ => '',
+  });
+  final note = TextEditingController();
+  late String day = kind == 'sal' || m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
+  late bool upi = kind == 'sal' && w.upi.trim().isNotEmpty;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    amt.addListener(() => setState(() {}));
+  }
+
+  Future<void> _date() async {
+    final d = await showDatePicker(
+        context: context, initialDate: parseYmd(day), firstDate: DateTime(2015), lastDate: DateTime.now().add(const Duration(days: 1)));
+    if (d != null) setState(() => day = ymd(d));
+  }
+
+  Future<void> _save() async {
+    var a = numOf(amt.text);
+    if (kind == 'rep') a = min(a, w.loanLeft);
+    if (a <= 0) {
+      toast(context, 'Enter the amount');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => busy = true);
+    try {
+      final word = note.text.trim().isNotEmpty
+          ? note.text.trim()
+          : switch (kind) { 'sal' => '${monthName(m)} salary', 'adv' => 'Advance', 'loan' => 'Borrow', _ => 'Monthly borrow cut' };
+      if (upi) {
+        await openUpiPay(_upiLink(w, a, word));
+        if (!mounted) return;
+        final done = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Payment done?'),
+            content: Text('Did ${inr0(a)} go to ${w.name} successfully?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, paid')),
+            ],
           ),
-        ),
-      ),
-    );
-    final a = min(numOf(amt.text), w.loanLeft);
-    if (ok == true && a > 0) {
-      final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
-      w.tx.add(WTx(d, 'rep', a, 'Monthly borrow cut'));
-      await ws.put(w);
+        );
+        if (done != true) return;
+      }
+      // salary and cuts belong to the month's salary, also when they are given some days later
+      final own = (kind == 'sal' || kind == 'rep') && !day.startsWith(m);
+      // the list may have come new from the server while this page was open
+      final now = ws.list.where((x) => x.id == w.id).firstOrNull ?? w;
+      now.tx.add(WTx(own ? '$m-28' : day, kind, a, kind == 'rep' ? word : '$word${upi ? ' · UPI' : ' · Cash'}', own ? day : ''));
+      await ws.put(now);
+      if (mounted) {
+        toast(context, 'Saved');
+        Navigator.pop(context);
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
-  Widget _sumBox(IconData ic, Color c, String v, String l) => Expanded(
-        child: Column(children: [
-          Icon(ic, color: c, size: 26),
-          const SizedBox(height: 6),
-          Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c)),
-          const SizedBox(height: 2),
-          Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF1B2434))),
-        ]),
-      );
-
-  Widget _act(IconData ic, String l, Color c, VoidCallback? on) => SizedBox(
-        height: 50,
-        child: OutlinedButton.icon(
-          onPressed: on,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: c,
-            side: BorderSide(color: on == null ? C.line : c.withValues(alpha: .6), width: 1.2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            backgroundColor: Colors.white,
-          ),
-          icon: Icon(ic, size: 19),
-          label: Text(l, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-        ),
-      );
-}
-
-/// Pay salary, give an advance or give a borrow; [m] is the month it belongs to.
-Future<void> _payWorker(BuildContext context, Worker w, String kind, String m) async {
-  final mm = w.month(m);
-  final title = switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', _ => 'Give borrow' };
-  final suggest = kind == 'sal' ? max(0.0, mm.left) : 0.0;
-  final amt = TextEditingController(text: suggest > 0 ? trimNum(suggest.roundToDouble()) : '');
-  final note = TextEditingController(
-      text: kind == 'sal' ? '${monFull[int.parse(m.substring(5)) - 1]} salary' : (kind == 'adv' ? 'Advance' : 'Borrow'));
-  var useUpi = w.upi.trim().isNotEmpty;
-  final go = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-    builder: (c) => StatefulBuilder(
-      builder: (c, set) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('$title · ${w.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
-              if (kind == 'sal' && mm.cut == 0 && w.loanLeft > 0 && w.emi > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text('Tip: use "Borrow cut" first to cut ${inr0(min(w.emi, w.loanLeft))} from salary.',
-                      style: const TextStyle(fontSize: 12.5, color: _red)),
-                ),
-              const SizedBox(height: 14),
-              _tf(amt, 'Amount (₹)', kb: TextInputType.number, num: true),
-              _tf(note, 'Note'),
+  @override
+  Widget build(BuildContext context) {
+    final a = numOf(amt.text), mo = kind == 'adv' ? day.substring(0, 7) : m;
+    final after = kind == 'loan' ? w.loanLeft + a : max(0.0, w.month(mo).left - a);
+    final col = switch (kind) { 'adv' => kAdv, 'loan' => kBorrow, _ => C.nv };
+    return BluePage(
+      title: switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', 'loan' => 'Give borrow', _ => 'Cut borrow' },
+      high: 142,
+      children: [
+        Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              WAvatar(w, size: 44),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(w.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.ink)),
+                  Text(
+                      switch (kind) {
+                        'adv' => 'Advance this month ${inrC(w.sum('adv', mo))}',
+                        'sal' => '${monthName(m)} salary',
+                        _ => 'Borrow left ${inrC(w.loanLeft)}',
+                      },
+                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 20),
+            TextField(
+              controller: amt,
+              autofocus: amt.text.isEmpty,
+              keyboardType: TextInputType.number,
+              inputFormatters: [AmountFmt()],
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: C.ink),
+              decoration: const InputDecoration(labelText: 'Amount (₹)'),
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: _date,
+              child: InputDecorator(
+                decoration: const InputDecoration(labelText: 'Date'),
+                child: Text(fmtD(day), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w500, color: C.ink)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: note,
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w500, color: C.ink),
+              decoration: const InputDecoration(labelText: 'For what (optional)'),
+            ),
+            if (kind != 'rep' && w.upi.trim().isNotEmpty)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                value: useUpi,
-                onChanged: w.upi.trim().isEmpty ? null : (v) => set(() => useUpi = v),
-                title: const Text('Pay by PhonePe', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(w.upi.trim().isEmpty ? 'Add UPI ID in Edit staff to pay by UPI' : 'Opens your UPI app · ${w.upi}',
-                    style: const TextStyle(fontSize: 12)),
+                value: upi,
+                activeTrackColor: C.nv,
+                onChanged: (v) => setState(() => upi = v),
+                title: const Text('Pay by PhonePe', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                subtitle: Text(w.upi, style: const TextStyle(fontSize: 12.5)),
               ),
-              const SizedBox(height: 6),
-              PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', onTap: () => Navigator.pop(c, true)),
-            ]),
-          ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+              decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Expanded(
+                    child: Text(kind == 'loan' ? 'Borrow left after this' : 'To give after this',
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv))),
+                Text(inrC(after), style: const TextStyle(fontSize: 19.5, fontWeight: FontWeight.w800, color: C.nv)),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            BigBtn(upi ? 'Pay now' : 'Save', busy: busy, color: col, onTap: _save),
+          ]),
         ),
-      ),
-    ),
-  );
-  final a = numOf(amt.text);
-  if (go != true || a <= 0 || !context.mounted) return;
-  if (useUpi) {
-    await openUpiPay(_upiLink(w, a, note.text));
-    if (!context.mounted) return;
-    final done = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Payment done?'),
-        content: Text('Did ${inr0(a)} go to ${w.name} successfully?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, paid')),
-        ],
-      ),
+        if (cloud.owner && w.code.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text('${w.name} sees this in the app at once.',
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+          ),
+      ],
     );
-    if (done != true) return;
   }
-  final d = m == todayStr().substring(0, 7) ? todayStr() : '$m-28';
-  w.tx.add(WTx(d, kind, a, '${note.text}${useUpi ? ' · UPI' : ' · Cash'}'));
-  await ws.put(w);
-  if (context.mounted) toast(context, 'Saved');
 }
 
-Widget _kv(String k, String v, {Color? c, bool big = false, bool bold = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(children: [
-        Expanded(child: Text(k, style: TextStyle(fontSize: big ? 14.5 : 13, color: big ? C.ink : const Color(0xFF1B2434), fontWeight: big ? FontWeight.w600 : FontWeight.w400))),
-        Text(v,
-            style: TextStyle(
-                fontSize: big ? 18 : 13.5,
-                fontWeight: big || bold ? FontWeight.w700 : FontWeight.w600,
-                color: c ?? C.ink)),
-      ]),
-    );
 
 
 class SectionLabelW extends StatelessWidget {
@@ -1991,7 +1882,7 @@ Future<void> shareWorkerReport(Worker w, String m) async {
       pw.Text('Payment summary', style: t(13, fo: bd, c: nv)),
       pw.SizedBox(height: 4),
       row('One day salary', inr0(mm.perDay.roundToDouble())),
-      row('Earned this month', inr0(mm.earned)),
+      if (mm.byDays) row('Earned this month', inr0(mm.earned)) else row('Leave cut', '- ${inr0(mm.leaveCut)}'),
       row('Advance taken', '- ${inr0(mm.adv)}', c: PdfColor.fromHex('#B45309')),
       if (mm.cut > 0) row('Borrow cut', '- ${inr0(mm.cut)}', c: PdfColor.fromHex('#DC2626')),
       row('Salary paid', '- ${inr0(mm.paid)}', c: PdfColor.fromHex('#15803D')),

@@ -147,6 +147,24 @@ async function googleEmail(env, t) {
   return String(body.email).toLowerCase();
 }
 
+// a staff member is found by the number or by the email
+function memberId(sh, v) {
+  const t = String(v || '').trim();
+  if (Object.hasOwn(sh.members, t)) return t;
+  const e = t.toLowerCase();
+  return e.includes('@') ? Object.keys(sh.members).find((i) => sh.members[i].email === e) || null : null;
+}
+
+// What the owner wrote about one staff member: days, salary, advances and borrows. Nobody else's.
+async function money(env, id) {
+  const raw = (await read(env, 'db/owner/part/workers.json', { data: '' })).v.data;
+  let list = [];
+  try { list = JSON.parse(raw || '[]'); } catch { /* nothing readable yet */ }
+  const w = Array.isArray(list) ? list.find((x) => x && String(x.code || '') === id) : null;
+  if (!w) return null;
+  return { id: String(w.id || ''), name: w.name || '', role: w.role || '', salary: +w.salary || 0, emi: +w.emi || 0, from: w.from || '', att: w.att || {}, times: w.times || {}, tx: Array.isArray(w.tx) ? w.tx : [] };
+}
+
 // India time
 const day = (ms = Date.now()) => new Date(ms + 19800e3).toISOString().slice(0, 10);
 const monthIn = (s) => (/^\d{4}-\d{2}$/.test(s || '') ? s : day().slice(0, 7));
@@ -178,7 +196,7 @@ const R = {
     const p = await newPw(pw), ver = rnd(6);
     await editShop(env, (s) => {
       if (!code && s.owner) throw new Err(409, 'The owner account is already made. Login with email and password.');
-      s.owner = { email, ...p, ver, at: Date.now() }; });
+      s.owner = { ...(s.owner?.emb ? { emb: s.owner.emb } : {}), email, ...p, ver, at: Date.now() }; });
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
   },
 
@@ -190,8 +208,8 @@ const R = {
       await guard(env, req, 'owner', async () => same(await hashPw(pw, o.salt), o.hash) && email === o.email);
       return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
     }
-    const id = String(b.id || '').trim(), m = Object.hasOwn(sh.members, id) ? sh.members[id] : null;
-    await guard(env, req, 'staff' + id, async () => !!m && same(await hashPw(pw, m.salt), m.hash));
+    const id = memberId(sh, b.id || b.email), m = id ? sh.members[id] : null;
+    await guard(env, req, 'staff' + (id || String(b.id || b.email || '').trim().toLowerCase().slice(0, 120)), async () => !!m && same(await hashPw(pw, m.salt), m.hash));
     return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
   },
 
@@ -223,10 +241,10 @@ const R = {
 
   // Staff who forgot the password choose a new one themselves: ID, their email and their own face.
   'POST /forgot': async (req, env, b) => {
-    const id = String(b.id || '').trim(), email = String(b.email || '').trim().toLowerCase(), pw = pwIn(b.password);
+    const email = String(b.email || '').trim().toLowerCase(), pw = pwIn(b.password);
     if (!vecOk(b.emb)) throw new Err(400, 'Face is not clear.');
-    const e = unit(b.emb), sh = await shop(env), m = Object.hasOwn(sh.members, id) ? sh.members[id] : null;
-    await guard(env, req, 'forgot' + id, async () => !!m && m.email === email && Math.max(...m.emb.map((x) => like(x, e))) >= FACE_RESET);
+    const e = unit(b.emb), sh = await shop(env), id = memberId(sh, b.id || email), m = id ? sh.members[id] : null;
+    await guard(env, req, 'forgot' + (id || email.slice(0, 120)), async () => !!m && m.email === email && Math.max(...m.emb.map((x) => like(x, e))) >= FACE_RESET);
     const p = await newPw(pw), ver = rnd(6);
     await editShop(env, (s) => { Object.assign(s.members[id], p, { ver }); });
     return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, ver) });
@@ -256,7 +274,7 @@ const R = {
     const p = JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0]));
     const m = monthIn(q.get('month')), att = (await read(env, `db/att/${m}.json`, {})).v, days = {};
     for (const [d, r] of Object.entries(att)) if (r[p.id]) days[d] = r[p.id];
-    return json({ ...pub(p.id, me), today: day(), now: Date.now(), days });
+    return json({ ...pub(p.id, me), today: day(), now: Date.now(), days, money: me.status === 'ok' ? await money(env, p.id) : null });
   },
   'POST /att': async (req, env, b) => {
     const { me } = await who(req, env, 'staff');
@@ -290,6 +308,37 @@ const R = {
   },
 
   // ---- owner ----
+  // The owner's own day: login and logout by face, or by the password when the camera does not work.
+  'GET /owner/me': async (req, env) => {
+    const { me } = await who(req, env, 'owner'), d = day();
+    return json({ email: me.email, face: !!me.emb, today: d, rec: ((await read(env, `db/att/${d.slice(0, 7)}.json`, {})).v[d] || {}).owner || {} });
+  },
+  'POST /owner/face': async (req, env, b) => {
+    await who(req, env, 'owner');
+    if (!Array.isArray(b.emb) || b.emb.length !== 3 || !b.emb.every(vecOk)) throw new Err(400, 'Face photos are not complete.');
+    await editShop(env, (s) => { s.owner.emb = b.emb.map(unit); });
+    return json({ ok: true });
+  },
+  'POST /owner/att': async (req, env, b) => {
+    const { me } = await who(req, env, 'owner');
+    if (b.kind !== 'in' && b.kind !== 'out') throw new Err(400, 'Login or logout?');
+    if (b.password != null) {
+      await guard(env, req, 'owner', async () => same(await hashPw(String(b.password), me.salt), me.hash));
+    } else {
+      if (!me.emb) throw new Err(409, 'Register your face first.');
+      if (!vecOk(b.emb)) throw new Err(400, 'Face is not clear.');
+      const e = unit(b.emb);
+      if (Math.max(...me.emb.map((x) => like(x, e))) < FACE_OK) throw new Err(422, 'Face does not match. Come to the light and try again.');
+    }
+    const now = Date.now(), d = day(now);
+    const rec = await change(env, `db/att/${d.slice(0, 7)}.json`, {}, (a) => {
+      const r = ((a[d] ??= {}).owner ??= {});
+      if (b.kind === 'in') r.in ??= now;
+      else { if (!r.in) throw new Err(409, 'Login first.'); if (r.out) throw new Err(409, 'Logout is already done today.'); r.out = now; }
+      return r;
+    });
+    return json({ day: d, rec });
+  },
   'GET /owner/state': async (req, env, b, q) => {
     const { sh } = await who(req, env, 'owner');
     const m = monthIn(q.get('month'));
