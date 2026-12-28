@@ -255,20 +255,25 @@ class _LoginPageState extends State<LoginPage> {
       return _FormPage(staff: staff, title: staff ? 'Staff login' : 'Owner login', children: [
         const SizedBox(height: 14),
         const FaceStart(),
-        const OrLine(),
-        _plain('Login with email', Icons.mail_outline_rounded, () => setState(() {
-              mail = true;
-              reg = false;
-            })),
-        const SizedBox(height: 11),
-        _plain(
-            'Face registration',
-            Icons.person_add_alt_1_outlined,
-            () => staff
-                ? open(const CreateIdPage())
-                : noOwner
-                    ? open(const ShopCodePage(signUp: true))
-                    : setState(() => mail = reg = true)),
+        const SizedBox(height: 12),
+        // the two seldom used ways are small words in one line
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _word('Email', () => setState(() {
+                mail = true;
+                reg = false;
+              })),
+          Container(width: 1, height: 15, color: const Color(0xFFCBD5E1)),
+          _word(
+              'Face registration',
+              () => staff
+                  ? open(const CreateIdPage())
+                  : noOwner
+                      ? open(const ShopCodePage(signUp: true))
+                      : setState(() {
+                          mail = true;
+                          reg = true;
+                        })),
+        ]),
       ]);
     }
     return _FormPage(staff: staff, title: staff ? 'Staff login' : reg ? 'Face registration' : 'Owner login', children: [
@@ -323,18 +328,10 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-Widget _plain(String t, IconData ic, VoidCallback f) => SizedBox(
-      height: 50,
-      child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-            foregroundColor: C.nv,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFFB9C7E0), width: 1.4),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-        onPressed: f,
-        icon: Icon(ic, size: 21),
-        label: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-      ),
+Widget _word(String t, VoidCallback f) => TextButton(
+      onPressed: f,
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 15), minimumSize: const Size(48, 48)),
+      child: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v)),
     );
 
 class ErrLine extends StatelessWidget {

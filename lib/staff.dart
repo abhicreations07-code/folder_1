@@ -584,27 +584,16 @@ class DayGate extends StatelessWidget {
               Panel(
                 pad: const EdgeInsets.fromLTRB(20, 26, 20, 20),
                 child: Column(children: [
-                  Stack(alignment: Alignment.center, children: [
-                    const SizedBox(
-                        width: 204,
-                        height: 204,
-                        child: CircularProgressIndicator(
-                            value: .72, strokeWidth: 9, color: Color(0xFF16A34A), backgroundColor: Color(0xFFDCE4F0))),
-                    roundFace(staff, size: 178, frame: false),
-                  ]),
-                  const SizedBox(height: 18),
-                  Text(register ? 'Register your face' : "Today's attendance",
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-                  const SizedBox(height: 6),
-                  Text(
-                      register
-                          ? 'Only once. The numbers of your face are saved on your server, only for attendance.'
-                          : 'Look at the camera. The picture is taken by itself.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 14, height: 1.4, color: _soft)),
+                  if (busy)
+                    const SizedBox(height: 294, child: Center(child: CircularProgressIndicator(color: C.nv)))
+                  else
+                    ScanTap(onScan),
+                  if (register) ...[
+                    const SizedBox(height: 6),
+                    const Text('Only once. The numbers of your face are saved on your server, only for attendance.',
+                        textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.4, color: _soft)),
+                  ],
                   if (err != null) ErrLine(err!),
-                  const SizedBox(height: 20),
-                  BigBtn(register ? 'Start' : 'Scan my face', busy: busy, onTap: onScan),
                   const SizedBox(height: 6),
                   below,
                 ]),
@@ -1037,8 +1026,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
         onScan: () => _mark('in'),
         below: TextButton(
             onPressed: () => setState(() => look = true),
-            child: const Text('Not at work today? See my details',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.v))),
+            child: const Text('My details', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
       );
     }
     return _home(m, rec);
