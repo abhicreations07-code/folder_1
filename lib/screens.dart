@@ -211,7 +211,7 @@ class _HomeTabState extends State<HomeTab> {
             const Positioned(left: 0, right: 0, top: -90, height: 92, child: ColoredBox(color: Colors.white)), // seen when pulled down
             Container(
               color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: widget.header!,
             ),
           ]),
@@ -226,7 +226,7 @@ class _HomeTabState extends State<HomeTab> {
             child: const DecoratedBox(decoration: white),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
           ),
         ]),
@@ -315,7 +315,7 @@ class _HomeTabState extends State<HomeTab> {
           child: ListenableBuilder(
             listenable: _sc,
             builder: (_, __) {
-              final u = _sc.hasClients ? ((_sc.offset - 110) / 60).clamp(0.0, 1.0) : 0.0;
+              final u = _sc.hasClients ? ((_sc.offset - 80) / 50).clamp(0.0, 1.0) : 0.0;
               if (u == 0) return const SizedBox.shrink();
               return DecoratedBox(
                 decoration: BoxDecoration(
