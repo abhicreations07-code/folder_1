@@ -50,7 +50,10 @@ jobs:
           python3 ci/files_patch.py
           printf '\nkotlin.jvm.target.validation.mode=ignore\n' >> android/gradle.properties
           # the face model's optional parts are not in the app
-          printf '%s\n' '-dontwarn org.tensorflow.lite.**' '-dontwarn com.google.ai.edge.litert.**' '-dontwarn com.google.mlkit.**' > android/app/proguard-rules.pro
+          printf '%s\n' '-dontwarn org.tensorflow.lite.**' '-dontwarn com.google.ai.edge.litert.**' '-dontwarn com.google.mlkit.**' \
+            '-keep class com.google.mlkit.** { *; }' '-keep class com.google_mlkit_** { *; }' '-keep class com.google.android.gms.internal.mlkit_** { *; }' \
+            '-keep class com.google.firebase.components.** { *; }' '-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }' \
+            '-keep class com.google.ai.edge.litert.** { *; }' '-keep class org.tensorflow.lite.** { *; }' > android/app/proguard-rules.pro
           cp assets/img/owner.jpg android/app/src/main/res/drawable/owner_photo.jpg
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
           # a small file to download: libraries packed, and none for computers
