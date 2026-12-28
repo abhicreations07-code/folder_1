@@ -126,12 +126,12 @@ class _HomeTabState extends State<HomeTab> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w500, color: Colors.white)),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Colors.white)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
                           ),
                           // a thin line under the amount
                           Container(
