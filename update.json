@@ -1,10 +1,10 @@
 {
- "build": 383,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-383/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-383/Maniraj.apk",
+ "build": 384,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-384/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-384/Maniraj.apk",
  "news": [
-  "New Profile page",
-  "Title stays on top",
-  "Smaller app file"
+  "Neat Profile page",
+  "Logout button",
+  "Better swiping"
  ]
 }
