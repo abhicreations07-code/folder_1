@@ -1,10 +1,10 @@
 {
- "build": 375,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-375/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-375/Maniraj-old-phones.apk",
+ "build": 376,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-376/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-376/Maniraj-old-phones.apk",
  "news": [
-  "LED, Cutout, Placards and Selfie Booth bills",
-  "All works in one Full bill, or a separate PDF",
-  "Welding and extra fitting charges for flex"
+  "Full bill: join bills made separately, with all details",
+  "One bill for all, or only one of them",
+  "Fitting charges for each size in one box"
  ]
 }
