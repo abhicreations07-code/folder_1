@@ -858,7 +858,7 @@ void main() {
       return {};
     };
     Future<void> show(Widget w, String n) async {
-      await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: w)));
+      await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(key: UniqueKey(), theme: appTheme(), debugShowCheckedModeBanner: false, home: w)));
       await t.pump(const Duration(milliseconds: 100));
       await t.pump(const Duration(milliseconds: 400));
       await t.runAsync(() async {

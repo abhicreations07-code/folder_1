@@ -259,6 +259,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        const WaitingCard(),
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
@@ -292,7 +293,6 @@ class _HomeTabState extends State<HomeTab> {
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
           ],
         ),
-        const WaitingCard(),
         const SecTitle('Manage'),
         const ManageBoxes(),
         SecTitle('Recent bills',

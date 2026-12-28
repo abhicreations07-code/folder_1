@@ -967,7 +967,7 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
   /// The bike looks the way it goes; standing still it keeps its side.
   void _face([bool soft = false]) {
     final h = _pos(at);
-    for (var k = at.ceil(); k >= 0 && k > at - 12; k--) {
+    for (var k = at.floor(); k >= 0 && k > at - 12; k--) {
       final p = LatLng(_d(pts[min(k, pts.length - 1)][1]), _d(pts[min(k, pts.length - 1)][2]));
       if (_far(p, h) < 9) continue;
       final a = atan2((h.longitude - p.longitude) * cos(h.latitude * pi / 180), h.latitude - p.latitude) * 180 / pi;

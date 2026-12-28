@@ -93,8 +93,8 @@ class WhoPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const FaceStart(),
             const OrLine(),
-            one(false, 'Owner login', ''),
-            one(true, 'Staff login', ''),
+            one(false, 'Owner login', 'For daily attendance'),
+            one(true, 'Staff login', 'For daily attendance'),
           ]),
         ),
         if (!Navigator.canPop(context))
@@ -810,7 +810,7 @@ class WaitingCard extends StatelessWidget {
           final l = cloud.waiting;
           if (!cloud.owner || l.isEmpty) return const SizedBox.shrink();
           return Container(
-            margin: const EdgeInsets.only(top: 14),
+            margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
