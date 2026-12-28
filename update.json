@@ -1,1 +1,10 @@
-{"build":371,"apk":"https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-371/Maniraj.apk","old":"https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-371/Maniraj-old-phones.apk","news":[]}
+{
+ "build": 372,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-372/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-372/Maniraj-old-phones.apk",
+ "news": [
+  "New sign in for owner and staff",
+  "Face Login and Logout every day",
+  "Staff salary, advance and borrow"
+ ]
+}
