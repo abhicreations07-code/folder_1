@@ -24,7 +24,7 @@ Future<void> shot(WidgetTester t, String n) async {
 }
 
 Future<void> see(WidgetTester t, Finder f) async {
-  await Scrollable.ensureVisible(t.element(f), alignment: .5);
+  if (Scrollable.maybeOf(t.element(f)) != null) await Scrollable.ensureVisible(t.element(f), alignment: .5);
   await t.pump(const Duration(milliseconds: 100));
 }
 
@@ -101,6 +101,16 @@ void main() {
     await shot(t, '1_flex1');
     await tapT(t, '+ Next flex');
     expect(find.text('Flex 2'), findsOneWidget);
+    // the cursor is in the new flex; typing goes there at once, with the keyboard open
+    t.view.viewInsets = const FakeViewPadding(bottom: 800);
+    await t.pump(const Duration(milliseconds: 600));
+    t.testTextInput.enterText('Vinyl');
+    await t.pump();
+    expect(find.widgetWithText(TextField, 'Vinyl'), findsOneWidget);
+    await shot(t, '2a_keyboard');
+    t.view.resetViewInsets();
+    t.testTextInput.enterText('');
+    await t.pump(const Duration(milliseconds: 600));
     await shot(t, '2_flex2_empty');
     await flex(t, 'Shop opening - Sai', '8 x 4', '2', '640');
     await tapT(t, '+ Next flex');
@@ -127,6 +137,13 @@ void main() {
     await shot(t, '5_flex4');
     await tapT(t, 'Done');
     await shot(t, '6_done');
+    // to the preview and back: the same place
+    final pos = t.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final was = pos.pixels;
+    expect(was, greaterThan(100));
+    await tapT(t, 'PDF preview');
+    await tapT(t, 'Bill details');
+    expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, was);
     expect(find.text('+ Next flex'), findsNothing);
     expect(find.text('Save bill'), findsOneWidget);
     final total = 500 + 1280 + 1200 + 64535 + 300;
@@ -148,7 +165,6 @@ void main() {
     await t.pumpWidget(app());
     await shot(t, '8_unfinished');
     await tapT(t, 'Continue');
-    await t.scrollUntilVisible(find.text('Save bill'), 400, scrollable: find.byType(Scrollable).first);
     await shot(t, '9_end');
     await tapT(t, 'Save bill');
     await t.pumpAndSettle();
