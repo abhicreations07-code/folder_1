@@ -123,11 +123,7 @@ class WhoPage extends StatelessWidget {
 class FaceStart extends StatelessWidget {
   const FaceStart({super.key});
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(child: GestureDetector(onTap: () => faceAttendance(context), child: const ScanDisc(size: 236))),
-        const SizedBox(height: 22),
-        BigBtn('Scan', color: kAdv, onTap: () => faceAttendance(context)),
-      ]);
+  Widget build(BuildContext context) => ScanTap(() => faceAttendance(context));
 }
 
 class OrLine extends StatelessWidget {
