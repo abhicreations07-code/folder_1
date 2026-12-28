@@ -17,6 +17,7 @@ import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
 import 'package:image/image.dart' as im;
 import 'package:maniraj/cloud.dart';
+import 'package:maniraj/lock.dart';
 import 'package:maniraj/staff.dart';
 import 'package:maniraj/login.dart';
 import 'package:maniraj/face.dart';
@@ -950,6 +951,24 @@ void main() {
     await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'q3_owner');
+    expect(AutoLock.due(null, 100, 30), false);
+    expect(AutoLock.due(0, 29 * 60000, 30), false);
+    expect(AutoLock.due(0, 30 * 60000, 30), true);
+    expect(AutoLock.due(0, 99 * 60000, 0), false);
+    await t.runAsync(() async {
+      await AutoLock.i.keep([1, 0]);
+      expect(await AutoLock.i.face(), [1, 0]);
+      cloud.role = 'staff';
+      cloud.id = '101';
+      expect(await AutoLock.i.face(), null); // another person's face does not open it
+      cloud.role = 'owner';
+      await AutoLock.i.choose(30);
+    });
+    await show(const LockPage(), 'r1_lock');
+    await show(Builder(builder: (c) => Scaffold(body: Center(child: TextButton(onPressed: () => lockSheet(c), child: const Text('go'))))), 'r2_x');
+    await tapT(t, 'go');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'r2_sheet');
     cloud.members = [Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'})];
     await show(Scaffold(body: HomeTab(goTab: (_) {})), 'n7_home');
     expect(find.text('Approve'), findsOneWidget);
