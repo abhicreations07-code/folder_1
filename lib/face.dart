@@ -369,7 +369,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     }
     held.start();
     // one picture in every round, so that the last ones are calm and clear
-    if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Hold still', p());
+    if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Scanning', p());
     if (shut && seen.elapsedMilliseconds < _long + 2500) return _tell('Open your eyes', p());
     final e = FaceNet.of(f, mk);
     if (step > 0 && FaceNet.like(emb[0], e) < .5) {
@@ -390,7 +390,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       _finish();
       return;
     }
-    _tell('Hold still', p());
+    _tell('Scanning', p());
   }
 
   double openMost = 0, openLeast = 1, yawMin = 90, yawMax = -90;
@@ -416,7 +416,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     }
     if (moved) {
       // the light finishes its rounds; then a calm picture with open eyes, looking at the camera
-      if (held.elapsedMilliseconds < _long) return _tell('Hold still', p);
+      if (held.elapsedMilliseconds < _long) return _tell('Scanning', p);
       if (held.elapsedMilliseconds < _long + 2500 && ((eyes < .5 && openMost > .55) || yaw.abs() > 14)) return _tell('Look at the camera', p);
       if (yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
@@ -599,7 +599,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                         ]),
                       )
                     else if (problem == null)
-                      Text(found ? 'Please wait' : 'Keep your face inside the circle',
+                      Text(found ? 'Please wait' : say == 'Scanning' ? 'Hold still' : 'Keep your face inside the circle',
                           textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, color: Color(0xFF475569))),
                   ]),
                 ),
@@ -873,6 +873,28 @@ class ScanSign extends StatelessWidget {
             child: CustomPaint(
               painter: _FramePainter(C.nv, null, 11),
               child: const Icon(Icons.person_rounded, size: 158, color: C.nv),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The big round sign on the first page: a white disc with a green line round it, like the scan itself.
+class ScanDisc extends StatelessWidget {
+  final double size;
+  const ScanDisc({super.key, this.size = 204});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _RingPainter(.75, null, true),
+          child: Center(
+            child: Container(
+              width: size - 52,
+              height: size - 52,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1F5FD)),
+              child: Center(child: ScanSign(size: size * .43)),
             ),
           ),
         ),
