@@ -1,10 +1,10 @@
 {
- "build": 378,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-378/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-378/Maniraj-old-phones.apk",
+ "build": 379,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-379/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-379/Maniraj-old-phones.apk",
  "news": [
-  "New Manage boxes",
-  "Staff attendance button",
-  "Design charge Qty"
+  "New bill page",
+  "Full Bill on top",
+  "Flex machine icon"
  ]
 }
