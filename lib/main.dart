@@ -563,6 +563,11 @@ Bill smokeBill() {
   b.micOn = true;
   b.items.add(Item(k: 'auto', d: autoName, m: 'Sri Sai Medicals', o: {'aq':'2','ad':'3','sr':'500','sides':'2','s1z':'4 x 3','s1r':'300','s2z':'4 x 3','s2r':'300'}));
   b.autoOn = true;
+  b.items.add(Item(k: 'led', d: 'LED Work', m: 'Sri Sai', o: {'type': 'LED letters', 'sz': '10 x 3', 'q': '1', 'r': '12000', 'des': '500'}, ch: [Charge(t: 'Extra fitting', r: '500', m: 'Clamps')]));
+  b.items.add(Item(k: 'cutout', d: 'Cutout Work', m: 'Ravi', o: {'type': 'Photo cutout', 'made': 'Vinyl,Iron', 'sz': '6 x 3', 'q': '2', 'r': '1500', 'wel': '400', 'pq': '4', 'pd': '3', 'pr': '20'}));
+  b.items.add(Item(k: 'placard', d: 'Placards', m: 'School', o: {'type': 'Sun board', 'sz': '1.5 x 1', 'q': '50', 'r': '60'}));
+  b.items.add(Item(k: 'selfie', d: 'Selfie Booth', m: 'Sita wedding', o: {'sz': '8 x 8', 'days': '1', 'on Iron frame': '1', 'it Iron frame': '1500'}));
+  b.works.addAll(['led', 'cutout', 'placard', 'selfie']);
   b.offOn = true;
   b.charges.clear();
   return b;
