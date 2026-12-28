@@ -213,19 +213,6 @@ class _HomeTabState extends State<HomeTab> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: widget.header!,
             ),
-            // a clean straight cut under the title as soon as the page goes up
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 1.2,
-              child: IgnorePointer(
-                child: ListenableBuilder(
-                  listenable: _sc,
-                  builder: (_, __) => ColoredBox(color: _sc.hasClients && _sc.offset > 1 ? const Color(0xFFC3D0E6) : Colors.transparent),
-                ),
-              ),
-            ),
           ]),
         ),
       SliverToBoxAdapter(
@@ -1660,14 +1647,15 @@ class _ProfileTabState extends State<ProfileTab> {
             ]),
           ),
         ),
+        if (cloud.owner)
+          logoutBtn(context)
+        else
         Container(
           decoration: cardDeco(24),
           clipBehavior: Clip.antiAlias,
           child: Material(
             color: Colors.white,
-            child: cloud.owner
-                ? tile(Icons.logout_rounded, 'Logout', 'Bills stay safe on this phone and on the server', () => signOutAsk(context), c: C.red)
-                : tile(Icons.login_rounded, 'Login', 'To keep your bills on the server',
+            child: tile(Icons.login_rounded, 'Login', 'To keep your bills on the server',
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()))),
           ),
         ),
