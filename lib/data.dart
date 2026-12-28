@@ -119,7 +119,7 @@ class Item {
   Map<String, String> o;
   Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch, Map<String, String>? o})
       : don = don ?? dp.isNotEmpty,
-        con = k == 'mic' || k == 'auto' || (con ?? (ch ?? const []).isNotEmpty),
+        con = workNames.containsKey(k) || (con ?? (ch ?? const []).isNotEmpty),
         ch = ch ?? [],
         o = o ?? {};
   bool get perSqft => !offset && u == 'sq';
@@ -129,7 +129,7 @@ class Item {
   bool get offset => k == 'offset';
   bool get mic => k == 'mic';
   bool get auto => k == 'auto'; // frame and flex on an auto, without the mic
-  bool get parts => mic || auto; // everything typed is in [o]
+  bool get parts => workNames.containsKey(k); // everything typed is in [o]
   bool get isFlex => !offset && !parts;
 
   double get design => don ? numOf(dp) : 0;
@@ -141,7 +141,7 @@ class Item {
 
   /// Nothing typed in it yet.
   bool get empty => parts
-      ? m.trim().isEmpty && total == 0
+      ? m.trim().isEmpty && (o['type'] ?? '').trim().isEmpty && total == 0
       : offset
       ? m.trim().isEmpty && numOf(q) == 0 && numOf(r) == 0 && total == 0
       : d.trim().isEmpty && m.trim().isEmpty && sz.trim().isEmpty && numOf(r) == 0 && total == 0;
@@ -179,8 +179,46 @@ class Item {
   /// One flex on the auto, as a work of its own (for its size and its feet).
   Item sideFlex(int n) => Item(d: 'Flex Banner', sz: o['s${n}z'] ?? '', q: o['s${n}q'] ?? (auto ? trimNum(_autos) : '1'), r: o['s${n}r'] ?? '', dp: o['s${n}d'] ?? '');
 
+  /// What a cutout is made of.
+  bool made(String what) => (o['made'] ?? '').split(',').contains(what);
+
+  /// The flex or vinyl of a cutout, for the stock.
+  Item? get cutPrint => k != 'cutout' || !(made('Flex') || made('Vinyl'))
+      ? null
+      : Item(d: made('Vinyl') ? 'Vinyl Printing' : 'Flex Banner', sz: o['sz'] ?? '', q: o['q'] ?? '1');
+
+  /// The lines of led work, cutouts, placards and a selfie booth.
+  List<MicLine> get _workLines {
+    MicLine one(String name, String key) => MicLine(name, const [], '1', _o(key), _o(key));
+    final sz = Item(sz: o['sz'] ?? '', q: o['q'] ?? '1', r: o['r'] ?? ''), type = (o['type'] ?? '').trim();
+    final l = [
+      if (k == 'selfie') ...[
+        for (final x in boothItems)
+          if (o['on $x'] == '1') one(x, 'it $x'),
+      ] else
+        MicLine(type.isEmpty ? d : type,
+            [if (k == 'cutout') (o['made'] ?? '').split(',').where((x) => x.isNotEmpty).join(', ')], trimNum(sz.pieces), numOf(sz.r), sz.amount, sz),
+      one('Design', 'des'),
+      if (k == 'led' || k == 'selfie') ...[one('Transport', 'tra'), one('Fitting', 'fit')],
+      if (k == 'placard') one('Making', 'mak'),
+      if (k == 'cutout') ...[
+        one('Pasting', 'pas'),
+        if (made('Wood')) one('Carpenter', 'car'),
+        if (made('Iron')) one('Welding', 'wel'),
+        MicLine('Wooden poles rent', ['${trimNum(_n('pd'))} ${_n('pd') == 1 ? 'day' : 'days'}'], trimNum(_n('pq')), _o('pr'), _n('pq') * _n('pd') * _o('pr')),
+        MicLine('Auto transport', ['${trimNum(_n('tq'))} ${_n('tq') == 1 ? 'trip' : 'trips'}'], trimNum(_n('tq')), _o('tr'), _n('tq') * _o('tr')),
+        one('Installation', 'ins'),
+        one('Extra labour', 'lab'),
+      ],
+    ];
+    return l.where((x) => x.amount > 0).toList();
+  }
+
+  double _n(String k) => _o(k) > 0 ? _o(k) : 1;
+
   List<MicLine> get micLines {
     if (!parts) return const [];
+    if (!mic && !auto) return _workLines;
     String days(double d) => '${trimNum(d)} ${d == 1 ? 'day' : 'days'}';
     final autos = _autos > 1 ? '${trimNum(_autos)} autos' : '';
     final voice = switch (o['voice']) { 'Both' => 'Male and female voice', null || '' => '', _ => '${o['voice']} voice' };
@@ -242,8 +280,8 @@ class Item {
   // A price for all is also written as a price for one, so that an older app shows the same total.
   // The mic work goes as an offset work with its parts as charges: an older app shows the same total.
   Map<String, dynamic> toJson() => parts
-      ? {'d': mic ? micName : autoName, 'sz': '', 'r': '', 'k': 'offset', 'q': '', 'u': 'pc', 'o': o, if (m.isNotEmpty) 'm': m, 'don': false, 'con': true,
-          'ch': [for (final l in micLines) Charge(t: l.name, r: '${l.amount}').toJson(), for (final c in ch) c.toJson()]}
+      ? {'d': workNames[k], 'sz': '', 'r': '', 'k': 'offset', 'q': '', 'u': 'pc', 'o': o, if (m.isNotEmpty) 'm': m, 'don': false, 'con': true,
+          'ch': [for (final l in micLines) Charge(t: workCharges[k]!.contains(l.name) && !mic && !auto ? '${l.name} ' : l.name, r: '${l.amount}').toJson(), for (final c in ch) c.toJson()]}
       : {'d': d, 'sz': sz, 'r': lot && numOf(q) > 0 ? '${numOf(r) / numOf(q)}' : r, 'k': k,
         'q': lot && numOf(q) == 0 ? '1' : q, 'u': lot ? 'pc' : u, if (lot) 'lot': r, if (o.isNotEmpty) 'o': o, if (m.isNotEmpty) 'm': m,
         if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, 'don': don, if (ch.isNotEmpty) 'con': con, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
@@ -251,11 +289,14 @@ class Item {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
     final o = {for (final e in ((m['o'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'};
-    if (m['k'] == 'offset' && (m['d'] == micName || m['d'] == autoName)) {
-      final mic = m['d'] == micName;
+    if (m['k'] == 'offset' && workNames.containsValue(m['d'])) {
+      final k = workNames.entries.firstWhere((e) => e.value == m['d']).key;
       return Item(
-          k: mic ? 'mic' : 'auto', d: '${m['d']}', m: (m['m'] ?? '').toString(), o: o,
-          ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).where((c) => mic ? !MicLine.owns(c.t) : !c.t.startsWith('Auto f')).toList());
+          k: k, d: '${m['d']}', m: (m['m'] ?? '').toString(), o: o,
+          ch: ((m['ch'] as List?) ?? [])
+              .map((e) => Charge.fromJson(e as Map))
+              .where((c) => k == 'mic' ? !MicLine.owns(c.t) : k == 'auto' ? !c.t.startsWith('Auto f') : workCharges[k]!.contains(c.t))
+              .toList());
     }
     // the first offset bills had the weight in the paper box
     final g = RegExp(r'^(\d+) GSM$').firstMatch(o['paper'] ?? '');
@@ -305,7 +346,20 @@ const micName = 'Mic announcement';
 const autoName = 'Auto Publicity';
 
 /// The kinds of work of a bill, in the order they are printed.
-const kinds = {'flex': 'Flex', 'offset': 'Offset', 'mic': 'Mic', 'auto': autoName};
+const kinds = {
+  'flex': 'Flex', 'offset': 'Offset', 'mic': 'Mic', 'auto': autoName, //
+  'led': 'LED Work', 'cutout': 'Cutout Work', 'placard': 'Placards', 'selfie': 'Selfie Booth'
+};
+
+/// The kinds that have boxes of their own, by the name that is saved and printed.
+const workNames = {
+  'mic': micName, 'auto': autoName, //
+  'led': 'LED Work', 'cutout': 'Cutout Work', 'placard': 'Placards', 'selfie': 'Selfie Booth'
+};
+const _newWorks = ['led', 'cutout', 'placard', 'selfie'];
+
+/// What can be ticked for a selfie booth.
+const boothItems = ['Iron frame', 'Flex print', 'Vinyl print', 'Cutouts', 'LED lights', 'Flowers', 'Balloons', 'Props', 'Red carpet'];
 
 /// One line of a mic announcement on the bill.
 class MicLine {
@@ -426,6 +480,12 @@ const offsetOther = OffsetSpec('Details (what is it for?)', 'Quantity', 'piece',
 const offsetCharges = ['Packing', 'Cutting', 'Folding', 'Lamination', 'Plate', 'Urgent work', 'Other'];
 const autoCharges = ['Fitting', 'Removing', 'Transport', 'Auto rent', 'Labour work', 'Iron frame', 'Other'];
 const micCharges = ['Fitting', 'Removing', 'Transport', 'Labour work', 'Iron frame', 'Other'];
+
+/// The charges that can be added to each of these works.
+const workCharges = {
+  'mic': micCharges, 'auto': autoCharges, //
+  'led': ['Extra fitting'], 'cutout': ['Other'], 'placard': ['Other'], 'selfie': ['Item']
+};
 String micCharge(String t) => switch (t) { 'Fitting' => 'Fitting charges', 'Iron frame' => 'Welding charges', _ => chargeNames[t] ?? '$t charges' };
 
 class Charge {
@@ -438,7 +498,7 @@ class Charge {
   bool get perDay => isSticks || isAuto; // how many × days × price
   bool get perBanner => const ['Fitting', 'Installation', 'Flex joint', 'Gumming', 'Punching', 'Rivets'].contains(t);
   bool get isPoleBuy => t == 'Sticks buy'; // wooden poles sold
-  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Installation' || t == 'Gumming' || t == 'Vinyl pasting' || t == 'Punching' || t == 'Rivets' || t == 'Cutout' || t == 'Flex joint';
+  bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Extra fitting' || t == 'Welding' || t == 'Installation' || t == 'Gumming' || t == 'Vinyl pasting' || t == 'Punching' || t == 'Rivets' || t == 'Cutout' || t == 'Flex joint';
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
   double get days => numOf(d) > 0 ? numOf(d) : 1;
   double get amount => qty * numOf(r) * (perDay ? days : 1);
@@ -475,7 +535,7 @@ class Charge {
 
 /// Flex charges as the owner calls them, then the rest.
 const labourTypes = [
-  'Installation', 'Fitting', 'Iron frame', 'Sticks rent', 'Rent', 'Auto rent', 'Gumming', 'Vinyl pasting', 'Removing', 'Labour work' //
+  'Installation', 'Fitting', 'Iron frame', 'Welding', 'Extra fitting', 'Sticks rent', 'Rent', 'Auto rent', 'Gumming', 'Vinyl pasting', 'Removing', 'Labour work' //
 ];
 const moreCharges = ['Transport', 'Cutout', 'Punching', 'Rivets', 'Flex joint', 'Wooden frame', 'Reinstall'];
 const chargeTypes = [...labourTypes, ...moreCharges, 'Other'];
@@ -483,6 +543,9 @@ const chargeNames = {
   'Iron frame': 'Frame making (welding) charges',
   'Wooden frame': 'Wooden frame making',
   'Auto rent': 'Auto rent charges',
+  'Welding': 'Welding charges',
+  'Extra fitting': 'Extra fitting charges',
+  'Item': 'Item',
   'UV coating': 'UV coating charges',
   'Cutout': 'Cutout charges',
   'Fitting': 'Flex board fitting charges',
@@ -531,6 +594,7 @@ class Bill {
   /// The design charge: which flex it is for, its size, and how many designs (empty = 1).
   String dName, dSize, dQty;
   bool gstOn, sigOn, estimate, flexOn, offOn, micOn, autoOn;
+  final Set<String> works; // led, cutout, placard, selfie: the ones that are switched on
   bool showFt; // print "12 × 8 = 96 ft" and the total feet (off unless the owner turns it on)
   int created;
   List<Item> items;
@@ -569,17 +633,37 @@ class Bill {
     this.autoOn = false,
     this.showFt = false,
     this.created = 0,
+    Set<String>? works,
     List<Item>? items,
     List<Pay>? pays,
     List<Charge>? charges,
-  })  : items = items ?? [Item()],
+  })  : works = works ?? {},
+        items = items ?? [Item()],
         charges = charges ?? [],
         pays = pays ?? [];
 
   bool get done => status == 'Completed';
   /// Feet of all the flexes together: size × quantity.
   double get flexFt => items.where((i) => useItem(i)).fold(0.0, (s, i) => s + i.area);
-  bool useItem(Item i) => i.mic ? micOn : i.auto ? autoOn : i.offset ? offOn : flexOn;
+  bool useItem(Item i) => on(kindOf(i));
+  bool on(String kind) => switch (kind) { 'flex' => flexOn, 'offset' => offOn, 'mic' => micOn, 'auto' => autoOn, _ => works.contains(kind) };
+  void setOn(String kind, bool v) {
+    switch (kind) {
+      case 'flex':
+        flexOn = v;
+      case 'offset':
+        offOn = v;
+      case 'mic':
+        micOn = v;
+      case 'auto':
+        autoOn = v;
+      default:
+        v ? works.add(kind) : works.remove(kind);
+    }
+  }
+
+  bool get _hasNew => items.any((i) => _newWorks.contains(i.k));
+  bool get _newOn => items.any((i) => works.contains(i.k));
   bool get _hasMic => items.any((i) => i.mic);
   bool get _hasAuto => items.any((i) => i.auto);
 
@@ -597,10 +681,9 @@ class Bill {
     c.charges = [];
     c.pays = [];
     c.adv = c.iron = c.other = c.design = '';
-    c.flexOn = kind == 'flex';
-    c.offOn = kind == 'offset';
-    c.micOn = kind == 'mic';
-    c.autoOn = kind == 'auto';
+    for (final k in kinds.keys) {
+      c.setOn(k, k == kind);
+    }
     return c;
   }
 
@@ -608,6 +691,7 @@ class Bill {
   Iterable<Item> get printed sync* {
     for (final i in items.where(useItem)) {
       if (i.area > 0) yield i;
+      if ((i.cutPrint?.area ?? 0) > 0) yield i.cutPrint!;
       if (!i.parts || !i.micFlex) continue;
       for (var n = 1; n <= i.micSides; n++) {
         if (i.sideFlex(n).area > 0) yield i.sideFlex(n);
@@ -671,10 +755,10 @@ class Bill {
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'dName': dName, 'dSize': dSize, 'dQty': dQty, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn || (micOn && _hasMic) || (autoOn && _hasAuto),
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn || (micOn && _hasMic) || (autoOn && _hasAuto) || _newOn,
         // to an app that does not know auto publicity it is an offset work
-        if (_hasMic || _hasAuto || (!offOn && items.any((i) => i.offset))) 'offX': offOn || (autoOn && _hasAuto),
-        if (_hasAuto) 'offY': offOn, if (_hasAuto) 'autoOn': autoOn, if (_hasMic) 'micOn': micOn, 'showFt': showFt, 'created': created,
+        if (_hasMic || _hasAuto || _hasNew || (!offOn && items.any((i) => i.offset))) 'offX': offOn || (autoOn && _hasAuto) || _newOn,
+        if (_hasAuto || _hasNew) 'offY': offOn || _newOn, if (_hasNew) 'offZ': offOn, if (_hasNew) 'works': works.toList(), if (_hasAuto) 'autoOn': autoOn, if (_hasMic) 'micOn': micOn, 'showFt': showFt, 'created': created,
         'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -707,12 +791,20 @@ class Bill {
         estimate: m['estimate'] == true,
         flexOn: m['flexOn'] != false,
         showFt: m['showFt'] == true,
-        offOn: m['offY'] is bool
+        offOn: m['offZ'] is bool
+            ? m['offZ'] as bool
+            : m['offY'] is bool
             ? m['offY'] as bool
             : m['offX'] is bool
                 ? m['offX'] as bool
-                : ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset' && e['d'] != micName && e['d'] != autoName) ||
-                    (m['offOn'] == true && !((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName || e['d'] == autoName)),
+                : ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset' && !workNames.containsValue(e['d'])) ||
+                    (m['offOn'] == true && !((m['items'] as List?) ?? []).any((e) => workNames.containsValue((e as Map)['d']))),
+        works: m['works'] is List
+            ? {for (final k in m['works'] as List) '$k'}
+            : {
+                for (final k in _newWorks)
+                  if (((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == workNames[k])) k
+              },
         autoOn: m['autoOn'] is bool ? m['autoOn'] as bool : ((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == autoName),
         micOn: m['micOn'] is bool ? m['micOn'] as bool : ((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName),
         charges: ((m['charges'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList(),

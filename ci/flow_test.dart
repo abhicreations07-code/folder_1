@@ -30,7 +30,7 @@ Future<void> down(WidgetTester t, String s) async {
 
 Future<void> pics(WidgetTester t) async {
   await t.runAsync(() async {
-    for (final n in ['k_flex', 'k_offset', 'k_mic', 'k_autop', 'k_full', 'auto', 'splash_logo']) {
+    for (final n in ['k_led', 'k_cutout', 'k_placard', 'k_selfie', 'k_flex', 'k_offset', 'k_mic', 'k_autop', 'k_full', 'auto', 'splash_logo']) {
       await precacheImage(AssetImage('assets/img/$n.png'), t.element(find.byType(MaterialApp)));
     }
   });
@@ -392,6 +392,99 @@ void main() {
     expect(two.t.grand, 4100);
     expect(two.used, ['flex', 'auto']);
     expect(two.offOn, false);
+    await t.pump(const Duration(seconds: 4));
+    // ---- the four other works
+    Future<void> work(String name, int bills, double total, Future<void> Function() fill) async {
+      await tapT(t, 'OPEN');
+      await tapT(t, name);
+      await pics(t);
+      await type(t, 'Customer name (M/s)', name);
+      await down(t, 'Work for');
+      expect(find.text('Flex printing'), findsNothing);
+      await fill();
+      await see(t, find.text('Work for'));
+      await shot(t, 'e_$name');
+      await tapT(t, 'Save bill');
+      await t.pumpAndSettle();
+      final x = Store.i.bills.firstWhere((b) => b.cName == name);
+      expect(x.t.grand, total);
+      expect(Store.i.bills.length, bills);
+      expect(Bill.fromJson(jsonDecode(jsonEncode(x.toJson())) as Map).t.grand, total);
+      await t.pump(const Duration(seconds: 4));
+    }
+
+    await work('LED Work', 3, 14300, () async {
+      await type(t, 'Type', 'LED letters board');
+      await type(t, 'Size (ft)', '10 x 3');
+      await type(t, 'Price (₹)', '12000');
+      await type(t, 'Design (₹)', '500');
+      await type(t, 'Transport (₹)', '300');
+      await type(t, 'Fitting (₹)', '1000');
+      await tapT(t, 'Add tool');
+      await type(t, 'What is needed?', 'Clamps, wire');
+      await type(t, 'Amount (₹)', '500');
+      await see(t, find.text('What is needed?'));
+      await shot(t, 'e1_tool');
+    });
+    await work('Cutout Work', 4, 5740, () async {
+      await type(t, 'Type', 'Full size photo cutout');
+      expect(find.text('Carpenter (₹)'), findsNothing);
+      await tapT(t, 'Vinyl');
+      await tapT(t, 'Wood');
+      await tapT(t, 'Iron');
+      expect(find.text('Welding (₹)'), findsOneWidget);
+      await tapT(t, 'Iron');
+      expect(find.text('Welding (₹)'), findsNothing);
+      await type(t, 'Size (ft)', '6 x 3');
+      await type(t, 'Qty', '2');
+      await type(t, 'Price (₹)', '1500');
+      await type(t, 'Design (₹)', '300');
+      await type(t, 'Pasting (₹)', '400');
+      await type(t, 'Carpenter (₹)', '600');
+      await type(t, 'Installation (₹)', '400');
+      await type(t, 'Extra labour (₹)', '200');
+      await type(t, 'Poles', '4');
+      await type(t, 'Days', '3');
+      await type(t, '₹ / day', '20');
+      await type(t, 'Trips', '2');
+      await type(t, '₹ / trip', '300');
+      await see(t, find.text('Auto transport'));
+      await shot(t, 'e2_cutout');
+    });
+    await work('Placards', 5, 3800, () async {
+      await type(t, 'Type', 'Sun board with stick');
+      await type(t, 'Qty', '50');
+      await type(t, 'Price (₹)', '60');
+      await type(t, 'Design (₹)', '300');
+      await type(t, 'Making (₹)', '500');
+    });
+    await work('Selfie Booth', 6, 3500, () async {
+      await type(t, 'Size (ft)', '8 x 8');
+      await tapT(t, 'Iron frame');
+      await t.enterText(find.byKey(const ValueKey('it Iron frame')), '1500');
+      await t.pump();
+      await tapT(t, 'Balloons');
+      await t.enterText(find.byKey(const ValueKey('it Balloons')), '400');
+      await t.pump();
+      await tapT(t, 'Add item');
+      await type(t, 'Item name', 'Name board');
+      await type(t, 'Amount (₹)', '600');
+      await type(t, 'Design (₹)', '300');
+      await type(t, 'Fitting (₹)', '500');
+      await type(t, 'Transport (₹)', '200');
+      await see(t, find.text('Item name'));
+      await shot(t, 'e3_item');
+    });
+    await tapT(t, 'OPEN');
+    await pics(t);
+    expect(find.text('₹14,300'), findsOneWidget);
+    expect(find.text('₹3,500'), findsOneWidget);
+    await shot(t, 'f1_choose');
+    await tapT(t, 'Full Bill');
+    await down(t, 'Selfie Booth');
+    await shot(t, 'f2_full');
+    await t.tap(find.byIcon(Icons.arrow_back_rounded));
+    await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 4));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
