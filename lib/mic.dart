@@ -86,7 +86,7 @@ class MicForm extends StatelessWidget {
 
   Widget _part(String t, double v, List<Widget> l) => Container(
         margin: const EdgeInsets.only(top: 13),
-        padding: const EdgeInsets.fromLTRB(12, 13, 12, 13),
+        padding: const EdgeInsets.fromLTRB(10, 13, 10, 13),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -148,7 +148,7 @@ class MicForm extends StatelessWidget {
         _row([_f('mins', 'Time (minutes)', hint: '2'), _f('vr', 'Price (₹)', hint: '0')]),
       ]),
       _part('Pendrive', of((n) => n == 'Pendrive'), [
-        _row([_f('pf', 'Format', hint: 'MP3', text: true), _f('pq', 'Pendrives', hint: '1'), _f('pr', '₹ / pendrive', hint: '0')]),
+        _row([_f('pf', 'Format', hint: 'MP3', text: true), _f('pq', 'Qty', hint: '1'), _f('pr', 'Price (₹)', hint: '0')]),
       ]),
       _part('Auto rent per day', of((n) => n == 'Auto rent'), [
         _row([_f('aq', 'Autos', hint: '1'), _f('ad', 'Days', hint: '1'), _f('ar', '₹ / day', hint: '0')]),
@@ -167,13 +167,13 @@ class MicForm extends StatelessWidget {
         if (it.micOwn)
           _row([_f('sp', 'Setup price (₹)', hint: '0')])
         else
-          _row([_f('sd', 'Days', hint: trimNum(it.micDays)), _f('sr', 'Setup rent (₹ / day)', hint: '0')]),
+          _row([_f('sd', 'Days', hint: trimNum(it.micDays)), _f('sr', 'Setup rent ₹/day', hint: '0')]),
         if (it.micFlex)
           for (var n = 1; n <= sides; n++)
             Container(
               key: ValueKey('side$n'),
               margin: const EdgeInsets.only(top: 13),
-              padding: const EdgeInsets.fromLTRB(11, 11, 11, 12),
+              padding: const EdgeInsets.fromLTRB(9, 11, 9, 12),
               decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFF),
                   borderRadius: BorderRadius.circular(14),
@@ -181,12 +181,12 @@ class MicForm extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _head('Side $n flex', it.sideFlex(n).amount + it.sideFlex(n).design, 14.5),
                 _row([_f('s${n}z', 'Size (ft)', hint: '4 x 3', text: true), _f('s${n}q', 'Qty', hint: '1')]),
-                _row([_f('s${n}r', 'Price (₹)', hint: '0'), _f('s${n}d', 'Design charge (₹)')]),
+                _row([_f('s${n}r', 'Price (₹)', hint: '0'), _f('s${n}d', 'Design (₹)')]),
               ]),
             ),
       ]),
       _part('Battery, driver, fuel', of((n) => const ['Battery rent', 'Driver bata', 'Fuel'].contains(n)), [
-        _row([_f('bat', 'Battery rent (₹ / day)', hint: '0'), _f('drv', 'Driver bata (₹ / day)', hint: '0')]),
+        _row([_f('bat', 'Battery ₹/day', hint: '0'), _f('drv', 'Driver bata ₹/day', hint: '0')]),
         _row([_f('fuel', 'Fuel (₹) optional')]),
       ]),
       _part('Add charges', it.ch.fold(0.0, (a, c) => a + c.amount), extra),
@@ -212,10 +212,10 @@ class MicForm extends StatelessWidget {
           onChanged: onAdv,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [AmountFmt()],
-          decoration: _dec(alone ? 'Advance (₹)' : 'Full bill advance (₹)', '0'),
+          decoration: _dec(alone ? 'Advance (₹)' : 'Bill advance (₹)', '0'),
         ),
         InputDecorator(
-          decoration: _dec(alone ? 'Balance (₹)' : 'Full bill balance (₹)'),
+          decoration: _dec(alone ? 'Balance (₹)' : 'Bill balance (₹)'),
           child: Text(trimNum(bal), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.red)),
         ),
       ]),
