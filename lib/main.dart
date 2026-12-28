@@ -596,7 +596,7 @@ Widget smokePage() {
     Store.i.bills.add(b.copy()..id = '${b.id}t'..billNo = '${numOf(b.billNo).round() + 10}'..cName = 'శ్రీ సాయి మెడికల్స్');
   }
   return switch (smokeN) {
-    4 => const NewBillPage(),
+    4 => const Shell(),
     5 => EditorPage(isNew: true, bill: Store.i.newBill(), kind: 'flex'),
     6 => const PrintingPage(),
     7 => Scaffold(body: FutureBuilder(
@@ -605,6 +605,6 @@ Widget smokePage() {
           return (await Printing.raster(pdf, pages: const [0], dpi: 130).first).toPng();
         }(),
         builder: (_, x) => x.hasError ? Text('${x.error}') : x.data == null ? const SizedBox() : Center(child: Image.memory(x.data!)))),
-    _ => const StatementPage(),
+    _ => const Shell(),
   };
 }
