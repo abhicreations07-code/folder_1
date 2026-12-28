@@ -73,7 +73,7 @@ class WhoPage extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
                       const SizedBox(height: 1),
-                      Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
+                      if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
                     ]),
                   ),
                   const Icon(Icons.chevron_right_rounded, size: 28, color: C.nv),
@@ -93,8 +93,8 @@ class WhoPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const FaceStart(),
             const OrLine(),
-            one(false, 'Owner login', 'Bills, stock, staff'),
-            one(true, 'Staff login', 'My attendance, salary'),
+            one(false, 'Owner login', ''),
+            one(true, 'Staff login', ''),
           ]),
         ),
         if (!Navigator.canPop(context))
@@ -146,7 +146,7 @@ class FaceStart extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(t, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv)),
-                          Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                          if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
                         ]),
                       ),
                       const Icon(Icons.chevron_right_rounded, color: C.nv),
@@ -160,8 +160,8 @@ class FaceStart extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('Face registration', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-              one(false, 'Owner', 'Only one, with one email'),
-              one(true, 'Staff', 'Operator, designer, worker. Owner approves.'),
+              one(false, 'Owner', ''),
+              one(true, 'Staff', ''),
             ]),
           ),
         );
@@ -183,7 +183,6 @@ class FaceStart extends StatelessWidget {
         const Text('Face Attendance',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-        const Text('Daily login and logout', textAlign: TextAlign.center, style: _noteStyle),
         const SizedBox(height: 14),
         BigBtn('Scan face', onTap: () => faceAttendance(context)),
         const SizedBox(height: 10),
@@ -800,6 +799,57 @@ Future<bool> failSheet(BuildContext context, CloudErr e) async {
 }
 
 /* ---------------- OWNER: APPROVALS ---------------- */
+
+/// On the owner's home page: somebody registered and waits for a yes.
+class WaitingCard extends StatelessWidget {
+  const WaitingCard({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: cloud,
+        builder: (_, __) {
+          final l = cloud.waiting;
+          if (!cloud.owner || l.isEmpty) return const SizedBox.shrink();
+          return Container(
+            margin: const EdgeInsets.only(top: 14),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: const Color(0xFFBFE0CB), width: 1.4),
+                boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 10, offset: Offset(0, 3))]),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalsPage())),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                  child: Row(children: [
+                    const CircleAvatar(
+                        radius: 23, backgroundColor: Color(0xFFE7F6EC), child: Icon(Icons.how_to_reg_outlined, size: 25, color: kGreen)),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(l.length == 1 ? l.first.name : '${l.length} staff',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv)),
+                        Text(l.length == 1 ? '${l.first.role} · waiting for you' : 'Waiting for you',
+                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                      ]),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+                      decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(13)),
+                      child: const Text('Approve', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
 
 class ApprovalsPage extends StatelessWidget {
   const ApprovalsPage({super.key});
