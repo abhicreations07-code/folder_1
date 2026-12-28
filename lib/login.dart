@@ -313,6 +313,9 @@ class _LoginPageState extends State<LoginPage> {
     final staff = widget.staff;
     void open(Widget p) => Navigator.push(context, MaterialPageRoute(builder: (_) => p));
     return _FormPage(staff: staff, title: staff ? 'Staff sign in' : 'Owner sign in', children: [
+      const SizedBox(height: 11),
+      BigBtn('Login with face', color: kAdv, onTap: busy ? null : () => faceAttendance(context)),
+      const OrLine(),
       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
       Align(
@@ -697,7 +700,10 @@ Future<void> faceAttendance(BuildContext context) async {
   final nav = Navigator.of(context);
   final s = await nav.push<FaceShots>(MaterialPageRoute(
       builder: (_) => FaceScanPage(
-          register: false, title: 'Face Attendance', find: (e) => cloud.api('POST', '/face', {'emb': e}))));
+          register: false, title: 'Face Attendance', find: (e) async {
+            final r = await cloud.api('POST', '/face', {'emb': e, if (cloud.role == null) 'devs': cloud.devs});
+            return (r['open'] as Map?)?['role'] == 'owner' ? {...r, 'name': ownerName()} : r;
+          })));
   if (s == null || !context.mounted) return;
   var wait = false;
   void close() {
@@ -709,6 +715,21 @@ Future<void> faceAttendance(BuildContext context) async {
     if (s.found == null) throw s.err is CloudErr ? s.err as CloudErr : CloudErr(0, 'No internet');
     final r = s.found!, rec = r['rec'] as Map, name = '${r['name']}', pass = '${r['token']}';
     var kind = 'in';
+    if (r['open'] != null && cloud.role == null) {
+      // this phone knows the person: login for the day if it is not done yet, and the own page opens
+      await cloud.openAs(r['open'] as Map);
+      final own = cloud.owner;
+      if (rec['in'] == null) {
+        try {
+          final a = await cloud.api('POST', own ? '/owner/att' : '/att', {'kind': 'in', 'emb': s.emb.first});
+          if (own) (await SharedPreferences.getInstance()).setString('owner_day', todayStr());
+          await nav.push(MaterialPageRoute(
+              builder: (_) => DonePage(kind: 'in', name: name, staff: !own, rec: a['rec'] as Map, pic: s.pic)));
+        } on CloudErr catch (_) {} // the page itself asks again
+      }
+      if (nav.context.mounted) goStart(nav.context);
+      return;
+    }
     if (rec['out'] != null) {
       close();
       throw CloudErr(409, '$name, your login and logout are already done today.');
@@ -743,15 +764,16 @@ Future<void> faceAttendance(BuildContext context) async {
     if (cloud.owner) cloud.sync();
     await nav.push(MaterialPageRoute(
         builder: (_) => DonePage(kind: kind, name: name, rec: a['rec'] as Map, pic: s.pic)));
+    if (cloud.role == null && nav.context.mounted) toast(nav.context, 'To open your page here, login with email once');
   } on CloudErr catch (e) {
     close();
     HapticFeedback.heavyImpact();
-    if (context.mounted && await failSheet(context, e) && context.mounted) await faceAttendance(context);
+    if (context.mounted && await failSheet(context, e, cloud.role == null) && context.mounted) await faceAttendance(context);
   }
 }
 
 /// Says why the face login did not work and what to do; true = try again now.
-Future<bool> failSheet(BuildContext context, CloudErr e) async {
+Future<bool> failSheet(BuildContext context, CloudErr e, [bool first = false]) async {
   final face = e.status == 422, net = e.status == 0, again = face || net || e.status >= 500;
   Widget tip(IconData ic, String t) => Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -784,7 +806,9 @@ Future<bool> failSheet(BuildContext context, CloudErr e) async {
           if (face) ...[
             tip(Icons.wb_sunny_outlined, 'Stand where light falls on your face'),
             tip(Icons.remove_red_eye_outlined, 'Remove cap, mask or dark glasses'),
-            tip(Icons.support_agent_rounded, 'Still not working? The owner can mark you present'),
+            first
+                ? tip(Icons.mail_outline_rounded, 'First time on this phone? Login with email once, then face is enough')
+                : tip(Icons.support_agent_rounded, 'Still not working? The owner can mark you present'),
           ] else
             Text(net ? 'Your attendance is not saved yet. Turn on the internet and try again.' : e.msg,
                 textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.45, color: C.ink)),

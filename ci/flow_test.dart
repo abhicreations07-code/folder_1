@@ -917,6 +917,16 @@ void main() {
       }
       far = im.encodeJpg(all, quality: 92);
     });
+    cloud.role = 'staff';
+    final td = DateTime.now().toIso8601String().substring(0, 10);
+    cloud.fake = (p, b) async => p.startsWith('/me')
+        ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'printer': false,
+           'days': {td: {'in': now - 3300000, 'out': now}}, 'money': {'id': 'w', 'name': 'Mani', 'role': 'Operator', 'salary': 0, 'att': {}, 'times': {}, 'tx': []}}
+        : p == '/trip' ? {'now': now, 'trips': [], 'shop': null} : {};
+    await show(const StaffHome(), 'q1_staff');
+    cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'days': {}, 'money': null} : {};
+    await show(const StaffHome(), 'q2_gate');
+    cloud.role = 'owner';
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: jpg, looking: true), 'n3_look');
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', name: 'Mani', shown: jpg), 'n4_found');
     await show(DonePage(kind: 'in', name: 'Suresh', rec: {'in': now}, pic: jpg), 'm9_done');
@@ -928,11 +938,12 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'n6_owner');
     await show(const LoginPage(staff: true), 'n2_staff');
+    await show(const LoginPage(), 'n2_owner');
     cloud.role = 'owner';
+    cloud.fake = (p, b) async => {};
     cloud.members = [Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'})];
     await show(Scaffold(body: HomeTab(goTab: (_) {})), 'n7_home');
     expect(find.text('Approve'), findsOneWidget);
-    await show(const ApprovalsPage(), 'n8_ok');
     cloud.members = [];
     Track.i.on = null;
     Track.i.trips = [];

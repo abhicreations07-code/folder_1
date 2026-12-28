@@ -77,7 +77,27 @@ class Cloud extends ChangeNotifier {
     name = sp.getString('cloud_name');
     lateAt = sp.getInt('late_at') ?? 570;
     noLogin = sp.getBool('no_login') ?? false;
+    try {
+      _devs = (jsonDecode(sp.getString('cloud_devs') ?? '{}') as Map).cast<String, String>();
+    } catch (_) {}
+    if (token != null && !_devs.containsKey(owner ? 'owner' : id)) _know();
   }
+
+  /// Keys of the people who signed in on this phone with their email. With the face of the same person they open the app;
+  /// alone they open nothing.
+  Map<String, String> _devs = {};
+  List<String> get devs => _devs.values.toList();
+
+  Future<void> _know() async {
+    try {
+      final r = await api('GET', '/dev'), key = owner ? 'owner' : '$id';
+      _devs[key] = '${r['dev']}';
+      await (await SharedPreferences.getInstance()).setString('cloud_devs', jsonEncode(_devs));
+    } catch (_) {} // asked again the next time the app opens
+  }
+
+  /// The face was known on this phone: the person's own page.
+  Future<void> openAs(Map r) => _keep(r);
 
   Future<void> _keep(Map r) async {
     role = '${r['role']}';
@@ -89,6 +109,7 @@ class Cloud extends ChangeNotifier {
     await sp.setString('cloud_token', token!);
     if (id != null) await sp.setString('cloud_id', id!);
     if (name != null) await sp.setString('cloud_name', name!);
+    _know();
   }
 
   Future<void> setLate(int m) async {

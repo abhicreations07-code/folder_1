@@ -34,6 +34,7 @@ class BluePage extends StatelessWidget {
   final double high, over; // how far the first box goes up into the blue
   final bool back;
   final Widget? head; // instead of the title
+  final bool wide; // the head uses the whole line, beside the menu
   final Widget? face; // a round picture on the edge of the first box
   final List<Widget> actions;
   final List<Widget> children;
@@ -46,6 +47,7 @@ class BluePage extends StatelessWidget {
       this.over = 34,
       this.back = true,
       this.head,
+      this.wide = false,
       this.face,
       this.actions = const [],
       this.refresh,
@@ -62,8 +64,8 @@ class BluePage extends StatelessWidget {
           Container(height: top, decoration: const BoxDecoration(gradient: topBlue)),
           if (title != null || head != null)
             Positioned(
-              left: 60,
-              right: 60,
+              left: wide ? 20 : 60,
+              right: wide ? 52 : 60,
               top: q.padding.top,
               height: high - over - (face == null ? 0 : 50),
               child: Center(
@@ -547,7 +549,7 @@ class DayGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BluePage(
         back: false,
-        high: 278,
+        high: 240,
         over: 146,
         actions: actions,
         head: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -764,7 +766,7 @@ class _DonePageState extends State<DonePage> {
     final mins = a != null && b != null ? ((b - a) / 60000).round() : 0;
     return BluePage(
       back: false,
-      high: 278,
+      high: 240,
       over: 146,
       head: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xD9FFFFFF))),
@@ -1020,7 +1022,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
 
   Widget _wait(Map m) {
     final no = m['status'] == 'rejected';
-    return BluePage(back: false, high: 190, actions: _menu, face: roundFace(true), refresh: _load, children: [
+    return BluePage(back: false, high: 126, actions: _menu, face: roundFace(true), refresh: _load, children: [
       Panel(
         pad: const EdgeInsets.fromLTRB(20, 66, 20, 24),
         child: Column(children: [
@@ -1049,19 +1051,29 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
     final mo = '${m['today']}'.substring(0, 7), x = w, mm = x?.month(mo);
     return BluePage(
       back: false,
-      high: 206,
+      high: 116,
+      over: 38,
+      wide: true,
       actions: _menu,
       refresh: _load,
-      head: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('${m['name']} · ${monthName(mo)}', style: const TextStyle(fontSize: 14, color: Color(0xD9FFFFFF))),
-        const SizedBox(height: 9),
-        if (mm == null)
-          const Text('My details', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white))
-        else ...[
-          Text('${monthName(mo)} salary to get', style: const TextStyle(fontSize: 14, color: Color(0xD9FFFFFF))),
-          FittedBox(
-              child: Text(inrC(max(0, mm.left)),
-                  style: const TextStyle(fontSize: 39, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -1))),
+      head: Row(children: [
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${m['name']}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: Colors.white)),
+            Text([if ('${m['role'] ?? ''}'.isNotEmpty) '${m['role']}', monthName(mo)].join(' · '),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: Colors.white)),
+          ]),
+        ),
+        if (mm != null) ...[
+          const SizedBox(width: 10),
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const Text('Salary to get', style: TextStyle(fontSize: 13.5, color: Colors.white)),
+            Text(inrC(max(0, mm.left)),
+                style: const TextStyle(fontSize: 27, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.6)),
+          ]),
         ],
       ]),
       children: [
