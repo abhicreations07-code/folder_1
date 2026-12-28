@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'cloud.dart';
 import 'data.dart';
 import 'face.dart';
@@ -119,6 +121,56 @@ class WhoPage extends StatelessWidget {
 /// The big round button for the daily login and logout: the face says who it is.
 class FaceStart extends StatelessWidget {
   const FaceStart({super.key});
+
+  /// Who registers: the owner (one person, one email) or a staff member.
+  Future<void> _register(BuildContext context) async {
+    final staff = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (c) {
+        Widget one(bool staff, String t, String sub) => Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFDDE4F0), width: 1.5)),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.pop(c, staff),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
+                    child: Row(children: [
+                      roundFace(staff, size: 56, frame: false),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv)),
+                          Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                        ]),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, color: C.nv),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Face registration', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+              one(false, 'Owner', 'Only one, with one email'),
+              one(true, 'Staff', 'The owner says OK after this'),
+            ]),
+          ),
+        );
+      },
+    );
+    if (staff == null || !context.mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => staff ? const CreateIdPage() : const ShopCodePage(signUp: true)));
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Center(
@@ -143,7 +195,7 @@ class FaceStart extends StatelessWidget {
                 backgroundColor: Colors.white,
                 side: const BorderSide(color: Color(0xFFB9C7E0), width: 1.4),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage())),
+            onPressed: () => _register(context),
             icon: const Icon(Icons.person_add_alt_1_outlined, size: 21),
             label: const Text('Face registration', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
@@ -420,6 +472,7 @@ class _ShopCodePageState extends State<ShopCodePage> {
     try {
       if (!widget.signUp && code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
       await cloud.ownerSetup(widget.signUp ? '' : code.text, email.text.trim(), pw.text);
+      if (widget.signUp && mounted) await _face();
       if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -428,11 +481,25 @@ class _ShopCodePageState extends State<ShopCodePage> {
     }
   }
 
+  /// The owner's face right after the email, and the first login with it. Skipped or no internet: it is asked on the next page.
+  Future<void> _face() async {
+    final s = await scanFace(context, register: true, title: 'Face registration', name: ownerName());
+    if (s == null) return;
+    try {
+      await cloud.api('POST', '/owner/face', {'emb': s.emb});
+      final r = await cloud.api('POST', '/owner/att', {'kind': 'in', 'emb': s.emb.first});
+      (await SharedPreferences.getInstance()).setString('owner_day', todayStr());
+      if (!mounted) return;
+      await Navigator.push(context,
+          MaterialPageRoute(builder: (_) => DonePage(kind: 'in', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: s.pic)));
+    } on CloudErr catch (_) {}
+  }
+
   @override
-  Widget build(BuildContext context) => _FormPage(staff: false, title: widget.signUp ? 'Owner sign up' : 'New password', children: [
+  Widget build(BuildContext context) => _FormPage(staff: false, title: widget.signUp ? 'Owner registration' : 'New password', children: [
         Text(
             widget.signUp
-                ? 'Only for the shop owner. Your bills are saved on the server with this.'
+                ? 'Only one owner, with one email. Your face is registered next.'
                 : 'Type the shop code that you kept safe, then choose a new password.',
             textAlign: TextAlign.center,
             style: _noteStyle),
@@ -441,7 +508,7 @@ class _ShopCodePageState extends State<ShopCodePage> {
         LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
         if (err != null) ErrLine(err!),
         const SizedBox(height: 18),
-        BigBtn(widget.signUp ? 'Sign up' : 'Save and open', busy: busy, onTap: _go),
+        BigBtn(widget.signUp ? 'Next: Face registration' : 'Save and open', busy: busy, onTap: _go),
         const SizedBox(height: 6),
         _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
       ]);
