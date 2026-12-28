@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'editor.dart';
 import 'join.dart';
-import 'printing.dart';
 import 'staff.dart';
 import 'ui.dart';
 
@@ -29,7 +28,7 @@ class KindIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        padding: EdgeInsets.all(size * .17),
+        padding: EdgeInsets.all(size * (kind == 'flex' ? .11 : .17)), // the flex machine is a wide picture
         decoration: BoxDecoration(color: _bg[kind], borderRadius: BorderRadius.circular(size * .28)),
         child: Image.asset('assets/img/k_${kind == 'auto' ? 'autop' : kind}.png'),
       );
@@ -69,37 +68,68 @@ class NewBillPage extends StatelessWidget {
             builder: (_) => k == 'full' && JoinPage.customers().isNotEmpty
                 ? const JoinPage() // bills that were made separately can be put together
                 : EditorPage(bill: Store.i.newBill(), isNew: true, kind: k)));
-    Widget money(double v, {double size = 16.5, Color c = const Color(0xFF15803D)}) => FittedBox(
-        fit: BoxFit.scaleDown, child: Text(inrC(v), style: TextStyle(fontSize: size, height: 1.2, fontWeight: FontWeight.w700, color: c)));
-    Widget one(String k, String t, String sub) {
-      final v = _last(k);
-      return Expanded(
-        child: Container(
-          decoration: softBox(22), // no line around it, a light shadow under it
+    Widget money(double v, double size, FontWeight w) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(inrC(v), style: TextStyle(fontSize: size, height: 1.2, fontWeight: w, color: const Color(0xFF065F2C))));
+    Widget next(double size, Color bg, Color c) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+        child: Icon(Icons.chevron_right_rounded, size: size * .72, color: c));
+    Widget words(String t, String sub, double size, double small) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(t, style: TextStyle(fontSize: size, height: 1.2, letterSpacing: .1, fontWeight: FontWeight.w600, color: C.nv))),
+            const SizedBox(height: 2),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(sub,
+                    style: TextStyle(
+                        fontSize: small, height: 1.25, letterSpacing: .15, fontWeight: FontWeight.w400, color: const Color(0xFF1F2937)))),
+          ],
+        );
+    // A white box without a line around it, on a soft light shadow.
+    Widget box(String k, double r, EdgeInsets pad, Color shade, Widget child) => Container(
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(r),
+              boxShadow: [BoxShadow(color: shade, blurRadius: 20, offset: const Offset(0, 3))]),
           child: Material(
             color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: () => open(k),
-              child: SizedBox(
-                height: 178,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    KindIcon(k, size: 74),
-                    const SizedBox(height: 11),
-                    FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(t, style: const TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w600, color: C.nv))),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, color: Color(0xFF334155)))),
-                    if (v > 0) ...[const SizedBox(height: 3), money(v)],
-                  ]),
+            child: InkWell(borderRadius: BorderRadius.circular(r), onTap: () => open(k), child: Padding(padding: pad, child: child)),
+          ),
+        );
+    Widget one((String, String, String) w) {
+      final v = _last(w.$1);
+      return Expanded(
+        child: SizedBox(
+          height: 130,
+          child: box(
+            w.$1,
+            20,
+            const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            const Color(0x1C0B2A6B),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                KindIcon(w.$1, size: 52),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: v > 0
+                        ? Padding(padding: const EdgeInsets.only(top: 3), child: money(v, 13.5, FontWeight.w500))
+                        : next(22, const Color(0xFFF5F8FE), const Color(0xFFA9B8D3)),
+                  ),
                 ),
-              ),
-            ),
+              ]),
+              const SizedBox(height: 10),
+              words(w.$2, w.$3, 16.5, 12.5),
+            ]),
           ),
         ),
       );
@@ -109,53 +139,41 @@ class NewBillPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FD),
       appBar: blueBar('New bill'),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 10), children: [
-        const Padding(
-            padding: EdgeInsets.only(left: 3, bottom: 14),
-            child: Text('Which bill?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv))),
-        for (var r = 0; r < works.length; r += 2)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(children: [
-              one(works[r].$1, works[r].$2, works[r].$3),
-              const SizedBox(width: 14),
-              one(works[r + 1].$1, works[r + 1].$2, works[r + 1].$3),
-            ]),
-          ),
-      ]),
-      // always in sight, however small the phone is
-      bottomNavigationBar: Builder(
-        builder: (c) => Padding(
-          padding: EdgeInsets.fromLTRB(16, 6, 16, 14 + MediaQuery.paddingOf(c).bottom),
-          child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(colors: [Color(0xFF061539), Color(0xFF0B2A6B), Color(0xFF1A44B4)], stops: [0, .55, 1]),
-            boxShadow: const [BoxShadow(color: Color(0x590B2A6B), blurRadius: 18, offset: Offset(0, 8))],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: () => open('full'),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(17, 18, 18, 18),
-                child: Row(children: [
-                  const KindIcon('full', size: 64),
-                  const SizedBox(width: 15),
-                  const Expanded(
-                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Full Bill', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
-                      Text('All in one', style: TextStyle(fontSize: 14, color: Color(0xFFDCE6FF))),
-                    ]),
-                  ),
-                  if (all > 0) money(all, size: 21, c: Colors.white),
+      body: ListView(
+        padding: EdgeInsets.only(bottom: 16 + MediaQuery.paddingOf(context).bottom),
+        physics: const ClampingScrollPhysics(),
+        children: [
+          // The blue of the bar goes on behind the upper part of the Full Bill box.
+          Stack(children: [
+            Container(height: 60, color: barBlue.last),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              child: box(
+                'full',
+                24,
+                const EdgeInsets.all(15),
+                const Color(0x1F0B2A6B),
+                Row(children: [
+                  const KindIcon('full', size: 52),
+                  const SizedBox(width: 14),
+                  Expanded(child: words('Full Bill', 'All in one', 19.5, 13)),
+                  if (all > 0) ...[const SizedBox(width: 8), money(all, 18, FontWeight.w600)],
+                  const SizedBox(width: 13),
+                  next(28, const Color(0xFFEAF0FF), const Color(0xFF5B7BC0)),
                 ]),
               ),
             ),
-          ),
-        ),
-        ),
+          ]),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(18, 20, 16, 12),
+              child: Text('Bill category',
+                  style: TextStyle(fontSize: 17, letterSpacing: .2, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
+          for (var r = 0; r < works.length; r += 2)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 11),
+              child: Row(children: [one(works[r]), const SizedBox(width: 11), one(works[r + 1])]),
+            ),
+        ],
       ),
     );
   }
