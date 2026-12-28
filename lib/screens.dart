@@ -121,19 +121,19 @@ class _HomeTabState extends State<HomeTab> {
                           const SizedBox(height: 5),
                           // white words, only the dot has the colour: easy to read on the blue
                           for (final (dot, words) in [
-                            (const Color(0xFF4ADE80), '${inrC(rec)} received'),
-                            (const Color(0xFFFF8A8A), '${inrC(bal)} due'),
+                            (const Color(0xFF4ADE80), 'Received: ${inrC(rec)}'),
+                            (const Color(0xFFFF8A8A), 'Due: ${inrC(bal)}'),
                           ])
                             Padding(
-                              padding: const EdgeInsets.only(top: 2),
+                              padding: EdgeInsets.zero,
                               child: Row(children: [
-                                Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                                Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                                 const SizedBox(width: 7),
                                 Flexible(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(words,
-                                        style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w500, color: Colors.white)),
+                                        style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w400, color: Colors.white)),
                                   ),
                                 ),
                               ]),
