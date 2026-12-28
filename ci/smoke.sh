@@ -21,6 +21,6 @@ T=$((D*138/160))
 adb shell input tap $((W*3/4)) $T; sleep 25; S 3_preview
 adb shell "input tap $((W*35/100)) $((H*38/100)); input tap $((W*35/100)) $((H*38/100))"; sleep 2; S 4_double
 adb shell input swipe $((W*7/10)) $((H/2)) $((W*3/10)) $((H*45/100)) 400; sleep 2; S 5_moved
-adb shell input tap $((W-D*39/160)) $((H-D*175/160)); sleep 2; S 6_button; adb shell input keyevent 4; sleep 3; S 7_back; adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1; sleep 12; S 8_again
+adb shell input tap $((W/4)) $((H-D*48/160)); sleep 5; S 6_which; adb shell input tap $((W/2)) $((H-D*50/160)); sleep 5; S 7_jpg; adb shell input tap $((W/2)) $((H-D*105/160)); sleep 25; S 8_after
 adb logcat -d | grep -iE "flutter|FATAL" | tail -30 > out/log.txt
 true

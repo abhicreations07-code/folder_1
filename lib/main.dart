@@ -561,6 +561,8 @@ Bill smokeBill() {
   b.items.add(Item(k: 'offset', d: 'Bill Books', m: 'Sri Sai Medicals', sz: 'A4', q: '10', r: '180', o: {'copy': '1 + 1', 'sets': '50', 'no': '101', 'col': 'Single colour'}));
   b.items.add(Item(k: 'mic', d: micName, m: 'షాప్ ఓపెనింగ్ - సాయి', o: {'voice':'Male','mins':'2','vr':'500','pf':'MP3','pq':'1','pr':'300','ad':'3','ar':'700','sides':'3','sr':'500','s1z':'4 x 3','s1r':'300','s1d':'200','s2z':'4 x 3','s2r':'300','bat':'150','drv':'200','fuel':'500'}, ch: [Charge(t:'Fitting', r:'300')]));
   b.micOn = true;
+  b.items.add(Item(k: 'auto', d: autoName, m: 'Sri Sai Medicals', o: {'aq':'2','ad':'3','sr':'500','sides':'2','s1z':'4 x 3','s1r':'300','s2z':'4 x 3','s2r':'300'}));
+  b.autoOn = true;
   b.offOn = true;
   b.charges.clear();
   return b;
