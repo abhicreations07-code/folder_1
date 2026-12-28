@@ -558,8 +558,8 @@ void main() {
     await see(t, find.text('Design charges').first);
     await t.tap(find.descendant(of: find.ancestor(of: find.text('Design charges').first, matching: find.byType(Row)).first, matching: find.byType(Switch)));
     await t.pump(const Duration(milliseconds: 500));
-    await t.enterText(find.byKey(const ValueKey('dq')), '2');
-    await t.enterText(find.byKey(const ValueKey('dp')), '300');
+    await t.enterText(find.byKey(const ValueKey<Object>('dq')), '2');
+    await t.enterText(find.byKey(const ValueKey<Object>('dp')), '300');
     await t.pump();
     expect(find.text('2 × ₹300'), findsOneWidget);
     await see(t, find.text('2 × ₹300'));
