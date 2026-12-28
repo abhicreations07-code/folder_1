@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:ui' as ui;
@@ -10,6 +11,7 @@ import 'package:maniraj/data.dart';
 import 'package:maniraj/screens.dart';
 import 'package:maniraj/sheets.dart';
 import 'package:maniraj/ui.dart';
+import 'package:maniraj/update.dart';
 import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
@@ -534,6 +536,8 @@ void main() {
     await t.tap(find.descendant(of: find.ancestor(of: find.text('Add charges'), matching: find.byType(Row)).first, matching: find.byType(Switch)));
     await t.pump(const Duration(milliseconds: 500));
     await tapT(t, 'Choose charge');
+    await shot(t, 'h5_charges');
+    expect(find.text('Transport charges'), findsOneWidget);
     await tapT(t, 'Flex board fitting charges');
     await t.pumpAndSettle();
     final price = find.widgetWithText(TextField, 'Price (₹)');
@@ -551,6 +555,15 @@ void main() {
     expect(find.text('Choose another charge'), findsOneWidget);
     await see(t, find.text('+ Another size'));
     await shot(t, 'f6_sizes');
+    await see(t, find.text('Design charges').first);
+    await t.tap(find.descendant(of: find.ancestor(of: find.text('Design charges').first, matching: find.byType(Row)).first, matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.enterText(find.byKey(const ValueKey('dq')), '2');
+    await t.enterText(find.byKey(const ValueKey('dp')), '300');
+    await t.pump();
+    expect(find.text('2 × ₹300'), findsOneWidget);
+    await see(t, find.text('2 × ₹300'));
+    await shot(t, 'h6_design');
     await down(t, 'Selfie Booth');
     await shot(t, 'f2_full');
     await t.tap(find.byIcon(Icons.arrow_back_rounded));
@@ -656,7 +669,8 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('home', (t) async {
+  // the clock of the home page never ends: here it is a timer that ends at once
+  testWidgets('home', (t) => runZoned(() async {
     t.view.physicalSize = const Size(1080, 4560);
     t.view.devicePixelRatio = 2.75;
     debugDisableShadows = false;
@@ -671,7 +685,7 @@ void main() {
             items: [Item(d: 'Star Flex', sz: sz, q: '1', r: r, m: c)]));
       }
     });
-    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: const app0.Shell())));
+    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, navigatorKey: updNav, home: const app0.Shell())));
     await t.pump(const Duration(milliseconds: 100));
     await t.runAsync(() async {
       for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
@@ -679,12 +693,28 @@ void main() {
       }
     });
     await shot(t, 'h1_home');
+    expect(find.text('Suresh'), findsNothing);
+    await tapT(t, 'Staff attendance');
+    expect(find.text('Suresh'), findsOneWidget);
+    await shot(t, 'h3_staff');
+    await tapT(t, 'Staff attendance');
+    expect(find.text('Suresh'), findsNothing);
     await t.drag(find.text('Office Staff'), const Offset(-600, 0));
     await t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3)).catchError((_) => 0);
     await shot(t, 'h2_swipe');
     expect(find.text('Statement'), findsOneWidget);
+    t.view.physicalSize = const Size(1080, 2400);
+    updater.build = 378;
+    updater.news = ['Manage boxes', 'Design charge Qty', 'Staff attendance button'];
+    unawaited(updater.show());
+    await t.pump();
+    await pics(t);
+    await shot(t, 'h4_update');
+    expect(find.text('Update now'), findsOneWidget);
+    await tapT(t, 'Later');
+    expect(find.text('Update now'), findsNothing);
     debugDisableShadows = true;
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 25));
-  });
+  }, zoneSpecification: ZoneSpecification(createPeriodicTimer: (s, p, z, d, f) => p.createTimer(z, Duration.zero, () {}))));
 }

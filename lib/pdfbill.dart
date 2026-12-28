@@ -424,7 +424,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
       bool again(int k) => k > 0 && it.isFlex && paid[k].sameAs(paid[k - 1]);
       final subs = [
         if (it.design > 0)
-          ('Design charges', '', own(it.designSize), '1', it.design, it.design),
+          ('Design charges', '', own(it.designSize), trimNum(it.designs), numOf(it.dp), it.design),
         for (final (k, c) in paid.indexed)
           (
               // another size of the same charge: its name is said once

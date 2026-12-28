@@ -1018,7 +1018,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
             Flexible(
               child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
-                head('Flex labour'),
                 for (final w in labourTypes) ...[
                   ListTile(
                     dense: true,
@@ -1204,9 +1203,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
               _cell('dz', 'Size (ft)', it.sz.trim(), it.dz, (v) => it.dz = v, size: true),
               const SizedBox(width: 8),
             ],
+            if (!it.offset) ...[
+              _cell('dq', 'Qty', '1', it.dq, (v) => it.dq = v, flex: 8),
+              const SizedBox(width: 8),
+            ],
             _cell('dp', 'Price (₹)', '0', it.dp, (v) => it.dp = v),
             const SizedBox(width: 8),
           ]),
+          if (it.don && !it.offset)
+            Padding(
+              padding: const EdgeInsets.only(top: 11, right: 8),
+              child: _amountBar('${trimNum(it.designs)} × ₹${trimNum(numOf(it.dp))}', it.design),
+            ),
         ]),
       );
 

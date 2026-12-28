@@ -1273,26 +1273,80 @@ List<Widget> _staffRows(BuildContext context, String d) => [
     ];
 
 /// On the home page: who came today and at what time.
-class StaffToday extends StatelessWidget {
+class StaffToday extends StatefulWidget {
   const StaffToday({super.key});
+  @override
+  State<StaffToday> createState() => _StaffTodayState();
+}
+
+class _StaffTodayState extends State<StaffToday> {
+  bool open = false; // one small button; the names come when it is pressed
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([ws, cloud]),
         builder: (context, _) {
           if (ws.list.isEmpty) return const SizedBox();
           final t = todayStr(), n = ws.list.where((w) => const ['P', 'H'].contains(w.mark(t))).length;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 15, 14, 4),
-              decoration: cardDeco(20),
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: cardDeco(22),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: Colors.transparent,
               child: Column(children: [
-                panelTitle('Staff today', blueChip('$n of ${ws.list.length} came')),
-                _attHead(),
-                ..._staffRows(context, t),
-                TextButton(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendancePage())),
-                    child: const Text('See all', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.v))),
+                InkWell(
+                  onTap: () => setState(() => open = !open),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(13, 12, 14, 12),
+                    child: Row(children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(color: const Color(0xFFE8EFFF), borderRadius: BorderRadius.circular(15)),
+                        child: const Icon(Icons.how_to_reg_outlined, color: C.v, size: 26),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Staff attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                          Text('$n of ${ws.list.length} came today',
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: n == 0 ? _soft : kAdv)),
+                        ]),
+                      ),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                            color: open ? const Color(0xFFDCE7FF) : const Color(0xFFF1F5FD),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: const Color(0xFFD5DEEC))),
+                        child: AnimatedRotation(
+                            turns: open ? .5 : 0,
+                            duration: const Duration(milliseconds: 220),
+                            child: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv)),
+                      ),
+                    ]),
+                  ),
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: !open
+                      ? const SizedBox(width: double.infinity)
+                      : Container(
+                          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6EBF3)))),
+                          padding: const EdgeInsets.fromLTRB(16, 2, 14, 2),
+                          child: Column(children: [
+                            _attHead(),
+                            ..._staffRows(context, t),
+                            TextButton(
+                                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendancePage())),
+                                child: const Text('See all', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.v))),
+                          ]),
+                        ),
+                ),
               ]),
             ),
           );
