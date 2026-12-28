@@ -14,7 +14,13 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
   @override
   void initState() {
     super.initState();
-    (from, to) = _range(0);
+    _set(0);
+  }
+
+  void _set(int i) {
+    final r = _range(i);
+    from = r.$1;
+    to = r.$2;
   }
 
   static (String, String) _range(int i) {
@@ -68,7 +74,7 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
   Widget _choice(int i, String t, String sub) => InkWell(
         onTap: () => setState(() {
           sel = i;
-          if (i < 3) (from, to) = _range(i);
+          if (i < 3) _set(i);
         }),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
