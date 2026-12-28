@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data.dart';
 import 'editor.dart';
+import 'join.dart';
 import 'staff.dart';
 import 'ui.dart';
 
@@ -33,6 +34,21 @@ class KindIcon extends StatelessWidget {
       );
 }
 
+const _works = [
+  ('flex', 'Flex Bill', 'Banners', Color(0xFF1D4ED8)),
+  ('offset', 'Offset Bill', 'Cards, books', Color(0xFF7C3AED)),
+  ('mic', 'Mic Bill', 'Announcement', Color(0xFFDC2626)),
+  ('auto', autoName, 'Flex on auto', Color(0xFF16A34A)),
+  ('led', 'LED Work', 'Boards, letters', Color(0xFF0891B2)),
+  ('cutout', 'Cutout Work', 'Wood, iron', Color(0xFFEA580C)),
+  ('placard', 'Placards', 'Hand boards', Color(0xFF0D9488)),
+  ('selfie', 'Selfie Booth', 'Photo frame', Color(0xFFDB2777)),
+  ('full', 'Full Bill', 'All in one', Color(0xFF0EA5E9)),
+];
+
+/// "Flex Bill", "LED Work": what a saved bill is called.
+String billTitle(Bill b) => _works.firstWhere((w) => w.$1 == b.oneKind).$2;
+
 /// The first page of a new bill: which work is it? With the amount of the last one that was made.
 class NewBillPage extends StatelessWidget {
   const NewBillPage({super.key});
@@ -47,7 +63,11 @@ class NewBillPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void open(String k) => Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => EditorPage(bill: Store.i.newBill(), isNew: true, kind: k)));
+        context,
+        MaterialPageRoute(
+            builder: (_) => k == 'full' && JoinPage.customers().isNotEmpty
+                ? const JoinPage() // bills that were made separately can be put together
+                : EditorPage(bill: Store.i.newBill(), isNew: true, kind: k)));
     Widget one(String k, String t, String sub, Color c) {
       final v = _last(k);
       return Expanded(
@@ -87,17 +107,7 @@ class NewBillPage extends StatelessWidget {
       );
     }
 
-    const all = [
-      ('flex', 'Flex Bill', 'Banners', Color(0xFF1D4ED8)),
-      ('offset', 'Offset Bill', 'Cards, books', Color(0xFF7C3AED)),
-      ('mic', 'Mic Bill', 'Announcement', Color(0xFFDC2626)),
-      ('auto', autoName, 'Flex on auto', Color(0xFF16A34A)),
-      ('led', 'LED Work', 'Boards, letters', Color(0xFF0891B2)),
-      ('cutout', 'Cutout Work', 'Wood, iron', Color(0xFFEA580C)),
-      ('placard', 'Placards', 'Hand boards', Color(0xFF0D9488)),
-      ('selfie', 'Selfie Booth', 'Photo frame', Color(0xFFDB2777)),
-      ('full', 'Full Bill', 'All in one', Color(0xFF0EA5E9)),
-    ];
+    const all = _works;
     return BluePage(
       title: 'New bill',
       high: 116,

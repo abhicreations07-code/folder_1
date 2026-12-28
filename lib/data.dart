@@ -499,6 +499,8 @@ class Charge {
   bool get perBanner => const ['Fitting', 'Installation', 'Flex joint', 'Gumming', 'Punching', 'Rivets'].contains(t);
   bool get isPoleBuy => t == 'Sticks buy'; // wooden poles sold
   bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Extra fitting' || t == 'Welding' || t == 'Installation' || t == 'Gumming' || t == 'Vinyl pasting' || t == 'Punching' || t == 'Rivets' || t == 'Cutout' || t == 'Flex joint';
+  /// The same charge again for another size: it belongs in the box of the one before it.
+  bool sameAs(Charge c) => hasSize && t == c.t && m.trim() == c.m.trim();
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
   double get days => numOf(d) > 0 ? numOf(d) : 1;
   double get amount => qty * numOf(r) * (perDay ? days : 1);
@@ -589,6 +591,47 @@ class Totals {
   double get bal => max(0, grand - paid);
 }
 
+/// Bills of one customer that were made separately, as one bill. It is only for the PDF and is never saved,
+/// so nothing is counted twice.
+class Joined {
+  final List<Bill> all;
+  Joined(Iterable<Bill> l) : all = l.toList()..sort((a, b) => a.created.compareTo(b.created));
+
+  late final Totals t = () {
+    double sum(double Function(Totals) f) => all.fold(0.0, (s, b) => s + f(b.t));
+    final rates = {for (final b in all) if (b.t.gst > 0) b.t.rate};
+    return Totals(sum((t) => t.flex), sum((t) => t.iron), sum((t) => t.other), sum((t) => t.sub),
+        rates.length == 1 ? rates.first : 0, sum((t) => t.gst), sum((t) => t.grand), sum((t) => t.adv), sum((t) => t.rec),
+        sum((t) => t.design), sum((t) => t.ch));
+  }();
+
+  String get numbers =>
+      all.length > 5 ? '${all.first.billNo} - ${all.last.billNo} (${all.length} bills)' : all.map((b) => b.billNo).join(', ');
+
+  /// The top of the bill: the customer, the bill numbers and today's date.
+  late final Bill bill = () {
+    final n = all.last, d = DateTime.now(), occ = {for (final b in all) b.occasion.trim()};
+    String two(int v) => '$v'.padLeft(2, '0');
+    return Bill(
+      id: 'joined',
+      billNo: numbers,
+      billDate: '${d.year}-${two(d.month)}-${two(d.day)}',
+      cName: n.cName,
+      cPhone: n.cPhone,
+      cGstin: all.map((b) => b.cGstin.trim()).lastWhere((g) => g.isNotEmpty, orElse: () => ''),
+      occasion: occ.length == 1 ? occ.first : '',
+      gstOn: t.gst > 0,
+      sigOn: all.any((b) => b.sigOn),
+      showFt: all.any((b) => b.showFt),
+      offOn: true,
+      micOn: true,
+      autoOn: true,
+      works: {'led', 'cutout', 'placard', 'selfie'},
+      items: [for (final b in all) ...b.items.where(b.useItem)],
+    );
+  }();
+}
+
 class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
   /// The design charge: which flex it is for, its size, and how many designs (empty = 1).
@@ -666,6 +709,9 @@ class Bill {
   bool get _newOn => items.any((i) => works.contains(i.k));
   bool get _hasMic => items.any((i) => i.mic);
   bool get _hasAuto => items.any((i) => i.auto);
+
+  /// What the bill is called in a list: its only kind of work, or a full bill.
+  String get oneKind => used.length == 1 ? used.first : 'full';
 
   static String kindOf(Item i) => i.isFlex ? 'flex' : i.k;
 

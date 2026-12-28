@@ -480,11 +480,79 @@ void main() {
     expect(find.text('₹14,300'), findsOneWidget);
     expect(find.text('₹3,500'), findsOneWidget);
     await shot(t, 'f1_choose');
+    // ---- bills made separately, put together
+    await t.runAsync(() async {
+      for (final n in ['LED Work', 'Placards', 'Selfie Booth']) {
+        final x = Store.i.bills.firstWhere((b) => b.cName == n).copy()
+          ..cName = 'Sita Devi'
+          ..cPhone = '9000000001'
+          ..adv = n == 'Placards' ? '800' : '';
+        await Store.i.put(x);
+      }
+    });
+    final keepN = Store.i.bills.length;
     await tapT(t, 'Full Bill');
+    await pics(t);
+    expect(find.text('Tick the bills to add'), findsOneWidget);
+    await tapT(t, 'Change');
+    await t.pumpAndSettle();
+    await shot(t, 'f3_customer');
+    await t.enterText(find.widgetWithText(TextField, 'Name or mobile'), 'sita');
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Ravi Kumar'), findsNothing);
+    await t.tap(find.text('Sita Devi').last);
+    await t.pumpAndSettle();
+    expect(find.text('3 bills total'), findsOneWidget);
+    expect(find.text('₹21,600'), findsOneWidget);
+    expect(find.text('₹20,800'), findsOneWidget);
+    await shot(t, 'f4_join');
+    await tapT(t, 'LED Work');
+    expect(find.text('2 bills total'), findsOneWidget);
+    expect(find.text('₹6,500'), findsOneWidget);
+    await tapT(t, 'LED Work');
+    await tapT(t, 'Make the bill');
+    await t.pump(const Duration(seconds: 1));
+    await tapT(t, 'WhatsApp');
+    await pics(t);
+    expect(find.text('One bill for all'), findsOneWidget);
+    await shot(t, 'f5_which');
+    await t.tap(find.byIcon(Icons.close_rounded).last);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byType(BackButton).last);
+    await t.pump(const Duration(seconds: 1));
+    expect(Store.i.bills.length, keepN);
+    // ---- another size of the same charge
+    await tapT(t, '+ New full bill');
+    await pics(t);
+    await flex(t, 'Shop opening', '10 x 5', '3', '500');
+    await see(t, find.text('Add charges'));
+    await t.tap(find.descendant(of: find.ancestor(of: find.text('Add charges'), matching: find.byType(Row)).first, matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 500));
+    await tapT(t, 'Choose charge');
+    await tapT(t, 'Flex board fitting charges');
+    await t.pumpAndSettle();
+    final price = find.widgetWithText(TextField, 'Price (₹)');
+    await see(t, price.at(1));
+    await t.enterText(price.at(1), '300');
+    await t.pump();
+    expect(find.text('3 × ₹300'), findsOneWidget);
+    await tapT(t, '+ Another size');
+    expect(price, findsNWidgets(3));
+    await see(t, price.at(2));
+    await t.enterText(find.widgetWithText(TextField, 'Size (ft)').at(2), '20 x 10');
+    await t.enterText(price.at(2), '500');
+    await t.pump();
+    expect(find.text('1 × ₹500'), findsOneWidget);
+    expect(find.text('Choose another charge'), findsOneWidget);
+    await see(t, find.text('+ Another size'));
+    await shot(t, 'f6_sizes');
     await down(t, 'Selfie Booth');
     await shot(t, 'f2_full');
     await t.tap(find.byIcon(Icons.arrow_back_rounded));
     await t.pumpAndSettle();
+    await tapT(t, "Don't save");
+    await t.pumpAndSettle();
+    expect(Store.i.bills.length, keepN);
     await t.pump(const Duration(seconds: 4));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));

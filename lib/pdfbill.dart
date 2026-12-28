@@ -136,18 +136,20 @@ class _FillPage extends pw.SingleChildWidget {
 }
 
 /// [kind]: only this kind of work is on it ([Bill.only]), so nothing is said about advance and balance.
-Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
+/// [joined]: several bills of one customer on one page, each with all its lines and its own total.
+Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? joined}) async {
+  var b = joined?.bill ?? bill; // while the lines are written, the bill they are from
   await _F.load();
   const tw = 150.0; // room for a Telugu name in PARTICULARS
   final tel = <String, (Uint8List, double, double)?>{};
   for (final (x, big) in [
     for (final i in b.items) (i.m, true),
-    for (final c in [...b.charges, for (final i in b.items) ...i.ch]) (c.m, false),
-    (b.dName, false),
+    for (final c in [...?joined?.all.expand((x) => x.charges), ...b.charges, for (final i in b.items) ...i.ch]) (c.m, false),
+    for (final x in joined?.all ?? [b]) (x.dName, false),
   ]) {
     tel['$big${x.trim()}'] ??= await _teluguLine(x.trim(), tw, big: big);
   }
-  final t = b.t;
+  var t = joined?.t ?? b.t;
   final doc = pw.Document(title: 'Maniraj Bill ${b.billNo}', author: 'Maniraj Flex Printing');
   final sigImg = shop.sig != null ? pw.MemoryImage(shop.sig!) : _F.sig0!;
   // column widths (points) for S.No, Size, Qty, Rate, Amount; particulars flexes
@@ -202,7 +204,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
   ];
   var n = 0;
   // Flexes first, then their total, then offset work and charges.
-  final flex = b.items.where((i) => i.isFlex && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
+  var flex = <Item>[];
+  List<Item> flexes() => b.items.where((i) => i.isFlex && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
 
   /// One line of the table. A line without a number belongs to the flex above it.
   void line(String no, pw.Widget what, pw.Widget size, String q, String rate, String amount, {bool more = false}) {
@@ -324,7 +327,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
       final (l, d, sz, q, r, a) = parts[k];
       line('', part(l, d), sz, q, _rs(r), _rs(a), more: k < parts.length - 1);
     }
-    if (b.items.where(b.useItem).length < 2) return; // the box under the table says it already
+    if (b.items.where(b.useItem).length < 2 || (joined != null && b.used.length < 2 && b.items.where((i) => b.useItem(i) && i.total > 0).length < 2)) return; // the box under the table says it already
     pw.Widget c(String v, pw.Alignment a) => pw.Container(
         padding: const pw.EdgeInsets.symmetric(horizontal: side, vertical: 6), alignment: a, child: txt(v, f: _F.b, c: _nv));
     rows.add(pw.TableRow(
@@ -338,88 +341,122 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
         ]));
   }
 
-  var flexDone = false;
-  for (final it in [
-    ...b.items.where((i) => i.isFlex),
-    ...b.items.where((i) => i.offset),
-    for (final k in workNames.keys) ...b.items.where((i) => i.k == k)
-  ]) {
-    if (!it.isFlex && !flexDone) {
-      flexDone = true;
-      flexTotal();
-    }
-    if (!b.useItem(it)) continue;
-    if (it.parts) {
-      if (it.total > 0) micWork(it);
-      continue;
-    }
-    final blank = it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && (it.offset ? numOf(it.q) == 0 : true);
-    if (blank && it.total == 0) continue;
-    // the flex, its design and its charges, all under one number
-    // the size is said once, beside the flex; a design or charge says it only when its own is another
-    pw.Widget own(String sz) {
-      final x = Item(sz: sz);
-      return it.offset || sz.trim().isEmpty || (!blank && x.w == it.w && x.h == it.h) ? txt('') : dim(x);
-    }
+  final top = b, sums = t;
+  for (final one in joined?.all ?? [b]) {
+    b = joined == null ? one : (one.copy()..showFt = top.showFt);
+    t = b.t;
+    flex = flexes();
+    var flexDone = false;
+    for (final it in [
+      ...b.items.where((i) => i.isFlex),
+      ...b.items.where((i) => i.offset),
+      for (final k in workNames.keys) ...b.items.where((i) => i.k == k)
+    ]) {
+      if (!it.isFlex && !flexDone) {
+        flexDone = true;
+        flexTotal();
+      }
+      if (!b.useItem(it)) continue;
+      if (it.parts) {
+        if (it.total > 0) micWork(it);
+        continue;
+      }
+      final blank = it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && (it.offset ? numOf(it.q) == 0 : true);
+      if (blank && it.total == 0) continue;
+      // the flex, its design and its charges, all under one number
+      // the size is said once, beside the flex; a design or charge says it only when its own is another
+      pw.Widget own(String sz) {
+        final x = Item(sz: sz);
+        return it.offset || sz.trim().isEmpty || (!blank && x.w == it.w && x.h == it.h) ? txt('') : dim(x);
+      }
 
-    final subs = [
-      if (it.design > 0)
-        ('Design charges', '', own(it.designSize), '1', it.design, it.design),
-      if (it.con)
-        for (final c in it.ch)
-          if (c.amount > 0)
-            (
-              nameOf(c),
-              c.m.trim(),
-              c.hasSize ? own(c.sz) : txt(''),
-              qtyOf(c),
-              numOf(c.r),
-              c.amount
-            ),
-    ];
-    n++;
-    if (!blank) {
-      line(
-          '$n',
-          it.offLines.isEmpty
-              ? name(it.m.trim(), work(it))
-              : pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  name(it.m.trim(), work(it)),
-                  for (final x in it.offLines) pw.Padding(padding: const pw.EdgeInsets.only(top: 3), child: part(x)),
-                ]),
-          it.offset
-              ? pw.FittedBox(fit: pw.BoxFit.scaleDown, child: txt(it.offSize.isEmpty ? '—' : it.offSize, fs: 11.2))
-              : (b.showFt && it.w * it.h > 0
-                  ? pw.FittedBox(
-                      fit: pw.BoxFit.scaleDown,
-                      child: txt('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)}'))
-                  : dim(it)),
-          it.offset ? trimNum(numOf(it.q)) : (it.perSqft ? '${trimNum(it.area)} sq.ft' : trimNum(it.pieces)),
-          it.lot ? '—' : _rs(numOf(it.r)),
-          _rs(it.amount),
-          more: subs.isNotEmpty);
+      final paid = it.con ? it.ch.where((c) => c.amount > 0).toList() : <Charge>[];
+      bool again(int k) => k > 0 && it.isFlex && paid[k].sameAs(paid[k - 1]);
+      final subs = [
+        if (it.design > 0)
+          ('Design charges', '', own(it.designSize), '1', it.design, it.design),
+        for (final (k, c) in paid.indexed)
+          (
+              // another size of the same charge: its name is said once
+              again(k) ? '' : nameOf(c),
+              again(k) ? '' : c.m.trim(),
+              !c.hasSize
+                  ? txt('')
+                  : again(k) || (k + 1 < paid.length && again(k + 1))
+                      ? (Item(sz: c.sz).w > 0 ? dim(Item(sz: c.sz)) : c.sz.trim().isEmpty && !again(k) && it.w > 0 ? dim(it) : txt(''))
+                      : own(c.sz),
+                qtyOf(c),
+                numOf(c.r),
+                c.amount
+              ),
+      ];
+      n++;
+      if (!blank) {
+        line(
+            '$n',
+            it.offLines.isEmpty
+                ? name(it.m.trim(), work(it))
+                : pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                    name(it.m.trim(), work(it)),
+                    for (final x in it.offLines) pw.Padding(padding: const pw.EdgeInsets.only(top: 3), child: part(x)),
+                  ]),
+            it.offset
+                ? pw.FittedBox(fit: pw.BoxFit.scaleDown, child: txt(it.offSize.isEmpty ? '—' : it.offSize, fs: 11.2))
+                : (b.showFt && it.w * it.h > 0
+                    ? pw.FittedBox(
+                        fit: pw.BoxFit.scaleDown,
+                        child: txt('${trimNum(it.w)} × ${trimNum(it.h)} = ${trimNum(it.w * it.h)}'))
+                    : dim(it)),
+            it.offset ? trimNum(numOf(it.q)) : (it.perSqft ? '${trimNum(it.area)} sq.ft' : trimNum(it.pieces)),
+            it.lot ? '—' : _rs(numOf(it.r)),
+            _rs(it.amount),
+            more: subs.isNotEmpty);
+      }
+      for (var k = 0; k < subs.length; k++) {
+        final (l, m, sz, q, r, a) = subs[k];
+        final first = blank && k == 0;
+        line(first ? '$n' : '', l.isEmpty ? pw.SizedBox() : first ? name(l, m) : part(l, m), sz, q, _rs(r), _rs(a), more: k < subs.length - 1);
+      }
     }
-    for (var k = 0; k < subs.length; k++) {
-      final (l, m, sz, q, r, a) = subs[k];
-      final first = blank && k == 0;
-      line(first ? '$n' : '', first ? name(l, m) : part(l, m), sz, q, _rs(r), _rs(a), more: k < subs.length - 1);
+    if (!flexDone) flexTotal();
+    if (numOf(b.design) > 0) {
+      line('${++n}', name('Design charges', b.designFor), dim(Item(sz: b.designSize)), trimNum(b.designs),
+          _rs(numOf(b.design)), _rs(numOf(b.design) * b.designs));
+    }
+    if (t.iron > 0) {
+      line('${++n}', name('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges', ''), txt('—'), '—', '—',
+          _rs(t.iron));
+    }
+    if (t.other > 0) line('${++n}', name('Fitting / other charges', ''), txt('—'), '—', '—', _rs(t.other));
+    for (final c in b.charges) {
+      if (c.amount <= 0) continue;
+      line('${++n}', name(nameOf(c), c.m.trim()), c.hasSize ? dim(Item(sz: c.sz)) : txt('—'), qtyOf(c), _rs(numOf(c.r)),
+          _rs(c.amount));
+    }
+    if (joined != null) {
+      pw.Widget c(String v, pw.Alignment a) => pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: side, vertical: 7), alignment: a, child: txt(v, f: _F.b, c: _nv));
+      final what = b.used.length == 1 ? kinds[b.used.first]! : 'Full bill';
+      rows.add(pw.TableRow(
+          decoration: pw.BoxDecoration(
+              color: PdfColor.fromHex('#DCE6FF'), border: pw.Border(top: pw.BorderSide(color: _vl, width: .7))),
+          children: [
+            c('', pw.Alignment.center),
+            pw.Container(
+                padding: const pw.EdgeInsets.symmetric(horizontal: side, vertical: 7),
+                alignment: pw.Alignment.centerLeft,
+                child: pw.RichText(
+                    text: pw.TextSpan(text: '$what total', style: _t(11.5, f: _F.b, c: _nv), children: [
+                  pw.TextSpan(
+                      text: '  (Bill ${b.billNo}, ${fmtD(b.billDate)}${t.gst > 0 ? ', with GST' : ''})', style: _t(9.6, f: _F.m, c: _nv)),
+                ]))),
+            for (var k = 0; k < 3; k++) c('', pw.Alignment.center),
+            c(_rs(t.grand), pw.Alignment.centerRight),
+          ]));
     }
   }
-  if (!flexDone) flexTotal();
-  if (numOf(b.design) > 0) {
-    line('${++n}', name('Design charges', b.designFor), dim(Item(sz: b.designSize)), trimNum(b.designs),
-        _rs(numOf(b.design)), _rs(numOf(b.design) * b.designs));
-  }
-  if (t.iron > 0) {
-    line('${++n}', name('${b.frame == 'Wooden frame' ? 'Wooden' : 'Iron'} frame making charges', ''), txt('—'), '—', '—',
-        _rs(t.iron));
-  }
-  if (t.other > 0) line('${++n}', name('Fitting / other charges', ''), txt('—'), '—', '—', _rs(t.other));
-  for (final c in b.charges) {
-    if (c.amount <= 0) continue;
-    line('${++n}', name(nameOf(c), c.m.trim()), c.hasSize ? dim(Item(sz: c.sz)) : txt('—'), qtyOf(c), _rs(numOf(c.r)),
-        _rs(c.amount));
-  }
+  b = top;
+  t = sums;
 
   /// The totals box: every line the same size, only the last one ([big]) stands out.
   pw.Widget totRow(String l, String v, {PdfColor? bg, PdfColor? fc, bool big = false, bool lineUnder = false}) => pw.Container(
@@ -538,7 +575,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
               child: pw.Row(children: [
                 pw.Container(width: 3, height: 15, color: _v),
                 pw.SizedBox(width: 8),
-                pw.Text(b.estimate ? 'ESTIMATE BILL' : (b.gstOn ? 'TAX INVOICE' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
+                pw.Text(b.estimate ? 'ESTIMATE BILL' : (b.gstOn ? 'TAX INVOICE' : joined != null ? 'FULL BILL' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
                 if (!b.estimate) pw.SizedBox(width: 10),
                 if (!b.estimate) pw.Container(
                   padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -549,7 +586,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
                 pw.Spacer(),
                 if (!b.estimate) ...[
                   pw.Text('Bill No. ', style: _t(11, f: _F.b, c: _brand)),
-                  pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
+                  pw.Text(b.billNo, style: _t(joined == null ? 14 : 12, f: _F.x, c: _brand)),
                   if (kind.isNotEmpty) pw.Text('  (${kinds[kind]})', style: _t(10.5, f: _F.s, c: _brand)),
                   pw.SizedBox(width: 16),
                 ],
@@ -603,8 +640,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
                   ]),
                 ),
               ),
-              if (!b.estimate) pw.SizedBox(width: 9),
-              if (!b.estimate) pw.Expanded(
+              if (!b.estimate && joined == null) pw.SizedBox(width: 9),
+              if (!b.estimate && joined == null) pw.Expanded(
                 flex: 2,
                 child: pw.Container(
                   height: cardH,
@@ -658,7 +695,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
                       ),
                       children: rows,
                     ),
-                    if (!b.showFt && rows.length > 1)
+                    if ((!b.showFt || joined != null) && rows.length > 1)
                       pw.Container(
                         padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                         decoration: pw.BoxDecoration(
@@ -719,8 +756,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
                       verticalRadius: 8,
                       child: pw.Column(children: [
                         totRow('Sub total', _rs(t.sub), lineUnder: b.gstOn),
-                        if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', _rs(t.gst / 2), lineUnder: true),
-                        if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
+                        if (b.gstOn) totRow('SGST${t.rate > 0 ? ' ${trimNum(t.rate)}%' : ''}', _rs(t.gst / 2), lineUnder: true),
+                        if (b.gstOn) totRow('CGST${t.rate > 0 ? ' ${trimNum(t.rate)}%' : ''}', _rs(t.gst / 2)),
                         if (b.estimate || kind.isNotEmpty)
                           totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white, big: true)
                         else ...[
