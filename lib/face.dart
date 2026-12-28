@@ -199,7 +199,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
           enableClassification: true, enableLandmarks: true, minFaceSize: .25, performanceMode: FaceDetectorMode.fast));
   bool busy = false, done = false;
   String? problem;
-  String say = 'Look here';
+  String say = 'Look at the camera';
   double part = 0; // how much of the ring is green
   int step = 0, bad = 0; // [bad]: pictures in a row that could not be read
   final seen = Stopwatch(), none = Stopwatch(); // since a face is there; since there is none
@@ -311,13 +311,13 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
           ..stop()
           ..reset();
         none.start();
-        return _lost(none.elapsedMilliseconds > 5000 ? 'Hold the phone in front of your face' : 'Look here', base);
+        return _lost(none.elapsedMilliseconds > 5000 ? 'Hold the phone in front of your face' : 'Look at the camera', base);
       }
       none
         ..stop()
         ..reset();
       seen.start();
-      if (faces.length > 1) return _lost('Only one person, please', base);
+      if (faces.length > 1) return _lost('Only one person at a time', base);
       final face = faces.first, box = face.boundingBox, mk = FaceNet.marks(face);
       if (box.width < f.uw * .24) return _lost('Come a little closer', base);
       final mid = box.center;
@@ -356,14 +356,14 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   void _registerStep(CamFrame f, Face face, List<Offset> mk, double yaw) {
     final shut = max(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) < .25;
     if (yaw.abs() > 22) return _tell('Look straight', step / 3);
-    if (shut && seen.elapsedMilliseconds < 1200) return _tell('Look here', step / 3);
+    if (shut && seen.elapsedMilliseconds < 1200) return _tell('Look at the camera', step / 3);
     final e = FaceNet.of(f, mk);
     if (step > 0 && FaceNet.like(emb[0], e) < .5) {
       // the first one was not clear, or somebody else came in: begin again
       emb.clear();
       photos.clear();
       step = 0;
-      return _tell('Look here', 0);
+      return _tell('Look at the camera', 0);
     }
     emb.add(e);
     photos.add(_photo(f, face.boundingBox));
@@ -385,17 +385,17 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     yawMin = min(yawMin, yaw);
     yawMax = max(yawMax, yaw);
     if (sum == null) {
-      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look here', 0);
+      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look at the camera', 0);
       sum = FaceNet.of(f, mk);
       if (widget.find != null) asked = _ask(sum!);
-      _tell('Blink', .6);
+      _tell('Blink once', .6);
       return;
     }
     if (openMost - openLeast > .4 || yawMax - yawMin > 8) {
       // the next open-eyed picture is the second look; behind spectacles the eyes may never look open
       if ((eyes < .4 && openMost > .55) || yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) return _lost('Look here', 0); // somebody else came in
+      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0); // somebody else came in
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
       photos.add(_photo(f, face.boundingBox)); // only shown on this page
       _finish();
@@ -428,7 +428,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     } catch (_) {}
     Map? found;
     if (asked != null) {
-      setState(() => say = 'Checking'); // the photo is shown already, the light goes round until the name is known
+      setState(() => say = 'Verifying'); // the photo is shown already, the light goes round until the name is known
       final (m, e) = await asked!;
       if (!mounted) return;
       if (m == null) return Navigator.pop(context, FaceShots(emb, photos, null, e));
@@ -540,7 +540,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
-                            Text(ok ? 'Face matched' : 'One moment',
+                            Text(ok ? 'Face verified' : 'Please wait',
                                 style: TextStyle(
                                     fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: ok ? kGreen : const Color(0xFF475569))),
                           ]),
@@ -675,7 +675,8 @@ const kGreen = Color(0xFF0E8439);
 class _FramePainter extends CustomPainter {
   final Color c;
   final double? t;
-  _FramePainter(this.c, this.t);
+  final double w0;
+  _FramePainter(this.c, this.t, [this.w0 = 4]);
   @override
   void paint(Canvas v, Size s) {
     const r = 34.0, l = 30.0;
@@ -690,7 +691,7 @@ class _FramePainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
-          ..strokeWidth = 6
+          ..strokeWidth = w0
           ..color = c);
     final a = t;
     if (a == null) return;
@@ -795,5 +796,26 @@ class TickPhoto extends StatelessWidget {
             ),
           ),
         ]),
+      );
+}
+
+/// A person inside the scan frame: the sign for face attendance.
+class ScanSign extends StatelessWidget {
+  final double size;
+  const ScanSign({super.key, this.size = 104});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: FittedBox(
+          child: SizedBox(
+            width: 220,
+            height: 220,
+            child: CustomPaint(
+              painter: _FramePainter(C.nv, null, 11),
+              child: const Icon(Icons.person_rounded, size: 158, color: C.nv),
+            ),
+          ),
+        ),
       );
 }

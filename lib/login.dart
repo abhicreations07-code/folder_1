@@ -124,30 +124,24 @@ class FaceStart extends StatelessWidget {
         Center(
           child: GestureDetector(
             onTap: () => faceAttendance(context),
-            child: Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle, color: const Color(0xFFF1FAF4), border: Border.all(color: kGreen, width: 5)),
-              child: const Icon(Icons.face_rounded, size: 66, color: kGreen),
-            ),
+            child: const ScanSign(),
           ),
         ),
         const SizedBox(height: 13),
         const Text('Face Attendance',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-        const Text('Show your face for daily login and logout', textAlign: TextAlign.center, style: _noteStyle),
+        const Text('Daily login and logout', textAlign: TextAlign.center, style: _noteStyle),
         const SizedBox(height: 14),
-        BigBtn('Scan face', color: kAdv, onTap: () => faceAttendance(context)),
+        BigBtn('Scan face', onTap: () => faceAttendance(context)),
         const SizedBox(height: 10),
         SizedBox(
           height: 50,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-                foregroundColor: kAdv,
-                backgroundColor: const Color(0xFFF1FAF4),
-                side: const BorderSide(color: Color(0xFFBFE0CB), width: 1.4),
+                foregroundColor: C.nv,
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFFB9C7E0), width: 1.4),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage())),
             icon: const Icon(Icons.person_add_alt_1_outlined, size: 21),

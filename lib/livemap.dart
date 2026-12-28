@@ -709,7 +709,7 @@ class _PinPageState extends State<PinPage> {
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.nv),
                   decoration: InputDecoration(
                     counterText: '',
-                    labelText: 'Name of the place',
+                    hintText: 'Name of the place',
                     filled: true,
                     fillColor: const Color(0xFFF6F8FD),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
