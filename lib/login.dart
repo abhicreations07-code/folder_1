@@ -31,11 +31,11 @@ Future<void> signOutAsk(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: const Text('Sign out?'),
+      title: const Text('Logout?'),
       content: const Text('You will need the password to open this again on this phone.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
       ],
     ),
   );

@@ -531,3 +531,30 @@ class _SoftGlide extends Simulation {
   @override
   bool isDone(double time) => time < _at ? _glide!.isDone(time) : _spring!.isDone(time - _at);
 }
+
+/// A row that shows one of two halves: it always comes to rest at its first or its last margin, never in between,
+/// and never goes past them.
+class TwoStops extends ClampingScrollPhysics {
+  const TwoStops({super.parent});
+  @override
+  TwoStops applyTo(ScrollPhysics? ancestor) => TwoStops(parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    final lo = position.minScrollExtent, hi = position.maxScrollExtent, t = toleranceFor(position);
+    final to = velocity > 180
+        ? hi
+        : velocity < -180
+            ? lo
+            : position.pixels > (lo + hi) / 2
+                ? hi
+                : lo;
+    if ((position.pixels - to).abs() < t.distance) return null;
+    return ScrollSpringSimulation(
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 170, ratio: 1.05), position.pixels, to, velocity.clamp(-2600.0, 2600.0),
+        tolerance: t);
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
