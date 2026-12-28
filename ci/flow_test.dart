@@ -918,6 +918,9 @@ void main() {
       far = im.encodeJpg(all, quality: 92);
     });
     await show(const LoginPage(), 'n2_owner');
+    await tapT(t, 'Login with email');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'n2_mail');
     expect(find.textContaining('Register the owner'), findsNothing);
     Track.i.on = null; // before the staff page
     cloud.role = 'staff';
@@ -934,9 +937,6 @@ void main() {
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', name: 'Mani', shown: jpg), 'n4_found');
     await show(DonePage(kind: 'in', name: 'Suresh', rec: {'in': now}, pic: jpg), 'm9_done');
     await show(const WhoPage(), 'n1_who');
-    await tapT(t, 'Face registration');
-    await t.pump(const Duration(seconds: 1));
-    await shot(t, 'n5_reg');
     await show(const LoginPage(staff: true), 'n2_staff');
     await show(const LoginPage(), 'n2_owner');
     cloud.role = 'owner';

@@ -63,15 +63,11 @@ class WhoPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFDDE4F0), width: 1.6)),
             child: InkWell(
               borderRadius: BorderRadius.circular(22),
-              onTap: () async {
-                // the face first; the email page only the first time on a phone, or when the face is not used
-                if (cloud.knows(staff) && (await faceAttendance(context) || !context.mounted)) return;
-                Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(staff: staff)));
-              },
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(staff: staff))),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+                padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
                 child: Row(children: [
-                  roundFace(staff, size: 62, frame: false),
+                  roundFace(staff, size: 84, frame: false),
                   const SizedBox(width: 17),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -87,7 +83,7 @@ class WhoPage extends StatelessWidget {
           ),
         );
     return BluePage(
-      high: 196,
+      high: 226,
       back: Navigator.canPop(context),
       head: Padding(
           padding: const EdgeInsets.only(top: 14), child: Image.asset('assets/img/splash_logo.png', width: 160, fit: BoxFit.contain)),
@@ -95,8 +91,8 @@ class WhoPage extends StatelessWidget {
         Panel(
           pad: const EdgeInsets.fromLTRB(18, 26, 18, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const FaceStart(),
-            const OrLine(),
+            const Text('Who are you?', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+            const SizedBox(height: 18),
             one(false, 'Owner login', 'For daily attendance'),
             one(true, 'Staff login', 'For daily attendance'),
           ]),
@@ -125,36 +121,11 @@ class WhoPage extends StatelessWidget {
 /// The big round button for the daily login and logout: the face says who it is.
 class FaceStart extends StatelessWidget {
   const FaceStart({super.key});
-
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(
-          child: GestureDetector(
-            onTap: () => faceAttendance(context),
-            child: const ScanDisc(),
-          ),
-        ),
-        const SizedBox(height: 13),
-        const Text('Face Attendance',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-        const SizedBox(height: 14),
-        BigBtn('Scan', onTap: () => faceAttendance(context)),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 50,
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-                foregroundColor: C.nv,
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFFB9C7E0), width: 1.4),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-            // only for staff: there is one owner, and nobody can register as another
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage())),
-            icon: const Icon(Icons.person_add_alt_1_outlined, size: 21),
-            label: const Text('Face registration', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-          ),
-        ),
+        Center(child: GestureDetector(onTap: () => faceAttendance(context), child: const ScanDisc(size: 236))),
+        const SizedBox(height: 22),
+        BigBtn('Scan', color: kAdv, onTap: () => faceAttendance(context)),
       ]);
 }
 
@@ -219,6 +190,7 @@ class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
+  bool mail = false; // the email boxes come only when they are asked for
   bool noOwner = false; // a new shop without an owner; otherwise nobody can register as the owner
 
   @override
@@ -279,10 +251,20 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final staff = widget.staff;
     void open(Widget p) => Navigator.push(context, MaterialPageRoute(builder: (_) => p));
-    return _FormPage(staff: staff, title: staff ? 'Staff sign in' : 'Owner sign in', children: [
-      const SizedBox(height: 11),
-      BigBtn('Login with face', color: kAdv, onTap: busy ? null : () => faceAttendance(context)),
-      const OrLine(),
+    if (!mail) {
+      return _FormPage(staff: staff, title: staff ? 'Staff login' : 'Owner login', children: [
+        const SizedBox(height: 14),
+        const FaceStart(),
+        const OrLine(),
+        _plain('Login with email', Icons.mail_outline_rounded, () => setState(() => mail = true)),
+        if (staff) ...[
+          const SizedBox(height: 11),
+          _plain('Face registration', Icons.person_add_alt_1_outlined, () => open(const CreateIdPage())),
+        ],
+      ]);
+    }
+    return _FormPage(staff: staff, title: staff ? 'Staff login' : 'Owner login', children: [
+      const SizedBox(height: 4),
       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
       Align(
@@ -329,6 +311,20 @@ class _LoginPageState extends State<LoginPage> {
     ]);
   }
 }
+
+Widget _plain(String t, IconData ic, VoidCallback f) => SizedBox(
+      height: 50,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: C.nv,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: Color(0xFFB9C7E0), width: 1.4),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+        onPressed: f,
+        icon: Icon(ic, size: 21),
+        label: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+      ),
+    );
 
 class ErrLine extends StatelessWidget {
   final String t;
