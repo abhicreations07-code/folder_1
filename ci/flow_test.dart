@@ -16,6 +16,7 @@ import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
 import 'package:image/image.dart' as im;
+import 'package:maniraj/avatar.dart';
 import 'package:maniraj/cloud.dart';
 import 'package:maniraj/lock.dart';
 import 'package:maniraj/staff.dart';
@@ -707,6 +708,11 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 104);
     await t.pump();
     await shot(t, 'h7_top');
+    print('RECT view ${t.view.devicePixelRatio} shell ${t.getRect(find.byType(app0.Shell))} home ${t.getRect(find.byType(HomeTab))} scroll ${t.getRect(find.byType(CustomScrollView))} head ${t.getRect(find.byType(OwnerAvatar))}');
+    for (final e in find.ancestor(of: find.byType(HomeTab), matching: find.byWidgetPredicate((w) => w is Column || w is Material || w is Container || w is Stack || w is Transform)).evaluate()) {
+      final b = e.renderObject as RenderBox;
+      print('RECT ${e.widget.runtimeType} ${b.localToGlobal(Offset.zero)} ${b.size}');
+    }
     for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 330.0)]) {
     await t.drag(find.text('Business').first, const Offset(-600, 0));
     await t.pump(const Duration(seconds: 2));
