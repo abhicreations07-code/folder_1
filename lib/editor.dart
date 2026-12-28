@@ -281,7 +281,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ]),
         ),
         const SizedBox(width: 14),
-        Expanded(flex: 9, child: PrimaryBtn('Save bill', onTap: _save)),
+        Expanded(flex: 9, child: PrimaryBtn('Save bill', color: const Color(0xFF15803D), onTap: _save)),
       ]),
     );
   }
