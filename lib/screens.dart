@@ -166,39 +166,30 @@ class _HomeTabState extends State<HomeTab> {
             builder: (_, row) {
               // 0 at the top of the page, 1 as soon as something is under the row
               final u = _sc.hasClients ? (_sc.offset / 50).clamp(0.0, 1.0) : 0.0;
-              const page = Color(0xFFF6F8FC);
+              const top = Color(0xFF0F2A78);
               return Stack(clipBehavior: Clip.none, children: [
-                // what goes up melts softly into the page before it is under the row, no hard cut
+                // what goes up melts softly into the blue before it comes to the row, no hard cut
                 if (u > 0)
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: -26,
-                    height: 26 + 26,
+                    bottom: -40,
+                    height: 41,
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            stops: const [0, .5, .72, 1],
-                            colors: [
-                              page.withValues(alpha: u),
-                              page.withValues(alpha: u),
-                              page.withValues(alpha: .62 * u),
-                              page.withValues(alpha: 0),
-                            ],
+                            stops: const [0, .22, .45, .7, 1],
+                            colors: [for (final x in const [1.0, .9, .55, .18, 0.0]) top.withValues(alpha: x * u)],
                           ),
                         ),
                       ),
                     ),
                   ),
                 Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F2A78),
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-                    boxShadow: [BoxShadow(color: const Color(0xFF0B2A6B).withValues(alpha: .16 * u), blurRadius: 16, offset: const Offset(0, 5))],
-                  ),
+                  color: top,
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                   child: row,
                 ),
@@ -212,8 +203,8 @@ class _HomeTabState extends State<HomeTab> {
           Positioned(
             left: 0,
             right: 0,
-            top: -27, // goes on behind the round corners of the name row
-            height: 125,
+            top: 0,
+            height: 98,
             child: Container(
               decoration: blue.copyWith(borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
             ),
