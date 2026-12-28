@@ -96,8 +96,8 @@ class _HomeTabState extends State<HomeTab> {
                   gradient: const LinearGradient(
                       begin: Alignment.bottomCenter, // deep at the bottom, brighter straight up, the same on both sides
                       end: Alignment.topCenter,
-                      colors: [Color(0xFF05123F), Color(0xFF0C2A7C), Color(0xFF1B45C2)],
-                      stops: [0, .5, 1]),
+                      colors: [Color(0xFF05123F), Color(0xFF07184F), Color(0xFF0E2F8A), Color(0xFF1B45C2)],
+                      stops: [0, .3, .7, 1]),
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: const [BoxShadow(color: Color(0x1F0F2A78), blurRadius: 7, offset: Offset(0, 3))],
                 ),
@@ -111,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: Colors.white)),
+                              style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w500, color: Colors.white)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
@@ -133,7 +133,7 @@ class _HomeTabState extends State<HomeTab> {
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(words,
-                                        style: const TextStyle(fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600, color: Colors.white)),
+                                        style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w500, color: Colors.white)),
                                   ),
                                 ),
                               ]),
@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
                                   style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
+                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white)),
                             ])),
                           ),
                         ]),
