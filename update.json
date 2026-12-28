@@ -1,10 +1,10 @@
 {
- "build": 373,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-373/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-373/Maniraj-old-phones.apk",
+ "build": 374,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-374/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-374/Maniraj-old-phones.apk",
  "news": [
-  "Mic announcement in the bill",
-  "New boxes for all offset works",
-  "Flex labour and auto rent charges"
+  "Choose the bill: Flex, Offset, Mic, Auto Publicity",
+  "Full bill or a separate PDF",
+  "No .00 after the amounts"
  ]
 }
