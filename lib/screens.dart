@@ -96,7 +96,7 @@ class _HomeTabState extends State<HomeTab> {
                   gradient: const LinearGradient(
                       begin: Alignment(-.45, -1), // bright on top, deep at the bottom and the right side
                       end: Alignment(.45, 1),
-                      colors: [Color(0xFF2450D6), Color(0xFF123184), Color(0xFF07184A)],
+                      colors: [Color(0xFF2450D6), Color(0xFF14378F), Color(0xFF0A2060)],
                       stops: [0, .5, 1]),
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: const [BoxShadow(color: Color(0x3D0F2A78), blurRadius: 20, offset: Offset(0, 9))],

@@ -2314,6 +2314,8 @@ class _ToPayBoxState extends State<ToPayBox> {
       );
 }
 
+const _payHead = TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink);
+
 /// Flex first; ink is its own drop below it. Opening one closes the other, so the card stays small.
 class _StockPanel extends StatefulWidget {
   final List<StockLine> flex, ink;
