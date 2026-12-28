@@ -45,7 +45,13 @@ class Updater with WidgetsBindingObserver {
   }
 
   Future<void> _look() async {
-    if (!await check() || !ready || _later) return;
+    if (!await check()) {
+      // no internet yet: asks again in a minute
+      _wait?.cancel();
+      _wait = Timer(const Duration(seconds: 60), _look);
+      return;
+    }
+    if (!ready || _later) return;
     // not on top of a bill that is being made: only on the first page
     _wait?.cancel();
     _wait = Timer.periodic(const Duration(seconds: 3), (t) {

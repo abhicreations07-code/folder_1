@@ -9,8 +9,12 @@ sleep 25
 W=$(adb shell wm size | sed 's/.*: //;s/x.*//'); H=$(adb shell wm size | sed 's/.*x//' | tr -d '\r')
 S() { adb exec-out screencap -p > out/$1.png; }
 D=$(adb shell wm density | sed 's/.*: //' | tr -d '\r')
-S 0_update; adb shell input tap $((W/2)) $((H/2+D*55/160)); sleep 2; S 0_update2; sleep 45; S 0_update3
-adb shell input keyevent 4; sleep 2; S 0_update4; adb shell input keyevent 4; sleep 2; S 1_wide
+adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1; sleep 22
+S 0_update; adb shell input tap $((W/2)) $((H/2+D*58/160)); sleep 2; S 0_update2; sleep 60; S 0_update3
+adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; adb shell input keyevent 4; sleep 3; S 0_update4
+adb shell input tap $((W/2)) $((H/2+D*78/160)); sleep 12; S 0_update5
+adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1; sleep 22
+adb shell input keyevent 4; sleep 2; S 1_wide
 for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 600; sleep 2; S 2_$i; done
 D=$(adb shell wm density | sed 's/.*: //' | tr -d '\r')
 T=$((D*138/160))
