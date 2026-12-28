@@ -1,10 +1,10 @@
 {
- "build": 377,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-377/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-377/Maniraj-old-phones.apk",
+ "build": 378,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-378/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-378/Maniraj-old-phones.apk",
  "news": [
-  "Printing: flex type, size, pass, qty and Submit",
-  "Shop statement, A4 PDF with every bill",
-  "New bill page: 2 in a line, refresh on home"
+  "New Manage boxes",
+  "Staff attendance button",
+  "Design charge Qty"
  ]
 }
