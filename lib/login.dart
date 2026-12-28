@@ -87,7 +87,7 @@ class WhoPage extends StatelessWidget {
           ),
         );
     return BluePage(
-      high: 226,
+      high: 196,
       back: Navigator.canPop(context),
       head: Padding(
           padding: const EdgeInsets.only(top: 14), child: Image.asset('assets/img/splash_logo.png', width: 160, fit: BoxFit.contain)),
@@ -131,7 +131,7 @@ class FaceStart extends StatelessWidget {
         Center(
           child: GestureDetector(
             onTap: () => faceAttendance(context),
-            child: const ScanSign(),
+            child: const ScanDisc(),
           ),
         ),
         const SizedBox(height: 13),
@@ -139,7 +139,7 @@ class FaceStart extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
         const SizedBox(height: 14),
-        BigBtn('Scan face', onTap: () => faceAttendance(context)),
+        BigBtn('Scan', onTap: () => faceAttendance(context)),
         const SizedBox(height: 10),
         SizedBox(
           height: 50,
