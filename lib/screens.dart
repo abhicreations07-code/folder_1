@@ -204,39 +204,27 @@ class _HomeTabState extends State<HomeTab> {
       onRefresh: () => refreshAll(context),
       child: Stack(clipBehavior: Clip.none, children: [
       CustomScrollView(controller: _sc, physics: const SoftEnds(parent: AlwaysScrollableScrollPhysics()), slivers: [
-      // The name row stays; everything else goes up under it and melts softly into its white.
+      // The name row stays; everything else goes up under it and is cut off straight.
       if (widget.header != null)
         PinnedHeaderSliver(
           child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -16,
-              height: 17,
-              child: IgnorePointer(
-                child: ListenableBuilder(
-                  listenable: _sc,
-                  builder: (_, __) {
-                    final u = _sc.hasClients ? (_sc.offset / 24).clamp(0.0, 1.0) : 0.0;
-                    if (u == 0) return const SizedBox.shrink();
-                    return DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0, .35, 1],
-                          colors: [for (final x in const [1.0, .75, 0.0]) Colors.white.withValues(alpha: x * u)],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
             Container(
               color: Colors.white,
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: widget.header!,
+            ),
+            // a clean straight cut under the title as soon as the page goes up
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 1.2,
+              child: IgnorePointer(
+                child: ListenableBuilder(
+                  listenable: _sc,
+                  builder: (_, __) => ColoredBox(color: _sc.hasClients && _sc.offset > 1 ? const Color(0xFFC3D0E6) : Colors.transparent),
+                ),
+              ),
             ),
           ]),
         ),
