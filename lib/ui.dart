@@ -456,65 +456,76 @@ class MonthPick extends StatelessWidget {
       );
 }
 
-/// A list that stays where it is at its two ends and only gives a small, soft swing there.
-/// The builder gets how far its content is moved now; the list itself must use [ClampingScrollPhysics].
-class EdgeSwing extends StatefulWidget {
-  final Axis axis;
-  final Widget Function(BuildContext, Animation<double>) builder;
-  const EdgeSwing({super.key, this.axis = Axis.vertical, required this.builder});
-  static const most = 22.0; // never further than this, however far the finger goes
+/// Scrolling of the home page: moves freely with the finger and glides like every Android list. At both ends the page
+/// gives a little under the finger, never far, and comes back softly in one movement.
+class SoftEnds extends ScrollPhysics {
+  const SoftEnds({super.parent});
+  static const most = 64.0; // the page never moves further than this past its end
+
   @override
-  State<EdgeSwing> createState() => _EdgeSwingState();
+  SoftEnds applyTo(ScrollPhysics? ancestor) => SoftEnds(parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    if (!position.outOfRange) return offset;
+    final over = max(position.minScrollExtent - position.pixels, position.pixels - position.maxScrollExtent);
+    final back = (position.pixels < position.minScrollExtent && offset < 0) || (position.pixels > position.maxScrollExtent && offset > 0);
+    if (back) return offset; // on the way back it goes with the finger
+    return offset * .42 * pow(1 - (over / most).clamp(0.0, 1.0), 1.6);
+  }
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    if (value < position.minScrollExtent - most) return value - (position.minScrollExtent - most);
+    if (value > position.maxScrollExtent + most) return value - (position.maxScrollExtent + most);
+    return 0;
+  }
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    final t = toleranceFor(position);
+    if (velocity.abs() < t.velocity && !position.outOfRange) return null;
+    return _SoftGlide(position.pixels, velocity, position.minScrollExtent, position.maxScrollExtent, t);
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
 }
 
-class _EdgeSwingState extends State<EdgeSwing> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController.unbounded(vsync: this, value: 0);
-  double _pull = 0;
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  void _back([double speed = 0]) {
-    _pull = 0;
-    _c.animateWith(SpringSimulation(SpringDescription.withDampingRatio(mass: 1, stiffness: 240, ratio: .72), _c.value, 0, speed));
-  }
-
-  bool _on(ScrollNotification n) {
-    if (n.depth != 0 || n.metrics.axis != widget.axis) return false;
-    if (n is OverscrollNotification) {
-      if (n.dragDetails != null) {
-        _pull += n.overscroll;
-        _c.value = -_pull.sign * EdgeSwing.most * (1 - exp(-_pull.abs() / 130));
-      } else if (_pull == 0 && !_c.isAnimating) {
-        _back(-(n.velocity * .25).clamp(-480.0, 480.0)); // the list ran into its end
-      }
-    } else if (_pull != 0 && (n is ScrollEndNotification || n is ScrollUpdateNotification)) {
-      _back();
+/// Android's glide until the end of the list, then a soft spring there.
+class _SoftGlide extends Simulation {
+  _SoftGlide(double from, double speed, double lo, double hi, Tolerance t) : super(tolerance: t) {
+    if (from < lo || from > hi) {
+      _end(0, from, speed, from < lo ? lo : hi);
+      return;
     }
-    return false;
+    final g = _glide = ClampingScrollSimulation(position: from, velocity: speed, tolerance: t);
+    final edge = speed < 0 ? lo : hi;
+    bool past(double x) => speed < 0 ? g.x(x) <= lo : g.x(x) >= hi;
+    if (!past(20)) return; // stops before the end
+    var a = 0.0, b = 20.0;
+    for (var i = 0; i < 40; i++) {
+      final m = (a + b) / 2;
+      past(m) ? b = m : a = m;
+    }
+    _end(b, edge, g.dx(b), edge);
+  }
+
+  ClampingScrollSimulation? _glide;
+  SpringSimulation? _spring;
+  double _at = double.infinity;
+
+  void _end(double when, double from, double speed, double to) {
+    _at = when;
+    _spring = SpringSimulation(
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 210, ratio: 1), from, to, speed.clamp(-900.0, 900.0),
+        tolerance: tolerance);
   }
 
   @override
-  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
-        onNotification: _on,
-        child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(context).copyWith(overscroll: false), child: widget.builder(context, _c)),
-      );
-}
-
-/// What moves in an [EdgeSwing].
-class SwingBody extends StatelessWidget {
-  final Animation<double> by;
-  final Axis axis;
-  final Widget child;
-  const SwingBody({super.key, required this.by, this.axis = Axis.vertical, required this.child});
+  double x(double time) => time < _at ? _glide!.x(time) : _spring!.x(time - _at);
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: by,
-        child: child,
-        builder: (_, c) => Transform.translate(offset: axis == Axis.vertical ? Offset(0, by.value) : Offset(by.value, 0), child: c),
-      );
+  double dx(double time) => time < _at ? _glide!.dx(time) : _spring!.dx(time - _at);
+  @override
+  bool isDone(double time) => time < _at ? _glide!.isDone(time) : _spring!.isDone(time - _at);
 }

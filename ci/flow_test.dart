@@ -694,11 +694,7 @@ void main() {
     });
     await shot(t, 'h1_home');
     expect(find.text('Suresh'), findsNothing);
-    await tapT(t, 'Staff attendance');
-    expect(find.text('Suresh'), findsOneWidget);
-    await shot(t, 'h3_staff');
-    await tapT(t, 'Staff attendance');
-    expect(find.text('Suresh'), findsNothing);
+    expect(find.text('Staff attendance'), findsNothing);
     t.view.physicalSize = const Size(1080, 2400);
     t.view.padding = const FakeViewPadding(top: 104);
     await t.pump();
@@ -715,21 +711,49 @@ void main() {
     t.view.resetPadding();
     t.view.physicalSize = const Size(1080, 4560);
     await t.pump();
-    // pulled far down: the list moves only a little, and comes back
-    final y0 = t.getTopLeft(find.text('Staff attendance')).dy;
-    final g = await t.startGesture(t.getCenter(find.text('Staff attendance')));
-    for (var i = 0; i < 30; i++) {
-      await g.moveBy(const Offset(0, 5));
+    // pulled far down: the list moves only a little, comes back in one movement, and refreshes
+    t.view.physicalSize = const Size(1080, 2400);
+    await t.pump();
+    final it = find.text('December Month');
+    final y0 = t.getTopLeft(it).dy;
+    final g = await t.startGesture(t.getCenter(it));
+    final path = <String>[];
+    void note() => path.add((t.getTopLeft(it).dy - y0).toStringAsFixed(0));
+    for (var i = 0; i < 40; i++) {
+      await g.moveBy(const Offset(0, 8));
       await t.pump(const Duration(milliseconds: 16));
+      if (i % 4 == 3) note();
     }
-    final y1 = t.getTopLeft(find.text('Staff attendance')).dy;
-    debugPrint('SWING ${y1 - y0}');
-    expect(y1 - y0, inInclusiveRange(5, 22));
+    final y1 = t.getTopLeft(it).dy;
+    await shot(t, 'h3_pull');
+    path.add('|');
     await g.up();
-    for (var i = 0; i < 90; i++) {
+    for (var i = 0; i < 60; i++) {
       await t.pump(const Duration(milliseconds: 16));
+      if (i % 3 == 0) note();
+      if (i == 40) await shot(t, 'h3_spin');
     }
-    expect((t.getTopLeft(find.text('Staff attendance')).dy - y0).abs(), lessThan(1));
+    debugPrint('SWING ${path.join(' ')}');
+    expect(y1 - y0, inInclusiveRange(30, 64));
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect((t.getTopLeft(it).dy - y0).abs(), lessThan(1));
+    // a hard throw to the end: a small swing there, then still
+    final sc = t.state<ScrollableState>(find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first).position;
+    await t.fling(find.byType(CustomScrollView), const Offset(0, -300), 4000);
+    final th = <String>[];
+    var most = 0.0;
+    for (var i = 0; i < 150; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      if (i % 5 == 0) th.add((sc.pixels - sc.maxScrollExtent).toStringAsFixed(0));
+      if (sc.pixels - sc.maxScrollExtent > most) most = sc.pixels - sc.maxScrollExtent;
+    }
+    debugPrint('THROW most ${most.toStringAsFixed(1)}: ${th.join(' ')}');
+    expect(most, inInclusiveRange(1, 40));
+    expect((sc.pixels - sc.maxScrollExtent).abs(), lessThan(1));
+    t.view.physicalSize = const Size(1080, 4560);
+    await t.pump(const Duration(seconds: 1));
     await t.drag(find.text('Office Staff'), const Offset(-600, 0));
     await t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3)).catchError((_) => 0);
     await shot(t, 'h2_swipe');
