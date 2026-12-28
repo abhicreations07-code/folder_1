@@ -15,6 +15,7 @@ import 'package:maniraj/update.dart';
 import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
+import 'package:image/image.dart' as im;
 import 'package:maniraj/cloud.dart';
 import 'package:maniraj/staff.dart';
 import 'package:maniraj/login.dart';
@@ -901,8 +902,23 @@ void main() {
     late final Uint8List jpg;
     await t.runAsync(() async => jpg = (await rootBundle.load('assets/img/owner.jpg')).buffer.asUint8List());
     await show(FaceScanPage(register: true, title: 'Face registration', name: 'Mani', shown: jpg), 'm8_face');
-    await show(FaceScanPage(register: false, title: 'Face Attendance', shown: jpg, looking: true), 'n3_look');
-    await show(FaceScanPage(register: false, title: 'Face Attendance', name: 'Mani', shown: jpg), 'n4_found');
+    // the photo as a camera would see it from an arm's length
+    late final Uint8List far;
+    await t.runAsync(() async {
+      final o = im.decodeImage(jpg)!, w = 540, h = 1200;
+      final bg = im.gaussianBlur(im.copyResize(im.copyCrop(o, x: 0, y: 0, width: o.width, height: o.height ~/ 4), width: 135, height: 300), radius: 14);
+      final all = im.copyResize(bg, width: w, height: h, interpolation: im.Interpolation.linear);
+      final p = im.copyResize(o, width: w), top = 330;
+      for (var y = 0; y < p.height && y + top < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final a = [y / 60, 1.0].reduce((a, b) => a < b ? a : b), q = p.getPixel(x, y), b = all.getPixel(x, y + top);
+          all.setPixelRgb(x, y + top, q.r * a + b.r * (1 - a), q.g * a + b.g * (1 - a), q.b * a + b.b * (1 - a));
+        }
+      }
+      far = im.encodeJpg(all, quality: 92);
+    });
+    await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: far, looking: true), 'n3_look');
+    await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', name: 'Mani', shown: far), 'n4_found');
     await show(DonePage(kind: 'in', name: 'Suresh', rec: {'in': now}, pic: jpg), 'm9_done');
     await show(const WhoPage(), 'n1_who');
     await show(const LoginPage(staff: true), 'n2_staff');
