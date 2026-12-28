@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -7,14 +6,23 @@ import 'cloud.dart';
 import 'data.dart';
 import 'face.dart';
 import 'main.dart';
+import 'staff.dart';
 import 'ui.dart';
 import 'workers.dart';
 
-/// The app opens straight on the shop, without a login. A phone already set up for a staff member
-/// keeps its attendance page.
-Widget startPage() => cloud.role == 'staff' ? const StaffHome() : const Shell();
+/// Owner or staff first; then every day starts with the face. A phone that already holds the shop's bills
+/// can always be opened without a login.
+Widget startPage() => switch (cloud.role) {
+      'staff' => const StaffHome(),
+      'owner' => const OwnerGate(),
+      _ => cloud.noLogin ? const Shell() : const WhoPage(),
+    };
 
-void _goStart(BuildContext context) {
+Future<FaceShots?> scanFace(BuildContext context, {bool register = false, required String title, String name = ''}) =>
+    Navigator.push<FaceShots>(
+        context, MaterialPageRoute(builder: (_) => FaceScanPage(register: register, title: title, name: name)));
+
+void goStart(BuildContext context) {
   cloud.start();
   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => startPage()), (_) => false);
 }
@@ -33,20 +41,124 @@ Future<void> signOutAsk(BuildContext context) async {
   );
   if (ok != true || !context.mounted) return;
   await cloud.signOut();
-  if (context.mounted) _goStart(context);
+  if (context.mounted) goStart(context);
 }
 
-/* ---------------- LOGIN ---------------- */
+/* ---------------- WHO ARE YOU ---------------- */
+
+class WhoPage extends StatelessWidget {
+  const WhoPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget one(bool staff, String t, String sub) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFDDE4F0), width: 1.6)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(staff: staff))),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  roundFace(staff, size: 86, frame: false),
+                  const SizedBox(width: 17),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.nv)),
+                      const SizedBox(height: 2),
+                      Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 28, color: C.nv),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return BluePage(
+      high: 226,
+      back: Navigator.canPop(context),
+      head: Padding(
+          padding: const EdgeInsets.only(top: 14), child: Image.asset('assets/img/splash_logo.png', width: 160, fit: BoxFit.contain)),
+      children: [
+        Panel(
+          pad: const EdgeInsets.fromLTRB(18, 26, 18, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Who are you?', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+            const SizedBox(height: 18),
+            one(false, 'Owner', 'Bills, stock, staff'),
+            one(true, 'Staff', 'Attendance, my details'),
+          ]),
+        ),
+        if (!Navigator.canPop(context))
+          ListenableBuilder(
+            listenable: Store.i,
+            builder: (_, __) => cloud.hadApp || Store.i.bills.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: TextButton(
+                        onPressed: () async {
+                          await cloud.openPlain();
+                          if (context.mounted) goStart(context);
+                        },
+                        child: const Text('Open without login',
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.v))),
+                  )
+                : const SizedBox(),
+          ),
+      ],
+    );
+  }
+}
+
+/// The blue page with the round picture that every sign-in form sits on.
+class _FormPage extends StatelessWidget {
+  final bool staff;
+  final String title;
+  final List<Widget> children;
+  const _FormPage({required this.staff, required this.title, required this.children});
+  @override
+  Widget build(BuildContext context) => BluePage(high: 176, face: roundFace(staff), children: [
+        Panel(
+          pad: const EdgeInsets.fromLTRB(20, 62, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+            const SizedBox(height: 7),
+            ...children,
+          ]),
+        ),
+      ]);
+}
+
+Widget _link(String a, String b, VoidCallback f) => TextButton(
+      onPressed: f,
+      child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: a, style: const TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w400)),
+            TextSpan(text: b, style: const TextStyle(color: C.v, fontWeight: FontWeight.w700)),
+          ]),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14.5)),
+    );
+
+const _noteStyle = TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF475569));
+
+/* ---------------- SIGN IN ---------------- */
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool staff;
+  const LoginPage({super.key, this.staff = false});
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  bool staff = false;
-  final email = TextEditingController(), sid = TextEditingController(), pw = TextEditingController();
+  final email = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
 
@@ -57,8 +169,8 @@ class _LoginPageState extends State<LoginPage> {
       err = null;
     });
     try {
-      staff ? await cloud.staffLogin(sid.text.trim(), pw.text) : await cloud.ownerLogin(email.text.trim(), pw.text);
-      if (mounted) _goStart(context);
+      widget.staff ? await cloud.staffLogin(email.text.trim(), pw.text) : await cloud.ownerLogin(email.text.trim(), pw.text);
+      if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } finally {
@@ -80,7 +192,7 @@ class _LoginPageState extends State<LoginPage> {
       final t = (await a.authentication).idToken;
       if (t == null) throw CloudErr(1, 'Google login did not finish. Use email and password.');
       await cloud.ownerGoogle(t);
-      if (mounted) _goStart(context);
+      if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } on PlatformException catch (e) {
@@ -95,177 +207,54 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: darkIcons.copyWith(statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
-        child: Scaffold(
-          backgroundColor: const Color(0xFFF5F8FD),
-          body: Stack(children: [
-            const Positioned(left: 0, right: 0, top: 0, height: 330, child: CustomPaint(painter: _TopPainter())),
-            Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(26, 40 + MediaQuery.of(context).padding.top, 26, 30),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(color: const Color(0xFFE8EDF6)),
-                      boxShadow: const [BoxShadow(color: Color(0x260B2A6B), blurRadius: 28, offset: Offset(0, 12))],
-                    ),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Image.asset('assets/img/logo.png', height: 50),
-                      const SizedBox(height: 24),
-                      Container(
-                        height: 46,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(color: const Color(0xFFEEF2F9), borderRadius: BorderRadius.circular(15)),
-                        child: Row(children: [
-                          for (final s in const [false, true])
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => setState(() {
-                                  staff = s;
-                                  err = null;
-                                  pw.clear();
-                                }),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: staff == s ? Colors.white : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: staff == s
-                                        ? const [BoxShadow(color: Color(0x240B2A6B), blurRadius: 6, offset: Offset(0, 2))]
-                                        : null,
-                                  ),
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Icon(s ? Icons.person_rounded : Icons.storefront_rounded,
-                                        size: 18, color: staff == s ? C.nv : const Color(0xFF64748B)),
-                                    const SizedBox(width: 7),
-                                    Text(s ? 'Staff' : 'Owner',
-                                        style: TextStyle(
-                                            fontSize: 13.5, fontWeight: FontWeight.w500, color: staff == s ? C.nv : const Color(0xFF475569))),
-                                  ]),
-                                ),
-                              ),
-                            ),
-                        ]),
-                      ),
-                      const SizedBox(height: 7),
-                      staff
-                          ? LoginField(sid, 'Staff ID', Icons.person_outline_rounded, key: const ValueKey('id'), kb: TextInputType.number)
-                          : LoginField(email, 'Email', Icons.mail_outline_rounded, key: const ValueKey('em'), kb: TextInputType.emailAddress),
-                      LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => Navigator.push(
-                              context, MaterialPageRoute(builder: (_) => staff ? ForgotPage(id: sid.text.trim()) : const ShopCodePage())),
-                          child: const Padding(
-                            padding: EdgeInsets.fromLTRB(10, 11, 3, 8),
-                            child: Text('Forgot password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: C.nv)),
-                          ),
-                        ),
-                      ),
-                      if (err != null) ErrLine(err!),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(child: BigBtn('Login', busy: busy, onTap: _login)),
-                        if (!staff) ...[
-                          const SizedBox(width: 11),
-                          Tooltip(
-                            message: 'Login with Google',
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: busy ? null : _google,
-                              // Google's own button picture, put in by the build
-                              child: Image.asset('assets/img/google.png',
-                                  height: 48,
-                                  width: 48,
-                                  semanticLabel: 'Login with Google',
-                                  errorBuilder: (_, __, ___) => const SizedBox(
-                                      width: 48,
-                                      child: Center(child: Text('Google', style: TextStyle(fontSize: 12.5, color: C.nv))))),
-                            ),
-                          ),
-                        ],
-                      ]),
-                      const SizedBox(height: 8),
-                      if (staff) ...[
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                                foregroundColor: kGreen,
-                                side: const BorderSide(color: Color(0xFFBFE0CB)),
-                                backgroundColor: const Color(0xFFF4FBF6),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                            onPressed: busy ? null : () => faceAttendance(context),
-                            icon: const Icon(Icons.face_rounded, size: 22),
-                            label: const Text('Face Attendance', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        _link('New staff?  ', 'Create ID',
-                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage()))),
-                      ] else
-                        _link('New here?  ', 'Sign up',
-                            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopCodePage(signUp: true)))),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) {
+    final staff = widget.staff;
+    void open(Widget p) => Navigator.push(context, MaterialPageRoute(builder: (_) => p));
+    return _FormPage(staff: staff, title: staff ? 'Staff sign in' : 'Owner sign in', children: [
+      LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+      LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: () => open(staff ? ForgotPage(email: email.text.trim()) : const ShopCodePage()),
+          child: const Text('Forgot password?', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.v)),
+        ),
+      ),
+      if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: ErrLine(err!)),
+      BigBtn('Sign in', busy: busy, onTap: _login),
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: 13),
+        child: Row(children: [
+          Expanded(child: Divider(height: 1, color: Color(0xFFE2E8F0))),
+          Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(fontSize: 13, color: Color(0xFF64748B)))),
+          Expanded(child: Divider(height: 1, color: Color(0xFFE2E8F0))),
+        ]),
+      ),
+      SizedBox(
+        height: 50,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+              foregroundColor: staff ? kAdv : C.ink,
+              side: BorderSide(color: staff ? const Color(0xFFBFE0CB) : const Color(0xFFD5DEEC), width: 1.4),
+              backgroundColor: staff ? const Color(0xFFF1FAF4) : Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          onPressed: busy ? null : (staff ? () => faceAttendance(context) : _google),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (staff)
+              const Icon(Icons.face_rounded, size: 22)
+            else
+              // Google's own picture, put in by the build
+              Image.asset('assets/img/google.png', height: 34, errorBuilder: (_, __, ___) => const SizedBox()),
+            const SizedBox(width: 9),
+            Text(staff ? 'Face attendance' : 'Sign in with Google', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ]),
         ),
-      );
-
-  Widget _link(String a, String b, VoidCallback f) => TextButton(
-        onPressed: f,
-        child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: a, style: const TextStyle(color: C.ink, fontWeight: FontWeight.w400)),
-              TextSpan(text: b, style: const TextStyle(color: C.nv, fontWeight: FontWeight.w500)),
-            ]),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13)),
-      );
-}
-
-class _TopPainter extends CustomPainter {
-  const _TopPainter();
-  @override
-  void paint(Canvas c, Size s) {
-    final edge = Path()
-      ..moveTo(0, s.height - 42)
-      ..quadraticBezierTo(s.width / 2, s.height + 8, s.width, s.height - 42);
-    final area = Path.from(edge)
-      ..lineTo(s.width, 0)
-      ..lineTo(0, 0)
-      ..close();
-    c.drawPath(area, Paint()..color = const Color(0xFF0C2468));
-    c.save();
-    c.clipPath(area);
-    for (final r in const [120.0, 165.0, 210.0]) {
-      c.drawCircle(Offset(s.width - 48, 30), r, Paint()
-        ..style = PaintingStyle.stroke
-        ..color = const Color(0x10FFFFFF));
-    }
-    c.restore();
-    c.drawPath(edge, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = const Color(0xFFD9B65C));
+      ),
+      const SizedBox(height: 8),
+      _link(staff ? 'New staff? ' : 'New here? ', 'Sign up', () => open(staff ? const CreateIdPage() : const ShopCodePage(signUp: true))),
+    ]);
   }
-
-  @override
-  bool shouldRepaint(_TopPainter o) => false;
 }
 
 class ErrLine extends StatelessWidget {
@@ -390,7 +379,7 @@ class _ShopCodePageState extends State<ShopCodePage> {
     try {
       if (!widget.signUp && code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
       await cloud.ownerSetup(widget.signUp ? '' : code.text, email.text.trim(), pw.text);
-      if (mounted) _goStart(context);
+      if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } finally {
@@ -399,48 +388,44 @@ class _ShopCodePageState extends State<ShopCodePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        appBar: whiteBar(context, widget.signUp ? 'Owner sign up' : 'New password'),
-        body: ListView(padding: const EdgeInsets.fromLTRB(26, 10, 26, 30), children: [
-          Text(
-              widget.signUp
-                  ? 'Choose your email and password. This opens the shop on the server and saves your bills there.'
-                  : 'Type the shop code that you kept safe, then choose a new password.',
-              style: const TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
-          const SizedBox(height: 8),
-          if (!widget.signUp) LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
-          LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
-          if (err != null) ErrLine(err!),
-          const SizedBox(height: 22),
-          BigBtn(widget.signUp ? 'Sign up' : 'Save and open', busy: busy, onTap: _go),
-        ]),
-      );
+  Widget build(BuildContext context) => _FormPage(staff: false, title: widget.signUp ? 'Owner sign up' : 'New password', children: [
+        Text(
+            widget.signUp
+                ? 'Only for the shop owner. Your bills are saved on the server with this.'
+                : 'Type the shop code that you kept safe, then choose a new password.',
+            textAlign: TextAlign.center,
+            style: _noteStyle),
+        if (!widget.signUp) LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
+        LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+        LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
+        if (err != null) ErrLine(err!),
+        const SizedBox(height: 18),
+        BigBtn(widget.signUp ? 'Sign up' : 'Save and open', busy: busy, onTap: _go),
+        const SizedBox(height: 6),
+        _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+      ]);
 }
 
 /* ---------------- STAFF: FORGOT PASSWORD ---------------- */
 
-/// ID, email and the person's own face are enough to choose a new password.
+/// The email and the person's own face are enough to choose a new password.
 class ForgotPage extends StatefulWidget {
-  final String id;
-  const ForgotPage({super.key, this.id = ''});
+  final String email;
+  const ForgotPage({super.key, this.email = ''});
   @override
   State<ForgotPage> createState() => _ForgotPageState();
 }
 
 class _ForgotPageState extends State<ForgotPage> {
-  late final sid = TextEditingController(text: widget.id);
-  final email = TextEditingController(), pw = TextEditingController();
+  late final email = TextEditingController(text: widget.email);
+  final pw = TextEditingController();
   bool busy = false;
   String? err;
 
   Future<void> _go() async {
     FocusScope.of(context).unfocus();
-    final e = sid.text.trim().isEmpty
-        ? 'Enter your staff ID.'
-        : email.text.trim().isEmpty
-            ? 'Enter the email you gave when you made the ID.'
+    final e = email.text.trim().isEmpty
+            ? 'Enter the email you signed up with.'
             : pw.text.length < 6
                 ? 'Password must have 6 letters or more.'
                 : null;
@@ -451,34 +436,27 @@ class _ForgotPageState extends State<ForgotPage> {
     if (s == null || !mounted) return;
     setState(() => busy = true);
     try {
-      await cloud.forgot(sid.text.trim(), email.text.trim(), pw.text, s.emb.first);
-      if (mounted) _goStart(context);
+      await cloud.forgot(email.text.trim(), pw.text, s.emb.first);
+      if (mounted) goStart(context);
     } on CloudErr catch (e) {
-      if (mounted) setState(() => err = e.status == 403 ? 'ID, email or face did not match. Check and try again.' : e.msg);
+      if (mounted) setState(() => err = e.status == 403 ? 'Email or face did not match. Check and try again.' : e.msg);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        appBar: whiteBar(context, 'New password'),
-        body: ListView(padding: const EdgeInsets.fromLTRB(26, 10, 26, 30), children: [
-          const Text('Choose a new password yourself. Your face shows that it is you.',
-              style: TextStyle(fontSize: 14.5, height: 1.45, color: C.ink)),
-          const SizedBox(height: 8),
-          LoginField(sid, 'Staff ID', Icons.badge_outlined, kb: TextInputType.number),
-          LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
-          if (err != null) ErrLine(err!),
-          const SizedBox(height: 22),
-          BigBtn('Show face and save', ic: Icons.face_rounded, busy: busy, onTap: _go),
-        ]),
-      );
+  Widget build(BuildContext context) => _FormPage(staff: true, title: 'New password', children: [
+        const Text('Choose a new password yourself. Your face shows that it is you.', textAlign: TextAlign.center, style: _noteStyle),
+        LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+        LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
+        if (err != null) ErrLine(err!),
+        const SizedBox(height: 18),
+        BigBtn('Show face and save', ic: Icons.face_rounded, busy: busy, onTap: _go),
+      ]);
 }
 
-/* ---------------- STAFF: CREATE ID ---------------- */
+/* ---------------- STAFF: SIGN UP ---------------- */
 
 class CreateIdPage extends StatefulWidget {
   const CreateIdPage({super.key});
@@ -487,9 +465,9 @@ class CreateIdPage extends StatefulWidget {
 }
 
 class _CreateIdPageState extends State<CreateIdPage> {
-  final name = TextEditingController(), phone = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
+  final name = TextEditingController(), phone = TextEditingController(), email = TextEditingController(), pw = TextEditingController(), pw2 = TextEditingController();
   String role = 'Helper';
-  bool agree = false, busy = false;
+  bool busy = false;
   FaceShots? shots;
   String? err;
 
@@ -503,11 +481,13 @@ class _CreateIdPageState extends State<CreateIdPage> {
                 ? 'Email is not correct.'
                 : pw.text.length < 6
                     ? 'Password must have 6 letters or more.'
-                    : !agree
-                        ? 'Please agree to save the face photos.'
+                    : pw.text != pw2.text
+                        ? 'The two passwords are not the same.'
                         : null;
     setState(() => err = e);
     if (e != null) return;
+    if (shots == null && await _last() != true) return;
+    if (!mounted) return;
     shots ??= await Navigator.push<FaceShots>(
         context, MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Face registration', name: name.text.trim())));
     if (shots == null || !mounted) return;
@@ -521,7 +501,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
         'role': role,
         'agree': true,
       }, shots!.photos, shots!.emb);
-      if (mounted) _goStart(context);
+      if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } finally {
@@ -529,302 +509,81 @@ class _CreateIdPageState extends State<CreateIdPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        appBar: whiteBar(context, 'Create ID'),
-        body: ListView(padding: const EdgeInsets.fromLTRB(26, 4, 26, 30), children: [
-          LoginField(name, 'Name', Icons.person_outline_rounded, cap: TextCapitalization.words),
-          LoginField(phone, 'Mobile number', Icons.call_outlined, kb: TextInputType.phone),
-          LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true),
-          const Padding(
-              padding: EdgeInsets.fromLTRB(2, 18, 2, 9),
-              child: Text('Work', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink))),
-          Row(children: [
-            for (final r in workerRoles) ...[
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => role = r),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: role == r ? C.nv : Colors.white,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: role == r ? C.nv : const Color(0xFFD5DEEC)),
-                    ),
-                    child: Text(r, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: role == r ? Colors.white : C.ink)),
-                  ),
-                ),
-              ),
-              if (r != workerRoles.last) const SizedBox(width: 9),
-            ],
-          ]),
-          const SizedBox(height: 14),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            activeColor: kGreen,
-            value: agree,
-            onChanged: (v) => setState(() => agree = v ?? false),
-            title: const Text('I agree: my face photos are saved online and shown to the owner, only for attendance.',
-                style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink)),
-          ),
-          if (err != null) ErrLine(err!),
-          const SizedBox(height: 18),
-          BigBtn(shots == null ? 'Next: face photos' : 'Send to owner', ic: shots == null ? Icons.photo_camera_outlined : null, busy: busy, onTap: _go),
-        ]),
-      );
-}
-
-/* ---------------- STAFF: ATTENDANCE ---------------- */
-
-class StaffHome extends StatefulWidget {
-  const StaffHome({super.key});
-  @override
-  State<StaffHome> createState() => _StaffHomeState();
-}
-
-class _StaffHomeState extends State<StaffHome> {
-  Map? me;
-  String? err;
-  bool busy = false;
-  Timer? t;
-
-  @override
-  void initState() {
-    super.initState();
-    FaceNet.load().ignore(); // so that the scan opens at once
-    _load();
-    t = Timer.periodic(const Duration(seconds: 12), (_) {
-      if (me?['status'] != 'ok') _load();
-    });
-  }
-
-  @override
-  void dispose() {
-    t?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final m = await cloud.api('GET', '/me');
-      if (mounted) {
-        setState(() {
-          me = m;
-          err = null;
-        });
-      }
-    } on CloudErr catch (e) {
-      if (e.status == 401) {
-        await cloud.signOut();
-        if (mounted) _goStart(context);
-        return;
-      }
-      if (mounted) setState(() => err = e.msg);
-    }
-  }
-
-  Future<void> _mark(String kind) async {
-    final s = await Navigator.push<FaceShots>(
-        context,
-        MaterialPageRoute(
-            builder: (_) => FaceScanPage(register: false, title: kind == 'in' ? 'Login' : 'Logout', name: '${me!['name']}')));
-    if (s == null || !mounted) return;
-    setState(() {
-      busy = true;
-      err = null;
-    });
-    try {
-      final r = await cloud.api('POST', '/att', {'kind': kind, 'emb': s.emb.first});
-      final ms = ((r['rec'] as Map)[kind] as num).toInt();
-      await _load();
-      if (mounted) {
-        await Navigator.push(context, MaterialPageRoute(builder: (_) => _DonePage(kind: kind, name: '${me!['name']}', id: cloud.id ?? '', ms: ms)));
-      }
-    } on CloudErr catch (e) {
-      HapticFeedback.heavyImpact();
-      _load();
-      if (mounted) {
-        setState(() => busy = false);
-        if (await _failSheet(context, e) && mounted) Future.microtask(() => _mark(kind));
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> _again() async {
-    final s = await Navigator.push<FaceShots>(
-        context, MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Register again', name: '${me!['name']}')));
-    if (s == null || !mounted) return;
-    setState(() => busy = true);
-    try {
-      await cloud.registerAgain(s.photos, s.emb);
-      if (mounted) toast(context, 'Sent. The owner must say OK.');
-      await _load();
-    } on CloudErr catch (e) {
-      if (mounted) setState(() => err = e.msg);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final m = me;
-    return Scaffold(
+  /// The kind of work and the yes to the face photos, just before the camera opens.
+  Future<bool?> _last() {
+    var agree = false;
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
-      appBar: whiteBar(context, 'My attendance', back: false, actions: [
-        PopupMenuButton<int>(
-          color: Colors.white,
-          iconColor: C.nv,
-          onSelected: (v) => v == 0 ? _again() : signOutAsk(context),
-          itemBuilder: (_) => [
-            if (m != null) const PopupMenuItem(value: 0, child: Text('Register face again')),
-            const PopupMenuItem(value: 1, child: Text('Sign out')),
-          ],
-        ),
-      ]),
-      body: m == null
-          ? Center(
-              child: err == null
-                  ? const CircularProgressIndicator(color: C.nv)
-                  : Padding(
-                      padding: const EdgeInsets.all(30),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(err!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: C.ink)),
-                        const SizedBox(height: 18),
-                        BigBtn('Try again', onTap: _load),
-                      ])))
-          : RefreshIndicator(color: C.nv, onRefresh: _load, child: m['status'] == 'ok' ? _ok(m) : _wait(m)),
-    );
-  }
-
-  Widget _idCard(Map m) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFE),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE6ECF7)),
-          boxShadow: shadow,
-        ),
-        child: Column(children: [
-          Text('${m['name']}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: C.ink)),
-          const SizedBox(height: 4),
-          Text('${m['role']}', style: const TextStyle(fontSize: 14.5, color: C.ink)),
-          const SizedBox(height: 18),
-          const Text('Your staff ID', style: TextStyle(fontSize: 13.5, color: C.ink)),
-          Text('${m['id']}', style: const TextStyle(fontSize: 54, height: 1.25, fontWeight: FontWeight.w600, letterSpacing: 2, color: C.nv)),
-        ]),
-      );
-
-  Widget _wait(Map m) => ListView(padding: const EdgeInsets.fromLTRB(24, 18, 24, 30), children: [
-        _idCard(m),
-        const SizedBox(height: 30),
-        Icon(m['status'] == 'rejected' ? Icons.block_rounded : Icons.hourglass_top_rounded, size: 46, color: const Color(0xFFB08A35)),
-        const SizedBox(height: 14),
-        Text(m['status'] == 'rejected' ? 'The owner did not accept this' : 'Waiting for owner OK',
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: C.ink)),
-        const SizedBox(height: 8),
-        Text(
-            m['status'] == 'rejected'
-                ? 'Talk to the owner. You can send new face photos from the menu at the top.'
-                : 'Remember your ID and password. Login and logout open here after the owner says OK.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14.5, height: 1.5, color: C.ink)),
-        if (err != null) ErrLine(err!),
-      ]);
-
-  Widget _ok(Map m) {
-    final today = '${m['today']}', days = (m['days'] as Map?) ?? {}, r = (days[today] as Map?) ?? {};
-    final a = (r['in'] as num?)?.toInt(), b = (r['out'] as num?)?.toInt();
-    final d = parseYmd(today), list = days.keys.map((e) => '$e').toList()..sort((x, y) => y.compareTo(x));
-    Widget time(String l, int? ms) => Expanded(
-          child: Column(children: [
-            Text(l, style: const TextStyle(fontSize: 13.5, color: C.ink)),
-            const SizedBox(height: 5),
-            Text(ms == null ? '– –' : clock(ms), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: C.ink)),
-          ]),
-        );
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 30), children: [
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFE),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE6ECF7)),
-          boxShadow: shadow,
-        ),
-        child: Column(children: [
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${m['name']}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: C.ink)),
-                const SizedBox(height: 4),
-                Text('${m['role']} · ID ${m['id']}', style: const TextStyle(fontSize: 14, color: C.ink)),
-              ]),
-            ),
-            Column(children: [
-              Text('${d.day}', style: const TextStyle(fontSize: 34, height: 1.1, fontWeight: FontWeight.w600, color: C.nv)),
-              Text('${monShort[d.month - 1]} ${d.year}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFA67F2C))),
-            ]),
-          ]),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider(height: 1, color: Color(0xFFDDE5F2))),
-          Row(children: [time('Login', a), Container(width: 1, height: 36, color: const Color(0xFFD5DEEC)), time('Logout', b)]),
-        ]),
-      ),
-      if (err != null) ErrLine(err!),
-      const SizedBox(height: 18),
-      if (a == null)
-        BigBtn('Login with face', ic: Icons.face_rounded, busy: busy, color: kGreen, onTap: () => _mark('in'))
-      else if (b == null)
-        BigBtn('Logout with face', ic: Icons.face_rounded, busy: busy, onTap: () => _mark('out'))
-      else
-        const Center(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => SafeArea(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: Text('Today is finished', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kGreen)),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Your work', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: C.nv)),
+              const SizedBox(height: 13),
+              Row(children: [
+                for (final r in workerRoles) ...[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => set(() => role = r),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: role == r ? C.nv : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: role == r ? C.nv : const Color(0xFFD5DEEC), width: 1.3),
+                        ),
+                        child: Text(r,
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: role == r ? Colors.white : C.ink)),
+                      ),
+                    ),
+                  ),
+                  if (r != workerRoles.last) const SizedBox(width: 9),
+                ],
+              ]),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: kAdv,
+                value: agree,
+                onChanged: (v) => set(() => agree = v ?? false),
+                title: const Text('I agree: my face photos are saved online and shown to the owner, only for attendance.',
+                    style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink)),
+              ),
+              const SizedBox(height: 14),
+              BigBtn('Next: face photos', onTap: agree ? () => Navigator.pop(c, true) : null, color: agree ? null : const Color(0xFFCBD5E1)),
+            ]),
           ),
         ),
-      if (m['again'] == true)
-        const Padding(
-          padding: EdgeInsets.only(top: 14),
-          child: Text('Your new face photos are waiting for the owner. The old ones work until then.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.4, color: C.ink)),
-        ),
-      const SizedBox(height: 26),
-      Text('${monFull[d.month - 1]} · ${list.length} days', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
-      const SizedBox(height: 10),
-      for (final k in list) DayLine(k, (days[k] as Map)['in'] as num?, (days[k] as Map)['out'] as num?),
-    ]);
-  }
-}
-
-class DayLine extends StatelessWidget {
-  final String day;
-  final num? a, b;
-  const DayLine(this.day, this.a, this.b, {super.key});
-  @override
-  Widget build(BuildContext context) {
-    const s = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink);
-    final mins = a != null && b != null ? ((b! - a!) / 60000).round() : null;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6EBF4)))),
-      child: Row(children: [
-        SizedBox(width: 66, child: Text(nice(day), style: s.copyWith(fontWeight: FontWeight.w600))),
-        Expanded(child: Text(a == null ? '– –' : clock(a!.toInt()), style: s)),
-        Expanded(child: Text(b == null ? '– –' : clock(b!.toInt()), style: s)),
-        Text(mins == null ? '' : '${mins ~/ 60}h ${mins % 60}m', style: s),
-      ]),
+      ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => _FormPage(staff: true, title: 'Staff sign up', children: [
+        LoginField(name, 'Name', Icons.person_outline_rounded, cap: TextCapitalization.words),
+        LoginField(phone, 'Mobile number', Icons.smartphone_rounded, kb: TextInputType.phone),
+        LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+        LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
+        LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _go),
+        if (err != null) ErrLine(err!),
+        const SizedBox(height: 18),
+        BigBtn(shots == null ? 'Sign up' : 'Send to owner', busy: busy, onTap: _go),
+        const SizedBox(height: 13),
+        const Text('The owner checks and approves. After that, sign in with this email and password.',
+            textAlign: TextAlign.center, style: _noteStyle),
+        const SizedBox(height: 4),
+        _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+      ]);
 }
+
+/* ---------------- FACE ATTENDANCE ---------------- */
 
 /// Nothing to type: the face says who it is, and the login or logout is saved. The phone does not stay signed in.
 Future<void> faceAttendance(BuildContext context) async {
@@ -870,16 +629,16 @@ Future<void> faceAttendance(BuildContext context) async {
     close();
     if (cloud.owner) cloud.sync();
     await nav.push(MaterialPageRoute(
-        builder: (_) => _DonePage(kind: kind, name: name, id: '${r['id']}', ms: ((a['rec'] as Map)[kind] as num).toInt())));
+        builder: (_) => DonePage(kind: kind, name: name, rec: a['rec'] as Map)));
   } on CloudErr catch (e) {
     close();
     HapticFeedback.heavyImpact();
-    if (context.mounted && await _failSheet(context, e) && context.mounted) await faceAttendance(context);
+    if (context.mounted && await failSheet(context, e) && context.mounted) await faceAttendance(context);
   }
 }
 
 /// Says why the face login did not work and what to do; true = try again now.
-Future<bool> _failSheet(BuildContext context, CloudErr e) async {
+Future<bool> failSheet(BuildContext context, CloudErr e) async {
   final face = e.status == 422, net = e.status == 0, again = face || net || e.status >= 500;
   Widget tip(IconData ic, String t) => Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -924,61 +683,6 @@ Future<bool> _failSheet(BuildContext context, CloudErr e) async {
     ),
   );
   return r == true;
-}
-
-class _DonePage extends StatelessWidget {
-  final String kind, name, id;
-  final int ms;
-  const _DonePage({required this.kind, required this.name, required this.id, required this.ms});
-  @override
-  Widget build(BuildContext context) {
-    final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 20, 26, 26),
-          child: Column(children: [
-            const Spacer(),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.elasticOut,
-              builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: Container(
-                width: 150,
-                height: 150,
-                padding: const EdgeInsets.all(15),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF3FAF5),
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: Color(0x240E8439), blurRadius: 16, offset: Offset(0, 6))],
-                ),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                        begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17A04A), kGreen, Color(0xFF0A6E2F)]),
-                  ),
-                  child: const Icon(Icons.check_rounded, size: 74, color: Colors.white),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(kind == 'in' ? 'You are present' : 'Logout done', style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w600, color: kGreen)),
-            const SizedBox(height: 6),
-            Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: C.ink)),
-            const SizedBox(height: 26),
-            Text(clock(ms), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w600, color: C.nv)),
-            const SizedBox(height: 6),
-            Text('${d.day} ${monFull[d.month - 1]} ${d.year} · ID $id', style: const TextStyle(fontSize: 15, color: C.ink)),
-            const Spacer(flex: 2),
-            BigBtn('Done', onTap: () => Navigator.pop(context)),
-          ]),
-        ),
-      ),
-    );
-  }
 }
 
 /* ---------------- OWNER: APPROVALS ---------------- */
@@ -1066,7 +770,7 @@ class _AskState extends State<_Ask> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(m.name, style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w600, color: C.ink)),
               const SizedBox(height: 4),
-              Text('${m.role} · ID ${m.id}', style: const TextStyle(fontSize: 14, color: C.ink)),
+              Text('${m.role} · ${m.email}', style: const TextStyle(fontSize: 14, color: C.ink)),
             ]),
           ),
           Container(

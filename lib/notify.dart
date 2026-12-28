@@ -5,6 +5,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'data.dart';
 import 'welcome.dart';
 import 'clips.dart';
+import 'cloud.dart';
+import 'workers.dart';
 
 /// Daily 9 AM phone notification (outside the app) in Telugu: deliveries + promised payments.
 class Notify {
@@ -96,6 +98,28 @@ class Notify {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         );
+      }
+      // who has come: every working day at 10:30, on the owner's phone
+      if (cloud.owner && ws.list.any((w) => w.code.isNotEmpty)) {
+        for (var i = 0; i < 7; i++) {
+          final at = tz.TZDateTime(tz.local, now.year, now.month, now.day + i, 10, 30);
+          if (at.isBefore(now) || at.weekday == DateTime.sunday) continue;
+          await _p.zonedSchedule(
+            200 + i,
+            'Staff today',
+            'Tap to see who has not come yet',
+            at,
+            const NotificationDetails(
+              android: AndroidNotificationDetails('staff_today', 'Staff attendance',
+                  channelDescription: 'Who has not come by 10:30',
+                  importance: Importance.high,
+                  priority: Priority.high,
+                  color: Color(0xFF0B2A6B)),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        }
       }
       // delivery-time reminders
       var k = 0;
