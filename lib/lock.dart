@@ -135,9 +135,7 @@ class _LockPageState extends State<LockPage> {
             const Text('Show your face to open the app',
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
             const SizedBox(height: 16),
-            Center(child: GestureDetector(onTap: _scan, child: const ScanDisc(size: 236))),
-            const SizedBox(height: 22),
-            BigBtn('Scan', color: kAdv, onTap: _scan),
+            ScanTap(_scan),
             const SizedBox(height: 6),
             TextButton(
                 onPressed: _email,

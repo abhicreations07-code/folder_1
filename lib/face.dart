@@ -900,3 +900,23 @@ class ScanDisc extends StatelessWidget {
         ),
       );
 }
+
+/// The big round and the words under it: one touch anywhere on it starts the scan.
+class ScanTap extends StatelessWidget {
+  final VoidCallback onTap;
+  const ScanTap(this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: const Column(children: [
+            ScanDisc(size: 244),
+            SizedBox(height: 16),
+            Text('Tap to scan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv)),
+            SizedBox(height: 4),
+          ]),
+        ),
+      );
+}

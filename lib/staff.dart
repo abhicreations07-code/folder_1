@@ -604,7 +604,7 @@ class DayGate extends StatelessWidget {
                       style: const TextStyle(fontSize: 14, height: 1.4, color: _soft)),
                   if (err != null) ErrLine(err!),
                   const SizedBox(height: 20),
-                  BigBtn(register ? 'Start' : 'Scan my face', busy: busy, color: kAdv, onTap: onScan),
+                  BigBtn(register ? 'Start' : 'Scan my face', busy: busy, onTap: onScan),
                   const SizedBox(height: 6),
                   below,
                 ]),
