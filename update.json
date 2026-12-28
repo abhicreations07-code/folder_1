@@ -1,9 +1,1 @@
-{
- "build": 386,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-386/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-386/Maniraj.apk",
- "news": [
-  "Face scan works again",
-  "Front face only"
- ]
-}
+{"build": 396, "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-396/Maniraj.apk", "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-396/Maniraj.apk", "news": ["Live map of staff", "New face attendance", "Approve staff on Home"]}
