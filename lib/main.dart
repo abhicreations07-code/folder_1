@@ -302,7 +302,7 @@ class _ShellState extends State<Shell> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         // the home page is white up to the clock, the others are blue there
-        statusBarColor: tab == 0 ? Colors.white : const Color(0xFF0F2A78),
+        statusBarColor: tab == 0 ? Colors.white : tab == 3 ? const Color(0xFF14358F) : const Color(0xFF0F2A78),
         statusBarIconBrightness: tab == 0 ? Brightness.dark : Brightness.light,
         statusBarBrightness: tab == 0 ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Colors.white,
@@ -348,7 +348,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: Column(children: [
-        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? Colors.white : const Color(0xFF0F2A78)),
+        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? Colors.white : const Color(0xFF14358F)),
         Expanded(child: AnimatedBuilder(
         animation: Store.i,
         builder: (context, _) => PageTransitionSwitcher(

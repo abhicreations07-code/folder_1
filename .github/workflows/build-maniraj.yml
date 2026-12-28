@@ -53,6 +53,8 @@ jobs:
           printf '%s\n' '-dontwarn org.tensorflow.lite.**' '-dontwarn com.google.ai.edge.litert.**' '-dontwarn com.google.mlkit.**' > android/app/proguard-rules.pro
           cp assets/img/owner.jpg android/app/src/main/res/drawable/owner_photo.jpg
           mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
+          # a small file to download: libraries packed, and none for computers
+          [ -f android/app/build.gradle.kts ] && printf '\nandroid {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n            excludes += setOf("lib/x86/**", "lib/x86_64/**")\n        }\n    }\n}\n' >> android/app/build.gradle.kts
           for g in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$g" ] && sed -i -E 's/applicationId( =)? "[^"]*"/applicationId\1 "com.abhicreations.maniraj"/' "$g" && grep -n applicationId "$g"
             [ -f "$g" ] && sed -i -E 's/minSdk( =|Version)? *flutter\.minSdkVersion/minSdk = 24/' "$g" && grep -n minSdk "$g"
@@ -115,7 +117,7 @@ jobs:
       - name: Rename APK
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk Maniraj.apk
-          unzip -l Maniraj.apk | grep libapp.so
+          unzip -v Maniraj.apk | grep '\.so'
           ls -la *.apk
 
       - name: Save APK to branch
