@@ -1,10 +1,10 @@
 {
- "build": 374,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-374/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-374/Maniraj-old-phones.apk",
+ "build": 375,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-375/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-375/Maniraj-old-phones.apk",
  "news": [
-  "Choose the bill: Flex, Offset, Mic, Auto Publicity",
-  "Full bill or a separate PDF",
-  "No .00 after the amounts"
+  "LED, Cutout, Placards and Selfie Booth bills",
+  "All works in one Full bill, or a separate PDF",
+  "Welding and extra fitting charges for flex"
  ]
 }
