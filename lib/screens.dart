@@ -118,7 +118,13 @@ class _HomeTabState extends State<HomeTab> {
                             child: Text(inrC(tot),
                                 style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
-                          const SizedBox(height: 5),
+                          // a thin line under the amount
+                          Container(
+                            height: 1,
+                            width: 150,
+                            margin: const EdgeInsets.only(top: 5, bottom: 6),
+                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x8CFFFFFF), Color(0x1FFFFFFF)])),
+                          ),
                           // bright green and light red, easy to read on the deep blue
                           for (final (dot, words) in [
                             (const Color(0xFF7DF5A8), 'Received: ${inrC(rec)}'),

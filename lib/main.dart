@@ -511,9 +511,9 @@ class _TeluguTitle extends StatelessWidget {
   const _TeluguTitle();
   @override
   Widget build(BuildContext context) {
-    const ls = 2.2;
+    const ls = 1.9;
     const subStyle = TextStyle(
-        fontFamily: 'Inter', fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF334155), letterSpacing: ls);
+        fontFamily: 'Inter', fontSize: 9.3, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF334155), letterSpacing: ls);
     final sp = TextPainter(text: const TextSpan(text: 'FLEX & OFFSET', style: subStyle), textDirection: TextDirection.ltr)
       ..layout();
     final w = sp.width - ls; // drop trailing spacing so both lines end together
@@ -528,10 +528,9 @@ class _TeluguTitle extends StatelessWidget {
               fit: BoxFit.fitWidth,
               alignment: Alignment.centerLeft,
               child: Text('మణిరాజ్',
-                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: C.nv, height: 1.05)),
+                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: C.nv, height: .98)),
             ),
           ),
-          const SizedBox(height: 3),
           SizedBox(
             width: w + ls,
             child: const Text('FLEX & OFFSET', maxLines: 1, softWrap: false, style: subStyle),
