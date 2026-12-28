@@ -788,8 +788,10 @@ void main() {
     await t.drag(find.text('GSTIN'), const Offset(0, -420));
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'p2_profile');
-    await t.drag(find.text('Backup all bills'), const Offset(0, -600));
-    await t.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 4; i++) {
+      await t.dragFrom(const Offset(200, 500), const Offset(0, -260));
+      await t.pump(const Duration(seconds: 1));
+    }
     await shot(t, 'p3_profile');
     expect(find.text('Clear all bills'), findsNothing);
     expect(find.text('Logout'), findsOneWidget);
