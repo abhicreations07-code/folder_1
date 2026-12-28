@@ -10,6 +10,8 @@ open(main, 'w').write('package ' + pkg + '''
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -19,6 +21,30 @@ import java.io.File
 class BillFiles : FileProvider()
 
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        fastScreen()
+    }
+
+    /** Many phones show an app at 60 pictures a second although the screen can do 90 or 120: ask for the most, so scrolling is smooth. */
+    private fun fastScreen() {
+        try {
+            @Suppress("DEPRECATION")
+            val d = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay) ?: return
+            val now = d.mode
+            val best = d.supportedModes
+                .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            if (best.refreshRate > now.refreshRate + 1) {
+                val a = window.attributes
+                a.preferredDisplayModeId = best.modeId
+                window.attributes = a
+            }
+        } catch (e: Exception) {
+            // the phone keeps its own speed
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "maniraj/files").setMethodCallHandler { call, result ->

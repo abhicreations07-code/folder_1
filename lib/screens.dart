@@ -182,14 +182,14 @@ class _HomeTabState extends State<HomeTab> {
           SwingBody(
             by: swing,
             child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: Material(type: MaterialType.transparency, child: topCard)),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard))),
           ),
         ]),
       ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
-          child: SwingBody(by: swing, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: SwingBody(by: swing, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         const StaffToday(),
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
@@ -256,7 +256,7 @@ class _HomeTabState extends State<HomeTab> {
                 )
               : const SizedBox.shrink(),
         ),
-          ])),
+          ].map((w) => RepaintBoundary(child: w)).toList())),
         ),
       ),
     ])));

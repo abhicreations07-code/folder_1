@@ -20,5 +20,9 @@ adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*20/100)) 250; sleep 3
 adb shell input swipe $((W*80/100)) $((H*50/100)) $((W*15/100)) $((H*50/100)) 250; sleep 2; S 6_which
 adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*85/100)) 250; sleep 2; adb shell input swipe $((W/2)) $((H*50/100)) $((W/2)) $((H*85/100)) 400; sleep 1; S 6_key; sleep 3; S 7_jpg
 adb shell input tap $((W/2)) $((H*45/100)); sleep 2; S 8_after
+# HOLD: finger pulled far down and still on the screen
+(adb shell input swipe $((W/2)) $((H*50/100)) $((W/2)) $((H*58/100)) 3000 &) ; sleep 2; S 9_hold; sleep 4; S 9_back
+for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 180; sleep 1; adb shell input swipe $((W/2)) $((H*30/100)) $((W/2)) $((H*75/100)) 180; sleep 1; done
+adb shell dumpsys gfxinfo $A | head -40 > out/gfx.txt
 adb logcat -d | grep -iE "flutter|FATAL" | tail -30 > out/log.txt
 true
