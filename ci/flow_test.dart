@@ -23,6 +23,11 @@ Future<void> shot(WidgetTester t, String n) async {
   });
 }
 
+Future<void> down(WidgetTester t, String s) async {
+  await t.scrollUntilVisible(find.text(s), 250, scrollable: find.byType(Scrollable).first);
+  await t.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> pics(WidgetTester t) async {
   await t.runAsync(() async {
     for (final n in ['k_flex', 'k_offset', 'k_mic', 'k_autop', 'k_full', 'auto', 'splash_logo']) {
@@ -97,7 +102,8 @@ void main() {
     await pics(t);
     await shot(t, 'd1_choose');
     await tapT(t, 'Offset Bill'); // only offset is there
-    expect(find.text('What work is it?'), findsOneWidget);
+    await down(t, 'What work is it?');
+    await shot(t, 'd1b_offset');
     expect(find.text('Flex printing'), findsNothing);
     // leaving an untouched bill asks nothing
     await t.tap(find.byIcon(Icons.arrow_back_rounded));
@@ -349,6 +355,7 @@ void main() {
     await pics(t);
     expect(find.text('Offset printing'), findsNothing);
     await type(t, 'Customer name (M/s)', 'Sri Sai');
+    await down(t, 'Autos');
     await type(t, 'Autos', '2');
     await type(t, 'Days', '3');
     await type(t, 'Setup rent ₹/day', '500');
