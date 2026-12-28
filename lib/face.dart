@@ -452,7 +452,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     final h = now.hour % 12 == 0 ? 12 : now.hour % 12, time = '$h:${now.minute.toString().padLeft(2, '0')} ${now.hour < 12 ? 'AM' : 'PM'}';
-    final found = done && photos.isNotEmpty, name = who.isNotEmpty ? who : widget.name, tint = ok ? const Color(0xFF22C55E) : Colors.white;
+    final found = done, name = who.isNotEmpty ? who : widget.name, tint = ok ? const Color(0xFF22C55E) : Colors.white;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -527,20 +527,21 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                 duration: const Duration(milliseconds: 260),
                 child: found
                     ? Row(key: ValueKey('found$ok'), children: [
-                        ok
-                            ? TickPhoto(photos.first, size: 82)
-                            : ClipOval(
-                                child: Transform.flip(
-                                    flipX: true,
-                                    child: Image.memory(photos.first, width: 82, height: 82, fit: BoxFit.cover, gaplessPlayback: true))),
-                        const SizedBox(width: 16),
+                        if (ok) ...[
+                          Container(
+                              width: 60,
+                              height: 60,
+                              decoration: const BoxDecoration(color: kGreen, shape: BoxShape.circle),
+                              child: const Icon(Icons.check_rounded, size: 38, color: Colors.white)),
+                          const SizedBox(width: 16),
+                        ],
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(ok && name.isNotEmpty ? name : say,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
-                            Text(ok ? 'Face verified' : 'Please wait',
+                            Text(ok ? 'Face verified · $time' : 'Please wait',
                                 style: TextStyle(
                                     fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: ok ? kGreen : const Color(0xFF475569))),
                           ]),
