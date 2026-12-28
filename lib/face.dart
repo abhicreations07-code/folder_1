@@ -933,7 +933,7 @@ class _GlowArc extends CustomPainter {
 /// A whole white page around the big round: the title on top, the round in the middle, small words at the end.
 class FacePage extends StatelessWidget {
   final String title, name;
-  final bool back, busy, up; // [up]: the name stands close under the title
+  final bool back, busy, up; // [up]: title and name stand together, close above the round
   final VoidCallback onScan;
   final Widget? note, end;
   final List<Widget> actions;
@@ -974,7 +974,7 @@ class FacePage extends StatelessWidget {
                                     icon: const Icon(Icons.arrow_back_rounded, color: C.nv))
                                 : null),
                         Expanded(
-                            child: Text(title,
+                            child: Text(up ? '' : title,
                                 textAlign: TextAlign.center,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -982,7 +982,13 @@ class FacePage extends StatelessWidget {
                         SizedBox(width: 56, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: actions)),
                       ]),
                     ),
-                    if (!up) const Spacer(flex: 3),
+                    const Spacer(flex: 3),
+                    if (up)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(title,
+                            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                      ),
                     if (name.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -992,8 +998,8 @@ class FacePage extends StatelessWidget {
                               style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.8, color: C.nv)),
                         ),
                       ),
-                    const Spacer(flex: 3),
-                    const SizedBox(height: 14),
+                    if (!up) const Spacer(flex: 3),
+                    SizedBox(height: up ? 30 : 14),
                     busy
                         ? SizedBox(height: size + 52, child: const Center(child: CircularProgressIndicator(color: C.nv)))
                         : ScanTap(onScan, size: size),
