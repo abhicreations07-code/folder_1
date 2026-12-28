@@ -167,20 +167,31 @@ class FaceNet {
 class FaceShots {
   final List<List<double>> emb;
   final List<Uint8List> photos;
-  FaceShots(this.emb, this.photos);
+  final Map? found; // whose face it is, when it was asked for
+  final Object? err; // why it was not found
+  FaceShots(this.emb, this.photos, [this.found, this.err]);
+
+  /// The clearest picture for the result page: only shown, never kept.
+  Uint8List? get pic => photos.isEmpty ? null : photos.first;
 }
 
 /// Round face scan. Registering is one look from the front; otherwise one clear look and a blink.
 class FaceScanPage extends StatefulWidget {
   final bool register;
   final String title, name;
-  const FaceScanPage({super.key, required this.register, required this.title, this.name = ''});
+  @visibleForTesting
+  final Uint8List? shown; // a page test has no camera: the finished page with this photo
+  /// Asks whose face it is while the scan still goes on, so that the name is there at once.
+  final Future<Map> Function(List<double>)? find;
+  @visibleForTesting
+  final bool looking;
+  const FaceScanPage({super.key, required this.register, required this.title, this.name = '', this.shown, this.find, this.looking = false});
   @override
   State<FaceScanPage> createState() => _FaceScanPageState();
 }
 
 class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat();
+  late final AnimationController sweep = AnimationController(vsync: this, duration: Duration(milliseconds: widget.register ? 1500 : 2600))..repeat();
   bool ok = false; // the scan is complete
   CameraController? cam;
   final det = FaceDetector(
@@ -188,7 +199,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
           enableClassification: true, enableLandmarks: true, minFaceSize: .25, performanceMode: FaceDetectorMode.fast));
   bool busy = false, done = false;
   String? problem;
-  String say = 'Look here';
+  String say = 'Look at the camera';
   double part = 0; // how much of the ring is green
   int step = 0, bad = 0; // [bad]: pictures in a row that could not be read
   final seen = Stopwatch(), none = Stopwatch(); // since a face is there; since there is none
@@ -196,11 +207,31 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   final emb = <List<double>>[];
   final photos = <Uint8List>[];
   List<double>? sum;
+  Future<(Map?, Object?)>? asked;
+  String who = '';
+
+  Future<(Map?, Object?)> _ask(List<double> e) async {
+    try {
+      final Map m = await widget.find!(e);
+      return (m, null);
+    } catch (x) {
+      return (null, x);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.shown != null) {
+      if (widget.looking) return;
+      photos.add(widget.shown!);
+      ok = done = true;
+      say = 'Done';
+      who = widget.find == null ? '' : widget.name;
+      part = 1;
+      return;
+    }
     _open();
   }
 
@@ -217,7 +248,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       final net = FaceNet.load(); // while the camera opens
       final all = await availableCameras();
       final c = all.firstWhere((x) => x.lensDirection == CameraLensDirection.front, orElse: () => all.first);
-      final k = CameraController(c, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
+      final k = CameraController(c, ResolutionPreset.high, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
       await k.initialize();
       if (!mounted) {
         await k.dispose();
@@ -244,7 +275,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     _late?.cancel();
     sweep.dispose();
     cam?.dispose();
-    det.close();
+    det.close().catchError((_) {});
     super.dispose();
   }
 
@@ -280,13 +311,13 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
           ..stop()
           ..reset();
         none.start();
-        return _lost(none.elapsedMilliseconds > 5000 ? 'Hold the phone in front of your face' : 'Look here', base);
+        return _lost(none.elapsedMilliseconds > 5000 ? 'Hold the phone in front of your face' : 'Look at the camera', base);
       }
       none
         ..stop()
         ..reset();
       seen.start();
-      if (faces.length > 1) return _lost('Only one person, please', base);
+      if (faces.length > 1) return _lost('Only one person at a time', base);
       final face = faces.first, box = face.boundingBox, mk = FaceNet.marks(face);
       if (box.width < f.uw * .24) return _lost('Come a little closer', base);
       final mid = box.center;
@@ -325,14 +356,14 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   void _registerStep(CamFrame f, Face face, List<Offset> mk, double yaw) {
     final shut = max(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) < .25;
     if (yaw.abs() > 22) return _tell('Look straight', step / 3);
-    if (shut && seen.elapsedMilliseconds < 1200) return _tell('Look here', step / 3);
+    if (shut && seen.elapsedMilliseconds < 1200) return _tell('Look at the camera', step / 3);
     final e = FaceNet.of(f, mk);
     if (step > 0 && FaceNet.like(emb[0], e) < .5) {
       // the first one was not clear, or somebody else came in: begin again
       emb.clear();
       photos.clear();
       step = 0;
-      return _tell('Look here', 0);
+      return _tell('Look at the camera', 0);
     }
     emb.add(e);
     photos.add(_photo(f, face.boundingBox));
@@ -354,17 +385,19 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     yawMin = min(yawMin, yaw);
     yawMax = max(yawMax, yaw);
     if (sum == null) {
-      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look here', 0);
+      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look at the camera', 0);
       sum = FaceNet.of(f, mk);
-      _tell('Blink', .6);
+      if (widget.find != null) asked = _ask(sum!);
+      _tell('Blink once', .6);
       return;
     }
     if (openMost - openLeast > .4 || yawMax - yawMin > 8) {
       // the next open-eyed picture is the second look; behind spectacles the eyes may never look open
       if ((eyes < .4 && openMost > .55) || yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) return _lost('Look here', 0); // somebody else came in
+      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0); // somebody else came in
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
+      photos.add(_photo(f, face.boundingBox)); // only shown on this page
       _finish();
       return;
     }
@@ -383,13 +416,25 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   Uint8List _photo(CamFrame f, Rect b) {
     final h = min(f.uh.toDouble(), b.height * 1.75), w = min(f.uw.toDouble(), h * .8);
     final x = (b.center.dx - w / 2).clamp(0.0, f.uw - w), y = (b.center.dy - b.height * .06 - h / 2).clamp(0.0, f.uh - h);
-    return f.jpg(Rect.fromLTWH(x, y, w, h), 400, 500);
+    return f.jpg(Rect.fromLTWH(x, y, w, h), 480, 600);
   }
 
   Future<void> _finish() async {
     if (done) return;
     done = true;
     _late?.cancel();
+    try {
+      cam?.stopImageStream().catchError((_) {});
+    } catch (_) {}
+    Map? found;
+    if (asked != null) {
+      setState(() => say = 'Verifying'); // the photo is shown already, the light goes round until the name is known
+      final (m, e) = await asked!;
+      if (!mounted) return;
+      if (m == null) return Navigator.pop(context, FaceShots(emb, photos, null, e));
+      found = m;
+      who = '${m['name'] ?? ''}';
+    }
     HapticFeedback.mediumImpact();
     sweep.stop();
     setState(() {
@@ -397,24 +442,153 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       say = 'Done';
       part = 1;
     });
-    try {
-      await cam?.stopImageStream();
-    } catch (_) {}
-    await Future.delayed(const Duration(milliseconds: 550));
-    if (mounted) Navigator.pop(context, FaceShots(emb, photos));
+    await Future.delayed(const Duration(milliseconds: 1300)); // the photo and the tick can be seen
+    if (mounted) Navigator.pop(context, FaceShots(emb, photos, found));
+  }
+
+  /// Daily attendance: the camera fills the screen, a frame round the face, and who it is on the card below.
+  Widget _wide(BuildContext context) {
+    final k = cam, q = MediaQuery.of(context), side = min(q.size.width * .74, 310.0), now = DateTime.now();
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    final h = now.hour % 12 == 0 ? 12 : now.hour % 12, time = '$h:${now.minute.toString().padLeft(2, '0')} ${now.hour < 12 ? 'AM' : 'PM'}';
+    final found = done && photos.isNotEmpty, name = who.isNotEmpty ? who : widget.name, tint = ok ? const Color(0xFF22C55E) : Colors.white;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF071A45),
+        body: Stack(fit: StackFit.expand, children: [
+          if (widget.shown != null)
+            Transform.flip(flipX: true, child: Image.memory(widget.shown!, fit: BoxFit.cover))
+          else if (k != null && k.value.isInitialized)
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                  width: k.value.previewSize?.height ?? 720, height: k.value.previewSize?.width ?? 1280, child: CameraPreview(k)),
+            )
+          else
+            Center(
+                child: problem == null
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Icon(Icons.no_photography_outlined, size: 60, color: Colors.white)),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xE6071A45), Color(0x8C071A45), Color(0x00071A45), Color(0x00071A45), Color(0x99071A45)],
+                    stops: [0, .15, .3, .68, 1])),
+          ),
+          Column(children: [
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  IconButton(
+                      onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+                  Expanded(
+                    child: Column(children: [
+                      const SizedBox(height: 9),
+                      Text(widget.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+                      Text(time,
+                          style: const TextStyle(
+                              fontSize: 40, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.8, color: Colors.white)),
+                      Text('${days[now.weekday - 1]}, ${now.day} ${mons[now.month - 1]}',
+                          style: const TextStyle(fontSize: 14.5, color: Colors.white)),
+                    ]),
+                  ),
+                  const SizedBox(width: 48),
+                ]),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SizedBox(
+                  width: side,
+                  height: side * 1.14,
+                  child: AnimatedBuilder(
+                    animation: sweep,
+                    builder: (_, __) => CustomPaint(painter: _FramePainter(tint, done ? null : sweep.value)),
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              margin: EdgeInsets.fromLTRB(14, 0, 14, 14 + q.padding.bottom),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              constraints: const BoxConstraints(minHeight: 112),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 18, offset: Offset(0, 6))]),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: found
+                    ? Row(key: ValueKey('found$ok'), children: [
+                        ok
+                            ? TickPhoto(photos.first, size: 82)
+                            : ClipOval(
+                                child: Transform.flip(
+                                    flipX: true,
+                                    child: Image.memory(photos.first, width: 82, height: 82, fit: BoxFit.cover, gaplessPlayback: true))),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(ok && name.isNotEmpty ? name : say,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
+                            Text(ok ? 'Face verified' : 'Please wait',
+                                style: TextStyle(
+                                    fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: ok ? kGreen : const Color(0xFF475569))),
+                          ]),
+                        ),
+                        if (!ok) const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.6, color: C.nv)),
+                      ])
+                    : Center(
+                        key: const ValueKey('look'),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(problem ?? say,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: problem == null ? 21 : 15.5, height: 1.35, fontWeight: FontWeight.w700, color: C.nv)),
+                          if (problem == null) ...[
+                            const SizedBox(height: 13),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(5),
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(end: part),
+                                duration: const Duration(milliseconds: 420),
+                                builder: (_, v, __) =>
+                                    LinearProgressIndicator(value: v, minHeight: 7, color: kGreen, backgroundColor: const Color(0xFFE6ECF6)),
+                              ),
+                            ),
+                          ],
+                        ]),
+                      ),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final k = cam, size = min(MediaQuery.of(context).size.width - 70, 310.0);
+    if (!widget.register) return _wide(context);
+    final k = cam, size = min(MediaQuery.of(context).size.width - 48, 350.0);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: whiteBar(context, widget.title),
       body: SafeArea(
-        child: Padding(
+        child: Container(
+          width: double.infinity,
           padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
           child: Column(children: [
-            if (widget.name.isNotEmpty) Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: C.ink)),
+            if ((ok && who.isNotEmpty ? who : widget.name).isNotEmpty)
+              Text(ok && who.isNotEmpty ? who : widget.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: C.ink)),
             const Spacer(),
             SizedBox(
               width: size,
@@ -448,15 +622,27 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                             ),
                     ),
                   ),
+                  // the photo that was taken, as it was seen in the camera
+                  if (done && photos.isNotEmpty)
+                    ClipOval(child: Transform.flip(flipX: true, child: Image.memory(photos.first, fit: BoxFit.cover, gaplessPlayback: true))),
                   if (ok)
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutBack,
-                      builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * v, child: child)),
-                      child: Container(
-                        decoration: const BoxDecoration(color: Color(0xE60E8439), shape: BoxShape.circle),
-                        child: const Icon(Icons.check_rounded, size: 120, color: Colors.white),
+                    Align(
+                      alignment: const Alignment(.94, .78),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                        child: Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                              color: kGreen,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 5),
+                              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))]),
+                          child: const Icon(Icons.check_rounded, size: 42, color: Colors.white),
+                        ),
                       ),
                     ),
                   ]),
@@ -465,7 +651,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
             ),
             const SizedBox(height: 30),
             SizedBox(
-              height: 60,
+              height: problem == null ? 60 : 96,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 child: Text(problem ?? say,
@@ -484,6 +670,52 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 }
 
 const kGreen = Color(0xFF0E8439);
+
+/// Four corners round the face and a light that goes up and down.
+class _FramePainter extends CustomPainter {
+  final Color c;
+  final double? t;
+  final double w0;
+  _FramePainter(this.c, this.t, [this.w0 = 4]);
+  @override
+  void paint(Canvas v, Size s) {
+    const r = 34.0, l = 30.0;
+    final w = s.width, h = s.height;
+    final p = Path()
+      ..moveTo(0, r + l)..lineTo(0, r)..quadraticBezierTo(0, 0, r, 0)..lineTo(r + l, 0)
+      ..moveTo(w - r - l, 0)..lineTo(w - r, 0)..quadraticBezierTo(w, 0, w, r)..lineTo(w, r + l)
+      ..moveTo(w, h - r - l)..lineTo(w, h - r)..quadraticBezierTo(w, h, w - r, h)..lineTo(w - r - l, h)
+      ..moveTo(r + l, h)..lineTo(r, h)..quadraticBezierTo(0, h, 0, h - r)..lineTo(0, h - r - l);
+    v.drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = w0
+          ..color = c);
+    final a = t;
+    if (a == null) return;
+    final y = 22 + (h - 44) * (.5 - .5 * cos(a * 2 * pi)), down = a < .5;
+    final tail = Rect.fromLTWH(14, down ? y - 60 : y, w - 28, 60);
+    v.save();
+    v.clipRect(Rect.fromLTWH(0, 14, w, h - 28));
+    v.drawRect(
+        tail,
+        Paint()
+          ..shader = LinearGradient(
+              begin: down ? Alignment.topCenter : Alignment.bottomCenter,
+              end: down ? Alignment.bottomCenter : Alignment.topCenter,
+              colors: const [Color(0x0060A5FA), Color(0x5960A5FA)]).createShader(tail));
+    v.restore();
+    v.drawLine(Offset(16, y), Offset(w - 16, y), Paint()
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF93C5FD));
+  }
+
+  @override
+  bool shouldRepaint(_FramePainter o) => o.c != c || o.t != t;
+}
 
 class _RingPainter extends CustomPainter {
   final double part;
@@ -537,3 +769,53 @@ PreferredSizeWidget whiteBar(BuildContext context, String t, {bool back = true, 
       title: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
       systemOverlayStyle: darkIcons,
     );
+
+/// The photo just taken, round, with a tick beside it.
+class TickPhoto extends StatelessWidget {
+  final Uint8List jpg;
+  final double size;
+  final Color color;
+  const TickPhoto(this.jpg, {super.key, this.size = 150, this.color = kGreen});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: Stack(fit: StackFit.expand, children: [
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: color, width: 4)),
+            child: ClipOval(child: Transform.flip(flipX: true, child: Image.memory(jpg, fit: BoxFit.cover, gaplessPlayback: true))),
+          ),
+          Align(
+            alignment: const Alignment(1, .86),
+            child: Container(
+              width: size * .32,
+              height: size * .32,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+              child: Icon(Icons.check_rounded, size: size * .2, color: Colors.white),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// A person inside the scan frame: the sign for face attendance.
+class ScanSign extends StatelessWidget {
+  final double size;
+  const ScanSign({super.key, this.size = 104});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: FittedBox(
+          child: SizedBox(
+            width: 220,
+            height: 220,
+            child: CustomPaint(
+              painter: _FramePainter(C.nv, null, 11),
+              child: const Icon(Icons.person_rounded, size: 158, color: C.nv),
+            ),
+          ),
+        ),
+      );
+}

@@ -4,6 +4,8 @@
 //   db/att/YYYY-MM.json       { "YYYY-MM-DD": { "<id>": { in: ms, out: ms } } }
 //   db/print/YYYY-MM.json     { items: { "<id>": what a printing operator printed } }
 //   db/jobs.json              flexes waiting to be printed, without prices or customers
+//   db/trip/YYYY-MM-DD/<id>.json  one staff member's work outside that day: the trips and, only between Start and Back, the way
+//   db/trip/shop.json         where the shop is, and the places used before
 //   db/owner/<key>.json       the owner's own backup (salary, advances, borrows)
 //   photo/<id>/<set>/<n>.jpg  face photos; set = "now" (approved or first) or "new" (waiting after registering again)
 // The bucket is private: nothing in it can be opened without a login.
@@ -184,6 +186,32 @@ const monthBefore = (m) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMo
 const printed = async (env, m) => Object.values((await read(env, `db/print/${m}.json`, { items: {} })).v.items);
 const JOBS = { jobs: [], drop: [] };
 
+
+// ---- work outside ----
+// The owner sends a staff member to a place. The staff member taps Start; from then until Back at shop (or twelve hours)
+// the phone sends where it is. Nothing is taken before Start or after Back. Days older than thirty are thrown away.
+const LONG = 12 * 3600e3, TRIP = { trips: [], pts: [], last: null };
+const idOf = (req) => JSON.parse(unb64u(req.headers.get('authorization').slice(7).split('.')[0])).id;
+const posIn = (b) => {
+  const lat = +b.lat, lng = +b.lng;
+  if (b.lat == null || b.lng == null || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180) || (!lat && !lng)) throw new Err(400, 'Put the pin on the place.');
+  return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+};
+const dayIn = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s : day());
+const tripKey = (id, d = day()) => `db/trip/${d}/${id}.json`;
+const runs = (t, now = Date.now()) => !!t.start && !t.back && now - t.start < LONG;
+const PLACES = { shop: null, places: [] };
+async function dropOldTrips(env) {
+  const limit = day(Date.now() - 30 * 86400e3), l = await env.BUCKET.list({ prefix: 'db/trip/2', limit: 200 });
+  const old = l.objects.map((o) => o.key).filter((k) => k.slice(8, 18) < limit);
+  if (old.length) await env.BUCKET.delete(old);
+}
+const metres = (a, b) => {
+  const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r;
+  return Math.hypot(x, y) * 6371000;
+};
+const km = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) if (!pts[i][3]) m += metres([pts[i - 1][1], pts[i - 1][2]], [pts[i][1], pts[i][2]]); return +(m / 1000).toFixed(2); };
+
 const pub = (id, m) => ({ id, name: m.name, role: m.role, phone: m.phone, email: m.email, status: m.status, at: m.at, since: m.since || null, again: !!m.again, againAt: m.again?.at || null });
 
 // name -> version of every file under a folder, without opening the files
@@ -341,6 +369,100 @@ const R = {
     return json({ ok: true });
   },
 
+  // ---- work outside: staff ----
+  'GET /trip': async (req, env) => {
+    const { me } = await who(req, env, 'staff'), id = idOf(req);
+    if (me.status !== 'ok') return json({ trips: [], shop: null });
+    const [t, p] = await Promise.all([read(env, tripKey(id), TRIP), read(env, 'db/trip/shop.json', PLACES)]);
+    return json({ now: Date.now(), trips: t.v.trips.map((x) => ({ ...x, on: runs(x) })), shop: p.v.shop });
+  },
+  'POST /trip': async (req, env, b) => {
+    const { me } = await who(req, env, 'staff'), id = idOf(req), now = Date.now();
+    if (me.status !== 'ok') throw new Err(403, 'The owner has not approved you yet.');
+    if (!['start', 'reached', 'back'].includes(b.kind)) throw new Err(400, 'Start or back?');
+    const d = dayIn(b.day);
+    if (d !== day() && d !== day(now - LONG)) throw new Err(400, 'This work is old.');
+    const t = await change(env, tripKey(id, d), TRIP, (s) => {
+      const x = s.trips.find((y) => y.id === b.trip);
+      if (!x) throw new Err(404, 'This work is not here now.');
+      if (b.kind === 'start') { if (s.trips.some((y) => y !== x && runs(y, now))) throw new Err(409, 'First tap Back at shop.'); if (!x.back) x.start ??= now; }
+      else { if (!x.start) throw new Err(409, 'Tap Start first.'); if (b.kind === 'reached') x.reached ??= now; else x.back ??= now; }
+      return x;
+    });
+    return json({ trip: { ...t, on: runs(t) } });
+  },
+  // The way since the last time. Only what lies between Start and Back is kept, whatever the phone sends.
+  'POST /trip/pts': async (req, env, b) => {
+    await who(req, env, 'staff');
+    const id = idOf(req), now = Date.now(), d = dayIn(b.day);
+    const ok = (p) => Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(Number.isFinite) && Math.abs(p[1]) <= 90 && Math.abs(p[2]) <= 180;
+    if (!Array.isArray(b.pts) || b.pts.length > 3000 || !b.pts.every(ok)) throw new Err(400, 'Way?');
+    if (d !== day() && d !== day(now - LONG)) return json({ on: false });
+    const on = await change(env, tripKey(id, d), TRIP, (s) => {
+      const x = s.trips.find((y) => y.id === b.trip);
+      if (!x || !x.start) return false;
+      const end = x.back || Math.min(now + 60e3, x.start + LONG), from = s.pts.length ? s.pts[s.pts.length - 1][0] : 0;
+      let last = from;
+      for (const p of b.pts) {
+        const t = Math.round(p[0]);
+        if (t < x.start || t > end || t <= last || s.pts.length >= 12000) continue;
+        // a fourth number says that a new trip begins here, so that no line is drawn from the last one
+        const first = !s.pts.some((q) => q[0] >= x.start);
+        s.pts.push(first ? [t, +p[1].toFixed(6), +p[2].toFixed(6), 1] : [t, +p[1].toFixed(6), +p[2].toFixed(6)]);
+        last = t;
+      }
+      if (!x.back) s.last = { t: now, off: b.off ? 1 : 0 };
+      return runs(x, now);
+    });
+    return json({ on });
+  },
+
+  // ---- work outside: owner ----
+  'POST /owner/shop': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const p = posIn(b);
+    await change(env, 'db/trip/shop.json', PLACES, (s) => { s.shop = p; });
+    return json({ shop: p });
+  },
+  'POST /owner/send': async (req, env, b) => {
+    const { sh } = await who(req, env, 'owner'), id = String(b.id || '');
+    if (!Object.hasOwn(sh.members, id) || sh.members[id].status !== 'ok') throw new Err(404, 'This staff has no login yet.');
+    const p = posIn(b), place = str(b.place, 80, 'Type the place.'), what = String(b.what || '').trim().slice(0, 120), at = Date.now();
+    const trip = { id: rnd(5), at, place, ...p, what };
+    await change(env, tripKey(id), TRIP, (s) => { if (s.trips.length >= 60) throw new Err(400, 'Too much for one day.'); s.trips.push(trip); });
+    await change(env, 'db/trip/shop.json', PLACES, (s) => { s.places = [{ place, ...p }, ...s.places.filter((x) => x.place.toLowerCase() !== place.toLowerCase())].slice(0, 60); });
+    await dropOldTrips(env);
+    return json({ trip });
+  },
+  'POST /owner/unsend': async (req, env, b) => {
+    await who(req, env, 'owner');
+    const id = String(b.id || '');
+    if (!/^\d{1,6}$/.test(id)) throw new Err(400, 'ID?');
+    await change(env, tripKey(id), TRIP, (s) => {
+      const x = s.trips.find((y) => y.id === b.trip);
+      if (x && x.start) { if (!x.back) x.back = Date.now(); } else s.trips = s.trips.filter((y) => y !== x);
+    });
+    return json({ ok: true });
+  },
+  // everybody at a glance, without the ways
+  'GET /owner/trips': async (req, env, b, q) => {
+    const { sh } = await who(req, env, 'owner'), d = dayIn(q.get('day')), now = Date.now();
+    const ids = Object.keys(sh.members).filter((i) => sh.members[i].status === 'ok');
+    const [p, ...all] = await Promise.all([read(env, 'db/trip/shop.json', PLACES), ...ids.map((i) => read(env, tripKey(i, d), TRIP))]);
+    return json({
+      day: d, now, ...p.v,
+      staff: ids.map((i, n) => { const t = all[n].v; return { id: i, name: sh.members[i].name, phone: sh.members[i].phone, trips: t.trips.map((x) => ({ ...x, on: runs(x, now) })), last: t.last, at: t.pts.length ? t.pts[t.pts.length - 1] : null, km: km(t.pts) }; }),
+    });
+  },
+  // one person's way; [since] brings only what is new
+  'GET /owner/trip': async (req, env, b, q) => {
+    await who(req, env, 'owner');
+    const id = q.get('id') || '', since = +q.get('since') || 0, now = Date.now();
+    if (!/^\d{1,6}$/.test(id)) throw new Err(400, 'ID?');
+    const t = (await read(env, tripKey(id, dayIn(q.get('day'))), TRIP)).v;
+    return json({ now, trips: t.trips.map((x) => ({ ...x, on: runs(x, now) })), last: t.last, km: km(t.pts), pts: t.pts.filter((x) => x[0] > since) });
+  },
+
   // ---- owner ----
   // The owner's own day: login and logout by face, or by the password when the camera does not work.
   'GET /owner/me': async (req, env) => {
@@ -429,6 +551,8 @@ const R = {
     if (!/^\d{1,6}$/.test(id)) throw new Err(400, 'ID?');
     await editShop(env, (s) => { delete s.members[id]; });
     await dropPhotos(env, `photo/${id}/`);
+    const ways = await env.BUCKET.list({ prefix: 'db/trip/2' });
+    await Promise.all(ways.objects.filter((o) => o.key.endsWith(`/${id}.json`)).map((o) => env.BUCKET.delete(o.key)));
     return json({ ok: true });
   },
   // Bills, one file for each month. Every bill has the number of the change that touched it last, so that

@@ -12,6 +12,7 @@ import 'face.dart';
 import 'login.dart';
 import 'main.dart';
 import 'printing.dart';
+import 'trip.dart';
 import 'ui.dart';
 import 'workers.dart';
 
@@ -652,7 +653,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
       cloud.sync();
       if (!mounted) return;
       await Navigator.push(context,
-          MaterialPageRoute(builder: (_) => DonePage(kind: 'in', name: ownerName(), staff: false, rec: r['rec'] as Map)));
+          MaterialPageRoute(builder: (_) => DonePage(kind: 'in', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: _pic)));
       await _go(true);
     } on CloudErr catch (e) {
       HapticFeedback.heavyImpact();
@@ -663,6 +664,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
     }
   }
 
+  Uint8List? _pic;
   Future<void> _scan() async {
     if (me!['face'] != true) {
       final s = await scanFace(context, register: true, title: 'Face registration', name: ownerName());
@@ -671,6 +673,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
       try {
         await cloud.api('POST', '/owner/face', {'emb': s.emb});
         me!['face'] = true;
+        _pic = s.pic;
         await _send({'emb': s.emb.first});
       } on CloudErr catch (e) {
         if (mounted) setState(() => err = e.msg);
@@ -680,6 +683,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
       return;
     }
     final s = await scanFace(context, title: 'Login', name: ownerName());
+    _pic = s?.pic;
     if (s != null && mounted) await _send({'emb': s.emb.first});
   }
 
@@ -731,7 +735,8 @@ class DonePage extends StatefulWidget {
   final String kind, name;
   final bool staff;
   final Map rec;
-  const DonePage({super.key, required this.kind, required this.name, required this.rec, this.staff = true});
+  final Uint8List? pic; // the face of this scan
+  const DonePage({super.key, required this.kind, required this.name, required this.rec, this.staff = true, this.pic});
   @override
   State<DonePage> createState() => _DonePageState();
 }
@@ -775,7 +780,7 @@ class _DonePageState extends State<DonePage> {
                 duration: const Duration(milliseconds: 700),
                 curve: Curves.elasticOut,
                 builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                child: Container(
+                child: widget.pic != null ? TickPhoto(widget.pic!, color: col) : Container(
                   width: 128,
                   height: 128,
                   padding: const EdgeInsets.all(12),
@@ -876,6 +881,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
   Future<void> _load() async {
     try {
       final m = await cloud.api('GET', '/me');
+      if (m['status'] == 'ok') Track.i.refresh();
       final x = m['money'] is Map ? Worker.fromJson(m['money'] as Map) : null;
       if (x != null) {
         _marks(x, m);
@@ -932,7 +938,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
       await _load();
       if (mounted) {
         await Navigator.push(
-            context, MaterialPageRoute(builder: (_) => DonePage(kind: kind, name: '${me!['name']}', rec: r['rec'] as Map)));
+            context, MaterialPageRoute(builder: (_) => DonePage(kind: kind, name: '${me!['name']}', rec: r['rec'] as Map, pic: s.pic)));
       }
     } on CloudErr catch (e) {
       HapticFeedback.heavyImpact();
@@ -1095,6 +1101,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
               ]),
             ),
           ),
+        const TripBox(),
         Panel(
           pad: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(children: [
@@ -1376,7 +1383,7 @@ class _AttendancePageState extends State<AttendancePage> {
       cloud.sync();
       if (mounted) {
         await Navigator.push(context,
-            MaterialPageRoute(builder: (_) => DonePage(kind: 'out', name: ownerName(), staff: false, rec: r['rec'] as Map)));
+            MaterialPageRoute(builder: (_) => DonePage(kind: 'out', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: s.pic)));
       }
     } on CloudErr catch (e) {
       if (mounted) await failSheet(context, e);

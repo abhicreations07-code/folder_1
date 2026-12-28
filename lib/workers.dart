@@ -11,6 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'cloud.dart';
 import 'data.dart';
+import 'livemap.dart';
 import 'login.dart';
 import 'staff.dart';
 import 'ui.dart';
@@ -701,6 +702,7 @@ class _WorkersPageState extends State<WorkersPage> {
             ),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 100), children: [
+                const LiveMapCard(),
                 for (final w in ws.list) _WorkerCard(w, key: ValueKey(w.id), today: t, month: m),
               ]),
             ),

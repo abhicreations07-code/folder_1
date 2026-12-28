@@ -149,8 +149,11 @@ class Cloud extends ChangeNotifier {
     }
   }
 
+  @visibleForTesting
+  Future<Map> Function(String path, Object? body)? fake; // a page test answers instead of the server
+
   Future<Map> api(String method, String path, [Object? body, String? pass]) async =>
-      jsonDecode(utf8.decode(await _raw(method, path, body, pass))) as Map;
+      fake != null ? await fake!(path, body) : jsonDecode(utf8.decode(await _raw(method, path, body, pass))) as Map;
 
   // ---- logins ----
   Future<void> ownerSetup(String code, String email, String pw) async =>
