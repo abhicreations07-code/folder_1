@@ -99,7 +99,7 @@ class _HomeTabState extends State<HomeTab> {
                       colors: [Color(0xFF05123F), Color(0xFF0C2A7C), Color(0xFF1B45C2)],
                       stops: [0, .5, 1]),
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [BoxShadow(color: Color(0x3D0F2A78), blurRadius: 20, offset: Offset(0, 9))],
+                  boxShadow: const [BoxShadow(color: Color(0x1F0F2A78), blurRadius: 7, offset: Offset(0, 3))],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
