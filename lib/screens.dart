@@ -94,9 +94,9 @@ class _HomeTabState extends State<HomeTab> {
     final topCard = Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                      begin: Alignment(-.45, -1), // bright on top, deep at the bottom and the right side
-                      end: Alignment(.45, 1),
-                      colors: [Color(0xFF2450D6), Color(0xFF14378F), Color(0xFF0A2060)],
+                      begin: Alignment.bottomCenter, // deep at the bottom, brighter straight up, the same on both sides
+                      end: Alignment.topCenter,
+                      colors: [Color(0xFF05123F), Color(0xFF0C2A7C), Color(0xFF1B45C2)],
                       stops: [0, .5, 1]),
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: const [BoxShadow(color: Color(0x3D0F2A78), blurRadius: 20, offset: Offset(0, 9))],
@@ -104,11 +104,6 @@ class _HomeTabState extends State<HomeTab> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child: Stack(children: [
-                  // two very light circles, for depth
-                  const Positioned(
-                      right: -46, top: -58, width: 190, height: 190, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x0CFFFFFF)))),
-                  const Positioned(
-                      left: -70, top: 74, width: 150, height: 150, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x08FFFFFF)))),
                 Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
@@ -203,7 +198,12 @@ class _HomeTabState extends State<HomeTab> {
           SwingBody(
             by: swing,
             child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard))),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const RepaintBoundary(child: StaffToday()),
+                RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
+              ]),
+            ),
           ),
         ]),
       ),
@@ -211,7 +211,6 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: SwingBody(by: swing, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        const StaffToday(),
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
