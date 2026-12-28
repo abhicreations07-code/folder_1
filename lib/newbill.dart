@@ -149,7 +149,7 @@ class NewBillPage extends StatelessWidget {
                       Text('All in one', style: TextStyle(fontSize: 14, color: Color(0xFFDCE6FF))),
                     ]),
                   ),
-                  if (all > 0) Flexible(child: money(all, size: 21, c: Colors.white)),
+                  if (all > 0) money(all, size: 21, c: Colors.white),
                 ]),
               ),
             ),

@@ -10,6 +10,7 @@ import 'package:maniraj/data.dart';
 import 'package:maniraj/screens.dart';
 import 'package:maniraj/sheets.dart';
 import 'package:maniraj/ui.dart';
+import 'package:maniraj/main.dart' show Shell;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
 import 'package:maniraj/printing.dart';
@@ -653,5 +654,36 @@ void main() {
     await t.pump(const Duration(seconds: 5));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('home', (t) async {
+    t.view.physicalSize = const Size(1080, 4560);
+    t.view.devicePixelRatio = 2.75;
+    debugDisableShadows = false;
+    final d = todayStr();
+    await t.runAsync(() async {
+      await Store.i.clearAll();
+      var n = 100;
+      for (final (c, sz, r, adv, done) in [('Lakshmi Textiles', '10 x 5', '9200', '9200', true), ('Vidya School', '6 x 3', '3800', '3800', true), ('Sita Devi', '10 x 3', '13000', '8000', false), ('Sri Sai Medicals', '4 x 3', '1800', '1800', false), ('Ravi Kumar', '10 x 5', '4580', '1000', false)]) {
+        n++;
+        await Store.i.put(Bill(id: 'h$n', billNo: '$n', billDate: d, dDate: d, cName: c, cPhone: '90000000${n % 100}', created: n, adv: adv, status: done ? 'Completed' : 'Pending',
+            items: [Item(d: 'Star Flex', sz: sz, q: '1', r: r, m: c)]));
+      }
+    });
+    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: const Shell())));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.runAsync(() async {
+      for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
+        await precacheImage(x.image, t.element(find.byType(MaterialApp)));
+      }
+    });
+    await shot(t, 'h1_home');
+    await t.drag(find.text('Office Staff'), const Offset(-600, 0));
+    await t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3)).catchError((_) => 0);
+    await shot(t, 'h2_swipe');
+    expect(find.text('Statement'), findsOneWidget);
+    debugDisableShadows = true;
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 25));
   });
 }
