@@ -191,6 +191,7 @@ class _LoginPageState extends State<LoginPage> {
   bool busy = false;
   String? err;
   bool mail = false; // the email boxes come only when they are asked for
+  bool reg = false; // the owner registers the face after signing in
   bool noOwner = false; // a new shop without an owner; otherwise nobody can register as the owner
 
   @override
@@ -211,6 +212,7 @@ class _LoginPageState extends State<LoginPage> {
     });
     try {
       widget.staff ? await cloud.staffLogin(email.text.trim(), pw.text) : await cloud.ownerLogin(email.text.trim(), pw.text);
+      if (reg && mounted) await ownerFace(context);
       if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -233,6 +235,7 @@ class _LoginPageState extends State<LoginPage> {
       final t = (await a.authentication).idToken;
       if (t == null) throw CloudErr(1, 'Google login did not finish. Use email and password.');
       await cloud.ownerGoogle(t);
+      if (reg && mounted) await ownerFace(context);
       if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -256,15 +259,26 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 14),
         const FaceStart(),
         const OrLine(),
-        _plain('Login with email', Icons.mail_outline_rounded, () => setState(() => mail = true)),
-        if (staff) ...[
-          const SizedBox(height: 11),
-          _plain('Face registration', Icons.person_add_alt_1_outlined, () => open(const CreateIdPage())),
-        ],
+        _plain('Login with email', Icons.mail_outline_rounded, () => setState(() {
+              mail = true;
+              reg = false;
+            })),
+        const SizedBox(height: 11),
+        _plain(
+            'Face registration',
+            Icons.person_add_alt_1_outlined,
+            () => staff
+                ? open(const CreateIdPage())
+                : noOwner
+                    ? open(const ShopCodePage(signUp: true))
+                    : setState(() => mail = reg = true)),
       ]);
     }
-    return _FormPage(staff: staff, title: staff ? 'Staff login' : 'Owner login', children: [
-      const SizedBox(height: 4),
+    return _FormPage(staff: staff, title: staff ? 'Staff login' : reg ? 'Face registration' : 'Owner login', children: [
+      if (reg)
+        const Text('First your owner email and password, then your face.', textAlign: TextAlign.center, style: _noteStyle)
+      else
+        const SizedBox(height: 4),
       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
       Align(
@@ -275,7 +289,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
       if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: ErrLine(err!)),
-      BigBtn('Sign in', busy: busy, onTap: _login),
+      BigBtn(reg ? 'Next: Face registration' : 'Sign in', busy: busy, onTap: _login),
       if (!staff) const OrLine(),
       if (!staff)
         Center(
@@ -448,27 +462,13 @@ class _ShopCodePageState extends State<ShopCodePage> {
     try {
       if (!widget.signUp && code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
       await cloud.ownerSetup(widget.signUp ? '' : code.text, email.text.trim(), pw.text);
-      if (widget.signUp && mounted) await _face();
+      if (widget.signUp && mounted) await ownerFace(context);
       if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } finally {
       if (mounted) setState(() => busy = false);
     }
-  }
-
-  /// The owner's face right after the email, and the first login with it. Skipped or no internet: it is asked on the next page.
-  Future<void> _face() async {
-    final s = await scanFace(context, register: true, title: 'Face registration', name: ownerName());
-    if (s == null) return;
-    try {
-      await cloud.api('POST', '/owner/face', {'emb': s.emb});
-      final r = await cloud.api('POST', '/owner/att', {'kind': 'in', 'emb': s.emb.first});
-      (await SharedPreferences.getInstance()).setString('owner_day', todayStr());
-      if (!mounted) return;
-      await Navigator.push(context,
-          MaterialPageRoute(builder: (_) => DonePage(kind: 'in', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: s.pic)));
-    } on CloudErr catch (_) {}
   }
 
   @override
@@ -745,6 +745,23 @@ Future<bool> faceAttendance(BuildContext context) async {
     HapticFeedback.heavyImpact();
     if (context.mounted && await failSheet(context, e, cloud.role == null) && context.mounted) return faceAttendance(context);
     return e.status == 409;
+  }
+}
+
+/// The owner's face is registered, and today's login done with it. Only after the owner signed in with email and password,
+/// so nobody else can put a face there.
+Future<void> ownerFace(BuildContext context) async {
+  final s = await scanFace(context, register: true, title: 'Face registration', name: ownerName());
+  if (s == null) return;
+  try {
+    await cloud.api('POST', '/owner/face', {'emb': s.emb});
+    final r = await cloud.api('POST', '/owner/att', {'kind': 'in', 'emb': s.emb.first});
+    (await SharedPreferences.getInstance()).setString('owner_day', todayStr());
+    if (!context.mounted) return;
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => DonePage(kind: 'in', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: s.pic)));
+  } on CloudErr catch (e) {
+    if (context.mounted) toast(context, 'Face is not registered yet. ${e.msg}');
   }
 }
 
