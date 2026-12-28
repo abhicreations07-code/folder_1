@@ -1,4 +1,8 @@
 import 'package:printing/printing.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:image/image.dart' as im;
+import 'dart:typed_data';
+import 'face.dart';
 import 'package:animations/animations.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -37,6 +41,7 @@ Future<void> main() async {
   smokeN = (sp.getInt('sn') ?? 0) + 1;
   await sp.setInt('sn', smokeN);
   runApp(const ManirajApp());
+  if (smokeN == 1) faceCheck();
   cloud.start();
   updater.start();
 }
@@ -582,6 +587,37 @@ Widget smokeJoin() {
 }
 
 int smokeN = 0;
+Future<void> faceCheck() async {
+  try {
+    await FaceNet.load();
+    final src = im.decodeImage((await rootBundle.load('assets/img/owner.jpg')).buffer.asUint8List())!;
+    const w = 480, h = 640;
+    final p = im.copyResizeCropSquare(src, size: 480), out = Uint8List(w * h * 3 ~/ 2)..fillRange(w * h, w * h * 3 ~/ 2, 128);
+    for (var y = 0; y < 480; y++) {
+      for (var x = 0; x < 480; x++) {
+        final c = p.getPixel(x, y), l = .299 * c.r + .587 * c.g + .114 * c.b;
+        out[(y + 80) * w + x] = l.round();
+        if (y.isEven && x.isEven) {
+          final o = w * h + ((y + 80) ~/ 2) * w + x;
+          out[o] = (128 + .713 * (c.r - l)).round().clamp(0, 255);
+          out[o + 1] = (128 + .564 * (c.b - l)).round().clamp(0, 255);
+        }
+      }
+    }
+    final f = CamFrame(out, w, h, 0);
+    final det = FaceDetector(options: FaceDetectorOptions(enableClassification: true, enableLandmarks: true, minFaceSize: .25, performanceMode: FaceDetectorMode.fast));
+    final l = await det.processImage(InputImage.fromBytes(bytes: out, metadata: InputImageMetadata(size: const Size(480, 640), rotation: InputImageRotation.rotation0deg, format: InputImageFormat.nv21, bytesPerRow: w)));
+    debugPrint('FACE found ${l.length}');
+    for (final x in l) {
+      final m = FaceNet.marks(x);
+      debugPrint('FACE box ${x.boundingBox} yaw ${x.headEulerAngleY} roll ${x.headEulerAngleZ} eyes ${x.leftEyeOpenProbability} ${x.rightEyeOpenProbability} marks ${m != null}');
+      if (m != null) debugPrint('FACE numbers ${FaceNet.of(f, m).take(4).toList()}');
+    }
+  } catch (e) {
+    debugPrint('FACE failed $e');
+  }
+}
+
 Widget smokePage() {
   smokeJoin();
   for (final b in Store.i.bills.toList()) {

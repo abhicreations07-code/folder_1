@@ -5,7 +5,7 @@ adb shell settings put global hide_error_dialogs 1
 adb shell am force-stop com.google.android.apps.nexuslauncher
 A=com.abhicreations.maniraj
 adb shell monkey -p $A -c android.intent.category.LAUNCHER 1
-sleep 25
+sleep 32; adb logcat -d | grep "FACE " > out/face0.txt
 W=$(adb shell wm size | sed 's/.*: //;s/x.*//'); H=$(adb shell wm size | sed 's/.*x//' | tr -d '\r')
 S() { adb exec-out screencap -p > out/$1.png; }
 D=$(adb shell wm density | sed 's/.*: //' | tr -d '\r')
@@ -24,5 +24,6 @@ adb shell input tap $((W/2)) $((H*45/100)); sleep 2; S 8_after
 (adb shell input swipe $((W/2)) $((H*50/100)) $((W/2)) $((H*58/100)) 3000 &) ; sleep 2; S 9_hold; sleep 4; S 9_back
 for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 180; sleep 1; adb shell input swipe $((W/2)) $((H*30/100)) $((W/2)) $((H*75/100)) 180; sleep 1; done
 adb shell dumpsys gfxinfo $A | head -40 > out/gfx.txt
-adb logcat -d | grep -iE "flutter|FATAL" | tail -30 > out/log.txt
+adb logcat -d | grep "FACE " > out/face.txt
+adb logcat -d | grep -iE "flutter|FATAL|FACE " | tail -60 > out/log.txt
 true

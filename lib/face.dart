@@ -170,7 +170,7 @@ class FaceShots {
   FaceShots(this.emb, this.photos);
 }
 
-/// Round face scan. Registering takes the front and both sides; otherwise one clear look and a blink.
+/// Round face scan. Registering is one look from the front; otherwise one clear look and a blink.
 class FaceScanPage extends StatefulWidget {
   final bool register;
   final String title, name;
@@ -190,8 +190,8 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   String? problem;
   String say = 'Look here';
   double part = 0; // how much of the ring is green
-  int step = 0;
-  double side = 0;
+  int step = 0, bad = 0; // [bad]: pictures in a row that could not be read
+  final seen = Stopwatch(), none = Stopwatch(); // since a face is there; since there is none
   Timer? _late;
   final emb = <List<double>>[];
   final photos = <Uint8List>[];
@@ -273,8 +273,19 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
         ),
       ));
       if (!mounted || done) return;
+      bad = 0;
       final base = widget.register ? step / 3 : 0.0;
-      if (faces.isEmpty) return _lost('Look here', base);
+      if (faces.isEmpty) {
+        seen
+          ..stop()
+          ..reset();
+        none.start();
+        return _lost(none.elapsedMilliseconds > 5000 ? 'Hold the phone in front of your face' : 'Look here', base);
+      }
+      none
+        ..stop()
+        ..reset();
+      seen.start();
       if (faces.length > 1) return _lost('Only one person, please', base);
       final face = faces.first, box = face.boundingBox, mk = FaceNet.marks(face);
       if (box.width < f.uw * .24) return _lost('Come a little closer', base);
@@ -285,8 +296,12 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       final yaw = face.headEulerAngleY ?? 0, roll = face.headEulerAngleZ ?? 0;
       if (roll.abs() > 28) return _lost('Keep your head straight', base);
       widget.register ? _registerStep(f, face, mk, yaw) : _checkStep(f, face, mk, yaw);
-    } catch (_) {
-      // one bad picture; the next one is tried
+    } catch (e) {
+      // one bad picture; the next one is tried. If none can be read, say so instead of waiting for ever.
+      if (++bad == 20 && mounted && !done) {
+        final t = '$e'.replaceAll('\n', ' ');
+        setState(() => problem = 'Face scan does not work on this phone.\n${t.substring(0, min(90, t.length))}');
+      }
     } finally {
       busy = false;
     }
@@ -305,20 +320,20 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     _tell(s, p);
   }
 
-  static const _reg = ['Look here', 'Turn a little to one side', 'Now the other side'];
-
-  /// One clear picture of each side is enough; it is taken by itself the moment the face is there.
+  /// One look from the front is enough: three pictures in a moment, taken by themselves.
+  /// Spectacles often make the eyes look closed, so closed eyes hold it back only for a second.
   void _registerStep(CamFrame f, Face face, List<Offset> mk, double yaw) {
-    final open = min(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) > .35;
-    final fits = switch (step) {
-      0 => yaw.abs() < 13 && open,
-      1 => yaw.abs() > 10 && yaw.abs() < 45,
-      _ => yaw.abs() > 10 && yaw.abs() < 45 && yaw.sign != side,
-    };
-    if (!fits) return _tell(_reg[step], step / 3);
+    final shut = max(face.leftEyeOpenProbability ?? 1, face.rightEyeOpenProbability ?? 1) < .25;
+    if (yaw.abs() > 22) return _tell('Look straight', step / 3);
+    if (shut && seen.elapsedMilliseconds < 1200) return _tell('Look here', step / 3);
     final e = FaceNet.of(f, mk);
-    if (step > 0 && FaceNet.like(emb[0], e) < .3) return _tell('Not clear. Come to the light', step / 3);
-    if (step == 1) side = yaw.sign;
+    if (step > 0 && FaceNet.like(emb[0], e) < .5) {
+      // the first one was not clear, or somebody else came in: begin again
+      emb.clear();
+      photos.clear();
+      step = 0;
+      return _tell('Look here', 0);
+    }
     emb.add(e);
     photos.add(_photo(f, face.boundingBox));
     step++;
@@ -326,7 +341,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       _finish();
       return;
     }
-    _tell(_reg[step], step / 3);
+    _tell('Hold still', step / 3);
   }
 
   double openMost = 0, openLeast = 1, yawMin = 90, yawMax = -90;
@@ -339,13 +354,14 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     yawMin = min(yawMin, yaw);
     yawMax = max(yawMax, yaw);
     if (sum == null) {
-      if (yaw.abs() > 20 || eyes < .4) return _tell('Look here', 0);
+      if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look here', 0);
       sum = FaceNet.of(f, mk);
       _tell('Blink', .6);
       return;
     }
     if (openMost - openLeast > .4 || yawMax - yawMin > 8) {
-      if (eyes < .4 || yaw.abs() > 25) return; // the next open-eyed picture is the second look
+      // the next open-eyed picture is the second look; behind spectacles the eyes may never look open
+      if ((eyes < .4 && openMost > .55) || yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
       if (FaceNet.like(sum!, e) < .45) return _lost('Look here', 0); // somebody else came in
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
@@ -460,28 +476,6 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
               ),
             ),
             const Spacer(flex: 2),
-            if (widget.register)
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 0; i < 3; i++)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
-                    child: Column(children: [
-                      Container(
-                        width: 66,
-                        height: 66,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFF1F5FC),
-                          border: Border.all(color: i < photos.length ? kGreen : const Color(0xFFD5DEEC), width: 2),
-                          image: i < photos.length ? DecorationImage(image: MemoryImage(photos[i]), fit: BoxFit.cover) : null,
-                        ),
-                        child: i < photos.length ? null : const Icon(Icons.photo_camera_outlined, size: 23, color: Color(0xFF64748B)),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(const ['Front', 'One side', 'Other side'][i], style: const TextStyle(fontSize: 12.5, color: C.ink)),
-                    ]),
-                  ),
-              ]),
           ]),
         ),
       ),
