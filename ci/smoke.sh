@@ -8,7 +8,9 @@ adb shell monkey -p $A -c android.intent.category.LAUNCHER 1
 sleep 25
 W=$(adb shell wm size | sed 's/.*: //;s/x.*//'); H=$(adb shell wm size | sed 's/.*x//' | tr -d '\r')
 S() { adb exec-out screencap -p > out/$1.png; }
-S 1_wide
+D=$(adb shell wm density | sed 's/.*: //' | tr -d '\r')
+S 0_update; adb shell input tap $((W/2)) $((H/2+D*55/160)); sleep 2; S 0_update2; sleep 45; S 0_update3
+adb shell input keyevent 4; sleep 2; S 0_update4; adb shell input keyevent 4; sleep 2; S 1_wide
 for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 600; sleep 2; S 2_$i; done
 D=$(adb shell wm density | sed 's/.*: //' | tr -d '\r')
 T=$((D*138/160))

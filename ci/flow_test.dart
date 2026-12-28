@@ -122,7 +122,12 @@ void main() {
     expect(find.text('₹67,275'), findsOneWidget);
     await tapT(t, 'Flex 1 - 3');
     await shot(t, '3_list');
-    await tapT(t, 'Marriage - Suresh');
+    await tapT(t, 'Marriage - Suresh'); // only marks it
+    expect(find.text('Edit Flex 3'), findsNothing);
+    await shot(t, '3_list');
+    await see(t, find.byKey(const ValueKey('pen-flex-3')));
+    await t.tap(find.byKey(const ValueKey('pen-flex-3')));
+    await t.pump(const Duration(milliseconds: 900));
     expect(find.text('Edit Flex 3'), findsOneWidget);
     await type(t, 'Price (₹)', '1200');
     await shot(t, '4_edit3');
@@ -148,7 +153,59 @@ void main() {
     expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, was);
     expect(find.text('+ Next flex'), findsNothing);
     expect(find.text('Save bill'), findsOneWidget);
-    final total = 500 + 1280 + 1200 + 64535 + 300;
+    var total = 500 + 1280 + 1200 + 64535 + 300;
+    // ---- offset
+    await see(t, find.text('Offset printing'));
+    await t.tap(find.descendant(of: find.ancestor(of: find.text('Offset printing'), matching: find.byType(Row)).first, matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 900));
+    expect(find.text('What work is it?'), findsOneWidget);
+    await shot(t, 'a1_offset_pick');
+    await tapT(t, 'Bill Books');
+    t.testTextInput.enterText('Sri Sai Medicals'); // the cursor is there already
+    await t.pump();
+    await type(t, 'Number from', '101');
+    await type(t, 'Books', '10');
+    await type(t, '₹ / book', '180');
+    expect(find.text('Numbers 101 to 600'), findsOneWidget);
+    await shot(t, 'a2_books');
+    await see(t, find.text('Add charges'));
+    await t.tap(find.descendant(of: find.ancestor(of: find.text('Add charges'), matching: find.byType(Row)).first, matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 500));
+    await tapT(t, 'Choose charge');
+    await shot(t, 'a3_charges');
+    await t.tap(find.text('Transport charges'));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    await type(t, 'Price (₹)', '150');
+    await shot(t, 'a4_transport');
+    // look at a flex from here and come back
+    await tapT(t, 'Flex 1 - 4');
+    await see(t, find.byKey(const ValueKey('pen-flex-2')));
+    await t.tap(find.byKey(const ValueKey('pen-flex-2')));
+    await t.pump(const Duration(milliseconds: 900));
+    await tapT(t, 'Update, back to Offset 1');
+    expect(find.text('Sri Sai Medicals'), findsOneWidget);
+    await tapT(t, '+ Next offset');
+    await tapT(t, 'Visiting Cards');
+    await type(t, 'Name', 'Ravi Studio');
+    await tapT(t, 'Finish');
+    await t.tap(find.text('Matt lamination'));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    await type(t, 'Cards', '1000');
+    await type(t, 'Price (₹)', '450');
+    await shot(t, 'a5_cards');
+    await tapT(t, '+ Next offset');
+    await tapT(t, '+ Other');
+    t.testTextInput.enterText('Receipt Books');
+    await t.pump();
+    await type(t, 'Quantity', '5');
+    await type(t, '₹ / piece', '100');
+    await shot(t, 'a6_other');
+    await tapT(t, 'Done');
+    await tapT(t, 'Offset 1 - 3');
+    await shot(t, 'a7_both');
+    total += 1800 + 150 + 450 + 500;
     await t.pump(const Duration(seconds: 3));
     expect(Store.i.drafts.length, 1);
     expect(Store.i.drafts.first.bill.t.grand, total);
@@ -173,6 +230,8 @@ void main() {
     expect(Store.i.bills.length, 1);
     expect(Store.i.bills.first.t.grand, total);
     expect(Store.i.bills.first.items.where((i) => !i.offset).length, 4);
+    expect(Store.i.bills.first.items.where((i) => i.offset).length, 3);
+    expect(Store.i.bills.first.items.where((i) => i.d == 'Visiting Cards').first.lot, true);
     expect(Store.i.drafts, isEmpty);
     // an old bill opened and left: nothing asked
     await t.pump(const Duration(seconds: 4));

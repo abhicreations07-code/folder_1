@@ -17,6 +17,7 @@ import 'login.dart';
 import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
+import 'update.dart';
 import 'welcome.dart';
 import 'clips.dart';
 import 'workers.dart';
@@ -1585,6 +1586,9 @@ class _ProfileTabState extends State<ProfileTab> {
                   if (context.mounted) toast(context, '$n bills brought back');
                 }),
               ],
+              const Divider(height: 1, indent: 66, color: C.line),
+              tile(Icons.system_update_rounded, 'App update', updater.ready ? 'New update ready · tap to update' : 'Version 2.0.$kBuild · tap to check',
+                  () => updater.tapped(context)),
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.delete_sweep_outlined, 'Clear all bills', 'Remove every bill from this phone',
                   st.bills.isEmpty ? null : _clear,

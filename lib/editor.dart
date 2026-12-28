@@ -30,16 +30,19 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   final _custTop = GlobalKey();
   final _items = <(TextEditingController, TextEditingController, TextEditingController, TextEditingController)>[];
 
-  // ---- flexes: only one is open, the finished ones are in the drop-down above it ----
+  // ---- only one flex or offset work is open, the finished ones are in the drop-downs above it ----
   Item? _cur; // the open one
   Item? _back; // the one being typed when an earlier one was opened to change it
-  bool _edit = false; // the open one is an earlier flex
-  bool _listOpen = false;
+  bool _edit = false; // the open one is an earlier one
+  String _list = ''; // the drop-down that is open: 'flex', 'offset'
+  Item? _sel; // touched in the drop-down
+  Item? _own; // an offset work that is not in the list: its name is typed
   final _flexTop = GlobalKey();
-  final _firstField = FocusNode(); // of the open flex
+  final _firstField = FocusNode(); // of the open one
 
-  List<Item> get _flexes => b.items.where((i) => !i.offset).toList();
-  int _noOf(Item it) => _flexes.indexOf(it) + 1;
+  List<Item> _of(String k) => b.items.where((i) => i.k == k).toList();
+  int _noOf(Item it) => _of(it.k).indexOf(it) + 1;
+  String _titleOf(Item it) => '${it.offset ? 'Offset' : 'Flex'} ${_noOf(it)}';
 
   void _toFlexTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
         final c = _flexTop.currentContext;
@@ -48,56 +51,106 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         }
       });
 
-  void _nextFlex() {
-    if (_cur != null && _cur!.empty) {
-      toast(context, 'Enter this flex first');
+  void _next(String k) {
+    final was = _edit ? null : _cur;
+    if (was != null && was.empty && was.k == k) {
+      toast(context, k == 'flex' ? 'Enter this flex first' : 'Enter this offset work first');
       return;
     }
     setState(() {
-      final it = Item();
+      if (was != null && was.empty) _drop(was);
+      final it = Item(k: k);
       b.items.add(it);
       _addCtl(it);
       _cur = it;
       _back = null;
-      _edit = _listOpen = false;
+      _edit = false;
+      _list = '';
+      k == 'flex' ? b.flexOn = true : b.offOn = true;
     });
-    // the new flex takes the same place, ready for typing at once
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final c = _flexTop.currentContext;
-      if (c != null) Scrollable.ensureVisible(c);
-      _firstField.requestFocus();
-    });
+    // the new one takes the same place, ready for typing at once
+    if (k == 'flex') {
+      _typeHere();
+    } else {
+      FocusScope.of(context).unfocus();
+      _toFlexTop();
+    }
   }
 
-  void _doneFlex() {
+  void _typeHere() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final c = _flexTop.currentContext;
+        if (c != null) Scrollable.ensureVisible(c);
+        _firstField.requestFocus();
+      });
+
+  void _done() {
     FocusScope.of(context).unfocus();
     setState(() {
       final it = _cur;
       _cur = _edit ? _back : null;
       _back = null;
-      _edit = _listOpen = false;
-      if (it != null && it.empty && _flexes.length > 1) _drop(it);
+      _edit = false;
+      _list = '';
+      if (it != null && it.empty) _drop(it);
     });
     _toFlexTop();
   }
 
-  void _editFlex(Item it) {
+  void _editItem(Item it) {
     FocusScope.of(context).unfocus();
     setState(() {
       final typing = _edit ? _back : _cur;
       _back = typing == it ? null : typing;
       _cur = it;
       _edit = true;
-      _listOpen = false;
+      _list = '';
+      _sel = null;
     });
     _toFlexTop();
+  }
+
+  /// Flex or offset printing switched on or off.
+  void _useKind(String k, bool on) {
+    if (on && _of(k).isEmpty) return _next(k);
+    setState(() {
+      k == 'flex' ? b.flexOn = on : b.offOn = on;
+      if (!on) {
+        if (_back?.k == k) _back = null;
+        if (_cur?.k == k) {
+          _cur = _back;
+          _back = null;
+          _edit = false;
+        }
+      }
+    });
+  }
+
+  void _pickOffset(Item it, String d) {
+    final sp = offsetSpecs[d];
+    setState(() {
+      it.d = d;
+      it.u = sp != null && sp.lot ? 'lot' : 'pc';
+      it.o.removeWhere((k, _) => sp == null || !sp.rows.any((r) => r.any((f) => f.k == k)));
+      for (final e in (sp?.first ?? const <String, String>{}).entries) {
+        if (e.key == 'sz') {
+          if (it.sz.trim().isEmpty) it.sz = e.value;
+        } else {
+          it.o.putIfAbsent(e.key, () => e.value);
+        }
+      }
+      if (d == 'Calendars') {
+        final n = DateTime.now();
+        it.o.putIfAbsent('year', () => '${n.month > 6 ? n.year + 1 : n.year}');
+      }
+    });
   }
 
   void _drop(Item it) {
     final i = b.items.indexOf(it);
     if (i < 0) return;
     b.items.removeAt(i);
+    if (it.offset && _of('offset').isEmpty) b.offOn = false;
     final r = _items.removeAt(i);
     // the boxes are still on the screen until it is drawn again
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -170,13 +223,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       b.other = '';
     }
     b.tidy();
-    if (!b.items.any((x) => x.offset)) b.items.add(Item(k: 'offset'));
+    b.items.removeWhere((x) => x.offset && x.empty);
+    if (!b.items.any((x) => x.offset)) b.offOn = false;
     for (final it in b.items) {
       if (it.perSqft && numOf(it.r) == 0) it.u = 'pc'; // nothing priced yet
       _addCtl(it);
     }
-    final fx = _flexes;
-    if (fx.isNotEmpty && (widget.isNew || (fx.length == 1 && fx.first.empty))) _cur = fx.last;
+    final on = b.items.where(b.useItem).toList();
+    if (on.isNotEmpty && (widget.isNew || (on.length == 1 && on.first.empty))) _cur = on.last;
     _start = jsonEncode(b.toJson());
     WidgetsBinding.instance.addObserver(this);
     if (widget.draft && _cur != null) _toFlexTop(); // where it was left
@@ -223,11 +277,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
     if (_closed) return;
     _closed = true;
-    if (_flexes.length > 1) {
-      for (final it in _flexes.where((i) => i.empty).toList()) {
-        if (_flexes.length > 1) b.items.remove(it);
-      }
-    }
+    b.items.removeWhere((i) => i.empty);
+    if (b.items.isEmpty) b.items.add(Item());
+    if (!b.items.any((i) => i.offset)) b.offOn = false;
     await Store.i.put(b);
     await Store.i.dropDraft(b.id);
     if (!mounted) return;
@@ -281,7 +333,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ]),
         ),
         const SizedBox(width: 14),
-        Expanded(flex: 9, child: PrimaryBtn('Save bill', onTap: _save)),
+        Expanded(flex: 9, child: PrimaryBtn('Save bill', color: const Color(0xFF15803D), onTap: _save)),
       ]),
     );
   }
@@ -518,11 +570,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       return f;
     });
     if (f == null || !mounted || (!saved && !jpg)) return;
-    await _next(f, saved);
+    await _after(f, saved);
   }
 
   /// After a download: send it on WhatsApp or share it.
-  Future<void> _next(BillFile f, bool saved) async {
+  Future<void> _after(BillFile f, bool saved) async {
     final kind = f.jpg ? 'JPG' : 'PDF';
     final v = await sheet<String>(context,
         title: saved ? '$kind downloaded' : '$kind ready',
@@ -784,7 +836,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
         _box('Flex & offset work', [
-          _workSwitch('Flex printing', 'Size · quantity · price', Icons.panorama_outlined, b.flexOn, (v) => b.flexOn = v),
+          _workSwitch('Flex printing', 'Size · quantity · price', Icons.panorama_outlined, b.flexOn, (v) => _useKind('flex', v)),
           if (b.flexOn) ...[
             const SizedBox(height: 12),
             Container(
@@ -810,9 +862,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                 ),
               ]),
             ),
-            SizedBox(key: _flexTop),
-            ..._flexPart(),
-            if (b.showFt && b.flexFt > 0)
+          ],
+          SizedBox(key: _flexTop),
+          ..._workPart(),
+            if (b.flexOn && b.showFt && b.flexFt > 0)
               Container(
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -825,27 +878,29 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
                 ]),
               ),
-            if (_cur == null) _addBtn('Add flex', _nextFlex),
-          ],
-          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
-          _workSwitch('Offset printing', 'Cards, calendars · qty × ₹/piece', Icons.style_outlined, b.offOn, (v) => b.offOn = v),
-          if (b.offOn) ...[
-            const SizedBox(height: 10),
-            for (var i = 0; i < b.items.length; i++)
-              if (b.items[i].offset) _itemCard(i),
-            _addBtn('Offset work', () => setState(() {
-                  final it = Item(k: 'offset');
-                  b.items.add(it);
-                  _addCtl(it);
-                })),
+          if (_cur == null && (b.flexOn || b.offOn))
+            Row(children: [
+              if (b.flexOn) Expanded(child: _addBtn('Add flex', () => _next('flex'))),
+              if (b.flexOn && b.offOn) const SizedBox(width: 10),
+              if (b.offOn) Expanded(child: _addBtn('Add offset', () => _next('offset'))),
+            ]),
+          if (!b.offOn) ...[
+            const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
+            _workSwitch('Offset printing', '', Icons.style_outlined, false, (v) => _useKind('offset', v)),
           ],
         ]),
         _box('Total & payment', [
           for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
           _totalBox('Total amount', t.grand, big: true, [
-            ('Work', t.flex),
-            ('Design charges', t.design),
-            ('Add charges', t.ch + t.iron + t.other),
+            if (b.offOn) ...[
+              if (b.flexOn) ('Flex printing', _of('flex').fold(0.0, (a, i) => a + i.total)),
+              ('Offset printing', _of('offset').fold(0.0, (a, i) => a + i.total)),
+              ('Other charges', b.charges.fold(0.0, (a, c) => a + c.amount) + t.iron + t.other),
+            ] else ...[
+              ('Work', t.flex),
+              ('Design charges', t.design),
+              ('Add charges', t.ch + t.iron + t.other),
+            ],
             if (b.gstOn) ('GST', t.gst),
           ]),
           const SizedBox(height: 18),
@@ -1145,8 +1200,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ])
         else
         _pickField('Charge', chargeNames[c.t] ?? c.t, () async {
-          final v = await _pickList('charge', chargeTypes, c.isPoleBuy ? 'Sticks rent' : c.t,
-              labels: [for (final x in chargeTypes) chargeNames[x] ?? x]);
+          final types = it.offset ? offsetCharges : chargeTypes;
+          final v = await _pickList('charge', types, c.isPoleBuy ? 'Sticks rent' : c.t,
+              labels: [for (final x in types) chargeNames[x] ?? x]);
           if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
         }),
         if (c.isSticks || c.isPoleBuy) ...[
@@ -1208,98 +1264,270 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
       );
 
-  /// The finished flexes in one drop-down, then the open one.
-  List<Widget> _flexPart() {
+  /// The finished flexes in one drop-down, the offset works in another, then the open one.
+  List<Widget> _workPart() {
     final open = _edit ? _back : _cur;
-    final l = _flexes.where((i) => i != open).toList();
     return [
-      if (l.isNotEmpty)
-        Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFF),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _listOpen ? const Color(0xFFA9BEF2) : const Color(0xFFCBD5E1)),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              InkWell(
-                onTap: () {
-                  if (l.length == 1) return _editFlex(l.first);
-                  FocusScope.of(context).unfocus();
-                  setState(() => _listOpen = !_listOpen);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(l.length == 1 ? 'Flex ${_noOf(l.first)}  ·  ${_nameOf(l.first)}' : 'Flex ${_noOf(l.first)} - ${_noOf(l.last)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
-                        const SizedBox(height: 1),
-                        Text(l.length == 1 ? 'Tap to edit' : _listOpen ? 'Tap any flex to edit' : '${l.length} flexes added',
-                            style: const TextStyle(fontSize: 12.5, color: C.mute)),
-                      ]),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(inr0(l.fold(0.0, (a, i) => a + i.total)),
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: C.nv)),
-                    const SizedBox(width: 4),
-                    AnimatedRotation(
-                      turns: _listOpen ? .5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
-                    ),
+      for (final k in const ['flex', 'offset'])
+        if (k == 'flex' ? b.flexOn : b.offOn) _fold(k, _of(k).where((i) => i != open).toList()),
+      if (_cur != null && b.items.contains(_cur)) _itemCard(b.items.indexOf(_cur!)),
+    ];
+  }
+
+  Widget _fold(String k, List<Item> l) {
+    if (l.isEmpty) return const SizedBox();
+    final open = _list == k;
+    final flex = k == 'flex';
+    final n = l.length;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: open ? const Color(0xFFA9BEF2) : const Color(0xFFCBD5E1)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            onTap: () {
+              FocusScope.of(context).unfocus();
+              setState(() {
+                _list = open ? '' : k;
+                _sel = null;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+              child: Row(children: [
+                Container(
+                    width: 4,
+                    height: 34,
+                    margin: const EdgeInsets.only(right: 11),
+                    decoration: BoxDecoration(
+                        color: flex ? C.v : const Color(0xFF7C3AED), borderRadius: BorderRadius.circular(9))),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(n == 1 ? '${_titleOf(l.first)}  ·  ${_nameOf(l.first)}' : '${_titleOf(l.first)} - ${_noOf(l.last)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
+                    const SizedBox(height: 1),
+                    Text(
+                        open
+                            ? 'Tap the pen to edit'
+                            : flex
+                                ? '$n ${n == 1 ? 'flex' : 'flexes'} added'
+                                : '$n offset ${n == 1 ? 'work' : 'works'} added',
+                        style: const TextStyle(fontSize: 12.5, color: C.mute)),
                   ]),
                 ),
-              ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: !_listOpen
-                    ? const SizedBox(width: double.infinity)
-                    : Column(children: [
-                        for (final it in l) ...[
-                          const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
-                          InkWell(
-                            onTap: () => _editFlex(it),
-                            child: Container(
-                              color: it == _cur ? const Color(0xFFE3EBFF) : null,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              child: Row(children: [
-                                CircleAvatar(
-                                  radius: 13,
-                                  backgroundColor: const Color(0xFFE3EBFF),
-                                  child: Text('${_noOf(it)}',
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.nv)),
-                                ),
-                                const SizedBox(width: 11),
-                                Expanded(
-                                  child: Text(_nameOf(it),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(inr0(it.total),
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
-                                const SizedBox(width: 12),
-                                const Icon(Icons.edit_outlined, size: 19, color: C.v),
-                              ]),
-                            ),
-                          ),
-                        ],
-                      ]),
-              ),
-            ]),
+                const SizedBox(width: 10),
+                Text(inr0(l.fold(0.0, (a, i) => a + i.total)),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: C.nv)),
+                const SizedBox(width: 4),
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28),
+                ),
+              ]),
+            ),
           ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !open
+                ? const SizedBox(width: double.infinity)
+                : Column(children: [
+                    for (final it in l) ...[
+                      const Divider(height: 1, indent: 14, endIndent: 14, color: C.line),
+                      InkWell(
+                        onTap: () => setState(() => _sel = it),
+                        child: Container(
+                          color: it == (_sel ?? _cur) ? const Color(0xFFDCE8FF) : null,
+                          padding: const EdgeInsets.fromLTRB(14, 5, 8, 5),
+                          child: Row(children: [
+                            CircleAvatar(
+                              radius: 13,
+                              backgroundColor: const Color(0xFFE3EBFF),
+                              child: Text('${_noOf(it)}',
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.nv)),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Text(_nameOf(it),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(inr0(it.total),
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                            const SizedBox(width: 5),
+                            IconButton(
+                              key: ValueKey('pen-$k-${_noOf(it)}'),
+                              onPressed: () => _editItem(it),
+                              style: IconButton.styleFrom(
+                                  backgroundColor: it == (_sel ?? _cur) ? Colors.white : const Color(0xFFEAF0FF),
+                                  minimumSize: const Size(38, 38),
+                                  padding: EdgeInsets.zero),
+                              icon: const Icon(Icons.edit_outlined, size: 19, color: C.v),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// First step of an offset work: which one is it?
+  Widget _offsetPick(Item it) {
+    Widget one(String l, VoidCallback on) => Expanded(
+          child: OutlinedButton(
+            onPressed: on,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: C.nv,
+              backgroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(50),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+            ),
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
+          ),
+        );
+    final l = [
+      for (final x in offsetTypes)
+        one(x, () {
+          _pickOffset(it, x);
+          _typeHere();
+        }),
+      one('+ Other', () {
+        setState(() => _own = it);
+        _typeHere();
+      }),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('What work is it?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: C.mute)),
+      for (var i = 0; i < l.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Row(children: [l[i], const SizedBox(width: 9), l[i + 1]]),
         ),
-      if (_cur != null && b.items.contains(_cur)) _itemCard(b.items.indexOf(_cur!)),
+    ]);
+  }
+
+  static const _typeIt = 'Type it';
+  static const _leave0 = 'Leave empty';
+
+  /// A box that opens a list; anything else can be typed.
+  Widget _optField(OffsetField f, String v, ValueChanged<String> on) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          FocusScope.of(context).unfocus();
+          var x = await _pickList(f.label, [...f.opts, if (v.isNotEmpty && !f.opts.contains(v)) v, _typeIt, if (v.isNotEmpty) _leave0], v);
+          if (x == null || !mounted) return;
+          if (x == _typeIt) {
+            final c = TextEditingController(text: v);
+            x = await showDialog<String>(
+              context: context,
+              builder: (d) => AlertDialog(
+                title: Text(f.label),
+                content: TextField(controller: c, autofocus: true, onSubmitted: (t) => Navigator.pop(d, t)),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(d, c.text), child: const Text('OK')),
+                ],
+              ),
+            );
+            if (x == null || !mounted) return;
+          }
+          final y = x == _leave0 ? '' : x.trim();
+          setState(() => on(y));
+        },
+        child: InputDecorator(
+          decoration: _cellDec(f.label, '').copyWith(
+            suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 26),
+            suffixIconConstraints: const BoxConstraints(minWidth: 38),
+          ),
+          child: Text(v.isEmpty ? 'Choose' : v,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: v.isEmpty ? const Color(0xFF94A3B8) : C.ink)),
+        ),
+      );
+
+  /// The boxes that this offset work needs, then how many and the price.
+  List<Widget> _offsetFields(Item it, (TextEditingController, TextEditingController, TextEditingController, TextEditingController) c) {
+    final sp = it.spec ?? offsetOther;
+    Widget field(OffsetField f) {
+      final v = f.k == 'sz' ? it.sz : it.o[f.k] ?? '';
+      void put(String x) {
+        if (f.k == 'sz') {
+          it.sz = x;
+        } else if (x.trim().isEmpty) {
+          it.o.remove(f.k);
+        } else {
+          it.o[f.k] = x;
+        }
+      }
+
+      if (f.opts.isNotEmpty) return _optField(f, v, put);
+      return TextFormField(
+        key: ValueKey('${it.d}-${f.k}-${identityHashCode(it)}'),
+        initialValue: v,
+        onChanged: (x) => setState(() => put(x)),
+        autocorrect: false,
+        enableSuggestions: false,
+        keyboardType: f.number ? TextInputType.number : TextInputType.visiblePassword,
+        decoration: _cellDec(f.label, f.k == 'sz' ? (it.spec == null ? 'A4' : '7 x 7') : f.k == 'no' ? '101' : ''),
+      );
+    }
+
+    final n = numOf(it.q), many = trimNum(n);
+    final word = it.spec == null || sp.qty == 'Quantity' ? '${sp.one}s' : sp.qty.toLowerCase();
+    return [
+      for (final row in sp.rows) ...[
+        const SizedBox(height: 16),
+        Row(children: [
+          for (final f in row) ...[if (f != row.first) const SizedBox(width: 10), Expanded(child: field(f))],
+        ]),
+      ],
+      const SizedBox(height: 16),
+      Row(children: [
+        for (final (k, l, ctl, on) in <(String, String, TextEditingController, ValueChanged<String>)>[
+          ('q', sp.qty, c.$2, (v) => it.q = v),
+          ('r', it.lot ? 'Price (₹)' : '₹ / ${sp.one}', c.$3, (v) => it.r = v),
+        ]) ...[
+          if (k == 'r') const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: ctl,
+              onChanged: (v) => setState(() => on(v)),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [AmountFmt()],
+              decoration: _cellDec(l, '0'),
+            ),
+          ),
+        ],
+      ]),
+      const SizedBox(height: 12),
+      _amountBar(it.lot ? '$many $word' : '$many ${n == 1 ? sp.one : word} × ₹${trimNum(numOf(it.r))}', it.amount),
+      if (it.lastNo > 0)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Text('Numbers ${it.o['no']} to ${it.lastNo}',
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
+        ),
     ];
   }
 
@@ -1318,6 +1546,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     final c = _items[i];
     final no = b.items.take(i + 1).where((x) => x.offset == it.offset).length;
     final edit = _edit && it == _cur;
+    final pick = it.offset && it.d.trim().isEmpty && it != _own && it.empty;
+    final typed = it.offset && it.spec == null; // the name of the work is typed
     return Container(
       key: ValueKey('card${identityHashCode(it)}'),
       margin: const EdgeInsets.only(bottom: 14),
@@ -1329,19 +1559,26 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text(it.offset ? 'Offset work $no' : (edit ? 'Edit Flex $no' : 'Flex $no'),
+          Text('${edit ? 'Edit ' : ''}${it.offset ? 'Offset' : 'Flex'} $no',
               style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.ink, fontWeight: FontWeight.w600)),
           const Spacer(),
-          if (b.items.length > 1)
+          if (b.items.length > 1 || it.offset)
             TextButton(
               onPressed: () => _removeItem(it),
               child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
             ),
         ]),
         const SizedBox(height: 10),
+        if (pick) _offsetPick(it) else ...[
+        if (it.offset && !typed)
+          _pickField('Work type', it.d, () async {
+            final v = await _pickWork(offsetTypes, it.d);
+            if (v != null) _pickOffset(it, v);
+          })
+        else
         TextField(
           controller: c.$1,
-          focusNode: it == _cur ? _firstField : null,
+          focusNode: it == _cur && (!it.offset || typed) ? _firstField : null,
           onChanged: (v) => setState(() => it.d = v),
           textCapitalization: TextCapitalization.sentences,
           autocorrect: false,
@@ -1354,7 +1591,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
               onPressed: () async {
                 FocusScope.of(context).unfocus();
                 final v = await _pickWork(it.offset ? offsetTypes : workTypes, it.d);
-                if (v != null) {
+                if (v != null && it.offset) {
+                  _pickOffset(it, v);
+                } else if (v != null) {
                   setState(() {
                     it.d = v;
                     c.$1.text = v;
@@ -1368,45 +1607,17 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         TextFormField(
           key: ObjectKey(it),
           initialValue: it.m,
+          focusNode: it == _cur && it.offset && !typed ? _firstField : null,
           onChanged: (v) => setState(() => it.m = v),
           textCapitalization: TextCapitalization.sentences,
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
-              labelText: it.offset ? 'Details (what is it for?)' : 'Banner for (name / function)',
-              hintText: it.offset ? 'Sri Sai Medicals' : 'Birthday - Ravi, Shop opening...'),
+              labelText: it.offset ? (it.spec ?? offsetOther).who : 'Banner for (name / function)',
+              hintText: it.offset ? (it.d == 'Wedding Cards' ? 'Ravi weds Sita' : 'Sri Sai Medicals') : 'Birthday - Ravi, Shop opening...'),
         ),
         if (it.offset) ...[
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: c.$2,
-              onChanged: (v) => setState(() => it.q = v),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [AmountFmt()],
-              decoration: const InputDecoration(labelText: 'Quantity', hintText: '1000'),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: c.$3,
-              onChanged: (v) => setState(() => it.r = v),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [AmountFmt()],
-              decoration: const InputDecoration(labelText: '₹ / piece'),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 8),
-        numOf(it.q) > 0 && numOf(it.r) > 0
-            ? Text.rich(TextSpan(style: const TextStyle(color: C.mute, fontSize: 14), children: [
-                TextSpan(text: '${trimNum(numOf(it.q))} × ₹${trimNum(numOf(it.r))} = '),
-                TextSpan(text: inr(it.amount), style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
-              ]))
-            : const Text('Type quantity and rate — it calculates automatically',
-                style: TextStyle(color: C.mute, fontSize: 13)),
+          ..._offsetFields(it, c),
         ] else ...[
         const SizedBox(height: 16),
         Row(children: [
@@ -1485,26 +1696,25 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         if (it.con) ...[
           for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
           const SizedBox(height: 14),
-          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', chargeTypes, it.ch),
+          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', it.offset ? offsetCharges : chargeTypes, it.ch),
         ],
         if (it.design + it.charges > 0) ...[
           const SizedBox(height: 14),
-          _totalBox(it.offset ? 'Offset work $no total' : 'Flex $no total', it.total, [
+          _totalBox('${it.offset ? 'Offset' : 'Flex'} $no total', it.total, [
             (it.offset ? 'Offset printing' : 'Flex printing', it.amount),
             ('Design charges', it.design),
             ('Add charges', it.charges),
           ]),
         ],
-        if (!it.offset) ...[
-          const SizedBox(height: 14),
-          if (edit)
-            PrimaryBtn(_back == null ? 'Update' : 'Update, back to Flex ${_noOf(_back!)}', onTap: _doneFlex)
-          else
-            Row(children: [
-              Expanded(flex: 10, child: PrimaryBtn('Done', outline: true, onTap: _doneFlex)),
-              const SizedBox(width: 10),
-              Expanded(flex: 15, child: PrimaryBtn('+ Next flex', onTap: _nextFlex)),
-            ]),
+        const SizedBox(height: 14),
+        if (edit)
+          PrimaryBtn(_back == null ? 'Update' : 'Update, back to ${_titleOf(_back!)}', onTap: _done)
+        else
+          Row(children: [
+            Expanded(flex: 10, child: PrimaryBtn('Done', outline: true, onTap: _done)),
+            const SizedBox(width: 10),
+            Expanded(flex: 15, child: PrimaryBtn(it.offset ? '+ Next offset' : '+ Next flex', onTap: () => _next(it.k))),
+          ]),
         ],
       ]),
     );
@@ -1557,13 +1767,13 @@ Uint8List _toJpg((Uint8List, int, int) x) {
 }
 
 const offsetTypes = [
-  'Visiting Cards',
-  'Calendars',
-  'Brochures',
-  'Pamphlets',
-  'Letter Heads',
   'Bill Books',
+  'Visiting Cards',
   'Wedding Cards',
+  'Calendars',
+  'Pamphlets',
+  'Brochures',
+  'Letter Heads',
   'Envelopes',
   'ID Cards',
   'Stickers',

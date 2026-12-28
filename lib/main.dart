@@ -15,6 +15,7 @@ import 'ui.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
+import 'update.dart';
 import 'editor.dart';
 
 Future<void> main() async {
@@ -27,8 +28,10 @@ Future<void> main() async {
   final today = todayStr();
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);
+  
   runApp(const ManirajApp());
   cloud.start();
+  updater.start();
 }
 
 bool firstOpenToday = true;
@@ -38,6 +41,7 @@ class ManirajApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Maniraj Flex Printing',
+        navigatorKey: updNav,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
         home: EditorPage(isNew: true, bill: smokeBill()),
@@ -74,6 +78,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
   void _go() {
     if (gone) return;
     gone = true;
+    updater.splash = false;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 600),
       pageBuilder: (_, __, ___) => startPage(),
@@ -553,6 +558,8 @@ Bill smokeBill() {
     ..clear()
     ..add(Item(d: 'Flex Banner', sz: '10 x 5', r: '500', q: '1', m: 'Birthday - Ravi', dp: '300', ch: [Charge(r: '1500'), Charge(t: 'Sticks rent', q: '10', r: '20', d: '2')]))
     ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి', ch: [Charge(t: 'Gumming', q: '2', r: '100'), Charge(t: 'Transport', r: '200')]));
+  b.items.add(Item(k: 'offset', d: 'Bill Books', m: 'Sri Sai Medicals', sz: 'A4', q: '10', r: '180', o: {'copy': '1 + 1', 'sets': '50', 'no': '101', 'col': 'Single colour'}));
+  b.offOn = true;
   b.charges.clear();
   return b;
 }
