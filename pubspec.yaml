@@ -27,6 +27,8 @@ dependencies:
   google_sign_in: ^6.2.1
   google_mlkit_face_detection: ^0.13.1
   flutter_litert: ^4.1.0
+  maplibre_gl: ^0.28.0
+  geolocator: ^14.0.0
 
 dev_dependencies:
   flutter_lints: ^4.0.0

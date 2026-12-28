@@ -174,7 +174,9 @@ class FaceShots {
 class FaceScanPage extends StatefulWidget {
   final bool register;
   final String title, name;
-  const FaceScanPage({super.key, required this.register, required this.title, this.name = ''});
+  @visibleForTesting
+  final Uint8List? shown; // a page test has no camera: the finished page with this photo
+  const FaceScanPage({super.key, required this.register, required this.title, this.name = '', this.shown});
   @override
   State<FaceScanPage> createState() => _FaceScanPageState();
 }
@@ -201,6 +203,13 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.shown != null) {
+      photos.add(widget.shown!);
+      ok = done = true;
+      say = 'Done';
+      part = 1;
+      return;
+    }
     _open();
   }
 
@@ -217,7 +226,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       final net = FaceNet.load(); // while the camera opens
       final all = await availableCameras();
       final c = all.firstWhere((x) => x.lensDirection == CameraLensDirection.front, orElse: () => all.first);
-      final k = CameraController(c, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
+      final k = CameraController(c, ResolutionPreset.high, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
       await k.initialize();
       if (!mounted) {
         await k.dispose();
@@ -365,6 +374,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       final e = FaceNet.of(f, mk);
       if (FaceNet.like(sum!, e) < .45) return _lost('Look here', 0); // somebody else came in
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
+      photos.add(_photo(f, face.boundingBox)); // only shown on this page
       _finish();
       return;
     }
@@ -383,7 +393,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   Uint8List _photo(CamFrame f, Rect b) {
     final h = min(f.uh.toDouble(), b.height * 1.75), w = min(f.uw.toDouble(), h * .8);
     final x = (b.center.dx - w / 2).clamp(0.0, f.uw - w), y = (b.center.dy - b.height * .06 - h / 2).clamp(0.0, f.uh - h);
-    return f.jpg(Rect.fromLTWH(x, y, w, h), 400, 500);
+    return f.jpg(Rect.fromLTWH(x, y, w, h), 480, 600);
   }
 
   Future<void> _finish() async {
@@ -400,7 +410,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     try {
       await cam?.stopImageStream();
     } catch (_) {}
-    await Future.delayed(const Duration(milliseconds: 550));
+    await Future.delayed(const Duration(milliseconds: 1300)); // the photo and the tick can be seen
     if (mounted) Navigator.pop(context, FaceShots(emb, photos));
   }
 
@@ -448,15 +458,27 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                             ),
                     ),
                   ),
+                  // the photo that was taken, as it was seen in the camera
+                  if (ok && photos.isNotEmpty)
+                    ClipOval(child: Transform.flip(flipX: true, child: Image.memory(photos.first, fit: BoxFit.cover, gaplessPlayback: true))),
                   if (ok)
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutBack,
-                      builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * v, child: child)),
-                      child: Container(
-                        decoration: const BoxDecoration(color: Color(0xE60E8439), shape: BoxShape.circle),
-                        child: const Icon(Icons.check_rounded, size: 120, color: Colors.white),
+                    Align(
+                      alignment: const Alignment(.94, .78),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                        child: Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                              color: kGreen,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 5),
+                              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))]),
+                          child: const Icon(Icons.check_rounded, size: 42, color: Colors.white),
+                        ),
                       ),
                     ),
                   ]),
@@ -465,7 +487,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
             ),
             const SizedBox(height: 30),
             SizedBox(
-              height: 60,
+              height: problem == null ? 60 : 96,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 child: Text(problem ?? say,

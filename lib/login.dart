@@ -7,6 +7,7 @@ import 'data.dart';
 import 'face.dart';
 import 'main.dart';
 import 'staff.dart';
+import 'trip.dart';
 import 'ui.dart';
 import 'workers.dart';
 
@@ -40,6 +41,7 @@ Future<void> signOutAsk(BuildContext context) async {
     ),
   );
   if (ok != true || !context.mounted) return;
+  if (cloud.role == 'staff') await Track.i.logout(); // nothing is seen after a logout
   await cloud.signOut();
   if (context.mounted) goStart(context);
 }

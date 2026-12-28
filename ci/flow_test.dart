@@ -16,6 +16,9 @@ import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
 import 'package:maniraj/cloud.dart';
+import 'package:maniraj/face.dart';
+import 'package:maniraj/trip.dart';
+import 'package:maniraj/livemap.dart';
 import 'package:maniraj/printing.dart';
 
 final key = GlobalKey();
@@ -815,5 +818,93 @@ void main() {
     debugDisableShadows = true;
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 25));
+  }, zoneSpecification: ZoneSpecification(createPeriodicTimer: (s, p, z, d, f) => p.createTimer(z, Duration.zero, () {}))));
+
+  testWidgets('live map pages', (t) async => runZoned(() async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    debugDisableShadows = false;
+    plainMap = true;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final t0 = now - 3600000;
+    final trips = [
+      {'id': 'a', 'place': 'Vidya School', 'lat': 14.92, 'lng': 79.99, 'what': '', 'start': t0, 'reached': t0 + 600000, 'back': t0 + 1500000, 'on': false},
+      {'id': 'b', 'place': 'Ravi Kumar', 'lat': 14.93, 'lng': 79.985, 'what': 'Flex fitting, take ladder', 'start': now - 600000, 'on': true},
+    ];
+    final pts = [
+      [t0, 14.9132, 79.9929, 1], [t0 + 60000, 14.915, 79.992], [t0 + 300000, 14.92, 79.99], [t0 + 900000, 14.92, 79.99001], [t0 + 1400000, 14.9132, 79.9929],
+      [now - 600000, 14.9132, 79.9929, 1], [now - 300000, 14.918, 79.99], [now - 5000, 14.924, 79.988],
+    ];
+    expect(stopsOf(pts).length, 1);
+    expect(placeIn('https://www.google.com/maps/place/X/@14.91,79.99,17z/data=!3d14.9201!4d79.9911')!.lat, 14.9201);
+    expect(placeIn('14.9132, 79.9929')!.lng, 79.9929);
+    expect(placeIn('Station Road'), null);
+    final sent = <Object?>[];
+    cloud.role = 'owner';
+    cloud.fake = (p, b) async {
+      sent.add([p, b]);
+      if (p.startsWith('/owner/trips')) {
+        return {'now': now, 'shop': {'lat': 14.9132, 'lng': 79.9929}, 'places': [{'place': 'Vidya School', 'lat': 14.92, 'lng': 79.99}, {'place': 'Church hall', 'lat': 14.93, 'lng': 79.98}],
+          'staff': [
+            {'id': '101', 'name': 'Suresh', 'phone': '9000000001', 'trips': trips, 'last': {'t': now - 5000}, 'km': 4.2},
+            {'id': '102', 'name': 'Ramesh', 'phone': '9000000002', 'trips': [{'id': 'c', 'place': 'Sri Sai Medicals', 'lat': 14.92, 'lng': 79.99}], 'last': null, 'km': 0},
+            {'id': '103', 'name': 'Kiran', 'phone': '9000000003', 'trips': [], 'last': null, 'km': 0},
+          ]};
+      }
+      if (p.startsWith('/owner/trip')) return {'now': now, 'trips': trips, 'last': {'t': now - 5000}, 'km': 4.2, 'pts': p.endsWith('since=0') ? pts : []};
+      return {};
+    };
+    Future<void> show(Widget w, String n) async {
+      await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: w)));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.runAsync(() async {
+        for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
+          await precacheImage(x.image, t.element(find.byType(MaterialApp)));
+        }
+      });
+      await t.pump(const Duration(milliseconds: 300));
+      await shot(t, n);
+    }
+
+    await show(const LiveStaffPage(), 'm1_staff');
+    expect(find.text('Going to Ravi Kumar'), findsOneWidget);
+    await tapT(t, 'Send staff');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'm2_send');
+    await tapT(t, 'Choose the place');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'm3_place');
+    await tapT(t, 'Church hall');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'm4_pin');
+    await tapT(t, 'Send here');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Church hall'), findsOneWidget);
+    await tapT(t, 'Send Suresh');
+    await t.pump(const Duration(seconds: 1));
+    final s = sent.map((e) => (e as List)).firstWhere((e) => e[0] == '/owner/send')[1] as Map;
+    expect(s['place'], 'Church hall');
+    expect(s['id'], '101');
+    await t.pump(const Duration(seconds: 5));
+    await show(LiveMapPage(id: '101', name: 'Suresh', phone: '9000000001', shop: const {'lat': 14.9132, 'lng': 79.9929}), 'm5_live');
+    expect(find.text('LIVE'), findsOneWidget);
+    Track.i.trips = [{'id': 'b', 'place': 'Ravi Kumar', 'lat': 14.93, 'lng': 79.985, 'what': 'Flex fitting, take ladder'}];
+    await show(const Scaffold(backgroundColor: Color(0xFFF6F8FD), body: Padding(padding: EdgeInsets.all(16), child: SingleChildScrollView(child: TripBox()))), 'm6_wait');
+    Track.i.trips = [{'id': 'b', 'place': 'Ravi Kumar', 'lat': 14.93, 'lng': 79.985, 'what': 'Flex fitting, take ladder', 'start': now, 'on': true}];
+    Track.i.on = 'b';
+    Track.i.lat = 14.92;
+    Track.i.lng = 79.99;
+    await show(const Scaffold(backgroundColor: Color(0xFFF6F8FD), body: Padding(padding: EdgeInsets.all(16), child: SingleChildScrollView(child: TripBox()))), 'm7_go');
+    late final Uint8List jpg;
+    await t.runAsync(() async => jpg = (await rootBundle.load('assets/img/owner.jpg')).buffer.asUint8List());
+    await show(FaceScanPage(register: true, title: 'Face registration', name: 'Mani', shown: jpg), 'm8_face');
+    Track.i.on = null;
+    Track.i.trips = [];
+    cloud.fake = null;
+    cloud.role = null;
+    debugDisableShadows = true;
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
   }, zoneSpecification: ZoneSpecification(createPeriodicTimer: (s, p, z, d, f) => p.createTimer(z, Duration.zero, () {}))));
 }

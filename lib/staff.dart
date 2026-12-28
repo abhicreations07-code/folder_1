@@ -12,6 +12,7 @@ import 'face.dart';
 import 'login.dart';
 import 'main.dart';
 import 'printing.dart';
+import 'trip.dart';
 import 'ui.dart';
 import 'workers.dart';
 
@@ -876,6 +877,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
   Future<void> _load() async {
     try {
       final m = await cloud.api('GET', '/me');
+      if (m['status'] == 'ok') Track.i.refresh();
       final x = m['money'] is Map ? Worker.fromJson(m['money'] as Map) : null;
       if (x != null) {
         _marks(x, m);
@@ -1095,6 +1097,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
               ]),
             ),
           ),
+        const TripBox(),
         Panel(
           pad: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(children: [
