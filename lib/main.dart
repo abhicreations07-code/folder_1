@@ -368,12 +368,12 @@ class _ShellState extends State<Shell> {
       ]),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Transform.translate(
-        offset: const Offset(0, 16),
+        offset: const Offset(0, 5),
         child: GestureDetector(
           onTap: () => openEditor(context),
           child: Container(
-            width: 70,
-            height: 70,
+            width: 62,
+            height: 62,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
@@ -386,7 +386,7 @@ class _ShellState extends State<Shell> {
                 gradient: LinearGradient(
                     begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 34),
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 31),
             ),
           ),
         ),
@@ -398,11 +398,20 @@ class _ShellState extends State<Shell> {
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 62,
+              height: 71,
               child: Row(children: [
                 _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
                 _nav(Icons.description_outlined, Icons.description_rounded, 'Bills', 1),
-                const Expanded(child: SizedBox()),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openEditor(context),
+                    child: const Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New bill', style: _navName)),
+                    ),
+                  ),
+                ),
                 _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
                 _nav(Icons.person_outline_rounded, Icons.person_rounded, 'Profile', 3),
               ]),
@@ -445,34 +454,20 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  static const _navName = TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w400, color: Color(0xFF475569));
+
+  /// One place of the bottom bar: the picture and always its name under it.
   Widget _nav(IconData off, IconData on, String l, int i) {
     final sel = tab == i;
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => go(i),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: 44,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: sel
-                ? BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: C.v.withValues(alpha: .18), blurRadius: 18, spreadRadius: 1)])
-                : null,
-            child: Icon(off, size: 25, color: sel ? C.nv : const Color(0xFF94A3B8)),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            child: sel
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(l, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: C.nv)),
-                  )
-                : const SizedBox(width: 0, height: 0),
-          ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          Icon(sel ? on : off, size: 26, color: sel ? C.nv : const Color(0xFF64748B)),
+          const SizedBox(height: 4),
+          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w500, color: C.nv) : _navName),
+          const SizedBox(height: 15),
         ]),
       ),
     );

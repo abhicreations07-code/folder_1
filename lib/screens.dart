@@ -46,6 +46,21 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   String mv = todayStr().substring(0, 7);
   final _sc = ScrollController();
+  final _fresh = GlobalKey<RefreshIndicatorState>();
+  bool _far = false; // pulled down enough to refresh when the finger goes up
+
+  bool _pulled(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollUpdateNotification && n.dragDetails != null) {
+      final f = n.metrics.pixels < -34;
+      if (f && !_far) HapticFeedback.selectionClick();
+      _far = f;
+    } else if (_far && (n is ScrollEndNotification || (n is ScrollUpdateNotification && n.dragDetails == null))) {
+      _far = false;
+      _fresh.currentState?.show();
+    }
+    return false;
+  }
 
   @override
   void dispose() {
@@ -106,23 +121,23 @@ class _HomeTabState extends State<HomeTab> {
                   child: Stack(children: [
                 Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-                    child: Row(children: [
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w500, color: Colors.white)),
+                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Colors.white)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                           // a thin line under the amount
                           Container(
                             height: 1,
                             width: 150,
-                            margin: const EdgeInsets.only(top: 5, bottom: 6),
+                            margin: const EdgeInsets.only(top: 9, bottom: 9),
                             decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x8CFFFFFF), Color(0x1FFFFFFF)])),
                           ),
                           // bright green and light red, easy to read on the deep blue
@@ -133,13 +148,13 @@ class _HomeTabState extends State<HomeTab> {
                             Padding(
                               padding: EdgeInsets.zero,
                               child: Row(children: [
-                                Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                                Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                                 const SizedBox(width: 7),
                                 Flexible(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(words,
-                                        style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w500, color: dot)),
+                                        style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500, color: dot)),
                                   ),
                                 ),
                               ]),
@@ -174,22 +189,32 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
                 ])),
               );
-    // Without Android's stretch effect, which pulled the fixed name row and card along.
-    return EdgeSwing(
-      builder: (_, swing) => RefreshIndicator(
+    return NotificationListener<ScrollNotification>(
+      onNotification: _pulled,
+      child: ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+      child: RefreshIndicator(
+      key: _fresh,
       color: C.nv,
-      edgeOffset: 70, // under the name row
+      backgroundColor: Colors.white,
+      strokeWidth: 2.4,
+      edgeOffset: 58, // over the white under the name row
+      displacement: 26,
+      notificationPredicate: (_) => false, // started by [_pulled]
       onRefresh: () => refreshAll(context),
       child: Stack(clipBehavior: Clip.none, children: [
-      CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
+      CustomScrollView(controller: _sc, physics: const SoftEnds(parent: AlwaysScrollableScrollPhysics()), slivers: [
       // Nothing stays on the way: the name row goes up under the clock too.
       if (widget.header != null)
         SliverToBoxAdapter(
-          child: Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: widget.header!,
-          ),
+          child: Stack(clipBehavior: Clip.none, children: [
+            const Positioned(left: 0, right: 0, top: -90, height: 92, child: ColoredBox(color: Colors.white)), // seen when pulled down
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: widget.header!,
+            ),
+          ]),
         ),
       SliverToBoxAdapter(
         child: Stack(clipBehavior: Clip.none, children: [
@@ -200,24 +225,16 @@ class _HomeTabState extends State<HomeTab> {
             height: 100,
             child: const DecoratedBox(decoration: white),
           ),
-          // the white stays, the card swings with the rest
-          SwingBody(
-            by: swing,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
-                const SizedBox(height: 14),
-                const RepaintBoundary(child: StaffToday()),
-              ]),
-            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
           ),
         ]),
       ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
-          child: SwingBody(by: swing, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
@@ -283,7 +300,7 @@ class _HomeTabState extends State<HomeTab> {
                 )
               : const SizedBox.shrink(),
         ),
-          ].map((w) => RepaintBoundary(child: w)).toList())),
+          ].map((w) => RepaintBoundary(child: w)).toList()),
         ),
       ),
     ]),
@@ -298,7 +315,7 @@ class _HomeTabState extends State<HomeTab> {
           child: ListenableBuilder(
             listenable: _sc,
             builder: (_, __) {
-              final u = _sc.hasClients ? ((_sc.offset - 110) / 60).clamp(0.0, 1.0) : 0.0;
+              final u = _sc.hasClients ? ((_sc.offset - 80) / 50).clamp(0.0, 1.0) : 0.0;
               if (u == 0) return const SizedBox.shrink();
               return DecoratedBox(
                 decoration: BoxDecoration(
@@ -314,7 +331,7 @@ class _HomeTabState extends State<HomeTab> {
           ),
         ),
       ),
-    ])));
+    ]))));
   }
 
   String _greet() {
@@ -2134,20 +2151,16 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 child: OverflowBox(
                   minWidth: full,
                   maxWidth: full,
-                  child: EdgeSwing(
-                    axis: Axis.horizontal,
-                    builder: (_, swing) => SwingBody(
-                      by: swing,
-                      axis: Axis.horizontal,
-                      child: ListView.separated(
-                        controller: _sc,
-                        scrollDirection: Axis.horizontal,
-                        physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
-                        itemCount: l.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: gap),
-                        itemBuilder: (_, i) => l[i],
-                      ),
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+                    child: ListView.separated(
+                      controller: _sc,
+                      scrollDirection: Axis.horizontal,
+                      physics: const SoftEnds(),
+                      padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
+                      itemCount: l.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: gap),
+                      itemBuilder: (_, i) => l[i],
                     ),
                   ),
                 ),
