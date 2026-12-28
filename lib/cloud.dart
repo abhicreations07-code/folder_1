@@ -148,8 +148,7 @@ class Cloud extends ChangeNotifier {
     }
   }
 
-  static Map Function(String, String, Object?)? fake;
-  Future<Map> api(String method, String path, [Object? body, String? pass]) async => fake != null ? jsonDecode(jsonEncode(fake!(method, path, body))) as Map :
+  Future<Map> api(String method, String path, [Object? body, String? pass]) async =>
       jsonDecode(utf8.decode(await _raw(method, path, body, pass))) as Map;
 
   // ---- logins ----
