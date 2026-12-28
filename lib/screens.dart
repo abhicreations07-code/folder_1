@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -51,6 +52,8 @@ class _HomeTabState extends State<HomeTab> {
 
   /// Furthest the home page may scroll: "Manage" sits just under the pinned card.
   double _cap() {
+    // sizes cannot be asked for while the page is being laid out
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) return double.infinity;
     final pb = _pinKey.currentContext?.findRenderObject() as RenderBox?;
     final mb = _manageKey.currentContext?.findRenderObject() as RenderBox?;
     if (pb == null || mb == null || !pb.attached || !mb.attached || !_sc.hasClients) return double.infinity;

@@ -109,7 +109,7 @@ class NewBillPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FD),
       appBar: blueBar('New bill'),
-      body: ListView(padding: EdgeInsets.fromLTRB(16, 18, 16, 24 + MediaQuery.paddingOf(context).bottom), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 10), children: [
         const Padding(
             padding: EdgeInsets.only(left: 3, bottom: 14),
             child: Text('Which bill?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv))),
@@ -122,7 +122,12 @@ class NewBillPage extends StatelessWidget {
               one(works[r + 1].$1, works[r + 1].$2, works[r + 1].$3),
             ]),
           ),
-        Container(
+      ]),
+      // always in sight, however small the phone is
+      bottomNavigationBar: Builder(
+        builder: (c) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 6, 16, 14 + MediaQuery.paddingOf(c).bottom),
+          child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const LinearGradient(colors: [Color(0xFF061539), Color(0xFF0B2A6B), Color(0xFF1A44B4)], stops: [0, .55, 1]),
@@ -150,7 +155,8 @@ class NewBillPage extends StatelessWidget {
             ),
           ),
         ),
-      ]),
+        ),
+      ),
     );
   }
 }

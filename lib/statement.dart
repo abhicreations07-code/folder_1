@@ -161,10 +161,13 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
                 c,
                 Column(mainAxisSize: MainAxisSize.min, children: [
                   Row(children: [
-                    const Expanded(child: Text('Total bill amount', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv))),
+                    const Text('Total bill amount', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv)),
                     const SizedBox(width: 10),
+                    const Spacer(),
                     Flexible(
                         child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
                             child: Text(inrC(sum((t) => t.grand)),
                                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: C.nv)))),
                   ]),
