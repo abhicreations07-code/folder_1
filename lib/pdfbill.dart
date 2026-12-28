@@ -11,7 +11,7 @@ import 'data.dart';
 
 class _F {
   static pw.Font? r, m, s, b, x, k;
-  static pw.MemoryImage? printer, sig0;
+  static pw.MemoryImage? printer, sig0, auto;
   static Future<void> load() async {
     if (r != null) return;
     Future<pw.Font> f(String n) async => pw.Font.ttf(await rootBundle.load('assets/fonts/$n.ttf'));
@@ -22,6 +22,7 @@ class _F {
     x = await f('Inter-ExtraBold');
     k = await f('Inter-Black');
     printer = pw.MemoryImage((await rootBundle.load('assets/img/printer.jpg')).buffer.asUint8List());
+    auto = pw.MemoryImage((await rootBundle.load('assets/img/auto.png')).buffer.asUint8List());
     sig0 = pw.MemoryImage((await rootBundle.load('assets/img/signature.png')).buffer.asUint8List());
   }
 }
@@ -186,7 +187,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     pw.TableRow(children: [
       head('S.NO.', center: true),
       head('PARTICULARS'),
-      head(b.items.any((i) => !i.offset && b.useItem(i) && i.w > 0) ? 'SIZE (FT)' : 'SIZE', center: true),
+      head(b.items.any((i) => b.useItem(i) && i.isFlex && i.w > 0) || b.printed.isNotEmpty ? 'SIZE (FT)' : 'SIZE', center: true),
       head('QTY.', center: true),
       head('RATE', right: true),
       head('AMOUNT', right: true),
@@ -194,7 +195,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   ];
   var n = 0;
   // Flexes first, then their total, then offset work and charges.
-  final flex = b.items.where((i) => !i.offset && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
+  final flex = b.items.where((i) => i.isFlex && b.useItem(i) && (i.area > 0 || i.amount > 0)).toList();
 
   /// One line of the table. A line without a number belongs to the flex above it.
   void line(String no, pw.Widget what, pw.Widget size, String q, String rate, String amount, {bool more = false}) {
@@ -249,8 +250,8 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         ),
       ]);
 
-  String qtyOf(Charge c) => c.isSticks ? trimNum(numOf(c.q)) : c.qtyText.replaceFirst(RegExp(r' nos$'), '');
-  String nameOf(Charge c) => c.isSticks ? '${c.label} - ${trimNum(numOf(c.d))} days' : c.label;
+  String qtyOf(Charge c) => c.perDay ? trimNum(c.qty) : c.qtyText.replaceFirst(RegExp(r' nos$'), '');
+  String nameOf(Charge c) => c.perDay ? '${c.label} - ${trimNum(c.days)} ${c.days == 1 ? 'day' : 'days'}' : c.label;
 
   void flexTotal() {
     if (flex.isEmpty || !b.showFt) return; // without feet: one plain box under the table
@@ -270,13 +271,66 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         ]));
   }
 
+  /// A mic announcement: the small auto, who it is for, then each of its parts.
+  void micWork(Item it) {
+    line(
+        '${++n}',
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+          pw.Image(_F.auto!, width: 26),
+          pw.SizedBox(width: 7),
+          pw.Expanded(
+              child: it.m.trim().isEmpty
+                  ? name('', micName)
+                  : pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                      name(it.m.trim(), ''),
+                      pw.Text(micName, style: _t(9.4, c: _g5)),
+                    ])),
+        ]),
+        txt(''),
+        '',
+        '',
+        '',
+        more: true);
+    final parts = [
+      for (final l in it.micLines)
+        (l.name == 'Fuel' ? 'Fuel charges' : l.name, l.detail, l.flex == null ? txt('—') : dim(l.flex!), l.qty, l.rate, l.amount),
+      for (final c in it.ch)
+        if (c.amount > 0)
+          (micCharge(c.t), c.m.trim(), c.hasSize && c.sz.trim().isNotEmpty ? dim(Item(sz: c.sz)) : txt('—'), qtyOf(c), numOf(c.r), c.amount),
+    ];
+    for (var k = 0; k < parts.length; k++) {
+      final (l, d, sz, q, r, a) = parts[k];
+      line('', part(l, d), sz, q, _rs(r), _rs(a), more: k < parts.length - 1);
+    }
+    if (b.items.where(b.useItem).length < 2) return; // the box under the table says it already
+    pw.Widget c(String v, pw.Alignment a) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: side, vertical: 6), alignment: a, child: txt(v, f: _F.b, c: _nv));
+    rows.add(pw.TableRow(
+        decoration: pw.BoxDecoration(
+            color: PdfColor.fromHex('#EAF0FF'), border: pw.Border(top: pw.BorderSide(color: _vl, width: .7))),
+        children: [
+          c('', pw.Alignment.center),
+          c('Mic announcement total', pw.Alignment.centerLeft),
+          for (var k = 0; k < 3; k++) c('', pw.Alignment.center),
+          c(_rs(it.total), pw.Alignment.centerRight),
+        ]));
+  }
+
   var flexDone = false;
-  for (final it in [...b.items.where((i) => !i.offset), ...b.items.where((i) => i.offset)]) {
-    if (it.offset && !flexDone) {
+  for (final it in [
+    ...b.items.where((i) => i.isFlex),
+    ...b.items.where((i) => i.offset),
+    ...b.items.where((i) => i.mic)
+  ]) {
+    if (!it.isFlex && !flexDone) {
       flexDone = true;
       flexTotal();
     }
     if (!b.useItem(it)) continue;
+    if (it.mic) {
+      if (it.total > 0) micWork(it);
+      continue;
+    }
     final blank = it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && (it.offset ? numOf(it.q) == 0 : true);
     if (blank && it.total == 0) continue;
     // the flex, its design and its charges, all under one number
