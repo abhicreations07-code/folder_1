@@ -2354,7 +2354,7 @@ class _StockStatsRowState extends State<StockStatsRow> {
           Future.microtask(bz.syncUsage);
           final (flex, ink) = stockLines();
           final need = [...flex, ...ink].where((x) => x.need >= 1).length;
-          final col = need > 0 ? const Color(0xFFFFB4B4) : const Color(0xFF86EFAC) /* on the blue box */;
+          final col = need > 0 ? const Color(0xFFFFCACA) : const Color(0xFFA6F5C3) /* on the blue box */;
           final bar = InkWell(
             borderRadius: open ? null : const BorderRadius.vertical(bottom: Radius.circular(24)),
             onTap: _drop,
@@ -2366,10 +2366,10 @@ class _StockStatsRowState extends State<StockStatsRow> {
                 child: Row(children: [
                   const Icon(Icons.inventory_2_outlined, size: 19, color: Colors.white),
                   const SizedBox(width: 8),
-                  const Text('Stock', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Colors.white)),
+                  const Text('Stock', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white)),
                   const Spacer(),
                   Text(need > 0 ? '$need to buy' : 'Enough',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: col)),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: col)),
                   const SizedBox(width: 10),
                   Container(
                     width: 34,

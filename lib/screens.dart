@@ -94,10 +94,10 @@ class _HomeTabState extends State<HomeTab> {
     final topCard = Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF2350CF), Color(0xFF14368F), Color(0xFF0D266F)],
-                      stops: [0, .55, 1]),
+                      begin: Alignment(-.45, -1), // bright on top, deep at the bottom and the right side
+                      end: Alignment(.45, 1),
+                      colors: [Color(0xFF2450D6), Color(0xFF123184), Color(0xFF07184A)],
+                      stops: [0, .5, 1]),
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: const [BoxShadow(color: Color(0x3D0F2A78), blurRadius: 20, offset: Offset(0, 9))],
                 ),
@@ -106,9 +106,9 @@ class _HomeTabState extends State<HomeTab> {
                   child: Stack(children: [
                   // two very light circles, for depth
                   const Positioned(
-                      right: -46, top: -58, width: 190, height: 190, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x12FFFFFF)))),
+                      right: -46, top: -58, width: 190, height: 190, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x0CFFFFFF)))),
                   const Positioned(
-                      left: -70, top: 74, width: 150, height: 150, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x0DFFFFFF)))),
+                      left: -70, top: 74, width: 150, height: 150, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x08FFFFFF)))),
                 Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -116,19 +116,19 @@ class _HomeTabState extends State<HomeTab> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFFDCE6FF))),
+                              style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w500, color: Colors.white)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white)),
+                                style: const TextStyle(fontSize: 27, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                           const SizedBox(height: 5),
                           Text('● ${inrC(rec)} received',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFF86EFAC))),
+                              style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: Color(0xFFA6F5C3))),
                           const SizedBox(height: 2),
                           Text('● ${inrC(bal)} due',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFFFFB4B4))),
+                              style: const TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w600, color: Color(0xFFFFCACA))),
                         ]),
                       ),
                       const SizedBox(width: 12),
@@ -149,7 +149,7 @@ class _HomeTabState extends State<HomeTab> {
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
                                   style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFFDCE6FF))),
+                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
                             ])),
                           ),
                         ]),
