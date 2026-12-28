@@ -131,7 +131,7 @@ class _HomeTabState extends State<HomeTab> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white)),
                           ),
                           // a thin line under the amount
                           Container(
@@ -148,13 +148,13 @@ class _HomeTabState extends State<HomeTab> {
                             Padding(
                               padding: EdgeInsets.zero,
                               child: Row(children: [
-                                Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                                Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                                 const SizedBox(width: 7),
                                 Flexible(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(words,
-                                        style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w500, color: dot)),
+                                        style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500, color: dot)),
                                   ),
                                 ),
                               ]),
