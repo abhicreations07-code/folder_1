@@ -578,39 +578,22 @@ class DayGate extends StatelessWidget {
       this.err,
       this.actions = const []});
   @override
-  Widget build(BuildContext context) => BluePage(
+  Widget build(BuildContext context) => FacePage(
         back: false,
-        white: true,
-        high: 240,
-        over: 146,
+        title: longDay(),
+        name: '${_hello()}, $name',
+        busy: busy,
+        onScan: onScan,
         actions: actions,
-        head: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
-            const SizedBox(height: 4),
-            FittedBox(
-                child: Text('${_hello()}, $name',
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: C.nv))),
-          ]),
-        children: [
-              Panel(
-                flat: true,
-                pad: const EdgeInsets.fromLTRB(20, 26, 20, 20),
-                child: Column(children: [
-                  if (busy)
-                    const SizedBox(height: 294, child: Center(child: CircularProgressIndicator(color: C.nv)))
-                  else
-                    ScanTap(onScan),
-                  if (register) ...[
-                    const SizedBox(height: 6),
-                    const Text('Only once. The numbers of your face are saved on your server, only for attendance.',
-                        textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.4, color: _soft)),
-                  ],
-                  if (err != null) ErrLine(err!),
-                  const SizedBox(height: 6),
-                  below,
-                ]),
-              ),
-        ],
+        note: err == null && !register
+            ? null
+            : Column(children: [
+                if (register)
+                  const Text('Only once. The numbers of your face are saved on your server, only for attendance.',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.4, color: _soft)),
+                if (err != null) ErrLine(err!),
+              ]),
+        end: below,
       );
 }
 
@@ -807,7 +790,7 @@ class _DonePageState extends State<DonePage> {
                 duration: const Duration(milliseconds: 700),
                 curve: Curves.elasticOut,
                 builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                child: widget.pic != null ? TickPhoto(widget.pic!, color: col) : Container(
+                child: widget.pic != null ? TickPhoto(widget.pic!, color: col, size: 196) : Container(
                   width: 128,
                   height: 128,
                   padding: const EdgeInsets.all(12),

@@ -122,25 +122,13 @@ class _LockPageState extends State<LockPage> {
     final who = cloud.owner ? ownerName() : '${cloud.name ?? ''}';
     return PopScope(
       canPop: open,
-      child: BluePage(white: true, back: false, high: 156, face: roundFace(!cloud.owner), children: [
-        Panel(
-          flat: true,
-          pad: const EdgeInsets.fromLTRB(20, 62, 20, 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(who,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-            const SizedBox(height: 16),
-            ScanTap(_scan),
-            const SizedBox(height: 6),
-            TextButton(
-                onPressed: _email,
-                child: const Text('Email', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
-          ]),
-        ),
-      ]),
+      child: FacePage(
+        back: false,
+        name: who,
+        onScan: _scan,
+        end: TextButton(
+            onPressed: _email, child: const Text('Email', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
+      ),
     );
   }
 }

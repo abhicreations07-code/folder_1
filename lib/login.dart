@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -57,75 +59,95 @@ class WhoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget one(bool staff, String t, String sub) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.only(bottom: 18),
           child: Material(
             color: Colors.white,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFDDE4F0), width: 1.6)),
+            elevation: 10,
+            shadowColor: const Color(0x400B2A6B),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: const BorderSide(color: Color(0xFFEDF1F8))),
             child: InkWell(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(28),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(staff: staff))),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
                 child: Row(children: [
-                  roundFace(staff, size: 84, frame: false),
+                  roundFace(staff, size: 88, frame: false),
                   const SizedBox(width: 17),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                      Text(t, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.3, color: C.nv)),
                       const SizedBox(height: 1),
                       if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
                     ]),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 28, color: C.nv),
+                  const CircleAvatar(
+                      radius: 19, backgroundColor: Color(0xFFEAF0FD), child: Icon(Icons.arrow_forward_rounded, size: 21, color: C.nv)),
                 ]),
               ),
             ),
           ),
         );
-    return BluePage(
-      white: true,
-      high: 226,
-      back: Navigator.canPop(context),
-      head: Padding(
-          padding: const EdgeInsets.only(top: 14), child: Image.asset('assets/img/logo.png', height: 92, fit: BoxFit.contain)),
-      children: [
-        Panel(
-          flat: true,
-          pad: const EdgeInsets.fromLTRB(18, 26, 18, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Who are you?', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
-            const SizedBox(height: 18),
-            one(false, 'Owner login', 'For daily attendance'),
-            one(true, 'Staff login', 'For daily attendance'),
-          ]),
-        ),
-        if (!Navigator.canPop(context))
-          ListenableBuilder(
-            listenable: Store.i,
-            builder: (_, __) => cloud.hadApp || Store.i.bills.isNotEmpty
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: TextButton(
-                        onPressed: () async {
-                          await cloud.openPlain();
-                          if (context.mounted) goStart(context);
-                        },
-                        child: const Text('Open without login',
-                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.v))),
-                  )
-                : const SizedBox(),
+    final q = MediaQuery.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: darkIcons,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (_, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      SizedBox(
+                          height: 60,
+                          child: Navigator.canPop(context)
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: IconButton(
+                                      onPressed: () => Navigator.maybePop(context),
+                                      icon: const Icon(Icons.arrow_back_rounded, color: C.nv)))
+                              : null),
+                      const Spacer(flex: 2),
+                      Image.asset('assets/img/logo.png', height: min(118, q.size.height * .14), fit: BoxFit.contain),
+                      const Spacer(flex: 3),
+                      const SizedBox(height: 20),
+                      const Text('Who are you?',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.7)),
+                      const SizedBox(height: 24),
+                      one(false, 'Owner login', 'For daily attendance'),
+                      one(true, 'Staff login', 'For daily attendance'),
+                      const Spacer(flex: 4),
+                      if (!Navigator.canPop(context))
+                        ListenableBuilder(
+                          listenable: Store.i,
+                          builder: (_, __) => cloud.hadApp || Store.i.bills.isNotEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 14),
+                                  child: TextButton(
+                                      onPressed: () async {
+                                        await cloud.openPlain();
+                                        if (context.mounted) goStart(context);
+                                      },
+                                      child: const Text('Open without login',
+                                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.v))),
+                                )
+                              : const SizedBox(),
+                        ),
+                      const SizedBox(height: 14),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           ),
-      ],
+        ),
+      ),
     );
   }
-}
-
-/// The big round button for the daily login and logout: the face says who it is.
-class FaceStart extends StatelessWidget {
-  const FaceStart({super.key});
-  @override
-  Widget build(BuildContext context) => ScanTap(() => faceAttendance(context));
 }
 
 class OrLine extends StatelessWidget {
@@ -255,12 +277,11 @@ class _LoginPageState extends State<LoginPage> {
     final staff = widget.staff;
     void open(Widget p) => Navigator.push(context, MaterialPageRoute(builder: (_) => p));
     if (!mail) {
-      return _FormPage(staff: staff, title: staff ? 'Staff login' : 'Owner login', children: [
-        const SizedBox(height: 14),
-        const FaceStart(),
-        const SizedBox(height: 12),
+      return FacePage(
+        name: staff ? 'Staff login' : 'Owner login',
+        onScan: () => faceAttendance(context),
         // the two seldom used ways are small words in one line
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        end: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           _word('Email', () => setState(() {
                 mail = true;
                 reg = false;
@@ -277,7 +298,7 @@ class _LoginPageState extends State<LoginPage> {
                           reg = true;
                         })),
         ]),
-      ]);
+      );
     }
     return _FormPage(staff: staff, title: staff ? 'Staff login' : reg ? 'Face registration' : 'Owner login', children: [
       if (reg)
