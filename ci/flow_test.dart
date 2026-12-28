@@ -921,6 +921,10 @@ void main() {
     await tapT(t, 'Login with email');
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'n2_mail');
+    await show(const LoginPage(), 'n2_owner');
+    await tapT(t, 'Face registration');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'n2_reg');
     expect(find.textContaining('Register the owner'), findsNothing);
     Track.i.on = null; // before the staff page
     cloud.role = 'staff';
