@@ -405,7 +405,7 @@ class _ShellState extends State<Shell> {
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 64,
+              height: 71,
               child: Row(children: [
                 _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
                 _nav(Icons.description_outlined, Icons.description_rounded, 'Bills', 1),
@@ -415,7 +415,7 @@ class _ShellState extends State<Shell> {
                     onTap: () => openEditor(context),
                     child: const Align(
                       alignment: Alignment.bottomCenter,
-                      child: Padding(padding: EdgeInsets.only(bottom: 9), child: Text('New bill', style: _navName)),
+                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New bill', style: _navName)),
                     ),
                   ),
                 ),
@@ -457,7 +457,7 @@ class _ShellState extends State<Shell> {
     }
   }
 
-  static const _navName = TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w400, color: Color(0xFF475569));
+  static const _navName = TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w400, color: Color(0xFF475569));
 
   /// One place of the bottom bar: the picture and always its name under it.
   Widget _nav(IconData off, IconData on, String l, int i) {
@@ -470,7 +470,7 @@ class _ShellState extends State<Shell> {
           Icon(sel ? on : off, size: 26, color: sel ? C.nv : const Color(0xFF64748B)),
           const SizedBox(height: 4),
           Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w500, color: C.nv) : _navName),
-          const SizedBox(height: 9),
+          const SizedBox(height: 15),
         ]),
       ),
     );
