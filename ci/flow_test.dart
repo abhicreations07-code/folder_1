@@ -919,7 +919,7 @@ void main() {
       far = im.encodeJpg(all, quality: 92);
     });
     await show(const LoginPage(), 'n2_owner');
-    await tapT(t, 'Login with email');
+    await tapT(t, 'Email');
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'n2_mail');
     await show(const LoginPage(), 'n2_owner');

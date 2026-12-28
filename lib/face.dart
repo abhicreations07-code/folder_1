@@ -477,8 +477,6 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   /// Daily attendance: the camera fills the screen, a frame round the face, and who it is on the card below.
   Widget _wide(BuildContext context) {
     final k = cam, q = MediaQuery.of(context), side = min(min(q.size.width - 26, 420.0), max(200.0, q.size.height - q.padding.vertical - 330)), now = DateTime.now();
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     final h = now.hour % 12 == 0 ? 12 : now.hour % 12, time = '$h:${now.minute.toString().padLeft(2, '0')} ${now.hour < 12 ? 'AM' : 'PM'}';
     final found = done, name = who.isNotEmpty ? who : widget.name;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -504,8 +502,6 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
             const Spacer(flex: 3),
             Text(time,
                 style: const TextStyle(fontSize: 46, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -1.4, color: Color(0xFF0F172A))),
-            Text('${days[now.weekday - 1]}, ${now.day} ${mons[now.month - 1]}',
-                style: const TextStyle(fontSize: 15.5, color: Color(0xFF475569))),
             const Spacer(flex: 3),
             SizedBox(
               child: Center(
@@ -592,25 +588,18 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                       Container(
                         padding: const EdgeInsets.fromLTRB(13, 7, 17, 7),
                         decoration: BoxDecoration(color: const Color(0xFFE7F6EC), borderRadius: BorderRadius.circular(30)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.verified_rounded, size: 21, color: kGreen),
-                          const SizedBox(width: 7),
-                          Text('Face verified  ·  $time', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kGreen)),
+                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.verified_rounded, size: 21, color: kGreen),
+                          SizedBox(width: 7),
+                          Text('Face verified', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kGreen)),
                         ]),
                       )
-                    else if (problem == null)
-                      Text(found ? 'Please wait' : say == 'Scanning' ? 'Hold still' : 'Keep your face inside the circle',
-                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, color: Color(0xFF475569))),
                   ]),
                 ),
               ),
             ),
             const Spacer(flex: 4),
-            Padding(
-              padding: EdgeInsets.only(bottom: 16 + q.padding.bottom),
-              child: const Text('Maniraj Flex & Offset',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: .3, color: Color(0xFF64748B))),
-            ),
+            SizedBox(height: q.padding.bottom),
           ]),
         ]),
       ),
