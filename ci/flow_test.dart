@@ -15,6 +15,7 @@ import 'package:maniraj/update.dart';
 import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
 import 'package:maniraj/editor.dart';
+import 'package:maniraj/cloud.dart';
 import 'package:maniraj/printing.dart';
 
 final key = GlobalKey();
@@ -754,18 +755,51 @@ void main() {
     expect((sc.pixels - sc.maxScrollExtent).abs(), lessThan(1));
     t.view.physicalSize = const Size(1080, 4560);
     await t.pump(const Duration(seconds: 1));
-    await t.drag(find.text('Office Staff'), const Offset(-600, 0));
-    await t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3)).catchError((_) => 0);
+    // the row always rests at one of its two margins
+    final row = t.state<ScrollableState>(find.descendant(of: find.byType(ManageBoxes), matching: find.byType(Scrollable)).first).position;
+    Future<void> swipe(double d) async {
+      final h = await t.startGesture(t.getCenter(find.byType(ManageBoxes)));
+      for (var i = 0; i < 12; i++) {
+        await h.moveBy(Offset(d / 12, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await h.up();
+      for (var i = 0; i < 70; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    await swipe(-90);
+    debugPrint('ROW ${row.pixels} of ${row.maxScrollExtent}');
+    expect((row.pixels - row.maxScrollExtent).abs(), lessThan(1));
+    await swipe(-300);
+    expect((row.pixels - row.maxScrollExtent).abs(), lessThan(1));
+    await swipe(80);
+    expect(row.pixels.abs(), lessThan(1));
+    await swipe(-600);
     await shot(t, 'h2_swipe');
     expect(find.text('Statement'), findsOneWidget);
     t.view.physicalSize = const Size(1080, 2400);
     await t.pump();
+    cloud.role = 'owner';
     await tapT(t, 'Profile');
     await pics(t);
     await shot(t, 'p1_profile');
     await t.drag(find.text('GSTIN'), const Offset(0, -420));
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'p2_profile');
+    await t.drag(find.text('Backup all bills'), const Offset(0, -600));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'p3_profile');
+    expect(find.text('Clear all bills'), findsNothing);
+    expect(find.text('Logout'), findsOneWidget);
+    await tapT(t, 'More options');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Clear all bills'), findsOneWidget);
+    await shot(t, 'p4_more');
+    await t.tapAt(const Offset(200, 60));
+    await t.pump(const Duration(seconds: 1));
+    cloud.role = null;
     await tapT(t, 'Home');
     updater.build = 381;
     updater.news = ['Neat home page', 'Smooth scrolling', 'Names under icons'];

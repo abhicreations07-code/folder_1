@@ -968,7 +968,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
           onSelected: (v) => v == 0 ? _again() : signOutAsk(context),
           itemBuilder: (_) => [
             if (me != null) const PopupMenuItem(value: 0, child: Text('Register face again')),
-            const PopupMenuItem(value: 1, child: Text('Sign out')),
+            const PopupMenuItem(value: 1, child: Text('Logout')),
           ],
         ),
       ];
@@ -988,7 +988,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
                     Text(err!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: C.ink)),
                     const SizedBox(height: 18),
                     BigBtn('Try again', onTap: _load),
-                    TextButton(onPressed: () => signOutAsk(context), child: const Text('Sign out')),
+                    TextButton(onPressed: () => signOutAsk(context), child: const Text('Logout')),
                   ])),
         ),
       );

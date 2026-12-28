@@ -1291,11 +1291,11 @@ class _ProfileTabState extends State<ProfileTab> {
 
   /// One detail: a white box on a soft light shadow, its name small inside it.
   Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false, IconData? ic}) => Container(
-        margin: const EdgeInsets.only(bottom: 13),
+        margin: const EdgeInsets.only(bottom: 7),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          boxShadow: const [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 13, offset: Offset(0, 4))],
+          boxShadow: const [BoxShadow(color: Color(0x1C0B2A6B), blurRadius: 9, offset: Offset(0, 2))],
         ),
         child: TextField(
           controller: c,
@@ -1426,7 +1426,7 @@ class _ProfileTabState extends State<ProfileTab> {
       builder: (c) => AlertDialog(
         title: const Text('Clear all bills?'),
         content: Text('All ${st.bills.length} bills will be removed from the app. Take a backup first. '
-            'You can undo this from Profile until you clear again.'),
+            'You can undo this from Profile, More options, until you clear again.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           FilledButton(
@@ -1448,12 +1448,12 @@ class _ProfileTabState extends State<ProfileTab> {
     final yb = st.bills.where((b) => b.billDate.startsWith(yr));
     final yamt = yb.fold<double>(0, (s, b) => s + b.t.grand);
     Widget box(String t, List<Widget> ch) => Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(14),
           decoration: cardDeco(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 9),
             ...ch,
           ]),
         );
@@ -1469,6 +1469,35 @@ class _ProfileTabState extends State<ProfileTab> {
           title: Text(t, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c == C.nv ? C.ink : c)),
           subtitle: Text(sub, style: const TextStyle(fontSize: 12, color: C.mute)),
           trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+        );
+    void more() => showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.white,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          builder: (c) {
+            void then(VoidCallback f) {
+              Navigator.pop(c);
+              f();
+            }
+
+            return SafeArea(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                    padding: EdgeInsets.fromLTRB(18, 20, 18, 6),
+                    child: Text('More options', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv))),
+                tile(Icons.settings_backup_restore_rounded, 'Restore from backup', 'Bring bills back from a backup file', () => then(_restore)),
+                if (st.hasCleared)
+                  tile(Icons.undo_rounded, 'Undo last clear', 'Bring back the bills you cleared', () => then(() async {
+                        final n = await st.undoClear();
+                        if (context.mounted) toast(context, '$n bills brought back');
+                      })),
+                tile(Icons.delete_sweep_outlined, 'Clear all bills', st.bills.isEmpty ? 'No bills on this phone' : 'Remove every bill from this phone',
+                    st.bills.isEmpty ? null : () => then(_clear),
+                    c: C.red),
+                const SizedBox(height: 12),
+              ]),
+            );
+          },
         );
     return Column(children: [
       Padding(
@@ -1576,6 +1605,7 @@ class _ProfileTabState extends State<ProfileTab> {
           _f('Cell', ph, kb: TextInputType.phone, bold: true, ic: Icons.call_outlined),
           _f('GSTIN', gs, ic: Icons.receipt_long_outlined),
           _f('Email', ml, kb: TextInputType.emailAddress, ic: Icons.mail_outline_rounded),
+          const SizedBox(height: 4),
           PrimaryBtn('Save details', onTap: _save, color: dirty ? C.v : C.nv),
           const SizedBox(height: 6),
           const Text('Printed at the top of every bill PDF.', style: TextStyle(fontSize: 11.5, color: C.mute)),
@@ -1596,7 +1626,7 @@ class _ProfileTabState extends State<ProfileTab> {
           PrimaryBtn('Upload signature photo', onTap: _upload, outline: true),
         ]),
         Container(
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: 8),
           decoration: cardDeco(24),
           clipBehavior: Clip.antiAlias,
           child: Material(
@@ -1629,26 +1659,23 @@ class _ProfileTabState extends State<ProfileTab> {
                       ? cloud.sync()
                       : Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()))),
               const Divider(height: 1, indent: 66, color: C.line),
-              if (cloud.owner) ...[
-                tile(Icons.logout_rounded, 'Sign out', 'Bills stay safe on this phone and on the server', () => signOutAsk(context)),
-                const Divider(height: 1, indent: 66, color: C.line),
-              ],
-              tile(Icons.settings_backup_restore_rounded, 'Restore from backup', 'Bring bills back from a backup file', _restore),
-              if (st.hasCleared) ...[
-                const Divider(height: 1, indent: 66, color: C.line),
-                tile(Icons.undo_rounded, 'Undo last clear', 'Bring back the bills you cleared', () async {
-                  final n = await st.undoClear();
-                  if (context.mounted) toast(context, '$n bills brought back');
-                }),
-              ],
-              const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.system_update_rounded, 'App update', updater.ready ? 'New update ready · tap to update' : 'Version 2.0.$kBuild · tap to check',
                   () => updater.tapped(context)),
               const Divider(height: 1, indent: 66, color: C.line),
-              tile(Icons.delete_sweep_outlined, 'Clear all bills', 'Remove every bill from this phone',
-                  st.bills.isEmpty ? null : _clear,
-                  c: C.red),
+              // what is seldom needed, and must not be pressed by mistake, is one step further inside
+              tile(Icons.tune_rounded, 'More options', 'Restore, clear all bills', more),
             ]),
+          ),
+        ),
+        Container(
+          decoration: cardDeco(24),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.white,
+            child: cloud.owner
+                ? tile(Icons.logout_rounded, 'Logout', 'Bills stay safe on this phone and on the server', () => signOutAsk(context), c: C.red)
+                : tile(Icons.login_rounded, 'Login', 'To keep your bills on the server',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()))),
           ),
         ),
         const SizedBox(height: 16),
@@ -2157,7 +2184,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                     child: ListView.separated(
                       controller: _sc,
                       scrollDirection: Axis.horizontal,
-                      physics: const SoftEnds(),
+                      physics: const TwoStops(),
                       padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(width: gap),
