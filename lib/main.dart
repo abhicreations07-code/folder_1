@@ -408,9 +408,9 @@ class _ShellState extends State<Shell> {
         ),
       ),
       bottomNavigationBar: Stack(clipBehavior: Clip.none, children: [
-        Positioned(left: 0, right: 0, top: -4, height: 5, child: CustomPaint(painter: _ArcLine())),
         Container(
-          color: Colors.white,
+          // straight from side to side
+          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFC3D0E6), width: 1.2))),
           child: SafeArea(
             top: false,
             child: SizedBox(
@@ -484,31 +484,6 @@ class _ShellState extends State<Shell> {
       ),
     );
   }
-}
-
-class _ArcLine extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    const rise = 4.0;
-    final r = (w * w / 4 + rise * rise) / (2 * rise);
-    final arc = Path()
-      ..moveTo(0, h)
-      ..arcToPoint(Offset(w, h), radius: Radius.circular(r), clockwise: true);
-    canvas.drawPath(Path.from(arc)..lineTo(w, h + 1)..lineTo(0, h + 1)..close(), Paint()..color = Colors.white);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..isAntiAlias = true
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF105A99), Color(0xFF1372C6), Color(0xFF1262A8), Color(0xFFBFD2F5), Color(0xFFE3EBF8), Color(0xFFE3EBF8)],
-        stops: [0, .06, .22, .32, .42, 1],
-      ).createShader(Offset.zero & size);
-    canvas.drawPath(arc, paint);
-  }
-
-  @override
-  bool shouldRepaint(_ArcLine o) => false;
 }
 
 class _TeluguTitle extends StatelessWidget {

@@ -503,6 +503,21 @@ class OldMonthsPage extends StatelessWidget {
   }
 }
 
+/// Leaves the account on this phone; always in sight, not only in the menu.
+Widget logoutBtn(BuildContext context) => SizedBox(
+      height: 52,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: C.red,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: Color(0xFFF3C6C6), width: 1.4),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+        onPressed: () => signOutAsk(context),
+        icon: const Icon(Icons.logout_rounded, size: 21),
+        label: const Text('Logout', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      ),
+    );
+
 Widget _go(BuildContext context, String t, Widget Function() page, {String note = '', bool last = false}) => InkWell(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
       child: Container(
@@ -1048,6 +1063,8 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
           if (err != null) ErrLine(err!),
         ]),
       ),
+      const SizedBox(height: 14),
+      logoutBtn(context),
     ]);
   }
 
@@ -1195,6 +1212,8 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
             ]),
           ),
         ],
+        const SizedBox(height: 14),
+        logoutBtn(context),
       ],
     );
   }
