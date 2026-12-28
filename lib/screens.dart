@@ -157,7 +157,7 @@ class _HomeTabState extends State<HomeTab> {
       color: C.nv,
       edgeOffset: 70, // under the name row
       onRefresh: () => refreshAll(context),
-      child: Stack(children: [
+      child: Stack(clipBehavior: Clip.none, children: [
       CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
       // Nothing stays on the way: the name row goes up under the clock too.
       if (widget.header != null)
@@ -173,8 +173,8 @@ class _HomeTabState extends State<HomeTab> {
           Positioned(
             left: 0,
             right: 0,
-            top: 0,
-            height: 98,
+            top: -2, // under the name row's edge, so no thin line shows between them
+            height: 100,
             child: Container(
               decoration: blue.copyWith(borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
             ),
@@ -261,12 +261,13 @@ class _HomeTabState extends State<HomeTab> {
         ),
       ),
     ]),
+      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Color(0xFF0F2A78))), // no thin line under the clock
       // what goes under the clock melts into its blue, without a hard line
       Positioned(
         left: 0,
         right: 0,
         top: 0,
-        height: 18,
+        height: 13,
         child: IgnorePointer(
           child: ListenableBuilder(
             listenable: _sc,
@@ -279,7 +280,7 @@ class _HomeTabState extends State<HomeTab> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: const [0, .35, 1],
-                    colors: [for (final x in const [.85, .4, 0.0]) const Color(0xFF0F2A78).withValues(alpha: x * u)],
+                    colors: [for (final x in const [.7, .28, 0.0]) const Color(0xFF0F2A78).withValues(alpha: x * u)],
                   ),
                 ),
               );
