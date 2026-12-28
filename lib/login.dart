@@ -99,25 +99,27 @@ class WhoPage extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 22),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       SizedBox(
-                        height: 48,
-                        child: Stack(alignment: Alignment.center, children: [
-                          Text(longDay(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
-                          if (Navigator.canPop(context))
-                            Align(
-                                alignment: Alignment.centerLeft,
-                                child: IconButton(
-                                    onPressed: () => Navigator.maybePop(context),
-                                    icon: const Icon(Icons.arrow_back_rounded, color: C.nv))),
-                        ]),
-                      ),
+                          height: 48,
+                          child: Navigator.canPop(context)
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: IconButton(
+                                      onPressed: () => Navigator.maybePop(context),
+                                      icon: const Icon(Icons.arrow_back_rounded, color: C.nv)))
+                              : null),
+                      const Spacer(flex: 4),
+                      // the greeting belongs to the boxes, close above them
+                      Text(longDay(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                      const SizedBox(height: 3),
                       Text(hello(),
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.8)),
-                      const Spacer(flex: 3),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 26),
                       one(false, 'Owner login', 'For daily attendance'),
                       one(true, 'Staff login', 'For daily attendance'),
-                      const Spacer(flex: 4),
+                      const Spacer(flex: 5),
                       if (!Navigator.canPop(context))
                         ListenableBuilder(
                           listenable: Store.i,
