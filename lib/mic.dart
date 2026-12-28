@@ -186,7 +186,7 @@ class MicForm extends StatelessWidget {
             ),
       ]),
       _part('Battery, driver, fuel', of((n) => const ['Battery rent', 'Driver bata', 'Fuel'].contains(n)), [
-        _row([_f('bat', 'Battery ₹/day', hint: '0'), _f('drv', 'Driver bata ₹/day', hint: '0')]),
+        _row([_f('bat', 'Battery ₹/day', hint: '0'), _f('drv', 'Driver ₹/day', hint: '0')]),
         _row([_f('fuel', 'Fuel (₹) optional')]),
       ]),
       _part('Add charges', it.ch.fold(0.0, (a, c) => a + c.amount), extra),

@@ -897,7 +897,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             Row(children: [
               for (final (i, k) in [for (final k in _word.keys) if (_on(k)) k].indexed) ...[
                 if (i > 0) const SizedBox(width: 9),
-                Expanded(child: _addBtn('Add ${_word[k]!.toLowerCase()}', () => _next(k))),
+                Expanded(
+                    child: _addBtn(
+                        _word.keys.where(_on).length > 2 ? _word[k]! : 'Add ${_word[k]!.toLowerCase()}', () => _next(k))),
               ],
             ]),
           const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
@@ -1380,9 +1382,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Widget _addBtn(String l, VoidCallback on) => OutlinedButton.icon(
         onPressed: on,
         icon: const Icon(Icons.add_rounded, size: 20),
-        label: Text(l, style: const TextStyle(fontWeight: FontWeight.w700)),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(l, style: const TextStyle(fontWeight: FontWeight.w700))),
         style: OutlinedButton.styleFrom(
           foregroundColor: C.v,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           minimumSize: const Size.fromHeight(48),
           side: const BorderSide(color: C.v, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

@@ -239,7 +239,7 @@ void main() {
     await see(t, find.text('Side 1 flex'));
     await shot(t, 'b2_sides');
     await type(t, 'Battery ₹/day', '150');
-    await type(t, 'Driver bata ₹/day', '200');
+    await type(t, 'Driver ₹/day', '200');
     await type(t, 'Fuel (₹) optional', '500');
     await tapT(t, '+ Add charge');
     await shot(t, 'b3_pick');

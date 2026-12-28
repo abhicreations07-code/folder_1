@@ -12,11 +12,11 @@ import 'login.dart';
 import 'screens.dart';
 import 'sheets.dart';
 import 'ui.dart';
-import 'workers.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
 import 'update.dart';
+import 'editor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +28,7 @@ Future<void> main() async {
   final today = todayStr();
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);
-  updater.splash = firstOpenToday;
+  
   runApp(const ManirajApp());
   cloud.start();
   updater.start();
@@ -44,7 +44,7 @@ class ManirajApp extends StatelessWidget {
         navigatorKey: updNav,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: firstOpenToday ? const Splash() : startPage(),
+        home: EditorPage(isNew: true, bill: smokeBill()),
       );
 }
 
@@ -435,10 +435,6 @@ class _ShellState extends State<Shell> {
     final n = DateTime.now();
     final d = todayStr();
     final hm = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}';
-    if (hm == '10:30' && cloud.owner && n.weekday != DateTime.sunday && _spoken.add('staff$d')) {
-      final no = ws.list.where((w) => w.code.isNotEmpty && w.came(d) == null && w.att[d] == null).map((w) => w.name).toList();
-      if (no.isNotEmpty && mounted) toast(context, 'Not come yet: ${no.join(', ')}');
-    }
     for (final b in Store.i.bills) {
       if (b.done || b.dDate != d || b.dTime != hm || _spoken.contains(b.id)) continue;
       _spoken.add(b.id);
@@ -537,4 +533,35 @@ class _TeluguTitle extends StatelessWidget {
           ),
         ]);
   }
+}
+
+Bill smokeBill() {
+  // bills saved by the earlier app must keep their total
+  for (final m in [
+    {'id': 'a', 'design': '300', 'dQty': '2', 'dName': 'B (Star Flex)', 'dSize': '8 x 4', 'iron': '100', 'other': '50',
+      'items': [{'d': 'Flex Banner', 'sz': '10 x 6', 'r': '900', 'q': '1', 'u': 'pc', 'm': 'A'}, {'d': 'Star Flex', 'sz': '8 x 4', 'r': '640', 'q': '2', 'u': 'pc', 'm': 'B'}],
+      'charges': [{'t': 'Sticks rent', 'q': '10', 'r': '20', 'd': '2', 'm': 'B'}, {'t': 'Transport', 'q': '2', 'r': '75'}, {'t': 'Fitting', 'q': '1', 'r': '400', 'm': 'A (Flex Banner)'}]},
+    {'id': 'b', 'flexOn': false, 'design': '500', 'items': [{'d': 'x', 'sz': '1 x 1', 'r': '5', 'u': 'pc'}], 'charges': [{'t': 'Rent', 'q': '3', 'r': '10'}]},
+    {'id': 'c', 'flexOn': false, 'offOn': true, 'design': '250', 'items': [{'d': 'Cards', 'k': 'offset', 'r': '2', 'q': '1000'}]},
+  ]) {
+    final b = Bill.fromJson(m);
+    final a = b.t.sub;
+    b.tidy();
+    final c = b.copy();
+    print('RES ${m['id']} $a ${b.t.sub} ${c.t.sub} items=${c.items.map((i) => '${i.dz}/${i.dp}/${i.ch.map((x) => x.t)}').toList()} bill=${c.charges.map((x) => x.t).toList()}');
+  }
+  final b = Store.i.newBill();
+  Store.i.shop.pay = 'payment instructions\nTEST NAME\nA/c 000000000000\nIFSC code TEST0000000\nTEST BANK\nTEST BRANCH.';
+  b.occasion = 'Birthday';
+  b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500';
+  b.items
+    ..clear()
+    ..add(Item(d: 'Flex Banner', sz: '10 x 5', r: '500', q: '1', m: 'Birthday - Ravi', dp: '300', ch: [Charge(r: '1500'), Charge(t: 'Sticks rent', q: '10', r: '20', d: '2')]))
+    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి', ch: [Charge(t: 'Gumming', q: '2', r: '100'), Charge(t: 'Transport', r: '200')]));
+  b.items.add(Item(k: 'offset', d: 'Bill Books', m: 'Sri Sai Medicals', sz: 'A4', q: '10', r: '180', o: {'copy': '1 + 1', 'sets': '50', 'no': '101', 'col': 'Single colour'}));
+  b.items.add(Item(k: 'mic', d: micName, m: 'షాప్ ఓపెనింగ్ - సాయి', o: {'voice':'Male','mins':'2','vr':'500','pf':'MP3','pq':'1','pr':'300','ad':'3','ar':'700','sides':'3','sr':'500','s1z':'4 x 3','s1r':'300','s1d':'200','s2z':'4 x 3','s2r':'300','bat':'150','drv':'200','fuel':'500'}, ch: [Charge(t:'Fitting', r:'300')]));
+  b.micOn = true;
+  b.offOn = true;
+  b.charges.clear();
+  return b;
 }
