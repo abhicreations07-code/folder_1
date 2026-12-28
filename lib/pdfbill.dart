@@ -11,7 +11,7 @@ import 'data.dart';
 
 class _F {
   static pw.Font? r, m, s, b, x, k;
-  static pw.MemoryImage? printer, sig0, auto;
+  static pw.MemoryImage? printer, sig0, auto, autoP;
   static Future<void> load() async {
     if (r != null) return;
     Future<pw.Font> f(String n) async => pw.Font.ttf(await rootBundle.load('assets/fonts/$n.ttf'));
@@ -23,6 +23,7 @@ class _F {
     k = await f('Inter-Black');
     printer = pw.MemoryImage((await rootBundle.load('assets/img/printer.jpg')).buffer.asUint8List());
     auto = pw.MemoryImage((await rootBundle.load('assets/img/auto.png')).buffer.asUint8List());
+    autoP = pw.MemoryImage((await rootBundle.load('assets/img/k_autop.png')).buffer.asUint8List());
     sig0 = pw.MemoryImage((await rootBundle.load('assets/img/signature.png')).buffer.asUint8List());
   }
 }
@@ -36,13 +37,13 @@ final _vl = PdfColor.fromHex('#8FA0C0'); // lines inside the table
 final _soft = PdfColor.fromHex('#F8FAFC');
 final _deep = PdfColor.fromHex('#0B5226');
 
-/// Amount with Indian commas (₹1,25,000.00). Only the bill uses them, the app screens do not.
+/// Amount with Indian commas (₹1,25,000). Only the bill uses them, the app screens do not.
 String _rs(double v) {
   final p = inr(v.abs()).replaceAll(RegExp(r'[₹,]'), '').split('.');
   final n = p[0];
   final tail = n.length <= 3 ? n : n.substring(n.length - 3);
   final head = n.length <= 3 ? '' : n.substring(0, n.length - 3).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
-  return '₹${v < 0 ? '-' : ''}${head.isEmpty ? '' : '$head,'}$tail.${p[1]}';
+  return '₹${v < 0 ? '-' : ''}${head.isEmpty ? '' : '$head,'}$tail${p.length > 1 ? '.${p[1]}' : ''}';
 }
 
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
@@ -129,7 +130,8 @@ class _FillPage extends pw.SingleChildWidget {
   }
 }
 
-Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
+/// [kind]: only this kind of work is on it ([Bill.only]), so nothing is said about advance and balance.
+Future<Uint8List> buildBillPdf(Bill b, Shop shop, {String kind = ''}) async {
   await _F.load();
   const tw = 150.0; // room for a Telugu name in PARTICULARS
   final tel = <String, (Uint8List, double, double)?>{};
@@ -276,14 +278,14 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
     line(
         '${++n}',
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-          pw.Image(_F.auto!, width: 26),
+          pw.Image(it.auto ? _F.autoP! : _F.auto!, width: 26),
           pw.SizedBox(width: 7),
           pw.Expanded(
               child: it.m.trim().isEmpty
-                  ? name('', micName)
+                  ? name('', it.d)
                   : pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       name(it.m.trim(), ''),
-                      pw.Text(micName, style: _t(9.4, c: _g5)),
+                      pw.Text(it.d, style: _t(9.4, c: _g5)),
                     ])),
         ]),
         txt(''),
@@ -293,10 +295,10 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
         more: true);
     final parts = [
       for (final l in it.micLines)
-        (l.name == 'Fuel' ? 'Fuel charges' : l.name, l.detail, l.flex == null ? txt('—') : dim(l.flex!), l.qty, l.rate, l.amount),
+        (l.name == 'Fuel' ? 'Fuel charges' : l.name, l.detail, l.flex == null ? txt('') : dim(l.flex!), l.qty, l.rate, l.amount),
       for (final c in it.ch)
         if (c.amount > 0)
-          (micCharge(c.t), c.m.trim(), c.hasSize && c.sz.trim().isNotEmpty ? dim(Item(sz: c.sz)) : txt('—'), qtyOf(c), numOf(c.r), c.amount),
+          (c.perDay ? nameOf(c) : micCharge(c.t), c.m.trim(), c.hasSize && c.sz.trim().isNotEmpty ? dim(Item(sz: c.sz)) : txt(''), qtyOf(c), numOf(c.r), c.amount),
     ];
     for (var k = 0; k < parts.length; k++) {
       final (l, d, sz, q, r, a) = parts[k];
@@ -310,7 +312,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
             color: PdfColor.fromHex('#EAF0FF'), border: pw.Border(top: pw.BorderSide(color: _vl, width: .7))),
         children: [
           c('', pw.Alignment.center),
-          c('Mic announcement total', pw.Alignment.centerLeft),
+          c('${it.d} total', pw.Alignment.centerLeft),
           for (var k = 0; k < 3; k++) c('', pw.Alignment.center),
           c(_rs(it.total), pw.Alignment.centerRight),
         ]));
@@ -320,30 +322,37 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
   for (final it in [
     ...b.items.where((i) => i.isFlex),
     ...b.items.where((i) => i.offset),
-    ...b.items.where((i) => i.mic)
+    ...b.items.where((i) => i.mic),
+    ...b.items.where((i) => i.auto)
   ]) {
     if (!it.isFlex && !flexDone) {
       flexDone = true;
       flexTotal();
     }
     if (!b.useItem(it)) continue;
-    if (it.mic) {
+    if (it.parts) {
       if (it.total > 0) micWork(it);
       continue;
     }
     final blank = it.sz.trim().isEmpty && it.d.trim().isEmpty && numOf(it.r) == 0 && (it.offset ? numOf(it.q) == 0 : true);
     if (blank && it.total == 0) continue;
     // the flex, its design and its charges, all under one number
+    // the size is said once, beside the flex; a design or charge says it only when its own is another
+    pw.Widget own(String sz) {
+      final x = Item(sz: sz);
+      return it.offset || sz.trim().isEmpty || (!blank && x.w == it.w && x.h == it.h) ? txt('') : dim(x);
+    }
+
     final subs = [
       if (it.design > 0)
-        ('Design charges', '', it.offset ? txt('—') : dim(Item(sz: it.designSize)), '1', it.design, it.design),
+        ('Design charges', '', own(it.designSize), '1', it.design, it.design),
       if (it.con)
         for (final c in it.ch)
           if (c.amount > 0)
             (
               nameOf(c),
               c.m.trim(),
-              c.hasSize && !it.offset ? dim(Item(sz: c.sz.trim().isEmpty ? it.sz : c.sz)) : txt('—'),
+              c.hasSize ? own(c.sz) : txt(''),
               qtyOf(c),
               numOf(c.r),
               c.amount
@@ -522,6 +531,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                 if (!b.estimate) ...[
                   pw.Text('Bill No. ', style: _t(11, f: _F.b, c: _brand)),
                   pw.Text(b.billNo, style: _t(14, f: _F.x, c: _brand)),
+                  if (kind.isNotEmpty) pw.Text('  (${kinds[kind]})', style: _t(10.5, f: _F.s, c: _brand)),
                   pw.SizedBox(width: 16),
                 ],
                 pw.Text('Date ', style: _t(11, f: _F.s)),
@@ -648,7 +658,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
               pw.Expanded(
                 child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                   () {
-                    final showBal = !b.estimate && t.bal > 0;
+                    final showBal = !b.estimate && kind.isEmpty && t.bal > 0;
                     final amt = showBal ? t.bal : t.grand;
                     return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.SizedBox(height: 6),
@@ -692,7 +702,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
                         totRow('Sub total', _rs(t.sub), lineUnder: b.gstOn),
                         if (b.gstOn) totRow('SGST ${trimNum(t.rate)}%', _rs(t.gst / 2), lineUnder: true),
                         if (b.gstOn) totRow('CGST ${trimNum(t.rate)}%', _rs(t.gst / 2)),
-                        if (b.estimate)
+                        if (b.estimate || kind.isNotEmpty)
                           totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white, big: true)
                         else ...[
                           totRow('Total amount', _rs(t.grand), bg: _nv, fc: PdfColors.white),
@@ -776,7 +786,7 @@ Future<Uint8List> buildBillPdf(Bill b, Shop shop) async {
 }
 
 
-String billFileName(Bill b) {
-  final n = 'Maniraj ${b.estimate ? 'Estimate' : 'Bill ${b.billNo}'} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
+String billFileName(Bill b, [String kind = '']) {
+  final n = 'Maniraj ${b.estimate ? 'Estimate' : 'Bill ${b.billNo}'} ${kinds[kind] ?? ''} ${b.cName}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
   return '${n.replaceAll(RegExp(r'\s+'), ' ')}.pdf';
 }

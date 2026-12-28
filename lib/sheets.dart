@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data.dart';
 import 'editor.dart';
+import 'newbill.dart';
 import 'ui.dart';
 
 Store get st => Store.i;
@@ -17,7 +18,7 @@ Future<void> openDraft(BuildContext context, Draft d) async {
 Future<void> openEditor(BuildContext context, {Bill? bill}) async {
   final isNew = bill == null;
   await Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => EditorPage(bill: bill ?? st.newBill(), isNew: isNew),
+    builder: (_) => isNew ? const NewBillPage() : EditorPage(bill: bill, isNew: false),
   ));
 }
 

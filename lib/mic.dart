@@ -141,8 +141,9 @@ class MicForm extends StatelessWidget {
         textCapitalization: TextCapitalization.sentences,
         autocorrect: false,
         enableSuggestions: false,
-        decoration: _dec('Announcement for', 'Sri Sai Medicals - Opening'),
+        decoration: _dec(it.auto ? 'Publicity for' : 'Announcement for', 'Sri Sai Medicals - Opening'),
       ),
+      if (it.auto) _row([_f('aq', 'Autos', hint: '1'), _f('ad', 'Days', hint: '1')]) else ...[
       _part('Voice recording', of((n) => n == 'Voice recording'), [
         _pick(const [('Male', 'Male'), ('Female', 'Female'), ('Both', 'Both')], it.o['voice'] ?? '', (v) => _put('voice', v)),
         _row([_f('mins', 'Time (minutes)', hint: '2'), _f('vr', 'Price (₹)', hint: '0')]),
@@ -153,6 +154,7 @@ class MicForm extends StatelessWidget {
       _part('Auto rent per day', of((n) => n == 'Auto rent'), [
         _row([_f('aq', 'Autos', hint: '1'), _f('ad', 'Days', hint: '1'), _f('ar', '₹ / day', hint: '0')]),
       ]),
+      ],
       _part('Auto frame setup', of((n) => n.startsWith('Auto f')), [
         _small('How many sides?'),
         _pick([
@@ -166,8 +168,11 @@ class MicForm extends StatelessWidget {
         _pick(const [('0', 'Rent'), ('1', 'Own')], it.micOwn ? '1' : '0', (v) => _put('own', v)),
         if (it.micOwn)
           _row([_f('sp', 'Setup price (₹)', hint: '0')])
+        else if (it.auto)
+          _row([_f('sr', 'Setup rent ₹/day', hint: '0')])
         else
           _row([_f('sd', 'Days', hint: trimNum(it.micDays)), _f('sr', 'Setup rent ₹/day', hint: '0')]),
+        if (it.auto && it.autos > 1) _small('For ${trimNum(it.autos)} autos${it.micOwn ? '' : ' × ${trimNum(it.micDays)} days'}'),
         if (it.micFlex)
           for (var n = 1; n <= sides; n++)
             Container(
@@ -180,12 +185,12 @@ class MicForm extends StatelessWidget {
                   border: Border.all(color: const Color(0xFFDDE4F0))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _head('Side $n flex', it.sideFlex(n).amount + it.sideFlex(n).design, 14.5),
-                _row([_f('s${n}z', 'Size (ft)', hint: '4 x 3', text: true), _f('s${n}q', 'Qty', hint: '1')]),
+                _row([_f('s${n}z', 'Size (ft)', hint: '4 x 3', text: true), _f('s${n}q', 'Qty', hint: it.auto ? trimNum(it.autos) : '1')]),
                 _row([_f('s${n}r', 'Price (₹)', hint: '0'), _f('s${n}d', 'Design (₹)')]),
               ]),
             ),
       ]),
-      _part('Battery, driver, fuel', of((n) => const ['Battery rent', 'Driver bata', 'Fuel'].contains(n)), [
+      if (it.mic) _part('Battery, driver, fuel', of((n) => const ['Battery rent', 'Driver bata', 'Fuel'].contains(n)), [
         _row([_f('bat', 'Battery ₹/day', hint: '0'), _f('drv', 'Driver ₹/day', hint: '0')]),
         _row([_f('fuel', 'Fuel (₹) optional')]),
       ]),

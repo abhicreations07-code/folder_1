@@ -69,7 +69,8 @@ String inr(double v) {
   final r = (a * 100).round();
   final whole = r ~/ 100;
   final paise = (r % 100).toString().padLeft(2, '0');
-  return '₹${neg ? '-' : ''}${_group(whole)}.$paise';
+  // paise only when there are some: ₹124, ₹124.50
+  return '₹${neg ? '-' : ''}${_group(whole)}${r % 100 == 0 ? '' : '.$paise'}';
 }
 
 String trimNum(double v) {
@@ -118,7 +119,7 @@ class Item {
   Map<String, String> o;
   Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch, Map<String, String>? o})
       : don = don ?? dp.isNotEmpty,
-        con = k == 'mic' || (con ?? (ch ?? const []).isNotEmpty),
+        con = k == 'mic' || k == 'auto' || (con ?? (ch ?? const []).isNotEmpty),
         ch = ch ?? [],
         o = o ?? {};
   bool get perSqft => !offset && u == 'sq';
@@ -127,7 +128,9 @@ class Item {
   double get pieces => offset || perSqft || q.trim().isEmpty ? 1 : numOf(q);
   bool get offset => k == 'offset';
   bool get mic => k == 'mic';
-  bool get isFlex => !offset && !mic;
+  bool get auto => k == 'auto'; // frame and flex on an auto, without the mic
+  bool get parts => mic || auto; // everything typed is in [o]
+  bool get isFlex => !offset && !parts;
 
   double get design => don ? numOf(dp) : 0;
   String get designSize => dz.trim().isEmpty ? sz.trim() : dz.trim();
@@ -137,7 +140,7 @@ class Item {
   double get total => amount + design + charges;
 
   /// Nothing typed in it yet.
-  bool get empty => mic
+  bool get empty => parts
       ? m.trim().isEmpty && total == 0
       : offset
       ? m.trim().isEmpty && numOf(q) == 0 && numOf(r) == 0 && total == 0
@@ -167,34 +170,40 @@ class Item {
   double get micDays => _o('ad') > 0 ? _o('ad') : 1;
   bool get micOwn => o['own'] == '1';
   bool get micFlex => o['flex'] != '0';
+  double get autos => _autos;
   int get micSides => min(12, _o('sides').round());
 
   /// Days that the frame setup is out: the auto's days unless something else is typed.
   double get setupDays => _o('sd') > 0 ? _o('sd') : micDays;
 
   /// One flex on the auto, as a work of its own (for its size and its feet).
-  Item sideFlex(int n) => Item(d: 'Flex Banner', sz: o['s${n}z'] ?? '', q: o['s${n}q'] ?? '1', r: o['s${n}r'] ?? '', dp: o['s${n}d'] ?? '');
+  Item sideFlex(int n) => Item(d: 'Flex Banner', sz: o['s${n}z'] ?? '', q: o['s${n}q'] ?? (auto ? trimNum(_autos) : '1'), r: o['s${n}r'] ?? '', dp: o['s${n}d'] ?? '');
 
   List<MicLine> get micLines {
-    if (!mic) return const [];
+    if (!parts) return const [];
     String days(double d) => '${trimNum(d)} ${d == 1 ? 'day' : 'days'}';
     final autos = _autos > 1 ? '${trimNum(_autos)} autos' : '';
     final voice = switch (o['voice']) { 'Both' => 'Male and female voice', null || '' => '', _ => '${o['voice']} voice' };
     final sides = micSides > 0 ? '$micSides ${micSides == 1 ? 'side' : 'sides'}' : '';
+    final many = auto ? _autos : 1.0; // here the frame is paid for every auto
     final l = [
+      if (mic) ...[
       MicLine('Voice recording', [voice, if (_o('mins') > 0) '${trimNum(_o('mins'))} ${_o('mins') == 1 ? 'minute' : 'minutes'}'], '1', _o('vr'), _o('vr')),
       MicLine('Pendrive', [if ((o['pf'] ?? '').isNotEmpty) '${o['pf']} format'], trimNum(max(1, _o('pq'))), _o('pr'), max(1, _o('pq')) * _o('pr')),
       MicLine('Auto rent', [autos], days(micDays), _o('ar'), _autos * micDays * _o('ar')),
+      ],
       micOwn
-          ? MicLine('Auto frame setup', [sides], '1', _o('sp'), _o('sp'))
-          : MicLine('Auto frame setup rent', [sides], days(setupDays), _o('sr'), setupDays * _o('sr')),
+          ? MicLine('Auto frame setup', [sides], trimNum(many), _o('sp'), many * _o('sp'))
+          : MicLine('Auto frame setup rent', [sides, if (auto) autos], days(setupDays), _o('sr'), many * setupDays * _o('sr')),
       if (micFlex)
         for (var n = 1; n <= micSides; n++)
           MicLine('Auto flex, side $n', [if (sideFlex(n).design > 0) 'Design ₹${trimNum(sideFlex(n).design)}'],
               trimNum(sideFlex(n).pieces), numOf(sideFlex(n).r), sideFlex(n).amount + sideFlex(n).design, sideFlex(n)),
+      if (mic) ...[
       MicLine('Battery rent', [autos], days(micDays), _o('bat'), _autos * micDays * _o('bat')),
       MicLine('Driver bata', [autos], days(micDays), _o('drv'), _autos * micDays * _o('drv')),
       MicLine('Fuel', const [], '1', _o('fuel'), _o('fuel')),
+      ],
     ];
     return l.where((x) => x.amount > 0).toList();
   }
@@ -232,8 +241,8 @@ class Item {
   double get amount => lot ? numOf(r) : offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
   // A price for all is also written as a price for one, so that an older app shows the same total.
   // The mic work goes as an offset work with its parts as charges: an older app shows the same total.
-  Map<String, dynamic> toJson() => mic
-      ? {'d': micName, 'sz': '', 'r': '', 'k': 'offset', 'q': '', 'u': 'pc', 'o': o, if (m.isNotEmpty) 'm': m, 'don': false, 'con': true,
+  Map<String, dynamic> toJson() => parts
+      ? {'d': mic ? micName : autoName, 'sz': '', 'r': '', 'k': 'offset', 'q': '', 'u': 'pc', 'o': o, if (m.isNotEmpty) 'm': m, 'don': false, 'con': true,
           'ch': [for (final l in micLines) Charge(t: l.name, r: '${l.amount}').toJson(), for (final c in ch) c.toJson()]}
       : {'d': d, 'sz': sz, 'r': lot && numOf(q) > 0 ? '${numOf(r) / numOf(q)}' : r, 'k': k,
         'q': lot && numOf(q) == 0 ? '1' : q, 'u': lot ? 'pc' : u, if (lot) 'lot': r, if (o.isNotEmpty) 'o': o, if (m.isNotEmpty) 'm': m,
@@ -242,10 +251,11 @@ class Item {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
     final o = {for (final e in ((m['o'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'};
-    if (m['k'] == 'mic' || (m['k'] == 'offset' && m['d'] == micName)) {
+    if (m['k'] == 'offset' && (m['d'] == micName || m['d'] == autoName)) {
+      final mic = m['d'] == micName;
       return Item(
-          k: 'mic', d: micName, m: (m['m'] ?? '').toString(), o: o,
-          ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).where((c) => !MicLine.owns(c.t)).toList());
+          k: mic ? 'mic' : 'auto', d: '${m['d']}', m: (m['m'] ?? '').toString(), o: o,
+          ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).where((c) => mic ? !MicLine.owns(c.t) : !c.t.startsWith('Auto f')).toList());
     }
     // the first offset bills had the weight in the paper box
     final g = RegExp(r'^(\d+) GSM$').firstMatch(o['paper'] ?? '');
@@ -292,6 +302,10 @@ class OffsetSpec {
 }
 
 const micName = 'Mic announcement';
+const autoName = 'Auto Publicity';
+
+/// The kinds of work of a bill, in the order they are printed.
+const kinds = {'flex': 'Flex', 'offset': 'Offset', 'mic': 'Mic', 'auto': autoName};
 
 /// One line of a mic announcement on the bill.
 class MicLine {
@@ -410,6 +424,7 @@ const offsetOther = OffsetSpec('Details (what is it for?)', 'Quantity', 'piece',
 
 /// Charges of offset work that have no box of their own.
 const offsetCharges = ['Packing', 'Cutting', 'Folding', 'Lamination', 'Plate', 'Urgent work', 'Other'];
+const autoCharges = ['Fitting', 'Removing', 'Transport', 'Auto rent', 'Labour work', 'Iron frame', 'Other'];
 const micCharges = ['Fitting', 'Removing', 'Transport', 'Labour work', 'Iron frame', 'Other'];
 String micCharge(String t) => switch (t) { 'Fitting' => 'Fitting charges', 'Iron frame' => 'Welding charges', _ => chargeNames[t] ?? '$t charges' };
 
@@ -515,7 +530,7 @@ class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
   /// The design charge: which flex it is for, its size, and how many designs (empty = 1).
   String dName, dSize, dQty;
-  bool gstOn, sigOn, estimate, flexOn, offOn, micOn;
+  bool gstOn, sigOn, estimate, flexOn, offOn, micOn, autoOn;
   bool showFt; // print "12 × 8 = 96 ft" and the total feet (off unless the owner turns it on)
   int created;
   List<Item> items;
@@ -551,6 +566,7 @@ class Bill {
     this.flexOn = true,
     this.offOn = false,
     this.micOn = false,
+    this.autoOn = false,
     this.showFt = false,
     this.created = 0,
     List<Item>? items,
@@ -563,14 +579,36 @@ class Bill {
   bool get done => status == 'Completed';
   /// Feet of all the flexes together: size × quantity.
   double get flexFt => items.where((i) => useItem(i)).fold(0.0, (s, i) => s + i.area);
-  bool useItem(Item i) => i.mic ? micOn : i.offset ? offOn : flexOn;
+  bool useItem(Item i) => i.mic ? micOn : i.auto ? autoOn : i.offset ? offOn : flexOn;
   bool get _hasMic => items.any((i) => i.mic);
+  bool get _hasAuto => items.any((i) => i.auto);
+
+  static String kindOf(Item i) => i.isFlex ? 'flex' : i.k;
+
+  /// The works of one kind that count, and what they come to.
+  Iterable<Item> of(String kind) => items.where((i) => kindOf(i) == kind && useItem(i));
+  double sumOf(String kind) => of(kind).fold(0.0, (s, i) => s + i.total);
+  List<String> get used => kinds.keys.where((k) => sumOf(k) > 0).toList();
+
+  /// A bill of only one kind of work, for its own PDF. The payments belong to the full bill.
+  Bill only(String kind) {
+    final c = copy();
+    c.items = c.items.where((i) => kindOf(i) == kind).toList();
+    c.charges = [];
+    c.pays = [];
+    c.adv = c.iron = c.other = c.design = '';
+    c.flexOn = kind == 'flex';
+    c.offOn = kind == 'offset';
+    c.micOn = kind == 'mic';
+    c.autoOn = kind == 'auto';
+    return c;
+  }
 
   /// Every flex that is printed for this bill, the ones on the auto too: for the stock.
   Iterable<Item> get printed sync* {
     for (final i in items.where(useItem)) {
       if (i.area > 0) yield i;
-      if (!i.mic || !i.micFlex) continue;
+      if (!i.parts || !i.micFlex) continue;
       for (var n = 1; n <= i.micSides; n++) {
         if (i.sideFlex(n).area > 0) yield i.sideFlex(n);
       }
@@ -633,8 +671,10 @@ class Bill {
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'dName': dName, 'dSize': dSize, 'dQty': dQty, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn || (micOn && _hasMic),
-        if (_hasMic || (!offOn && items.any((i) => i.offset))) 'offX': offOn, if (_hasMic) 'micOn': micOn, 'showFt': showFt, 'created': created,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn || (micOn && _hasMic) || (autoOn && _hasAuto),
+        // to an app that does not know auto publicity it is an offset work
+        if (_hasMic || _hasAuto || (!offOn && items.any((i) => i.offset))) 'offX': offOn || (autoOn && _hasAuto),
+        if (_hasAuto) 'offY': offOn, if (_hasAuto) 'autoOn': autoOn, if (_hasMic) 'micOn': micOn, 'showFt': showFt, 'created': created,
         'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -667,10 +707,13 @@ class Bill {
         estimate: m['estimate'] == true,
         flexOn: m['flexOn'] != false,
         showFt: m['showFt'] == true,
-        offOn: m['offX'] is bool
-            ? m['offX'] as bool
-            : ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset' && e['d'] != micName) ||
-                (m['offOn'] == true && !((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName)),
+        offOn: m['offY'] is bool
+            ? m['offY'] as bool
+            : m['offX'] is bool
+                ? m['offX'] as bool
+                : ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset' && e['d'] != micName && e['d'] != autoName) ||
+                    (m['offOn'] == true && !((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName || e['d'] == autoName)),
+        autoOn: m['autoOn'] is bool ? m['autoOn'] as bool : ((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == autoName),
         micOn: m['micOn'] is bool ? m['micOn'] as bool : ((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName),
         charges: ((m['charges'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList(),
         created: (m['created'] is int) ? m['created'] as int : 0,

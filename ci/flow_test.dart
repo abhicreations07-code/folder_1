@@ -23,6 +23,15 @@ Future<void> shot(WidgetTester t, String n) async {
   });
 }
 
+Future<void> pics(WidgetTester t) async {
+  await t.runAsync(() async {
+    for (final n in ['k_flex', 'k_offset', 'k_mic', 'k_autop', 'k_full', 'auto', 'splash_logo']) {
+      await precacheImage(AssetImage('assets/img/$n.png'), t.element(find.byType(MaterialApp)));
+    }
+  });
+  await t.pump();
+}
+
 Future<void> see(WidgetTester t, Finder f) async {
   if (Scrollable.maybeOf(t.element(f)) != null) await Scrollable.ensureVisible(t.element(f), alignment: .5);
   await t.pump(const Duration(milliseconds: 100));
@@ -85,6 +94,11 @@ void main() {
     });
     await t.pumpWidget(app());
     await tapT(t, 'OPEN');
+    await pics(t);
+    await shot(t, 'd1_choose');
+    await tapT(t, 'Offset Bill'); // only offset is there
+    expect(find.text('What work is it?'), findsOneWidget);
+    expect(find.text('Flex printing'), findsNothing);
     // leaving an untouched bill asks nothing
     await t.tap(find.byIcon(Icons.arrow_back_rounded));
     await t.pumpAndSettle();
@@ -92,6 +106,7 @@ void main() {
     expect(Store.i.drafts, isEmpty);
 
     await tapT(t, 'OPEN');
+    await tapT(t, 'Full Bill');
     await type(t, 'Customer name (M/s)', 'Ravi Kumar');
     await t.scrollUntilVisible(find.text('+ Next flex'), 300, scrollable: find.byType(Scrollable).first);
     await tapT(t, '+ Next flex'); // empty: stays
@@ -247,9 +262,9 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(milliseconds: 600));
     await type(t, 'Price (₹)', '300', at: 5);
-    expect(find.text('₹7275.00'), findsWidgets);
+    expect(find.text('₹7275'), findsWidgets);
     await type(t, 'Bill advance (₹)', '2000');
-    await see(t, find.text('₹7275.00').first);
+    await see(t, find.text('₹7275').first);
     await shot(t, 'b4_total');
     await tapT(t, '4 sides');
     expect(find.text('Side 4 flex'), findsOneWidget);
@@ -283,7 +298,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     await type(t, 'Days', '3');
     await type(t, '₹ / day', '700');
-    expect(find.text('₹2100.00'), findsWidgets);
+    expect(find.text('₹2100'), findsWidgets);
     await tapT(t, 'Choose another charge');
     await t.pump(const Duration(milliseconds: 600));
     await t.scrollUntilVisible(find.text('+ Other charges'), 200, scrollable: find.byType(Scrollable).last);
@@ -324,16 +339,53 @@ void main() {
     expect(Store.i.bills.first.t.adv, 2000);
     expect(Store.i.bills.first.items.where((i) => i.d == 'Visiting Cards').first.lot, true);
     expect(Store.i.drafts, isEmpty);
-    // an old bill opened and left: nothing asked
+    // the last amounts are on the first page; then a publicity on its own
     await t.pump(const Duration(seconds: 4));
     await tapT(t, 'OPEN');
-    await type(t, 'Customer name (M/s)', 'X');
-    await t.tap(find.byIcon(Icons.arrow_back_rounded));
+    await pics(t);
+    expect(find.text('₹7,275'), findsOneWidget);
+    await shot(t, 'd2_amounts');
+    await tapT(t, 'Auto Publicity');
+    await pics(t);
+    expect(find.text('Offset printing'), findsNothing);
+    await type(t, 'Customer name (M/s)', 'Sri Sai');
+    await type(t, 'Autos', '2');
+    await type(t, 'Days', '3');
+    await type(t, 'Setup rent ₹/day', '500');
+    await tapT(t, '2 sides');
+    await type(t, 'Size (ft)', '4 x 3');
+    await type(t, 'Price (₹)', '300');
+    expect(find.text('₹3600'), findsWidgets);
+    await see(t, find.text('How many sides?'));
+    await shot(t, 'd3_auto');
+    await tapT(t, 'Done');
+    await shot(t, 'd4_autodone');
+    await tapT(t, '+ Add other work');
+    await see(t, find.text('Flex printing'));
+    await t.tap(find.descendant(of: find.ancestor(of: find.text('Flex printing'), matching: find.byType(Row)).first, matching: find.byType(Switch)));
+    await t.pump(const Duration(milliseconds: 900));
+    await flex(t, 'Birthday', '10 x 5', '1', '500');
+    await tapT(t, 'Done');
+    await tapT(t, 'PDF preview');
+    await t.tap(find.text('Share').last);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    await pics(t);
+    expect(find.text('Only one of them'), findsOneWidget);
+    expect(find.text('₹4,100'), findsWidgets);
+    await shot(t, 'd5_which');
+    await t.tap(find.byIcon(Icons.close_rounded).last);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    await tapT(t, 'Bill details');
+    await tapT(t, 'Save bill');
     await t.pumpAndSettle();
-    await tapT(t, "Don't save");
-    await t.pumpAndSettle();
-    expect(Store.i.bills.length, 1);
-    expect(Store.i.drafts, isEmpty);
+    expect(Store.i.bills.length, 2);
+    final two = Store.i.bills.firstWhere((b) => b.cName == 'Sri Sai');
+    expect(two.t.grand, 4100);
+    expect(two.used, ['flex', 'auto']);
+    expect(two.offOn, false);
+    await t.pump(const Duration(seconds: 4));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   });
