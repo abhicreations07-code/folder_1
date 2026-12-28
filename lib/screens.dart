@@ -2154,11 +2154,11 @@ class _ManageBoxesState extends State<ManageBoxes> {
             final l = [
               _box(w, const Color(0xFF2A55E0), const Color(0xFF030B2B), Icons.groups_outlined, 'Office Staff', 'Login, salary',
                   n == 0 ? '—' : '$came/$n', 'came today', () => const WorkersPage()),
-              _box(w, const Color(0xFF0E8A6A), const Color(0xFF012E22), Icons.business_center_outlined, 'Business', 'Rent, stock, labour',
+              _box(w, const Color(0xFFE8640C), const Color(0xFFB23C05), Icons.business_center_outlined, 'Business', 'Rent, stock, labour',
                   inrC(bizToPay()), 'to pay', () => const BusinessPage()),
               _box(w, const Color(0xFF7C3AED), const Color(0xFF1E0550), Icons.print_outlined, 'Printing', 'Flex, size, pass', '$jobs',
                   'to print', () => const PrintingPage()),
-              _box(w, const Color(0xFFD97706), const Color(0xFF4A1C02), Icons.receipt_long_outlined, 'Statement', 'Shop work, PDF',
+              _box(w, const Color(0xFF0F8F63), const Color(0xFF07603F), Icons.receipt_long_outlined, 'Statement', 'Shop work, PDF',
                   inrC(month), 'this month', () => const StatementPage()),
             ];
             return Column(children: [
