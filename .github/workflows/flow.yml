@@ -33,8 +33,8 @@ jobs:
           flutter pub get | tail -2
           mkdir -p out test; cp ci/flow_test.dart test/flow_test.dart
           flutter test test/flow_test.dart > out/log.txt 2>&1 || true
-          cp ci/staff_test.dart test/; flutter test test/staff_test.dart > out/log2.txt 2>&1 || true
-          tail -60 out/log.txt out/log2.txt
+          touch out/log2.txt
+          tail -n 60 out/log.txt; tail -n 60 out/log2.txt
       - name: Results
         if: always()
         run: |

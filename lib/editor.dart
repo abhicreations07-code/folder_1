@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'billfile.dart';
 import 'data.dart';
+import 'mic.dart';
 import 'pdfbill.dart';
 import 'ui.dart';
 
@@ -42,7 +43,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
 
   List<Item> _of(String k) => b.items.where((i) => i.k == k).toList();
   int _noOf(Item it) => _of(it.k).indexOf(it) + 1;
-  String _titleOf(Item it) => '${it.offset ? 'Offset' : 'Flex'} ${_noOf(it)}';
+  static const _word = {'flex': 'Flex', 'offset': 'Offset', 'mic': 'Mic'};
+  String _titleOf(Item it) => '${_word[it.k] ?? 'Flex'} ${_noOf(it)}';
+  bool _on(String k) => k == 'mic' ? b.micOn : k == 'offset' ? b.offOn : b.flexOn;
+  void _setOn(String k, bool v) => k == 'mic' ? b.micOn = v : k == 'offset' ? b.offOn = v : b.flexOn = v;
+  late final _adv = TextEditingController(text: b.adv); // the same advance in the mic work and in the payment box
 
   void _toFlexTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
         final c = _flexTop.currentContext;
@@ -54,22 +59,24 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   void _next(String k) {
     final was = _edit ? null : _cur;
     if (was != null && was.empty && was.k == k) {
-      toast(context, k == 'flex' ? 'Enter this flex first' : 'Enter this offset work first');
+      toast(context, k == 'flex' ? 'Enter this flex first' : k == 'mic' ? 'Enter this announcement first' : 'Enter this offset work first');
       return;
     }
     setState(() {
       if (was != null && was.empty) _drop(was);
-      final it = Item(k: k);
+      final it = k == 'mic'
+          ? Item(k: k, d: micName, o: {'voice': 'Male', 'pf': 'MP3', 'pq': '1', 'aq': '1', 'ad': '1', 'sides': '3', 'flex': '1'})
+          : Item(k: k);
       b.items.add(it);
       _addCtl(it);
       _cur = it;
       _back = null;
       _edit = false;
       _list = '';
-      k == 'flex' ? b.flexOn = true : b.offOn = true;
+      _setOn(k, true);
     });
     // the new one takes the same place, ready for typing at once
-    if (k == 'flex') {
+    if (k != 'offset') {
       _typeHere();
     } else {
       FocusScope.of(context).unfocus();
@@ -114,7 +121,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   void _useKind(String k, bool on) {
     if (on && _of(k).isEmpty) return _next(k);
     setState(() {
-      k == 'flex' ? b.flexOn = on : b.offOn = on;
+      _setOn(k, on);
       if (!on) {
         if (_back?.k == k) _back = null;
         if (_cur?.k == k) {
@@ -150,7 +157,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     final i = b.items.indexOf(it);
     if (i < 0) return;
     b.items.removeAt(i);
-    if (it.offset && _of('offset').isEmpty) b.offOn = false;
+    if (!it.isFlex && _of(it.k).isEmpty) _setOn(it.k, false);
     final r = _items.removeAt(i);
     // the boxes are still on the screen until it is drawn again
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -223,8 +230,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       b.other = '';
     }
     b.tidy();
-    b.items.removeWhere((x) => x.offset && x.empty);
+    b.items.removeWhere((x) => !x.isFlex && x.empty);
     if (!b.items.any((x) => x.offset)) b.offOn = false;
+    if (!b.items.any((x) => x.mic)) b.micOn = false;
+    // offset charges have boxes of their own now, without a switch: what was switched off goes away
+    for (final it in b.items.where((x) => x.offset)) {
+      if (!it.don) it.dp = '';
+      if (!it.con) it.ch.clear();
+    }
     for (final it in b.items) {
       if (it.perSqft && numOf(it.r) == 0) it.u = 'pc'; // nothing priced yet
       _addCtl(it);
@@ -250,6 +263,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   void dispose() {
     _auto?.cancel();
     _scroll.dispose();
+    _adv.dispose();
     _firstField.dispose();
     WidgetsBinding.instance.removeObserver(this);
     for (final c in _items) {
@@ -277,9 +291,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
     if (_closed) return;
     _closed = true;
-    b.items.removeWhere((i) => i.empty);
+    b.items.removeWhere((i) => i.empty || (!i.isFlex && !b.useItem(i)));
     if (b.items.isEmpty) b.items.add(Item());
     if (!b.items.any((i) => i.offset)) b.offOn = false;
+    if (!b.items.any((i) => i.mic)) b.micOn = false;
     await Store.i.put(b);
     await Store.i.dropDraft(b.id);
     if (!mounted) return;
@@ -835,7 +850,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           if (!b.estimate) _dd('Work status', b.status == 'Completed' ? 'Completed' : 'Pending', const ['Pending', 'Completed'],
               const ['Not completed (Pending)', 'Completed'], (v) => b.status = v),
         ]),
-        _box('Flex & offset work', [
+        _box('Work', [
           _workSwitch('Flex printing', 'Size · quantity · price', Icons.panorama_outlined, b.flexOn, (v) => _useKind('flex', v)),
           if (b.flexOn) ...[
             const SizedBox(height: 12),
@@ -878,23 +893,25 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.nv)),
                 ]),
               ),
-          if (_cur == null && (b.flexOn || b.offOn))
+          if (_cur == null && (b.flexOn || b.offOn || b.micOn))
             Row(children: [
-              if (b.flexOn) Expanded(child: _addBtn('Add flex', () => _next('flex'))),
-              if (b.flexOn && b.offOn) const SizedBox(width: 10),
-              if (b.offOn) Expanded(child: _addBtn('Add offset', () => _next('offset'))),
+              for (final (i, k) in [for (final k in _word.keys) if (_on(k)) k].indexed) ...[
+                if (i > 0) const SizedBox(width: 9),
+                Expanded(child: _addBtn('Add ${_word[k]!.toLowerCase()}', () => _next(k))),
+              ],
             ]),
-          if (!b.offOn) ...[
-            const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
-            _workSwitch('Offset printing', '', Icons.style_outlined, false, (v) => _useKind('offset', v)),
-          ],
+          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
+          _workSwitch('Offset printing', 'Cards · books · pamphlets', Icons.style_outlined, b.offOn, (v) => _useKind('offset', v)),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: C.line)),
+          _workSwitch(micName, 'Voice · auto · battery', null, b.micOn, (v) => _useKind('mic', v)),
         ]),
         _box('Total & payment', [
           for (var i = 0; i < b.charges.length; i++) _chargeCard(b.charges, i, null),
           _totalBox('Total amount', t.grand, big: true, [
-            if (b.offOn) ...[
-              if (b.flexOn) ('Flex printing', _of('flex').fold(0.0, (a, i) => a + i.total)),
-              ('Offset printing', _of('offset').fold(0.0, (a, i) => a + i.total)),
+            if (b.offOn || b.micOn) ...[
+              if (b.flexOn) ('Flex printing', b.items.where((i) => i.isFlex).fold(0.0, (a, i) => a + i.total)),
+              if (b.offOn) ('Offset printing', _of('offset').fold(0.0, (a, i) => a + i.total)),
+              if (b.micOn) (micName, _of('mic').fold(0.0, (a, i) => a + i.total)),
               ('Other charges', b.charges.fold(0.0, (a, c) => a + c.amount) + t.iron + t.other),
             ] else ...[
               ('Work', t.flex),
@@ -904,7 +921,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             if (b.gstOn) ('GST', t.gst),
           ]),
           const SizedBox(height: 18),
-          _f('Advance paid (₹)', b.adv, (v) => b.adv = v, kb: TextInputType.number, amt: true),
+          TextField(
+            controller: _adv,
+            onChanged: (v) => setState(() => b.adv = v),
+            keyboardType: TextInputType.number,
+            inputFormatters: [AmountFmt()],
+            decoration: const InputDecoration(labelText: 'Advance paid (₹)'),
+          ),
+          const SizedBox(height: 14),
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -1021,13 +1045,15 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
       );
 
-  Widget _workSwitch(String t, String sub, IconData ic, bool v, ValueChanged<bool> on) => Row(children: [
+  Widget _workSwitch(String t, String sub, IconData? ic, bool v, ValueChanged<bool> on) => Row(children: [
         Container(
           width: 40,
           height: 40,
           decoration: BoxDecoration(
               color: v ? const Color(0xFFE8EFFF) : const Color(0xFFF1F4F8), borderRadius: BorderRadius.circular(12)),
-          child: Icon(ic, color: v ? C.nv : C.mute, size: 21),
+          child: ic == null
+              ? Padding(padding: const EdgeInsets.all(5), child: Image.asset('assets/img/auto.png'))
+              : Icon(ic, color: v ? C.nv : C.mute, size: 21),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1044,14 +1070,98 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ),
       ]);
 
+  String _chargeName(List<String> types, String t) => types == micCharges ? micCharge(t) : chargeNames[t] ?? t;
+
+  /// The flex charges come in two groups: the labour in a list, the rest as small boxes under it.
+  Future<String?> _pickCharge(List<String> types, String cur) {
+    if (types != chargeTypes) return _pickList('charge', types, cur, labels: [for (final x in types) _chargeName(types, x)]);
+    Widget head(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+        child: Text(t, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.v)));
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .86),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: 10),
+            Center(
+                child: Container(
+                    width: 40, height: 4, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(9)))),
+            const Padding(
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Text('Choose charge',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
+            Flexible(
+              child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
+                head('Flex labour'),
+                for (final w in labourTypes) ...[
+                  ListTile(
+                    dense: true,
+                    minTileHeight: 48,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                    title: Text(chargeNames[w] ?? w,
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: w == cur ? FontWeight.w700 : FontWeight.w500, color: w == cur ? C.nv : C.ink)),
+                    trailing: w == cur ? const Icon(Icons.check_rounded, color: C.nv) : null,
+                    onTap: () => Navigator.pop(c, w),
+                  ),
+                  const Divider(height: 1, indent: 20, endIndent: 20, color: Color(0xFFE6EBF3)),
+                ],
+                head('More'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+                  child: Wrap(spacing: 9, runSpacing: 9, children: [
+                    for (final w in moreCharges)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.pop(c, w),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          decoration: BoxDecoration(
+                              color: w == cur ? const Color(0xFFEEF3FF) : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: w == cur ? C.nv : const Color(0xFFCBD5E1), width: 1.1)),
+                          child: Text(w, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+                        ),
+                      ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFEEF3FF),
+                        foregroundColor: C.nv,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    onPressed: () => Navigator.pop(c, 'Other'),
+                    child: const Text('+ Other charges', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   /// Closed box with an arrow: picking a name adds that charge under it.
-  Widget _addCharge(String label, List<String> types, List<Charge> to) => InkWell(
+  Widget _addCharge(String label, List<String> types, List<Charge> to, {VoidCallback? then}) => InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
           FocusScope.of(context).unfocus();
-          final v = await _pickList('charge', types, '',
-              labels: [for (final x in types) chargeNames[x] ?? x]);
-          if (v != null && mounted) setState(() => to.add(Charge(t: v)));
+          final v = await _pickCharge(types, '');
+          if (v != null && mounted) {
+            setState(() {
+              to.add(Charge(t: v));
+              then?.call();
+            });
+          }
         },
         child: Container(
           height: 50,
@@ -1177,11 +1287,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ]),
       );
 
+  List<String> _chargesOf(Item it) => it.mic ? micCharges : it.offset ? offsetCharges : chargeTypes;
+
   /// One charge: its name, then size, how many and price. [it] is the flex it belongs to.
   Widget _chargeCard(List<Charge> list, int i, Item? it) {
     final c = list[i];
     final other = it == null;
     const gap = SizedBox(width: 8);
+    final what = c.t == 'Other' && it != null; // what it is for is typed
     final remove = TextButton(
       onPressed: () => setState(() => list.removeAt(i)),
       child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
@@ -1199,10 +1312,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             remove,
           ])
         else
-        _pickField('Charge', chargeNames[c.t] ?? c.t, () async {
-          final types = it.offset ? offsetCharges : chargeTypes;
-          final v = await _pickList('charge', types, c.isPoleBuy ? 'Sticks rent' : c.t,
-              labels: [for (final x in types) chargeNames[x] ?? x]);
+        _pickField('Charge', _chargeName(_chargesOf(it), c.t), () async {
+          final v = await _pickCharge(_chargesOf(it), c.isPoleBuy ? 'Sticks rent' : c.t);
           if (v != null && !(c.isPoleBuy && v == 'Sticks rent')) setState(() => c.t = v);
         }),
         if (c.isSticks || c.isPoleBuy) ...[
@@ -1232,21 +1343,35 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ]),
         ],
         SizedBox(height: other ? 8 : 15),
+        if (what) ...[
+          TextFormField(
+            key: const ValueKey('what'),
+            initialValue: c.m,
+            onChanged: (v) => setState(() => c.m = v),
+            textCapitalization: TextCapitalization.sentences,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: _cellDec('What is it for?', 'Night work'),
+          ),
+          const SizedBox(height: 15),
+        ],
         Row(children: [
-          if (c.hasSize) ...[
+          if (c.hasSize && it?.mic != true) ...[
             _cell('sz', 'Size (ft)', it == null || it.offset || it.sz.trim().isEmpty ? '' : it.sz.trim(), c.sz, (v) => c.sz = v,
                 flex: 11, size: true),
             gap,
           ],
-          _cell('q', c.isRent ? 'Days' : (c.isSticks || c.isPoleBuy ? 'Poles' : 'Qty'), '1', c.q, (v) => c.q = v,
-              flex: c.hasSize || c.isSticks ? 8 : 10),
-          gap,
-          if (c.isSticks) ...[_cell('d', 'Days', '1', c.d, (v) => c.d = v, flex: 8), gap],
-          _cell('r', other ? 'Amount (₹)' : (c.isRent ? '₹ / day' : (c.isSticks ? '₹ / day' : 'Price (₹)')), '0', c.r,
+          if (!what || c.qty != 1) ...[
+            _cell('q', c.isRent ? 'Days' : (c.isAuto ? 'Autos' : (c.isSticks || c.isPoleBuy ? 'Poles' : 'Qty')), '1', c.q, (v) => c.q = v,
+                flex: c.hasSize || c.perDay ? 8 : 10),
+            gap,
+          ],
+          if (c.perDay) ...[_cell('d', 'Days', '1', c.d, (v) => c.d = v, flex: 8), gap],
+          _cell('r', other || what ? 'Amount (₹)' : (c.isRent || c.perDay ? '₹ / day' : 'Price (₹)'), '0', c.r,
               (v) => c.r = v),
         ]),
         const SizedBox(height: 11),
-        _amountBar('${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
+        _amountBar(what && c.qty == 1 ? 'Other charges' : '${c.qtyText.replaceFirst(RegExp(r' nos$'), '')} × ₹${trimNum(numOf(c.r))}', c.amount),
         if (!other) Align(alignment: Alignment.centerRight, child: remove),
       ]),
     );
@@ -1268,8 +1393,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   List<Widget> _workPart() {
     final open = _edit ? _back : _cur;
     return [
-      for (final k in const ['flex', 'offset'])
-        if (k == 'flex' ? b.flexOn : b.offOn) _fold(k, _of(k).where((i) => i != open).toList()),
+      for (final k in _word.keys)
+        if (_on(k)) _fold(k, _of(k).where((i) => i != open).toList()),
       if (_cur != null && b.items.contains(_cur)) _itemCard(b.items.indexOf(_cur!)),
     ];
   }
@@ -1306,7 +1431,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                     height: 34,
                     margin: const EdgeInsets.only(right: 11),
                     decoration: BoxDecoration(
-                        color: flex ? C.v : const Color(0xFF7C3AED), borderRadius: BorderRadius.circular(9))),
+                        color: flex ? C.v : k == 'mic' ? const Color(0xFFEAB308) : const Color(0xFF7C3AED), borderRadius: BorderRadius.circular(9))),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(n == 1 ? '${_titleOf(l.first)}  ·  ${_nameOf(l.first)}' : '${_titleOf(l.first)} - ${_noOf(l.last)}',
@@ -1319,7 +1444,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                             ? 'Tap the pen to edit'
                             : flex
                                 ? '$n ${n == 1 ? 'flex' : 'flexes'} added'
-                                : '$n offset ${n == 1 ? 'work' : 'works'} added',
+                                : k == 'mic'
+                                    ? '$n ${n == 1 ? 'announcement' : 'announcements'} added'
+                                    : '$n offset ${n == 1 ? 'work' : 'works'} added',
                         style: const TextStyle(fontSize: 12.5, color: C.mute)),
                   ]),
                 ),
@@ -1421,7 +1548,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       for (var i = 0; i < l.length; i += 2)
         Padding(
           padding: const EdgeInsets.only(top: 9),
-          child: Row(children: [l[i], const SizedBox(width: 9), l[i + 1]]),
+          child: Row(children: [l[i], const SizedBox(width: 9), if (i + 1 < l.length) l[i + 1] else const Expanded(child: SizedBox())]),
         ),
     ]);
   }
@@ -1494,6 +1621,32 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
 
     final n = numOf(it.q), many = trimNum(n);
+    Widget money(String k, String l, String v, ValueChanged<String> on) => TextFormField(
+          key: ValueKey('$k${identityHashCode(it)}'),
+          initialValue: v,
+          onChanged: (x) => setState(() => on(x)),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [AmountFmt()],
+          decoration: _cellDec(l, ''),
+        );
+    final boxes = [
+      money('design', 'Design charge (₹)', it.dp, (x) {
+        it.dp = x;
+        it.don = x.isNotEmpty;
+      }),
+      for (final t in sp.money)
+        money(t, '$t (₹)', _boxed(it, t)?.r ?? '', (x) {
+          final c = _boxed(it, t);
+          if (x.isEmpty) {
+            it.ch.remove(c);
+          } else if (c != null) {
+            c.r = x;
+          } else {
+            it.ch.add(Charge(t: t, r: x));
+          }
+          it.con = it.ch.isNotEmpty;
+        }),
+    ];
     final word = it.spec == null || sp.qty == 'Quantity' ? '${sp.one}s' : sp.qty.toLowerCase();
     return [
       for (final row in sp.rows) ...[
@@ -1520,16 +1673,44 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ),
         ],
       ]),
-      const SizedBox(height: 12),
-      _amountBar(it.lot ? '$many $word' : '$many ${n == 1 ? sp.one : word} × ₹${trimNum(numOf(it.r))}', it.amount),
       if (it.lastNo > 0)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: Text('Numbers ${it.o['no']} to ${it.lastNo}',
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F7A3A))),
         ),
+      const SizedBox(height: 18),
+      const SizedBox(height: 1, width: double.infinity, child: CustomPaint(painter: _Dashes(Color(0xFFCBD5E1)))),
+      const SizedBox(height: 18),
+      for (var k = 0; k < boxes.length; k += 2) ...[
+        if (k > 0) const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: boxes[k]),
+          if (k + 1 < boxes.length) ...[const SizedBox(width: 10), Expanded(child: boxes[k + 1])],
+        ]),
+      ],
+      for (var k = 0; k < it.ch.length; k++)
+        if (!sp.money.any((t) => _boxed(it, t) == it.ch[k])) _chargeCard(it.ch, k, it),
+      const SizedBox(height: 14),
+      _addCharge('+ Another charge', offsetCharges, it.ch, then: () => it.con = true),
+      const SizedBox(height: 14),
+      _amountBar(
+          it.design + it.charges > 0
+              ? [
+                  trimNum(it.amount),
+                  if (it.design > 0) trimNum(it.design),
+                  for (final c in it.ch)
+                    if (c.amount > 0) trimNum(c.amount)
+                ].join(' + ')
+              : it.lot
+                  ? '$many $word'
+                  : '$many ${n == 1 ? sp.one : word} × ₹${trimNum(numOf(it.r))}',
+          it.total),
     ];
   }
+
+  /// The charge that is typed in a box of its own, if there is one.
+  Charge? _boxed(Item it, String t) => it.ch.where((c) => c.t == t && c.qty == 1 && c.m.isEmpty).firstOrNull;
 
   String _nameOf(Item i) => i.m.trim().isNotEmpty
       ? i.m.trim()
@@ -1544,7 +1725,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Widget _itemCard(int i) {
     final it = b.items[i];
     final c = _items[i];
-    final no = b.items.take(i + 1).where((x) => x.offset == it.offset).length;
+    final no = b.items.take(i + 1).where((x) => x.k == it.k).length;
     final edit = _edit && it == _cur;
     final pick = it.offset && it.d.trim().isEmpty && it != _own && it.empty;
     final typed = it.offset && it.spec == null; // the name of the work is typed
@@ -1559,10 +1740,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text('${edit ? 'Edit ' : ''}${it.offset ? 'Offset' : 'Flex'} $no',
+          if (it.mic) Padding(padding: const EdgeInsets.only(right: 10), child: Image.asset('assets/img/auto.png', width: 42)),
+          Text('${edit ? 'Edit ' : ''}${it.mic ? micName : it.offset ? 'Offset' : 'Flex'} $no',
               style: TextStyle(color: it.offset ? const Color(0xFF5B21B6) : C.ink, fontWeight: FontWeight.w600)),
           const Spacer(),
-          if (b.items.length > 1 || it.offset)
+          if (b.items.length > 1 || !it.isFlex)
             TextButton(
               onPressed: () => _removeItem(it),
               child: const Text('Remove', style: TextStyle(color: C.red, fontWeight: FontWeight.w700)),
@@ -1570,6 +1752,23 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         ]),
         const SizedBox(height: 10),
         if (pick) _offsetPick(it) else ...[
+        if (it.mic)
+          MicForm(
+            key: ValueKey('mic${identityHashCode(it)}'),
+            it: it,
+            first: it == _cur ? _firstField : null,
+            changed: () => setState(() {}),
+            adv: _adv,
+            onAdv: (v) => setState(() => b.adv = v),
+            bal: b.t.bal,
+            alone: b.items.where(b.useItem).length == 1,
+            extra: [
+              for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
+              const SizedBox(height: 14),
+              _addCharge('+ Add charge', micCharges, it.ch),
+            ],
+          )
+        else ...[
         if (it.offset && !typed)
           _pickField('Work type', it.d, () async {
             final v = await _pickWork(offsetTypes, it.d);
@@ -1686,6 +1885,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           ]),
         ),
         ],
+        if (it.isFlex) ...[
         _designBox(it),
         Container(
           margin: const EdgeInsets.only(top: 14),
@@ -1696,15 +1896,17 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         if (it.con) ...[
           for (var k = 0; k < it.ch.length; k++) _chargeCard(it.ch, k, it),
           const SizedBox(height: 14),
-          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', it.offset ? offsetCharges : chargeTypes, it.ch),
+          _addCharge(it.ch.isEmpty ? 'Choose charge' : 'Choose another charge', chargeTypes, it.ch),
         ],
         if (it.design + it.charges > 0) ...[
           const SizedBox(height: 14),
-          _totalBox('${it.offset ? 'Offset' : 'Flex'} $no total', it.total, [
-            (it.offset ? 'Offset printing' : 'Flex printing', it.amount),
+          _totalBox('Flex $no total', it.total, [
+            ('Flex printing', it.amount),
             ('Design charges', it.design),
             ('Add charges', it.charges),
           ]),
+        ],
+        ],
         ],
         const SizedBox(height: 14),
         if (edit)
@@ -1713,7 +1915,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           Row(children: [
             Expanded(flex: 10, child: PrimaryBtn('Done', outline: true, onTap: _done)),
             const SizedBox(width: 10),
-            Expanded(flex: 15, child: PrimaryBtn(it.offset ? '+ Next offset' : '+ Next flex', onTap: () => _next(it.k))),
+            Expanded(flex: 15, child: PrimaryBtn('+ Next ${_word[it.k]!.toLowerCase()}', onTap: () => _next(it.k))),
           ]),
         ],
       ]),
@@ -1766,19 +1968,7 @@ Uint8List _toJpg((Uint8List, int, int) x) {
   return img.encodeJpg(img.Image.fromBytes(width: w, height: h - cut, bytes: fit.buffer, numChannels: 3), quality: 95);
 }
 
-const offsetTypes = [
-  'Bill Books',
-  'Visiting Cards',
-  'Wedding Cards',
-  'Calendars',
-  'Pamphlets',
-  'Brochures',
-  'Letter Heads',
-  'Envelopes',
-  'ID Cards',
-  'Stickers',
-  'Posters',
-];
+final offsetTypes = offsetSpecs.keys.toList();
 
 const workTypes = [
   'Flex Banner',
@@ -2040,11 +2230,12 @@ class _LeaveBox extends StatelessWidget {
 }
 
 class _Dashes extends CustomPainter {
-  const _Dashes();
+  final Color color;
+  const _Dashes([this.color = const Color(0x66FFFFFF)]);
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = const Color(0x66FFFFFF)
+      ..color = color
       ..strokeWidth = 1.4;
     for (var x = 0.0; x < size.width; x += 8) {
       canvas.drawLine(Offset(x, 1), Offset(x + 4, 1), p);

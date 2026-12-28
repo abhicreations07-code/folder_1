@@ -33,7 +33,7 @@ class BizStore extends ChangeNotifier {
     var add = 0.0, ink = 0.0;
     for (final b in done) {
       if (!counted.add(b.id)) continue;
-      for (final i in b.items.where((i) => b.useItem(i) && i.area > 0)) {
+      for (final i in b.printed) {
         ink += i.area;
         final t = stockTypeOf(i);
         if (t == 'Cloth') continue; // counted in pieces, not in feet
@@ -1959,7 +1959,7 @@ class StockLine {
   final old = _oldUse();
   var ordered = 0.0;
   for (final b in Store.i.bills.where((b) => !b.done && !b.estimate)) {
-    for (final i in b.items.where((i) => b.useItem(i) && i.area > 0)) {
+    for (final i in b.printed) {
       ordered += i.area;
       final t = stockTypeOf(i);
       if (!isFlexType(t)) continue; // vinyl, films and cloth are not flex rolls

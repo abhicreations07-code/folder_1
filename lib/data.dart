@@ -118,7 +118,7 @@ class Item {
   Map<String, String> o;
   Item({this.d = '', this.sz = '', this.r = '', this.k = 'flex', this.q = '', this.u = 'pc', this.m = '', this.dz = '', this.dp = '', bool? don, bool? con, List<Charge>? ch, Map<String, String>? o})
       : don = don ?? dp.isNotEmpty,
-        con = con ?? (ch ?? const []).isNotEmpty,
+        con = k == 'mic' || (con ?? (ch ?? const []).isNotEmpty),
         ch = ch ?? [],
         o = o ?? {};
   bool get perSqft => !offset && u == 'sq';
@@ -126,16 +126,20 @@ class Item {
   /// How many flexes of this size (left empty = 1).
   double get pieces => offset || perSqft || q.trim().isEmpty ? 1 : numOf(q);
   bool get offset => k == 'offset';
+  bool get mic => k == 'mic';
+  bool get isFlex => !offset && !mic;
 
   double get design => don ? numOf(dp) : 0;
   String get designSize => dz.trim().isEmpty ? sz.trim() : dz.trim();
-  double get charges => !con ? 0 : ch.fold(0.0, (s, c) => s + c.amount);
+  double get charges => !con ? 0 : ch.fold(0.0, (s, c) => s + c.amount) + micLines.fold(0.0, (s, l) => s + l.amount);
 
   /// This work with its design and charges.
   double get total => amount + design + charges;
 
   /// Nothing typed in it yet.
-  bool get empty => offset
+  bool get empty => mic
+      ? m.trim().isEmpty && total == 0
+      : offset
       ? m.trim().isEmpty && numOf(q) == 0 && numOf(r) == 0 && total == 0
       : d.trim().isEmpty && m.trim().isEmpty && sz.trim().isEmpty && numOf(r) == 0 && total == 0;
 
@@ -156,6 +160,44 @@ class Item {
   double get area => offset ? 0 : w * h * pieces;
   /// The price typed is for all of them together (1000 cards for 450), not for one.
   bool get lot => offset && u == 'lot';
+
+  // ---- mic announcement: everything typed is in [o] ----
+  double _o(String k) => numOf(o[k]);
+  double get _autos => _o('aq') > 0 ? _o('aq') : 1;
+  double get micDays => _o('ad') > 0 ? _o('ad') : 1;
+  bool get micOwn => o['own'] == '1';
+  bool get micFlex => o['flex'] != '0';
+  int get micSides => min(12, _o('sides').round());
+
+  /// Days that the frame setup is out: the auto's days unless something else is typed.
+  double get setupDays => _o('sd') > 0 ? _o('sd') : micDays;
+
+  /// One flex on the auto, as a work of its own (for its size and its feet).
+  Item sideFlex(int n) => Item(d: 'Flex Banner', sz: o['s${n}z'] ?? '', q: o['s${n}q'] ?? '1', r: o['s${n}r'] ?? '', dp: o['s${n}d'] ?? '');
+
+  List<MicLine> get micLines {
+    if (!mic) return const [];
+    String days(double d) => '${trimNum(d)} ${d == 1 ? 'day' : 'days'}';
+    final autos = _autos > 1 ? '${trimNum(_autos)} autos' : '';
+    final voice = switch (o['voice']) { 'Both' => 'Male and female voice', null || '' => '', _ => '${o['voice']} voice' };
+    final sides = micSides > 0 ? '$micSides ${micSides == 1 ? 'side' : 'sides'}' : '';
+    final l = [
+      MicLine('Voice recording', [voice, if (_o('mins') > 0) '${trimNum(_o('mins'))} ${_o('mins') == 1 ? 'minute' : 'minutes'}'], '1', _o('vr'), _o('vr')),
+      MicLine('Pendrive', [if ((o['pf'] ?? '').isNotEmpty) '${o['pf']} format'], trimNum(max(1, _o('pq'))), _o('pr'), max(1, _o('pq')) * _o('pr')),
+      MicLine('Auto rent', [autos], days(micDays), _o('ar'), _autos * micDays * _o('ar')),
+      micOwn
+          ? MicLine('Auto frame setup', [sides], '1', _o('sp'), _o('sp'))
+          : MicLine('Auto frame setup rent', [sides], days(setupDays), _o('sr'), setupDays * _o('sr')),
+      if (micFlex)
+        for (var n = 1; n <= micSides; n++)
+          MicLine('Auto flex, side $n', [if (sideFlex(n).design > 0) 'Design ₹${trimNum(sideFlex(n).design)}'],
+              trimNum(sideFlex(n).pieces), numOf(sideFlex(n).r), sideFlex(n).amount + sideFlex(n).design, sideFlex(n)),
+      MicLine('Battery rent', [autos], days(micDays), _o('bat'), _autos * micDays * _o('bat')),
+      MicLine('Driver bata', [autos], days(micDays), _o('drv'), _autos * micDays * _o('drv')),
+      MicLine('Fuel', const [], '1', _o('fuel'), _o('fuel')),
+    ];
+    return l.where((x) => x.amount > 0).toList();
+  }
   OffsetSpec? get spec => offset ? offsetSpecs[d.trim()] : null;
 
   /// Offset size as it is printed: "A4", "3.5 × 2 in".
@@ -172,22 +214,45 @@ class Item {
 
   /// What was chosen for this offset work, two on a line, for the bill.
   List<String> get offLines {
+    final fs = [for (final row in spec?.rows ?? const <List<OffsetField>>[]) ...row];
     final l = <String>[
-      for (final f in [for (final row in spec?.rows ?? const <List<OffsetField>>[]) ...row])
-        if (f.k != 'sz' && (o[f.k] ?? '').trim().isNotEmpty)
-          f.k == 'no' && lastNo > 0 ? 'No. ${o['no']!.trim()} to $lastNo' : f.show.replaceAll('%', o[f.k]!.trim()),
+      for (final f in fs)
+        if (f.k != 'sz' && (o[f.k] ?? '').trim().isNotEmpty && !(f.k == 'paper' && (o['gsm'] ?? '').isNotEmpty))
+          f.k == 'gsm' && (o['paper'] ?? '').isNotEmpty
+              ? '${o['paper']!.trim()} ${o['gsm']!.trim()} GSM'
+              : f.k == 'no' && lastNo > 0 ? 'No. ${o['no']!.trim()} to $lastNo' : f.show.replaceAll('%', o[f.k]!.trim()),
+      // boxes that earlier bills had
+      if (offset && spec != null)
+        for (final e in _oldShow.entries)
+          if (!fs.any((f) => f.k == e.key) && (o[e.key] ?? '').trim().isNotEmpty) e.value.replaceAll('%', o[e.key]!.trim()),
     ];
     return [for (var i = 0; i < l.length; i += 2) l.skip(i).take(2).join(', ')];
   }
 
   double get amount => lot ? numOf(r) : offset ? numOf(q) * numOf(r) : (perSqft ? area : pieces) * numOf(r);
   // A price for all is also written as a price for one, so that an older app shows the same total.
-  Map<String, dynamic> toJson() => {'d': d, 'sz': sz, 'r': lot && numOf(q) > 0 ? '${numOf(r) / numOf(q)}' : r, 'k': k,
+  // The mic work goes as an offset work with its parts as charges: an older app shows the same total.
+  Map<String, dynamic> toJson() => mic
+      ? {'d': micName, 'sz': '', 'r': '', 'k': 'offset', 'q': '', 'u': 'pc', 'o': o, if (m.isNotEmpty) 'm': m, 'don': false, 'con': true,
+          'ch': [for (final l in micLines) Charge(t: l.name, r: '${l.amount}').toJson(), for (final c in ch) c.toJson()]}
+      : {'d': d, 'sz': sz, 'r': lot && numOf(q) > 0 ? '${numOf(r) / numOf(q)}' : r, 'k': k,
         'q': lot && numOf(q) == 0 ? '1' : q, 'u': lot ? 'pc' : u, if (lot) 'lot': r, if (o.isNotEmpty) 'o': o, if (m.isNotEmpty) 'm': m,
         if (dz.isNotEmpty) 'dz': dz, if (dp.isNotEmpty) 'dp': dp, 'don': don, if (ch.isNotEmpty) 'con': con, if (ch.isNotEmpty) 'ch': ch.map((e) => e.toJson()).toList()};
   factory Item.fromJson(Map m) {
     var sz = (m['sz'] ?? '').toString();
     if (sz.isEmpty && (m['w'] ?? '').toString().isNotEmpty) sz = '${m['w']} x ${m['h'] ?? ''}';
+    final o = {for (final e in ((m['o'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'};
+    if (m['k'] == 'mic' || (m['k'] == 'offset' && m['d'] == micName)) {
+      return Item(
+          k: 'mic', d: micName, m: (m['m'] ?? '').toString(), o: o,
+          ch: ((m['ch'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).where((c) => !MicLine.owns(c.t)).toList());
+    }
+    // the first offset bills had the weight in the paper box
+    final g = RegExp(r'^(\d+) GSM$').firstMatch(o['paper'] ?? '');
+    if (g != null && !o.containsKey('gsm')) {
+      o['gsm'] = g.group(1)!;
+      o.remove('paper');
+    }
     return Item(
         d: (m['d'] ?? '').toString(),
         sz: sz,
@@ -195,7 +260,7 @@ class Item {
         k: (m['k'] ?? 'flex').toString(),
         q: (m['q'] ?? '').toString(),
         u: m['lot'] != null ? 'lot' : (m['u'] ?? 'sq').toString(),
-        o: {for (final e in ((m['o'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'},
+        o: o,
         m: (m['m'] ?? '').toString(),
         dz: (m['dz'] ?? '').toString(),
         dp: (m['dp'] ?? '').toString(),
@@ -219,13 +284,38 @@ class OffsetSpec {
   final bool lot; // one price for all
   final List<List<OffsetField>> rows;
   final Map<String, String> first; // filled in at the start
-  const OffsetSpec(this.who, this.qty, this.one, this.rows, {this.lot = false, this.first = const {}});
+  final bool bind; // has a binding charge box
+  const OffsetSpec(this.who, this.qty, this.one, this.rows, {this.lot = false, this.bind = false, this.first = const {}});
+
+  /// Charges with a box of their own.
+  List<String> get money => ['Transport', 'UV coating', if (bind) 'Binding'];
+}
+
+const micName = 'Mic announcement';
+
+/// One line of a mic announcement on the bill.
+class MicLine {
+  final String name, qty;
+  final List<String> _more;
+  final double rate, amount;
+  final Item? flex;
+  const MicLine(this.name, this._more, this.qty, this.rate, this.amount, [this.flex]);
+  String get detail => _more.where((x) => x.isNotEmpty).join(', ');
+  static bool owns(String t) =>
+      t.startsWith('Auto ') || const ['Voice recording', 'Pendrive', 'Battery rent', 'Driver bata', 'Fuel'].contains(t);
 }
 
 const _colours = ['Single colour', 'Two colour', 'Multi colour'];
 const _sides = ['One side', 'Both sides'];
-const _papers = ['70 GSM', '80 GSM', '90 GSM', '100 GSM', '130 GSM', '170 GSM', '250 GSM', '300 GSM'];
 const _sheetSizes = ['A3', 'A4', 'A5', 'A6'];
+const _paper = OffsetField('paper', 'Paper',
+    opts: ['Art paper', 'Art card', 'Maplitho', 'Bond paper', 'Executive bond', 'Ivory board', 'Duplex board', 'Texture paper', 'NCR paper']);
+const _gsm = OffsetField('gsm', 'GSM', show: '% GSM', opts: ['60', '70', '80', '90', '100', '130', '170', '220', '250', '300', '350']);
+const _lam = OffsetField('lam', 'Lamination', show: '% lamination', opts: ['Gloss', 'Matt', 'Velvet', 'Thermal']);
+const _fold = OffsetField('fold', 'Fold', opts: ['No fold', '2 fold', '3 fold', '4 fold']);
+
+/// How the boxes that are gone now are printed on earlier bills.
+const _oldShow = {'col': '%', 'side': '%', 'fin': '%', 'model': 'Model no. %', 'env': '%', 'type': '% calendar', 'year': 'Year %'};
 
 const offsetSpecs = <String, OffsetSpec>{
   'Bill Books': OffsetSpec('Printed for (shop name)', 'Books', 'book', [
@@ -237,72 +327,91 @@ const offsetSpecs = <String, OffsetSpec>{
       OffsetField('sets', 'Sets per book', show: '% sets per book', opts: ['25', '50', '100']),
       OffsetField('no', 'Number from', show: 'No. from %', number: true)
     ],
-    [OffsetField('col', 'Colour', opts: _colours)],
-  ], first: {'sz': 'A4', 'copy': '1 + 1', 'sets': '50', 'col': 'Single colour'}),
+    [_paper, _gsm],
+  ], bind: true, first: {'sz': 'A4', 'copy': '1 + 1', 'sets': '50'}),
   'Visiting Cards': OffsetSpec('Name', 'Cards', 'card', [
     [OffsetField('sz', 'Size (inch)'), OffsetField('side', 'Sides', opts: _sides)],
-    [
-      OffsetField('fin', 'Finish',
-          opts: ['Plain', 'Gloss lamination', 'Matt lamination', 'Velvet', 'Spot UV', 'PVC', 'Texture'])
-    ],
+    [_paper, _gsm],
+    [_lam],
   ], lot: true, first: {'sz': '3.5 x 2'}),
   'Wedding Cards': OffsetSpec('Names', 'Cards', 'card', [
-    [OffsetField('model', 'Card model no.', show: 'Model no. %'), OffsetField('sz', 'Size (inch)')],
-    [OffsetField('env', 'Envelope', opts: ['With envelope', 'Without envelope'])],
+    [OffsetField('sz', 'Size (inch)'), _fold],
+    [_paper, _gsm],
+    [_lam, OffsetField('cover', 'Cover printing', show: 'Cover printing: %', opts: ['Yes', 'No'])],
   ]),
+  'Occasion Cards': OffsetSpec('Printed for', 'Cards', 'card', [
+    [OffsetField('sz', 'Size (inch)'), _gsm],
+  ], bind: true),
   'Calendars': OffsetSpec('Printed for (shop name)', 'Calendars', 'calendar', [
-    [OffsetField('type', 'Type', show: '% calendar', opts: ['Wall', 'Table']), OffsetField('sz', 'Size (inch)')],
     [
-      OffsetField('sheet', 'Sheets', opts: ['1 sheet', '4 sheets', '6 sheets', '12 sheets']),
-      OffsetField('year', 'Year', show: 'Year %', number: true)
+      OffsetField('sz', 'Size (inch)'),
+      OffsetField('sheet', 'Sheets', opts: ['1 sheet', '4 sheets', '6 sheets', '12 sheets'])
     ],
+    [_paper, _gsm],
   ]),
   'Pamphlets': OffsetSpec('Printed for', 'Quantity', 'pamphlet', [
-    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('paper', 'Paper', opts: _papers)],
-    [OffsetField('side', 'Sides', opts: _sides), OffsetField('col', 'Colour', opts: _colours)],
+    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('side', 'Sides', opts: _sides)],
+    [_paper, _gsm],
   ], lot: true),
   'Brochures': OffsetSpec('Printed for', 'Quantity', 'brochure', [
-    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('paper', 'Paper', opts: _papers)],
-    [OffsetField('fold', 'Fold', opts: ['No fold', '2 fold', '3 fold', '4 fold'])],
+    [OffsetField('sz', 'Size', opts: _sheetSizes), _fold],
+    [_paper, _gsm],
+    [_lam],
   ], lot: true),
   'Letter Heads': OffsetSpec('Printed for', 'Quantity', 'letter head', [
-    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('paper', 'Paper', opts: _papers)],
-    [OffsetField('col', 'Colour', opts: _colours)],
-  ], lot: true),
+    [OffsetField('sz', 'Size', opts: _sheetSizes), OffsetField('col', 'Colour', opts: _colours)],
+    [_paper, _gsm],
+  ], lot: true, bind: true),
   'Envelopes': OffsetSpec('Printed for', 'Quantity', 'envelope', [
     [
       OffsetField('sz', 'Size (inch)', opts: ['9 x 4', '10 x 4.5', '11 x 5', '10 x 8', '12 x 10', '16 x 12']),
       OffsetField('col', 'Colour', opts: _colours)
     ],
-    [OffsetField('paper', 'Paper', opts: _papers)],
+    [_paper, _gsm],
   ], lot: true),
   'ID Cards': OffsetSpec('School / office', 'Cards', 'card', [
-    [OffsetField('type', 'Type', opts: ['PVC', 'Paper laminated']), OffsetField('side', 'Sides', opts: _sides)],
-    [OffsetField('tag', 'Tag', opts: ['With tag and holder', 'With tag', 'With holder', 'Card only'])],
+    [OffsetField('type', 'Type', opts: ['PVC', 'Paper laminated', 'Plastic pouch']), OffsetField('sz', 'Size (inch)')],
+    [
+      OffsetField('tag', 'Tag', opts: ['With tag', 'With tag and holder', 'With holder', 'Card only']),
+      OffsetField('tagn', 'Name on tag (optional)', show: 'Name on tag: %')
+    ],
   ]),
   'Stickers': OffsetSpec('Printed for', 'Quantity', 'sticker', [
     [
-      OffsetField('sz', 'Size (inch)'),
+      OffsetField('sz', 'Paper size (inch)'),
       OffsetField('shape', 'Shape', opts: ['Square', 'Round', 'Oval', 'Die cut'])
     ],
-    [OffsetField('mat', 'Material', opts: ['Paper', 'Vinyl', 'Transparent'])],
-  ], lot: true),
+    [OffsetField('mat', 'Material', opts: ['Paper', 'Vinyl', 'Transparent']), _gsm],
+  ], lot: true, bind: true),
+  'Wedding Car Stickers': OffsetSpec('Names', 'Quantity', 'sticker', [
+    [OffsetField('type', 'Type', opts: ['Vinyl', 'Radium', 'Transparent', 'Paper']), OffsetField('sz', 'Size (inch)')],
+    [_gsm],
+  ]),
   'Posters': OffsetSpec('Printed for', 'Quantity', 'poster', [
     [
-      OffsetField('sz', 'Size (inch)', opts: ['12 x 18', '18 x 23', '19 x 25', '20 x 30']),
-      OffsetField('paper', 'Paper', opts: _papers)
+      OffsetField('sz', 'Paper size (inch)', opts: ['12 x 18', '18 x 23', '19 x 25', '20 x 30']),
+      OffsetField('side', 'Sides', opts: _sides)
     ],
-    [OffsetField('side', 'Sides', opts: _sides)],
-  ], lot: true),
+    [_paper, _gsm],
+  ], lot: true, bind: true),
+  'Badges': OffsetSpec('Printed for', 'Quantity', 'badge', [
+    [
+      OffsetField('type', 'Type', opts: ['Pin badge', 'Magnet badge', 'Button badge', 'Ribbon badge', 'Metal badge']),
+      OffsetField('sz', 'Size (inch)')
+    ],
+  ], bind: true),
 };
 
 /// Boxes of an offset work that is not in the list, and of old bills.
 const offsetOther = OffsetSpec('Details (what is it for?)', 'Quantity', 'piece', [
-  [OffsetField('sz', 'Size')]
-]);
+  [OffsetField('sz', 'Size'), _gsm],
+  [_paper],
+], bind: true);
 
-/// Extra charges that offset work can have.
-const offsetCharges = ['Transport', 'Packing', 'Binding', 'Lamination', 'Cutting', 'Folding', 'Plate', 'Urgent work', 'Other'];
+/// Charges of offset work that have no box of their own.
+const offsetCharges = ['Packing', 'Cutting', 'Folding', 'Lamination', 'Plate', 'Urgent work', 'Other'];
+const micCharges = ['Fitting', 'Removing', 'Transport', 'Labour work', 'Iron frame', 'Other'];
+String micCharge(String t) => switch (t) { 'Fitting' => 'Fitting charges', 'Iron frame' => 'Welding charges', _ => chargeNames[t] ?? '$t charges' };
 
 class Charge {
   String t, sz, q, r, d;
@@ -310,71 +419,66 @@ class Charge {
   Charge({this.t = 'Iron frame', this.sz = '', this.q = '1', this.r = '', this.d = '1', this.m = ''});
   bool get isRent => t == 'Rent';
   bool get isSticks => t == 'Sticks rent'; // wooden poles on rent
+  bool get isAuto => t == 'Auto rent';
+  bool get perDay => isSticks || isAuto; // how many × days × price
   bool get perBanner => const ['Fitting', 'Installation', 'Flex joint', 'Gumming', 'Punching', 'Rivets'].contains(t);
   bool get isPoleBuy => t == 'Sticks buy'; // wooden poles sold
   bool get hasSize => t == 'Iron frame' || t == 'Wooden frame' || t == 'Fitting' || t == 'Installation' || t == 'Gumming' || t == 'Vinyl pasting' || t == 'Punching' || t == 'Rivets' || t == 'Cutout' || t == 'Flex joint';
   double get qty => numOf(q) > 0 ? numOf(q) : 1;
   double get days => numOf(d) > 0 ? numOf(d) : 1;
-  double get amount => qty * numOf(r) * (isSticks ? days : 1);
+  double get amount => qty * numOf(r) * (perDay ? days : 1);
   String get label => switch (t) {
         'Other' => 'Other charges',
-        'Iron frame' => 'Iron frame making charges',
+        'Iron frame' => 'Frame making (welding) charges',
         'Wooden frame' => 'Wooden frame making charges',
-        'Fitting' => 'Fitting labour charges',
+        'Fitting' => 'Flex board fitting charges',
+        'Installation' => 'Flex board installation charges',
         'Gumming' => 'Flex gumming charges',
         'Punching' => 'Flex banner punching charges',
         'Rivets' => 'Flex rivets & labour charges',
         'Sticks rent' => 'Wooden poles (Rent)',
         'Sticks buy' => 'Wooden poles (Buy)',
         'Labour work' => 'Labour work charges',
-        'Rent' => 'Iron frame rent charges',
+        'Rent' => 'Frame rent charges',
         _ => '$t charges',
       };
   String get qtyText => isRent
       ? '${trimNum(qty)} days'
-      : (isSticks ? '${trimNum(qty)} poles × ${trimNum(days)} days' : '${trimNum(qty)} nos');
-  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': q, 'r': r, 'd': d, if (m.isNotEmpty) 'm': m};
+      : isAuto
+          ? '${trimNum(qty)} ${qty == 1 ? 'auto' : 'autos'} × ${trimNum(days)} days'
+          : (isSticks ? '${trimNum(qty)} poles × ${trimNum(days)} days' : '${trimNum(qty)} nos');
+  // An older app does not know the days of an auto: it gets autos × days as the quantity.
+  Map<String, dynamic> toJson() => {'t': t, 'sz': sz, 'q': isAuto ? trimNum(qty * days) : q, if (isAuto) 'a': q, 'r': r, 'd': d, if (m.isNotEmpty) 'm': m};
   factory Charge.fromJson(Map m) => Charge(
       t: (m['t'] ?? 'Other').toString(),
       sz: (m['sz'] ?? '').toString(),
-      q: (m['q'] ?? '1').toString(),
+      q: (m['a'] ?? m['q'] ?? '1').toString(),
       r: (m['r'] ?? '').toString(),
       d: (m['d'] ?? '1').toString(),
       m: (m['m'] ?? '').toString());
 }
 
-const chargeTypes = [
-  'Iron frame',
-  'Wooden frame',
-  'Cutout',
-  'Fitting',
-  'Installation',
-  'Flex joint',
-  'Gumming',
-  'Vinyl pasting',
-  'Punching',
-  'Rivets',
-  'Sticks rent',
-  'Labour work',
-  'Rent',
-  'Transport',
-  'Removing',
-  'Reinstall',
-  'Other'
+/// Flex charges as the owner calls them, then the rest.
+const labourTypes = [
+  'Installation', 'Fitting', 'Iron frame', 'Sticks rent', 'Rent', 'Auto rent', 'Gumming', 'Vinyl pasting', 'Removing', 'Labour work' //
 ];
+const moreCharges = ['Transport', 'Cutout', 'Punching', 'Rivets', 'Flex joint', 'Wooden frame', 'Reinstall'];
+const chargeTypes = [...labourTypes, ...moreCharges, 'Other'];
 const chargeNames = {
-  'Iron frame': 'Iron frame making',
+  'Iron frame': 'Frame making (welding) charges',
   'Wooden frame': 'Wooden frame making',
+  'Auto rent': 'Auto rent charges',
+  'UV coating': 'UV coating charges',
   'Cutout': 'Cutout charges',
-  'Fitting': 'Fitting labour charges',
-  'Installation': 'Installation charges',
+  'Fitting': 'Flex board fitting charges',
+  'Installation': 'Flex board installation charges',
   'Gumming': 'Flex gumming charges',
   'Vinyl pasting': 'Vinyl pasting charges',
   'Punching': 'Flex banner punching charges',
   'Rivets': 'Flex rivets & labour charges',
   'Flex joint': 'Flex joint charges',
-  'Sticks rent': 'Wooden poles Rent / Buy',
-  'Sticks buy': 'Wooden poles Rent / Buy',
+  'Sticks rent': 'Wooden poles rent charges',
+  'Sticks buy': 'Wooden poles buy',
   'Transport': 'Transport charges',
   'Packing': 'Packing charges',
   'Binding': 'Binding charges',
@@ -384,11 +488,11 @@ const chargeNames = {
   'Plate': 'Plate charges',
   'Urgent work': 'Urgent work charges',
   'Labour work': 'Labour work charges',
-  'Rent': 'Iron frame rent charges',
+  'Rent': 'Frame rent charges',
   'Removing': 'Removing charges',
   'Reinstall': 'Reinstall charges',
   'Design': 'Design charges',
-  'Other': 'Other',
+  'Other': 'Other charges',
 };
 
 class Pay {
@@ -411,7 +515,7 @@ class Bill {
   String id, billNo, billDate, cName, cPhone, dDate, dTime, status, iron, frame, other, design, sgst, cGstin, adv, pMode, notes, promise, occasion;
   /// The design charge: which flex it is for, its size, and how many designs (empty = 1).
   String dName, dSize, dQty;
-  bool gstOn, sigOn, estimate, flexOn, offOn;
+  bool gstOn, sigOn, estimate, flexOn, offOn, micOn;
   bool showFt; // print "12 × 8 = 96 ft" and the total feet (off unless the owner turns it on)
   int created;
   List<Item> items;
@@ -446,6 +550,7 @@ class Bill {
     this.estimate = false,
     this.flexOn = true,
     this.offOn = false,
+    this.micOn = false,
     this.showFt = false,
     this.created = 0,
     List<Item>? items,
@@ -458,7 +563,19 @@ class Bill {
   bool get done => status == 'Completed';
   /// Feet of all the flexes together: size × quantity.
   double get flexFt => items.where((i) => useItem(i)).fold(0.0, (s, i) => s + i.area);
-  bool useItem(Item i) => i.offset ? offOn : flexOn;
+  bool useItem(Item i) => i.mic ? micOn : i.offset ? offOn : flexOn;
+  bool get _hasMic => items.any((i) => i.mic);
+
+  /// Every flex that is printed for this bill, the ones on the auto too: for the stock.
+  Iterable<Item> get printed sync* {
+    for (final i in items.where(useItem)) {
+      if (i.area > 0) yield i;
+      if (!i.mic || !i.micFlex) continue;
+      for (var n = 1; n <= i.micSides; n++) {
+        if (i.sideFlex(n).area > 0) yield i.sideFlex(n);
+      }
+    }
+  }
 
   double get designs => numOf(dQty) > 0 ? numOf(dQty) : 1;
 
@@ -516,7 +633,8 @@ class Bill {
   Map<String, dynamic> toJson() => {
         'id': id, 'billNo': billNo, 'billDate': billDate, 'cName': cName, 'cPhone': cPhone, 'dDate': dDate, 'dTime': dTime,
         'status': status, 'iron': iron, 'frame': frame, 'other': other, 'design': design, 'dName': dName, 'dSize': dSize, 'dQty': dQty, 'sgst': sgst, 'cGstin': cGstin, 'adv': adv,
-        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn, 'showFt': showFt, 'created': created,
+        'pMode': pMode, 'notes': notes, 'promise': promise, 'occasion': occasion, 'gstOn': gstOn, 'sigOn': sigOn, 'estimate': estimate, 'flexOn': flexOn, 'offOn': offOn || (micOn && _hasMic),
+        if (_hasMic || (!offOn && items.any((i) => i.offset))) 'offX': offOn, if (_hasMic) 'micOn': micOn, 'showFt': showFt, 'created': created,
         'charges': charges.map((e) => e.toJson()).toList(),
         'items': items.map((e) => e.toJson()).toList(), 'pays': pays.map((e) => e.toJson()).toList(),
       };
@@ -549,7 +667,11 @@ class Bill {
         estimate: m['estimate'] == true,
         flexOn: m['flexOn'] != false,
         showFt: m['showFt'] == true,
-        offOn: m['offOn'] == true || ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset'),
+        offOn: m['offX'] is bool
+            ? m['offX'] as bool
+            : ((m['items'] as List?) ?? []).any((e) => (e as Map)['k'] == 'offset' && e['d'] != micName) ||
+                (m['offOn'] == true && !((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName)),
+        micOn: m['micOn'] is bool ? m['micOn'] as bool : ((m['items'] as List?) ?? []).any((e) => (e as Map)['d'] == micName),
         charges: ((m['charges'] as List?) ?? []).map((e) => Charge.fromJson(e as Map)).toList(),
         created: (m['created'] is int) ? m['created'] as int : 0,
         items: ((m['items'] as List?) ?? []).map((e) => Item.fromJson(e as Map)).toList(),
