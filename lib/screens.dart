@@ -87,110 +87,137 @@ class _HomeTabState extends State<HomeTab> {
     final monthName = '${monFull[m - 1]} $y';
     final recent = st.sorted(st.bills).take(3).toList();
 
-    const blue = BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF0F2A78), Color(0xFF0D266F)],
-      ),
+    // the white of the title goes over softly into the page behind the card
+    const white = BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFF6F8FC)]),
     );
     final topCard = Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  gradient: const LinearGradient(
+                      begin: Alignment.bottomCenter, // deep at the bottom, brighter straight up, the same on both sides
+                      end: Alignment.topCenter,
+                      colors: [Color(0xFF05123F), Color(0xFF07184F), Color(0xFF0E2F8A), Color(0xFF1B45C2)],
+                      stops: [0, .3, .7, 1]),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE6EBF3)),
-                  boxShadow: const [BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))],
+                  boxShadow: const [BoxShadow(color: Color(0x1F0F2A78), blurRadius: 7, offset: Offset(0, 3))],
                 ),
-                child: Column(children: [
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Stack(children: [
+                Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${monFull[m - 1]} · total billed',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: C.ink)),
+                              style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w500, color: Colors.white)),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: C.nv)),
+                                style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
-                          const SizedBox(height: 5),
-                          Text('● ${inrC(rec)} received',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFF0F7A3A))),
-                          const SizedBox(height: 2),
-                          Text('● ${inrC(bal)} due',
-                              style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xFFB91C1C))),
+                          // a thin line under the amount
+                          Container(
+                            height: 1,
+                            width: 150,
+                            margin: const EdgeInsets.only(top: 5, bottom: 6),
+                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x8CFFFFFF), Color(0x1FFFFFFF)])),
+                          ),
+                          // bright green and light red, easy to read on the deep blue
+                          for (final (dot, words) in [
+                            (const Color(0xFF7DF5A8), 'Received: ${inrC(rec)}'),
+                            (const Color(0xFFFFA8A8), 'Due: ${inrC(bal)}'),
+                          ])
+                            Padding(
+                              padding: EdgeInsets.zero,
+                              child: Row(children: [
+                                Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(words,
+                                        style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w500, color: dot)),
+                                  ),
+                                ),
+                              ]),
+                            ),
                         ]),
                       ),
                       const SizedBox(width: 12),
                       SizedBox(
-                        width: 100,
-                        height: 100,
+                        width: 106,
+                        height: 106,
                         child: Stack(fit: StackFit.expand, children: [
                           CircularProgressIndicator(
                             value: pc,
                             strokeWidth: 9,
                             strokeAlign: BorderSide.strokeAlignInside,
                             strokeCap: StrokeCap.round,
-                            backgroundColor: const Color(0xFFE8EDF5),
-                            valueColor: const AlwaysStoppedAnimation(Color(0xFF16A34A)),
+                            backgroundColor: const Color(0x33FFFFFF),
+                            valueColor: const AlwaysStoppedAnimation(Color(0xFF34D27B)),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF0F7A3A))),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: C.ink)),
+                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
+                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white)),
                             ])),
                           ),
                         ]),
                       ),
                     ]),
                   ),
-                  const StockStatsRow(),
                 ]),
+                ])),
               );
     // Without Android's stretch effect, which pulled the fixed name row and card along.
-    return RefreshIndicator(
+    return EdgeSwing(
+      builder: (_, swing) => RefreshIndicator(
       color: C.nv,
-      edgeOffset: 40,
+      edgeOffset: 70, // under the name row
       onRefresh: () => refreshAll(context),
-      child: ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-      child: CustomScrollView(controller: _sc, physics: const _LightSwing(parent: AlwaysScrollableScrollPhysics()), slivers: [
-      // Name row and card stay fixed; everything else scrolls under them.
-      PinnedHeaderSliver(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (widget.header != null)
-            Container(
-              color: const Color(0xFF0F2A78),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: widget.header!,
-            ),
-          Container(
-          color: const Color(0xFFF6F8FC),
-          child: Stack(children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 108,
-              child: Container(
-                decoration: blue.copyWith(
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.elliptical(1000, 12))),
-              ),
-            ),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), child: Material(type: MaterialType.transparency, child: topCard)),
-          ]),
+      child: Stack(clipBehavior: Clip.none, children: [
+      CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
+      // Nothing stays on the way: the name row goes up under the clock too.
+      if (widget.header != null)
+        SliverToBoxAdapter(
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: widget.header!,
+          ),
         ),
+      SliverToBoxAdapter(
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -2, // under the name row's edge, so no thin line shows between them
+            height: 100,
+            child: const DecoratedBox(decoration: white),
+          ),
+          // the white stays, the card swings with the rest
+          SwingBody(
+            by: swing,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
+                const SizedBox(height: 14),
+                const RepaintBoundary(child: StaffToday()),
+              ]),
+            ),
+          ),
         ]),
       ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
-        sliver: SliverList(
-          delegate: SliverChildListDelegate([
-        const StaffToday(),
+        sliver: SliverToBoxAdapter(
+          child: SwingBody(by: swing, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
@@ -256,7 +283,35 @@ class _HomeTabState extends State<HomeTab> {
                 )
               : const SizedBox.shrink(),
         ),
-          ]),
+          ].map((w) => RepaintBoundary(child: w)).toList())),
+        ),
+      ),
+    ]),
+      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: Colors.white)), // no thin line under the clock
+      // what goes under the clock melts into its white, without a hard line
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: 20,
+        child: IgnorePointer(
+          child: ListenableBuilder(
+            listenable: _sc,
+            builder: (_, __) {
+              final u = _sc.hasClients ? ((_sc.offset - 110) / 60).clamp(0.0, 1.0) : 0.0;
+              if (u == 0) return const SizedBox.shrink();
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, .35, 1],
+                    colors: [for (final x in const [1.0, .8, 0.0]) Colors.white.withValues(alpha: x * u)],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     ])));
@@ -280,16 +335,6 @@ class _HomeTabState extends State<HomeTab> {
           TextSpan(text: v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ])),
       ]);
-}
-
-/// Soft swing at both ends of the list. The pinned name row and card stay still; only what is under them moves.
-/// The home page moves freely from top to bottom, never stopping on the way, and swings softly at both ends.
-class _LightSwing extends BouncingScrollPhysics {
-  const _LightSwing({super.parent});
-  @override
-  _LightSwing applyTo(ScrollPhysics? ancestor) => _LightSwing(parent: buildParent(ancestor));
-  @override
-  SpringDescription get spring => SpringDescription.withDampingRatio(mass: .6, stiffness: 95, ratio: .82);
 }
 
 class _DateStrip extends StatelessWidget {
@@ -2063,6 +2108,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([ws, bz, Store.i]),
         builder: (_, __) {
+          Future.microtask(bz.syncUsage); // what the bills used is taken from the stock
           final t = todayStr();
           final n = ws.list.length, came = ws.list.where((w) => w.att[t] == 'P' || w.att[t] == 'H').length;
           final jobs = openJobs().where((x) => x.left > 0).length;
@@ -2088,14 +2134,21 @@ class _ManageBoxesState extends State<ManageBoxes> {
                 child: OverflowBox(
                   minWidth: full,
                   maxWidth: full,
-                  child: ListView.separated(
-                    controller: _sc,
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
-                    itemCount: l.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: gap),
-                    itemBuilder: (_, i) => l[i],
+                  child: EdgeSwing(
+                    axis: Axis.horizontal,
+                    builder: (_, swing) => SwingBody(
+                      by: swing,
+                      axis: Axis.horizontal,
+                      child: ListView.separated(
+                        controller: _sc,
+                        scrollDirection: Axis.horizontal,
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
+                        itemCount: l.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: gap),
+                        itemBuilder: (_, i) => l[i],
+                      ),
+                    ),
                   ),
                 ),
               ),

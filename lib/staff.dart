@@ -1304,7 +1304,10 @@ class _StaffTodayState extends State<StaffToday> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(color: const Color(0xFFE8EFFF), borderRadius: BorderRadius.circular(15)),
-                        child: const Icon(Icons.how_to_reg_outlined, color: C.v, size: 26),
+                        padding: const EdgeInsets.fromLTRB(7, 7, 7, 0),
+                        alignment: Alignment.bottomCenter,
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.asset('assets/img/k_man.png', fit: BoxFit.contain),
                       ),
                       const SizedBox(width: 13),
                       Expanded(

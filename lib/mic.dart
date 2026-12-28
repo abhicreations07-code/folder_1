@@ -66,16 +66,18 @@ abstract class _Boxes extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   height: 45,
                   alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: v == cur ? C.nv : Colors.white,
                     borderRadius: BorderRadius.circular(13),
                     border: Border.all(color: v == cur ? C.nv : const Color(0xFFCBD5E1), width: 1.1),
                   ),
                   child: FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Text(t,
                         style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w600, color: v == cur ? Colors.white : const Color(0xFF334155))),
+                            fontSize: l.length > 3 ? 11.5 : 15, // four in a line: smaller, so nothing touches the edge
+                            letterSpacing: 0, fontWeight: FontWeight.w600, color: v == cur ? Colors.white : const Color(0xFF334155))),
                   ),
                 ),
               ),

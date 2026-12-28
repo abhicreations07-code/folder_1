@@ -837,7 +837,8 @@ class _AskState extends State<_Ask> {
 
 /// A small cloud on the home page: are the bills safe on the server?
 class SavedSign extends StatelessWidget {
-  const SavedSign({super.key});
+  final bool onWhite; // deeper colours, to be seen on white
+  const SavedSign({super.key, this.onWhite = false});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: cloud,
@@ -845,12 +846,12 @@ class SavedSign extends StatelessWidget {
           final p = cloud.problem;
           if (!cloud.owner) return const SizedBox(); // no online saving on this phone
           final (ic, col, msg) = p == null && cloud.saved == null
-                  ? (Icons.cloud_sync_rounded, Colors.white, 'Saving...')
+                  ? (Icons.cloud_sync_rounded, onWhite ? const Color(0xFF64748B) : Colors.white, 'Saving...')
                   : p == null
-                      ? (Icons.cloud_done_rounded, const Color(0xFF9BE8B4), 'All bills are saved on the server · ${clock(cloud.saved!.millisecondsSinceEpoch)}')
+                      ? (Icons.cloud_done_rounded, onWhite ? const Color(0xFF16A34A) : const Color(0xFF9BE8B4), 'All bills are saved on the server · ${clock(cloud.saved!.millisecondsSinceEpoch)}')
                       : p.status == 0
-                          ? (Icons.cloud_off_rounded, const Color(0xFFFFE08A), 'No internet. Bills are safe on this phone and go to the server when internet comes.')
-                          : (Icons.cloud_off_rounded, const Color(0xFFFFC9C9), p.status == 401 ? 'Please login again to save bills on the server.' : p.msg);
+                          ? (Icons.cloud_off_rounded, onWhite ? const Color(0xFFD97706) : const Color(0xFFFFE08A), 'No internet. Bills are safe on this phone and go to the server when internet comes.')
+                          : (Icons.cloud_off_rounded, onWhite ? const Color(0xFFDC2626) : const Color(0xFFFFC9C9), p.status == 401 ? 'Please login again to save bills on the server.' : p.msg);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {

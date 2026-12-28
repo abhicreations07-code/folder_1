@@ -301,9 +301,10 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: const Color(0xFF0F2A78),
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        // the home page is white up to the clock, the others are blue there
+        statusBarColor: tab == 0 ? Colors.white : const Color(0xFF0F2A78),
+        statusBarIconBrightness: tab == 0 ? Brightness.dark : Brightness.light,
+        statusBarBrightness: tab == 0 ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -347,7 +348,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: Column(children: [
-        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: const Color(0xFF0F2A78)),
+        if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? Colors.white : const Color(0xFF0F2A78)),
         Expanded(child: AnimatedBuilder(
         animation: Store.i,
         builder: (context, _) => PageTransitionSwitcher(
@@ -416,17 +417,14 @@ class _ShellState extends State<Shell> {
         height: 72,
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 52))),
-          const SizedBox(width: 12),
+              padding: const EdgeInsets.only(top: 5),
+              child: GestureDetector(onTap: () => go(3), child: const OwnerAvatar(size: 43))),
+          const SizedBox(width: 11),
           const _TeluguTitle(),
           const Spacer(),
-          const SavedSign(),
+          const SavedSign(onWhite: true),
           const SizedBox(width: 10),
-          ColorFiltered(
-            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-            child: Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
-          ),
+          Image.asset('assets/img/logo.png', height: 34, fit: BoxFit.contain),
         ]),
       );
 
@@ -510,9 +508,9 @@ class _TeluguTitle extends StatelessWidget {
   const _TeluguTitle();
   @override
   Widget build(BuildContext context) {
-    const ls = 2.2;
+    const ls = 1.9;
     const subStyle = TextStyle(
-        fontFamily: 'Inter', fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: ls);
+        fontFamily: 'Inter', fontSize: 9.3, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF334155), letterSpacing: ls);
     final sp = TextPainter(text: const TextSpan(text: 'FLEX & OFFSET', style: subStyle), textDirection: TextDirection.ltr)
       ..layout();
     final w = sp.width - ls; // drop trailing spacing so both lines end together
@@ -527,10 +525,9 @@ class _TeluguTitle extends StatelessWidget {
               fit: BoxFit.fitWidth,
               alignment: Alignment.centerLeft,
               child: Text('మణిరాజ్',
-                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: Colors.white, height: 1.05)),
+                  style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: C.nv, height: .98)),
             ),
           ),
-          const SizedBox(height: 3),
           SizedBox(
             width: w + ls,
             child: const Text('FLEX & OFFSET', maxLines: 1, softWrap: false, style: subStyle),

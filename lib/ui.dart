@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:animations/animations.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -450,5 +453,68 @@ class MonthPick extends StatelessWidget {
             _arrow(Icons.chevron_right_rounded, onNext),
           ]),
         ),
+      );
+}
+
+/// A list that stays where it is at its two ends and only gives a small, soft swing there.
+/// The builder gets how far its content is moved now; the list itself must use [ClampingScrollPhysics].
+class EdgeSwing extends StatefulWidget {
+  final Axis axis;
+  final Widget Function(BuildContext, Animation<double>) builder;
+  const EdgeSwing({super.key, this.axis = Axis.vertical, required this.builder});
+  static const most = 22.0; // never further than this, however far the finger goes
+  @override
+  State<EdgeSwing> createState() => _EdgeSwingState();
+}
+
+class _EdgeSwingState extends State<EdgeSwing> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController.unbounded(vsync: this, value: 0);
+  double _pull = 0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _back([double speed = 0]) {
+    _pull = 0;
+    _c.animateWith(SpringSimulation(SpringDescription.withDampingRatio(mass: 1, stiffness: 240, ratio: .72), _c.value, 0, speed));
+  }
+
+  bool _on(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != widget.axis) return false;
+    if (n is OverscrollNotification) {
+      if (n.dragDetails != null) {
+        _pull += n.overscroll;
+        _c.value = -_pull.sign * EdgeSwing.most * (1 - exp(-_pull.abs() / 130));
+      } else if (_pull == 0 && !_c.isAnimating) {
+        _back(-(n.velocity * .25).clamp(-480.0, 480.0)); // the list ran into its end
+      }
+    } else if (_pull != 0 && (n is ScrollEndNotification || n is ScrollUpdateNotification)) {
+      _back();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
+        onNotification: _on,
+        child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(overscroll: false), child: widget.builder(context, _c)),
+      );
+}
+
+/// What moves in an [EdgeSwing].
+class SwingBody extends StatelessWidget {
+  final Animation<double> by;
+  final Axis axis;
+  final Widget child;
+  const SwingBody({super.key, required this.by, this.axis = Axis.vertical, required this.child});
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: by,
+        child: child,
+        builder: (_, c) => Transform.translate(offset: axis == Axis.vertical ? Offset(0, by.value) : Offset(by.value, 0), child: c),
       );
 }
