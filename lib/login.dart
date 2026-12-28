@@ -810,7 +810,7 @@ class WaitingCard extends StatelessWidget {
           final l = cloud.waiting;
           if (!cloud.owner || l.isEmpty) return const SizedBox.shrink();
           return Container(
-            margin: const EdgeInsets.only(top: 14),
+            margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
