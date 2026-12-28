@@ -476,8 +476,10 @@ class SoftEnds extends ScrollPhysics {
 
   @override
   double applyBoundaryConditions(ScrollMetrics position, double value) {
-    if (value < position.minScrollExtent - most) return value - (position.minScrollExtent - most);
-    if (value > position.maxScrollExtent + most) return value - (position.maxScrollExtent + most);
+    // Only a move further away is held back; when the page became shorter it must be free to come back.
+    final lo = min(position.pixels, position.minScrollExtent - most), hi = max(position.pixels, position.maxScrollExtent + most);
+    if (value < lo) return value - lo;
+    if (value > hi) return value - hi;
     return 0;
   }
 
