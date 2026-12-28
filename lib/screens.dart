@@ -111,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
                   gradient: const LinearGradient(
                       begin: Alignment.bottomCenter, // deep at the bottom, brighter straight up, the same on both sides
                       end: Alignment.topCenter,
-                      colors: [Color(0xFF05123F), Color(0xFF07184F), Color(0xFF0E2F8A), Color(0xFF1B45C2)],
+                      colors: [Color(0xFF0A1F5E), Color(0xFF0B256E), Color(0xFF113599), Color(0xFF1D48C6)],
                       stops: [0, .3, .7, 1]),
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: const [BoxShadow(color: Color(0x1F0F2A78), blurRadius: 7, offset: Offset(0, 3))],
@@ -1291,39 +1291,42 @@ class _ProfileTabState extends State<ProfileTab> {
   bool dirty = false;
   bool busy = false;
 
-  Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false, IconData? ic}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+  /// One detail: a white box on a soft light shadow, its name small inside it.
+  Widget _f(String l, TextEditingController c, {TextInputType? kb, bool bold = false, bool multi = false, IconData? ic}) => Container(
+        margin: const EdgeInsets.only(bottom: 13),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 13, offset: Offset(0, 4))],
+        ),
         child: TextField(
           controller: c,
           keyboardType: multi ? TextInputType.multiline : kb,
           minLines: 1,
           maxLines: multi ? 4 : 1,
           onChanged: (_) => setState(() => dirty = true),
-          style: TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w500, color: C.ink, height: multi ? 1.5 : null),
+          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink, height: multi ? 1.4 : null),
           decoration: InputDecoration(
             labelText: l,
-            labelStyle: const TextStyle(fontSize: 12.5, color: C.mute, fontWeight: FontWeight.w400),
-            floatingLabelStyle: const TextStyle(fontSize: 12.5, color: C.nv, fontWeight: FontWeight.w600),
-            filled: true,
-            fillColor: const Color(0xFFF5F7FB),
-            contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.nv, width: 1.2)),
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            floatingLabelStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF475569), fontWeight: FontWeight.w400),
+            filled: false,
+            contentPadding: const EdgeInsets.fromLTRB(12, 9, 14, 10),
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
             prefixIcon: ic == null
                 ? null
                 : Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
                     child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(color: const Color(0xFFE6EDFF), borderRadius: BorderRadius.circular(9)),
-                      child: Icon(ic, color: C.nv, size: 17),
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(color: const Color(0xFFEAF0FF), borderRadius: BorderRadius.circular(12)),
+                      child: Icon(ic, color: C.nv, size: 19),
                     ),
                   ),
-            prefixIconConstraints: const BoxConstraints(minWidth: 52, minHeight: 48),
+            prefixIconConstraints: const BoxConstraints(minWidth: 62, minHeight: 56),
           ),
         ),
       );
@@ -1448,8 +1451,8 @@ class _ProfileTabState extends State<ProfileTab> {
     final yamt = yb.fold<double>(0, (s, b) => s + b.t.grand);
     Widget box(String t, List<Widget> ch) => Container(
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(14),
-          decoration: cardDeco(14),
+          padding: const EdgeInsets.all(16),
+          decoration: cardDeco(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
             const SizedBox(height: 12),
@@ -1483,7 +1486,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF0F2A78), Color(0xFF0C2468), Color(0xFF081A52)],
+                  colors: [Color(0xFF14358F), Color(0xFF0F2A78)],
                 ),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
@@ -1504,7 +1507,7 @@ class _ProfileTabState extends State<ProfileTab> {
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-              decoration: cardDeco(14),
+              decoration: cardDeco(24),
               child: Column(children: [
                 Row(children: [
                   Stack(clipBehavior: Clip.none, children: [
@@ -1596,7 +1599,7 @@ class _ProfileTabState extends State<ProfileTab> {
         ]),
         Container(
           margin: const EdgeInsets.only(bottom: 12),
-          decoration: cardDeco(14),
+          decoration: cardDeco(24),
           clipBehavior: Clip.antiAlias,
           child: Material(
             color: Colors.white,
@@ -1794,7 +1797,7 @@ class _MonthGlance extends StatelessWidget {
       SecTitle(label),
       Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-        decoration: cardDeco(14),
+        decoration: cardDeco(24),
         child: Row(children: [
           cell(Icons.square_foot_rounded, const Color(0xFF0E7490), trimNum(sq.roundToDouble()), 'Total sq.ft'),
           sep(),
@@ -2059,11 +2062,11 @@ class _ManageBoxesState extends State<ManageBoxes> {
         height: w / .7, // 700 × 1000
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: const Alignment(-.14, -1), end: const Alignment(.14, 1), colors: [a, b], stops: const [.05, .88]),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
           boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 13, offset: Offset(0, 6))],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
           child: Material(
             color: Colors.transparent,
             child: InkWell(

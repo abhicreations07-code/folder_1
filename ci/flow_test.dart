@@ -759,6 +759,14 @@ void main() {
     await shot(t, 'h2_swipe');
     expect(find.text('Statement'), findsOneWidget);
     t.view.physicalSize = const Size(1080, 2400);
+    await t.pump();
+    await tapT(t, 'Profile');
+    await pics(t);
+    await shot(t, 'p1_profile');
+    await t.drag(find.text('GSTIN'), const Offset(0, -420));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'p2_profile');
+    await tapT(t, 'Home');
     updater.build = 381;
     updater.news = ['Neat home page', 'Smooth scrolling', 'Names under icons'];
     unawaited(updater.show());
