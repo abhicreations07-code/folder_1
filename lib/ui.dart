@@ -630,26 +630,12 @@ class MonthPick extends StatelessWidget {
 }
 
 /// A row that shows one of two halves: it comes to rest at its first or its last margin, never in between.
-/// It arrives with a light swing: a little past the margin, and softly back.
-class TwoStops extends ScrollPhysics {
+/// It ends as every page ends when it is scrolled: it stops at the margin and the picture stretches
+/// a little and swings back.
+class TwoStops extends ClampingScrollPhysics {
   const TwoStops({super.parent});
-  static const _far = 90.0; // never further out than this
   @override
   TwoStops applyTo(ScrollPhysics? ancestor) => TwoStops(parent: buildParent(ancestor));
-
-  @override
-  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    final out = max(position.minScrollExtent - position.pixels, position.pixels - position.maxScrollExtent);
-    final further = position.pixels < position.minScrollExtent ? offset > 0 : offset < 0;
-    if (out < 0 || (out == 0 && !further)) return offset;
-    return further ? offset * .32 * (1 - out / _far).clamp(0.0, 1.0) : offset; // pulls back a little under the finger
-  }
-
-  @override
-  double applyBoundaryConditions(ScrollMetrics position, double value) {
-    final lo = position.minScrollExtent - 2 * _far, hi = position.maxScrollExtent + 2 * _far;
-    return value < lo ? value - lo : value > hi ? value - hi : 0;
-  }
 
   @override
   Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
@@ -662,10 +648,9 @@ class TwoStops extends ScrollPhysics {
                 ? hi
                 : lo;
     if ((position.pixels - to).abs() < t.distance && velocity.abs() < 60) return null;
-    // a hard throw swings no further than a soft one
-    final v = min(1300.0, 340 + 4 * (to - position.pixels).abs());
+    // it still moves when it reaches the margin: that push becomes the swing
     return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .62), position.pixels, to, velocity.clamp(-v, v),
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .7), position.pixels, to, velocity.clamp(-2600.0, 2600.0),
         tolerance: t);
   }
 
