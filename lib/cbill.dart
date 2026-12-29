@@ -344,14 +344,21 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                       FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text('New Bill', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white))),
-                      SizedBox(height: 2),
+                      SizedBox(height: 6),
+                      // the words to press, in a yellow box of their own
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Row(children: [
-                          Text('Create Bill', style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w600, color: _yellow)),
-                          SizedBox(width: 3),
-                          Icon(Icons.arrow_forward_rounded, size: 16, color: _yellow),
-                        ]),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: _yellow, borderRadius: BorderRadius.all(Radius.circular(9))),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(11, 5, 8, 5),
+                            child: Row(children: [
+                              Text('Create Bill', style: TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w700, color: _deep)),
+                              SizedBox(width: 3),
+                              Icon(Icons.arrow_forward_rounded, size: 16, color: _deep),
+                            ]),
+                          ),
+                        ),
                       ),
                     ]),
                   ),
