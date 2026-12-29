@@ -222,12 +222,50 @@ AppBar _bar(String t) => AppBar(
     );
 
 Widget _title(String t, [Widget? end]) => Padding(
-      padding: EdgeInsets.fromLTRB(18, end == null ? 28 : 21, 16, end == null ? 12 : 9),
+      padding: EdgeInsets.fromLTRB(18, 24, 16, 12),
       child: Row(children: [
         Expanded(child: Text(t, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
         if (end != null) end,
       ]),
     );
+
+/// Above the six boxes: what is typed here once fills all the papers.
+class _NewBill extends StatelessWidget {
+  const _NewBill();
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 66,
+        margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        decoration: homeBox,
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(children: [
+                Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: const Color(0xFF163A9E), borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.add_rounded, size: 25, color: Colors.white)),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('New Bill', style: TextStyle(fontSize: 16.5, height: 1.25, fontWeight: FontWeight.w600, color: C.ink)),
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Enter once: Estimate, C Bill, Telugu 4 pages', style: TextStyle(fontSize: 12.5, height: 1.35, color: C.ink))),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0xFF3E7BE6)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
 
 /// The six sections.
 class CBillPage extends StatefulWidget {
@@ -304,22 +342,12 @@ class _CBillPageState extends State<CBillPage> {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = 8 + moneyH + 63;
-              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(152.0, 174.0);
+              final head = 8 + moneyH + 66 + 63 + 14;
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
-                _title(
-                    'Categories',
-                    SizedBox(
-                      height: 36,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF163A9E), foregroundColor: Colors.white, padding: const EdgeInsets.fromLTRB(11, 0, 15, 0), shape: const StadiumBorder()),
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
-                        icon: const Icon(Icons.add_rounded, size: 19),
-                        label: const Text('New Estimate', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                      ),
-                    )),
+                const _NewBill(),
+                _title('Categories'),
                 for (var i = 0; i < cSecs.length; i += 2)
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, i < 4 ? gap : 0),
@@ -365,7 +393,7 @@ class CWorksPage extends StatelessWidget {
                       const SizedBox(height: 14),
                       const Text('No bills yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                       const SizedBox(height: 4),
-                      const Text('Tap New Estimate to begin', style: TextStyle(fontSize: 14, color: C.ink)),
+                      const Text('Tap New Bill to begin', style: TextStyle(fontSize: 14, color: C.ink)),
                     ]),
                   )
                 else
@@ -378,7 +406,7 @@ class CWorksPage extends StatelessWidget {
             foregroundColor: Colors.white,
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(sec: s.key))),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('New Estimate', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+            label: const Text('New Bill', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
         ),
       );

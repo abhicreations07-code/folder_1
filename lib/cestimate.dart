@@ -326,7 +326,7 @@ class _EstimatePageState extends State<EstimatePage> {
       child: Scaffold(
         backgroundColor: C.bg,
         appBar: AppBar(
-          flexibleSpace: const UnderBar(),title: Text(widget.old == null ? 'New Estimate' : 'Edit Estimate', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
+          flexibleSpace: const UnderBar(),title: Text(widget.old == null ? 'New Bill' : 'Edit Bill', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
           backgroundColor: const Color(0xFF0F2A78),
           foregroundColor: Colors.white,
           titleSpacing: 0,
@@ -397,7 +397,7 @@ class _EstimatePageState extends State<EstimatePage> {
             _f(_c['who']!, 'Payable to', words: true, lines: 2),
             _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
           ]),
-          _more('te', 'Office File (Telugu, 4 pages)', 'The work, dates and amount come by themselves', [
+          _more('te', 'Telugu (4 pages)', 'The work, dates and amount come by themselves', [
             _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
             _two(_date('Our quotation', 'qd'), _f(_c['bn']!, 'Bill No.')),
           ]),
@@ -552,7 +552,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   @override
   String _fileOf(String kind) {
     final n = '${e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Office-File'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
@@ -599,7 +599,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
         ),
         body: Column(children: [
           Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Column(children: [
-                Segments(const ['Estimate', 'C Bill', 'Office File'], paper, _turn),
+                Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn),
                 const SizedBox(height: 8),
                 Segments(const ['Model 1', 'Model 2'], look - 1, _pick),
               ])),

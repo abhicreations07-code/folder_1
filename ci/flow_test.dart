@@ -907,7 +907,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('No bills yet'), findsOneWidget);
-    await tapT(t, 'New Estimate');
+    await tapT(t, 'New Bill');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Save');
@@ -926,12 +926,12 @@ void main() {
     await shot(t, 'c5_form');
     t.view.physicalSize = const Size(1080, 8200);
     await t.pump();
-    for (final x in ['Office fills these', 'Office File (Telugu, 4 pages)', 'C Bill (Form 72)']) {
+    for (final x in ['Office fills these', 'Telugu (4 pages)', 'C Bill (Form 72)']) {
       await t.tap(find.text(x));
       await t.pump(const Duration(milliseconds: 400));
     }
     await shot(t, 'c8_all');
-    for (final x in ['Office fills these', 'Office File (Telugu, 4 pages)', 'C Bill (Form 72)']) {
+    for (final x in ['Office fills these', 'Telugu (4 pages)', 'C Bill (Form 72)']) {
       await t.tap(find.text(x));
       await t.pump(const Duration(milliseconds: 400));
     }
