@@ -235,15 +235,13 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        // one heading for both, the month at its end
-        SecTitle('Works & Bills',
-            top: 6,
-            trailing: MonthPick(
-              label: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
-              onPrev: () => _shift(-1),
-              onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
-            )),
         _MonthRow(
+          title: 'Works & Bills',
+          month: MonthPick(
+            label: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
+            onPrev: () => _shift(-1),
+            onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
+          ),
           children: [
             _Tile(Icons.receipt_long_outlined, 'All Bills', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All Bills', monthName, ms)),
@@ -697,12 +695,51 @@ class _Tile extends StatelessWidget {
 }
 
 /// One row that moves sideways: first the large C Bill box, then the six boxes of the month.
-class _MonthRow extends StatelessWidget {
+class _MonthRow extends StatefulWidget {
+  final String title;
+  final Widget month;
   final List<Widget> children;
-  const _MonthRow({required this.children});
+  const _MonthRow({required this.title, required this.month, required this.children});
+  @override
+  State<_MonthRow> createState() => _MonthRowState();
+}
+
+class _MonthRowState extends State<_MonthRow> {
+  final _sc = ScrollController();
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  /// 0 while the C Bill box stands there, 1 when the six boxes do.
+  double get _over {
+    if (!_sc.hasClients || !_sc.position.hasContentDimensions || _sc.position.maxScrollExtent <= 0) return 0;
+    return (_sc.position.pixels / _sc.position.maxScrollExtent).clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        SecTitle(widget.title,
+            top: 6,
+            // the month belongs to the six boxes: it comes only with them
+            trailing: AnimatedBuilder(
+              animation: _sc,
+              child: widget.month,
+              builder: (_, child) {
+                final v = ((_over - .35) / .65).clamp(0.0, 1.0);
+                return IgnorePointer(
+                    ignoring: v < .6,
+                    child: ExcludeSemantics(
+                        excluding: v < .6,
+                        child: Opacity(opacity: v, child: Transform.translate(offset: Offset(26 * (1 - v), 0), child: child))));
+              },
+            )),
+        _row(),
+      ]);
+
+  Widget _row() => LayoutBuilder(builder: (_, c) {
         const g = 6.0, h = 134.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
         final full = c.maxWidth + side * 2, w = (c.maxWidth - g * 2) / 3;
         return SizedBox(
@@ -713,6 +750,7 @@ class _MonthRow extends StatelessWidget {
             child: ScrollConfiguration(
               behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
               child: SingleChildScrollView(
+                controller: _sc,
                 scrollDirection: Axis.horizontal,
                 physics: const TwoStops(),
                 padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
@@ -721,7 +759,7 @@ class _MonthRow extends StatelessWidget {
                   const SizedBox(width: g),
                   SizedBox(
                     width: c.maxWidth,
-                    child: Wrap(spacing: g, runSpacing: g, children: [for (final x in children) SizedBox(width: w - .01, height: h, child: x)]),
+                    child: Wrap(spacing: g, runSpacing: g, children: [for (final x in widget.children) SizedBox(width: w - .01, height: h, child: x)]),
                   ),
                 ]),
               ),
