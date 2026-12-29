@@ -235,19 +235,14 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        SecTitle('${monFull[m - 1]} Month',
+        SecTitle('Overview',
             top: 8,
             trailing: MonthPick(
               label: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
               onPrev: () => _shift(-1),
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
-        GridView(
-          padding: EdgeInsets.zero,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 128),
+        _MonthRow(
           children: [
             _Tile(Icons.receipt_long_outlined, 'All Bills', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All Bills', monthName, ms)),
@@ -268,10 +263,8 @@ class _HomeTabState extends State<HomeTab> {
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
           ],
         ),
-        const SecTitle('Shop Manage', top: 20),
+        const SecTitle('Shop Manage', top: 10),
         const ManageBoxes(),
-        const SizedBox(height: 14),
-        const CBillHome(),
         SecTitle('Recent Bills',
             trailing: TextButton(
                 // no taller than the heading, so that the box below stands as near as under Shop Manage
@@ -700,6 +693,40 @@ class _Tile extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// One row that moves sideways: first the large C Bill box, then the six boxes of the month.
+class _MonthRow extends StatelessWidget {
+  final List<Widget> children;
+  const _MonthRow({required this.children});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        const g = 4.0, h = 128.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
+        final full = c.maxWidth + side * 2, w = (c.maxWidth - g * 2) / 3;
+        return SizedBox(
+          height: h * 2 + g + 10,
+          child: OverflowBox(
+            minWidth: full,
+            maxWidth: full,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const TwoStops(),
+                padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: w * 2 + g, height: h * 2 + g, child: const CBillHome()),
+                  const SizedBox(width: g),
+                  SizedBox(
+                    width: c.maxWidth,
+                    child: Wrap(spacing: g, runSpacing: g, children: [for (final x in children) SizedBox(width: w - .01, height: h, child: x)]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+      });
 }
 
 /* ---------------- TODAY CAROUSEL ---------------- */

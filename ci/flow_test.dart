@@ -800,13 +800,13 @@ void main() {
     expect(neat(''), '');
     debugDisableShadows = false;
     for (final n in [1, 2, 3]) {
-      await page(Scaffold(backgroundColor: C.bg, body: ListView(key: ValueKey(n), padding: const EdgeInsets.all(16), children: const [CBillHome()])));
+      await page(Scaffold(backgroundColor: C.bg, body: ListView(key: ValueKey(n), padding: const EdgeInsets.all(16), children: const [SizedBox(height: 260, child: CBillHome())])));
       await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(CBillHome))));
       await t.pump(const Duration(milliseconds: 400));
       await shot(t, 'c1_m$n');
     }
     debugDisableShadows = true;
-    await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [CBillHome()])));
+    await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [SizedBox(height: 260, child: CBillHome())])));
     await tapT(t, 'C BILL-Work');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
@@ -888,6 +888,16 @@ void main() {
       final b = e.renderObject as RenderBox;
       print('RECT ${e.widget.runtimeType} ${b.localToGlobal(Offset.zero)} ${b.size}');
     }
+    await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(MaterialApp))));
+    await t.pump(const Duration(milliseconds: 300));
+    await shot(t, 'hs_a');
+    await t.drag(find.text('C BILL-Work'), const Offset(-200, 0));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(seconds: 2));
+    await shot(t, 'hs_b');
+    await t.drag(find.text('Pending').first, const Offset(300, 0));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(seconds: 2));
     for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 420.0)]) {
     await t.drag(find.text('Business').first, const Offset(-600, 0));
     await t.pump(const Duration(seconds: 2));
@@ -907,7 +917,7 @@ void main() {
     // pulled far down: the list moves only a little, comes back in one movement, and refreshes
     t.view.physicalSize = const Size(1080, 2400);
     await t.pump();
-    final it = find.text('December Month');
+    final it = find.text('Overview');
     final y0 = t.getTopLeft(it).dy;
     final g = await t.startGesture(t.getCenter(it));
     final path = <String>[];

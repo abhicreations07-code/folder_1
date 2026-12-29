@@ -67,96 +67,64 @@ class _Logo extends StatelessWidget {
 
 const _town = 'కావలి మున్సిపాలిటీ';
 
-/// The white box on the home page: a heading with the emblem, the money, and the six works.
+/// The large white box on the home page, as big as four of the small ones: the emblem,
+/// the name, a line, and the money of these works.
 class CBillHome extends StatelessWidget {
   const CBillHome({super.key});
 
-  void _open(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const CBillPage()));
-
   @override
-  Widget build(BuildContext context) => Column(children: [
-        // the heading stands over the box, like the other headings of the page
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _open(context),
-          child: const Padding(
-            padding: EdgeInsets.fromLTRB(2, 6, 2, 10),
-            child: Row(children: [
-              SizedBox(
-                  width: 50,
-                  height: 50,
-                  child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-              SizedBox(width: 11),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78))),
-                  SizedBox(height: 1),
-                  Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A))),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-        Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(color: Color(0x240B2A6B), blurRadius: 20, offset: Offset(0, 7)),
-            BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) => Container(
+        decoration: cardDeco(15),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => _open(context),
+            borderRadius: BorderRadius.circular(15),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CBillPage())),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 15, 14, 15),
-              child: Column(children: [
-                // how much money is in these works
+              padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SizedBox(
+                    width: 70,
+                    height: 70,
+                    child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+                const SizedBox(height: 7),
+                const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
+                const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A)))),
+                const Spacer(),
+                Container(height: 1.2, color: const Color(0xFFD5DDEA)),
+                const Spacer(),
                 ListenableBuilder(
                   listenable: bz,
                   builder: (_, __) {
                     final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
-                    return Row(children: [
+                    return Column(children: [
                       for (final (t, v, c) in [('Total', all, C.ink), ('Received', got, C.ok), ('Balance', all - got, const Color(0xFFB91C1C))])
-                        Expanded(
-                          child: Column(children: [
-                            Text(t, style: const TextStyle(fontSize: 12, height: 1.25, color: C.ink)),
-                            const SizedBox(height: 2),
-                            FittedBox(fit: BoxFit.scaleDown, child: Text(inrC(v), style: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700, color: c))),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(children: [
+                            Text(t, style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(inrC(v), style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700, color: c)),
+                              ),
+                            ),
                           ]),
                         ),
                     ]);
                   },
                 ),
-                const SizedBox(height: 14),
-                Row(children: [
-                  for (final x in cSecs)
-                    Expanded(
-                      child: InkResponse(
-                        radius: 30,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(x))),
-                        child: Column(children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(color: x.a.withAlpha(34), borderRadius: BorderRadius.circular(8)),
-                            child: Icon(x.icon, size: 22, color: x.b),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(x.short, maxLines: 1, style: const TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w500, color: C.ink)),
-                        ]),
-                      ),
-                    ),
-                ]),
               ]),
             ),
           ),
         ),
-        ),
-      ]);
+      );
 }
 
 /// The green top of its pages.
