@@ -189,8 +189,9 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
             width: _w,
             decoration: pw.BoxDecoration(color: _tint, border: pw.Border(top: edge, left: edge, right: edge, bottom: edge)),
             padding: const pw.EdgeInsets.fromLTRB(12, 8, 9, 8),
-            child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+            child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
               t('Total Amount in Rs.', bold: true, c: _dark, size: 11),
+              pw.SizedBox(width: 16),
               t(_rs(estTotal(e)), bold: true, c: _dark, size: 13),
             ]),
           ),
@@ -283,7 +284,7 @@ Future<Uint8List> _second(Map e) async {
       );
   pw.Widget sum(String l, String a) => pw.Padding(
       padding: const pw.EdgeInsets.fromLTRB(6, 6, 9, 6),
-      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [t(l, size: 10.2), t(a, bold: true, size: 10.6)]));
+      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [t(l, size: 10.2), pw.Container(width: 92, alignment: pw.Alignment.centerRight, child: t(a, bold: true, size: 10.6))]));
   final total = estTotal(e);
 
   final doc = pw.Document(title: '${e['name'] ?? 'Estimate'}');
@@ -344,8 +345,9 @@ Future<Uint8List> _second(Map e) async {
                 pw.Container(height: 1.1, color: _dark),
                 pw.Padding(
                   padding: const pw.EdgeInsets.fromLTRB(6, 10, 9, 0),
-                  child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+                  child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
                     t('Total Amount in Rs.', bold: true, size: 11),
+                    pw.SizedBox(width: 14),
                     pw.Text(_rs(total), style: pw.TextStyle(font: _x, fontSize: 16, color: _dark)),
                   ]),
                 ),
