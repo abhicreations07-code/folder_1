@@ -742,7 +742,7 @@ class _MonthRow extends StatelessWidget {
                   SizedBox(
                     width: w * 2 + g,
                     child: Column(children: [
-                      SizedBox(height: top, child: _name('Municipal Work')),
+                      SizedBox(height: top, child: Align(alignment: Alignment.topLeft, child: _name('Municipal Work'))),
                       SizedBox(height: h * 2 + g, child: const CBillHome()),
                     ]),
                   ),
