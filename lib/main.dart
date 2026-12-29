@@ -17,6 +17,7 @@ import 'workers.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
+import 'pc.dart';
 import 'update.dart';
 
 Future<void> main() async {
@@ -271,6 +272,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = 0;
   bool reminded = false;
+  Timer? _clock;
 
   @override
   void initState() {
@@ -295,7 +297,7 @@ class _ShellState extends State<Shell> {
         }
         _today();
         Notify.init();
-        Timer.periodic(const Duration(seconds: 20), (_) => _checkTime());
+        if (mounted) _clock = Timer.periodic(const Duration(seconds: 20), (_) => _checkTime());
       }
       show();
     });
@@ -317,7 +319,7 @@ class _ShellState extends State<Shell> {
         if (ModalRoute.of(context)?.isCurrent != true) continue; // the morning greeting is still open
         free++;
         if (cloud.knowsDays && TodayPage.any) {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const TodayPage()));
+          await (pcNav.currentState ?? Navigator.of(context)).push(MaterialPageRoute(builder: (_) => const TodayPage()));
           return;
         }
       }
@@ -328,12 +330,14 @@ class _ShellState extends State<Shell> {
 
   @override
   void dispose() {
+    _clock?.cancel();
     AutoLock.i.opened.removeListener(_today);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (pcWide(context)) return const PcShell(); // on a computer: a website with a menu
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         // blue up to the clock on every page, with white letters
@@ -353,15 +357,15 @@ class _ShellState extends State<Shell> {
       backgroundColor: C.bg,
       appBar: tab == 3 || tab == 0 ? null : PreferredSize(
         preferredSize: const Size.fromHeight(72),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF0F2A78), Color(0xFF0C2468)],
+        child: Stack(fit: StackFit.expand, children: [
+          const UnderBar(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F2A78), Color(0xFF0C2468)]),
+              ),
             ),
           ),
-          child: SafeArea(
+          SafeArea(
             bottom: false,
             child: Container(
               height: 72,
@@ -386,7 +390,7 @@ class _ShellState extends State<Shell> {
               ]),
             ),
           ),
-        ),
+        ]),
       ),
       body: Column(children: [
         if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? homeBlue : const Color(0xFF14358F)),
@@ -499,7 +503,7 @@ class _ShellState extends State<Shell> {
 
   /// One place of the bottom bar: the picture and always its name under it.
   Widget _nav(String pic, String l, int i) {
-    final sel = tab == i, c = sel ? C.v : const Color(0xFF475569);
+    final sel = tab == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF475569);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -511,7 +515,7 @@ class _ShellState extends State<Shell> {
             child: Image.asset('assets/img/$pic.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium),
           ),
           const SizedBox(height: 4),
-          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w600, color: C.v) : _navName),
+          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w600, color: c) : _navName),
           const SizedBox(height: 15),
         ]),
       ),

@@ -5,11 +5,15 @@ import 'package:printing/printing.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show min;
 import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:share_plus/share_plus.dart';
 
 import 'billfile.dart';
+import 'biz.dart' show bz;
+import 'cbill.dart';
+import 'cpdf.dart';
 import 'data.dart';
 import 'mic.dart';
 import 'newbill.dart';
@@ -18,6 +22,7 @@ import 'printing.dart';
 import 'staff.dart';
 import 'ui.dart';
 
+part 'cestimate.dart';
 part 'statement.dart';
 
 class EditorPage extends StatefulWidget {
@@ -395,7 +400,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F2A78),
+        flexibleSpace: const UnderBar(),backgroundColor: const Color(0xFF0F2A78),
         surfaceTintColor: const Color(0xFF0F2A78),
         elevation: 0,
         scrolledUnderElevation: 0,

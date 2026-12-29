@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'data.dart' show neat;
+import 'pc.dart';
 
 const darkIcons = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
@@ -37,6 +38,64 @@ class C {
 }
 
 const shadow = <BoxShadow>[BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))];
+
+/// Stands behind a blue bar at the top. As on the home page: when the page has gone up under the bar,
+/// a clear white band shows below the blue, so that the boxes do not stick to it.
+class UnderBar extends StatefulWidget {
+  final Widget? child;
+  const UnderBar({super.key, this.child});
+  @override
+  State<UnderBar> createState() => _UnderBarState();
+}
+
+class _UnderBarState extends State<UnderBar> {
+  ScrollNotificationObserverState? _obs;
+  final _v = ValueNotifier(0.0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _obs?.removeListener(_on);
+    _obs = ScrollNotificationObserver.maybeOf(context)?..addListener(_on);
+  }
+
+  @override
+  void dispose() {
+    _obs?.removeListener(_on);
+    _v.dispose();
+    super.dispose();
+  }
+
+  void _on(ScrollNotification n) {
+    if (n is! ScrollUpdateNotification && n is! ScrollEndNotification || n.metrics.axis != Axis.vertical) return;
+    final me = context.findRenderObject(), it = n.context?.findRenderObject();
+    if (me is! RenderBox || it is! RenderBox || !me.attached || !it.attached || !me.hasSize) return;
+    // only a page that begins right under the bar
+    final gap = it.localToGlobal(Offset.zero).dy - me.localToGlobal(Offset(0, me.size.height)).dy;
+    if (gap.abs() > 2) return;
+    _v.value = ((n.metrics.pixels - 10) / 16).clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -14,
+          height: 15,
+          child: IgnorePointer(
+            child: ValueListenableBuilder(
+              valueListenable: _v,
+              child: const DecoratedBox(
+                  decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 7, offset: Offset(0, 3))])),
+              builder: (_, v, child) => Opacity(opacity: v, child: child),
+            ),
+          ),
+        ),
+        widget.child ?? const ColoredBox(color: Color(0xFF0F2A78)),
+        if (widget.child == null) const Positioned(left: 0, right: 0, bottom: -1, height: 2, child: ColoredBox(color: Color(0xFF0F2A78))), // no seam
+      ]);
+}
 
 /// The white boxes of the home page: no line round them, only a soft shadow.
 const homeBox = BoxDecoration(
@@ -110,7 +169,8 @@ void toast(BuildContext c, String m) {
       behavior: SnackBarBehavior.floating,
       backgroundColor: C.nv,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+      margin: pcOpen.value ? null : const EdgeInsets.fromLTRB(16, 0, 16, 90),
+      width: pcOpen.value ? 440 : null,
       duration: const Duration(milliseconds: 1800),
     ));
 }
@@ -122,7 +182,12 @@ class PcFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = MediaQuery.of(context);
-    if (!kIsWeb || q.size.width <= 700) return child;
+    if (!(kIsWeb || pcTest) || q.size.width <= 700) return child;
+    if (q.size.width >= 1000) {
+      // the same place in the tree for both, so nothing is lost when the login becomes the shop
+      return ValueListenableBuilder(
+          valueListenable: pcOpen, child: child, builder: (_, open, c) => PcFront(c!, open: open));
+    }
     final w = min(860.0, q.size.width);
     return ColoredBox(
       color: const Color(0xFFDDE5F3),
@@ -564,12 +629,27 @@ class MonthPick extends StatelessWidget {
       );
 }
 
-/// A row that shows one of two halves: it always comes to rest at its first or its last margin, never in between,
-/// and never goes past them.
-class TwoStops extends ClampingScrollPhysics {
+/// A row that shows one of two halves: it comes to rest at its first or its last margin, never in between.
+/// It arrives with a light swing: a little past the margin, and softly back.
+class TwoStops extends ScrollPhysics {
   const TwoStops({super.parent});
+  static const _far = 90.0; // never further out than this
   @override
   TwoStops applyTo(ScrollPhysics? ancestor) => TwoStops(parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    final out = max(position.minScrollExtent - position.pixels, position.pixels - position.maxScrollExtent);
+    final further = position.pixels < position.minScrollExtent ? offset > 0 : offset < 0;
+    if (out < 0 || (out == 0 && !further)) return offset;
+    return further ? offset * .32 * (1 - out / _far).clamp(0.0, 1.0) : offset; // pulls back a little under the finger
+  }
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final lo = position.minScrollExtent - 2 * _far, hi = position.maxScrollExtent + 2 * _far;
+    return value < lo ? value - lo : value > hi ? value - hi : 0;
+  }
 
   @override
   Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
@@ -581,9 +661,11 @@ class TwoStops extends ClampingScrollPhysics {
             : position.pixels > (lo + hi) / 2
                 ? hi
                 : lo;
-    if ((position.pixels - to).abs() < t.distance) return null;
+    if ((position.pixels - to).abs() < t.distance && velocity.abs() < 60) return null;
+    // a hard throw swings no further than a soft one
+    final v = min(1300.0, 340 + 4 * (to - position.pixels).abs());
     return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 170, ratio: 1.05), position.pixels, to, velocity.clamp(-2600.0, 2600.0),
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .62), position.pixels, to, velocity.clamp(-v, v),
         tolerance: t);
   }
 

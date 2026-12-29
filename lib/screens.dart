@@ -248,7 +248,7 @@ class _HomeTabState extends State<HomeTab> {
             _Tile(Icons.local_shipping_outlined, 'Delivered', '${mDone.length}', const Color(0xFFFFF4D6),
                 const Color(0xFFA16207), onTap: () => monthBillsSheet(context, 'Delivered', monthName, mDone)),
             _Tile(Icons.handyman_outlined, 'Pending', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
-                dot: urgent, onTap: () => workSheet(context, month: mv, name: monthName)),
+                onTap: () => workSheet(context, month: mv, name: monthName)),
             _Tile(Icons.groups_outlined, 'Customers', '$mCust', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
                 onTap: () => customersSheet(context, month: mv, name: monthName)),
             _Tile(Icons.payments_outlined, 'Collected', inrC(rec), const Color(0xFFE6F6EC), C.ok,
@@ -672,13 +672,13 @@ class _Tile extends StatelessWidget {
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
+                      style: const TextStyle(fontSize: 14.3, letterSpacing: -.1, color: C.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 5),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(value,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: valColor ?? fg)),
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: valColor ?? fg)),
                   ),
                 ]),
                 if (dot)
@@ -755,7 +755,7 @@ class _MonthRowState extends State<_MonthRow> {
                 physics: const TwoStops(),
                 padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SizedBox(width: w * 2 + g, height: h * 2 + g, child: const CBillHome()),
+                  SizedBox(width: w * 2 + g - 34, height: h * 2 + g, child: const CBillHome()),
                   const SizedBox(width: g),
                   SizedBox(
                     width: c.maxWidth,

@@ -31,12 +31,12 @@ Future<FaceShots?> scanFace(BuildContext context, {bool register = false, requir
 
 void goStart(BuildContext context) {
   cloud.start();
-  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => startPage()), (_) => false);
+  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => startPage()), (_) => false);
 }
 
 /// The green tick, and then the login page: the person logs in with the new face or email.
 void registered(BuildContext context, String m) {
-  final nav = Navigator.of(context);
+  final nav = Navigator.of(context, rootNavigator: true);
   cloud.start();
   nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HelloPage()), (_) => false);
   // over the new page, not under it
@@ -174,7 +174,7 @@ class HelloPage extends StatefulWidget {
 
 class _HelloPageState extends State<HelloPage> {
   bool busy = false;
-  bool noOwner = false;
+  bool get noOwner => cloud.noOwner.value && cloud.role != 'staff';
   String? as; // who registers: Owner or Staff
 
   @override
@@ -182,15 +182,17 @@ class _HelloPageState extends State<HelloPage> {
     super.initState();
     AutoLock.i.shut = true; // nothing is open yet, so there is nothing to lock
     // the owner's registration shows only while the shop has no owner, and never on a staff member's phone
-    if (!kIsWeb && cloud.role != 'staff') {
-      cloud.api('GET', '/open').then((r) {
-        if (mounted) setState(() => noOwner = r['owner'] == false);
-      }, onError: (_) {});
-    }
+    cloud.noOwner.addListener(_heard);
+    if (!kIsWeb && cloud.role != 'staff') cloud.askOpen();
+  }
+
+  void _heard() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    cloud.noOwner.removeListener(_heard);
     AutoLock.i.shut = false;
     super.dispose();
   }
@@ -313,8 +315,6 @@ class _HelloPageState extends State<HelloPage> {
         ),
       );
 
-  static const _line = OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DEEC), width: 1.2));
-
   /// Registration: who it is from the list, then Register. The owner is in the list only while the shop has none.
   Widget _panel() {
     final all = [if (noOwner || cloud.owner) 'Owner', 'Staff'];
@@ -331,26 +331,46 @@ class _HelloPageState extends State<HelloPage> {
           Expanded(
             child: SizedBox(
               height: 54,
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(all.length),
-                value: as,
-                isExpanded: true,
-                hint: const Text('Who are you?', style: TextStyle(fontSize: 15, color: Color(0xFF526077))),
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
-                borderRadius: BorderRadius.circular(16),
-                dropdownColor: Colors.white,
-                decoration: const InputDecoration(
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    border: _line,
-                    enabledBorder: _line,
-                    focusedBorder: _line),
-                items: [
-                  for (final t in all)
-                    DropdownMenuItem(value: t, child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
-                ],
-                onChanged: busy ? null : (v) => setState(() => as = v),
+              // the list opens right under the box, never over it
+              child: LayoutBuilder(
+                builder: (_, bx) => PopupMenuButton<String>(
+                  enabled: !busy,
+                  tooltip: '',
+                  position: PopupMenuPosition.under,
+                  offset: const Offset(0, 6),
+                  color: Colors.white,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 10,
+                  shadowColor: const Color(0x550B2A6B),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  constraints: BoxConstraints(minWidth: bx.maxWidth, maxWidth: bx.maxWidth),
+                  onSelected: (v) => setState(() => as = v),
+                  itemBuilder: (_) => [
+                    for (final t in all)
+                      PopupMenuItem(
+                        value: t,
+                        height: 50,
+                        child: Row(children: [
+                          Icon(t == 'Owner' ? Icons.storefront_outlined : Icons.badge_outlined, size: 21, color: C.nv),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
+                          if (as == t) const Icon(Icons.check_rounded, size: 20, color: C.v),
+                        ]),
+                      ),
+                  ],
+                  child: Container(
+                    height: 54,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                        color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD5DEEC), width: 1.2)),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(as ?? 'Who are you?',
+                              style: TextStyle(fontSize: as == null ? 15 : 15.5, fontWeight: as == null ? FontWeight.w400 : FontWeight.w500, color: as == null ? const Color(0xFF526077) : C.ink))),
+                      const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
+                    ]),
+                  ),
+                ),
               ),
             ),
           ),
@@ -405,7 +425,7 @@ class _HelloPageState extends State<HelloPage> {
                       ]),
                     ),
                     SizedBox(height: 26 + x),
-                    Text(hello(),
+                    Text('Welcome',
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 29, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.6)),
                     const SizedBox(height: 4),
@@ -513,14 +533,23 @@ class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
-  bool noOwner = false; // a new shop without an owner; otherwise nobody can register as the owner
+  bool get noOwner => cloud.noOwner.value; // a new shop without an owner; otherwise nobody can register as the owner
 
   @override
   void initState() {
     super.initState();
-    cloud.api('GET', '/open').then((r) {
-      if (mounted && r['owner'] == false) setState(() => noOwner = true);
-    }, onError: (_) {});
+    cloud.noOwner.addListener(_heard);
+    cloud.askOpen();
+  }
+
+  void _heard() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    cloud.noOwner.removeListener(_heard);
+    super.dispose();
   }
 
   Future<void> _login() async {
@@ -615,7 +644,7 @@ class _LoginPageState extends State<LoginPage> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                       const SizedBox(height: 3),
-                      Text(hello(),
+                      Text('Welcome',
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.8)),
                       const SizedBox(height: 14),
@@ -735,11 +764,7 @@ class BigBtn extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: color == null
-              ? const LinearGradient(
-                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C4AAE), Color(0xFF0B2A6B), Color(0xFF081F55)])
-              : null,
-          color: color,
+          color: color ?? const Color(0xFF163A9E), // one plain blue
           boxShadow: const [BoxShadow(color: Color(0x2E0B2A6B), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: SizedBox(
@@ -849,22 +874,20 @@ class _OwnerPageState extends State<OwnerPage> {
       ]);
     }
     return _FormPage(staff: false, plain: true, title: title, children: [
-      const SizedBox(height: 10),
+      const SizedBox(height: 2),
       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
       LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _mail),
       if (err != null) ErrLine(err!),
-      const SizedBox(height: 18),
+      const SizedBox(height: 8),
       BigBtn('Next: face', busy: busy, onTap: _mail),
-      const SizedBox(height: 6),
       _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
-      const SizedBox(height: 10),
-      const HowTo(['Type your email', 'Choose a password, 6 letters or more', 'Type the same password again', 'Tap Next: face']),
+      const HowTo(['మీ ఈమెయిల్ టైప్ చేయండి', 'పాస్‌వర్డ్ పెట్టండి, కనీసం 6 అక్షరాలు', 'అదే పాస్‌వర్డ్ మళ్లీ టైప్ చేయండి', 'Next: face నొక్కండి']),
     ]);
   }
 }
 
-const faceSteps = ['Stand in good light', 'Take off cap and sunglasses', 'Look straight at the camera', 'Blink your eyes and hold still, 6 seconds'];
+const faceSteps = ['మంచి వెలుతురులో నిలబడండి', 'టోపీ, కళ్లద్దాలు తీసేయండి', 'కెమెరా వైపు నేరుగా చూడండి', 'కళ్లు ఆర్పి, 6 సెకన్లు కదలకుండా ఉండండి'];
 
 /// What to do on this page, step by step.
 class HowTo extends StatelessWidget {
@@ -872,15 +895,15 @@ class HowTo extends StatelessWidget {
   const HowTo(this.steps, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 14),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.fromLTRB(16, 11, 16, 6),
         decoration: softBox(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('How to do it', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: C.ink)),
-          const SizedBox(height: 10),
+          const Text('ఎలా చేయాలి', style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
+          const SizedBox(height: 6),
           for (var i = 0; i < steps.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.only(bottom: 5),
               child: Row(children: [
                 Container(
                   width: 24,
@@ -1129,7 +1152,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
           SquareScan(shots, busy ? null : _face),
           if (err != null) ErrLine(err!),
           const HowTo(faceSteps),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (shots != null) BigBtn('Send to owner', busy: busy, onTap: _go),
           _word('Back to details', () => setState(() {
                 second = false;
@@ -1143,12 +1166,10 @@ class _CreateIdPageState extends State<CreateIdPage> {
         LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
         LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _go),
         if (err != null) ErrLine(err!),
-        const SizedBox(height: 18),
+        const SizedBox(height: 8),
         BigBtn('Next: face', busy: busy, onTap: _go),
-        const SizedBox(height: 4),
         _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
-        const SizedBox(height: 10),
-        const HowTo(['Fill your name, mobile and email', 'Choose a password, 6 letters or more', 'Tap Next: face and scan your face', 'The owner approves, then sign in']),
+        const HowTo(['మీ పేరు, మొబైల్, ఈమెయిల్ నింపండి', 'పాస్‌వర్డ్ పెట్టండి, కనీసం 6 అక్షరాలు', 'Next: face నొక్కి ముఖం స్కాన్ చేయండి', 'ఓనర్ ఒప్పుకున్నాక లాగిన్ అవ్వండి']),
       ]);
 }
 
@@ -1304,7 +1325,7 @@ class TodayPage extends StatelessWidget {
                     child: ListView(padding: const EdgeInsets.fromLTRB(16, 26, 16, 16), children: [
                       Text(longDay(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                       const SizedBox(height: 2),
-                      Text(hello(), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.6)),
+                      Text('Welcome', style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.6)),
                       const SizedBox(height: 18),
                       const AttendanceCard(big: true),
                       if (cloud.waiting.isNotEmpty) ...[

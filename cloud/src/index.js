@@ -299,7 +299,7 @@ const R = {
     const email = await googleEmail(env, b.idToken), sh = await shop(env), o = sh.owner;
     if (o && email === o.email) return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
     const id = memberId(sh, email), m = id ? sh.members[id] : null;
-    if (!m) throw new Err(404, 'This Google account is not registered. Tap Sign up.');
+    if (!m) throw new Err(404, 'This is not the registered email. Choose the email you registered with.');
     return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
   },
 
