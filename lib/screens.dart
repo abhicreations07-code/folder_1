@@ -221,6 +221,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        const AttendanceCard(),
         const WaitingCard(),
         SecTitle('${monFull[m - 1]} Month',
             top: 8,

@@ -60,6 +60,7 @@ class Cloud extends ChangeNotifier {
   CloudErr? problem; // why the last saving did not work
   DateTime? saved; // when everything was last safe on the server
   final Set<String> _monthsDone = {};
+  bool knowsDays = false; // the server was asked once since the app opened
   Map<String, Map> ownerDays = {}; // the owner's own login and logout, day by day
   int lateAt = 570; // minutes after midnight; a login after this is late
   bool noLogin = false; // the owner opened the shop on this phone without a login
@@ -128,6 +129,7 @@ class Cloud extends ChangeNotifier {
     role = token = id = name = null;
     members = [];
     ownerDays = {};
+    knowsDays = false;
     noLogin = false;
     final sp = await SharedPreferences.getInstance();
     for (final k in ['cloud_role', 'cloud_token', 'cloud_id', 'cloud_name', 'no_login', 'owner_day', 'jobs_sum']) {
@@ -181,7 +183,9 @@ class Cloud extends ChangeNotifier {
       _keep(await api('POST', '/owner/setup', {'code': code, 'email': email, 'password': pw}));
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
-  Future<void> ownerGoogle(String idToken) async => _keep(await api('POST', '/owner/google', {'idToken': idToken}));
+  /// Owner or staff: the email says who it is.
+  Future<void> signIn(String email, String pw) async => _keep(await api('POST', '/login', {'email': email, 'password': pw}));
+  Future<void> google(String idToken) async => _keep(await api('POST', '/google', {'idToken': idToken}));
   Future<void> forgot(String email, String pw, List<double> emb) async =>
       _keep(await api('POST', '/forgot', {'email': email, 'password': pw, 'emb': emb}));
   Future<void> staffLogin(String id, String pw) async =>
@@ -266,6 +270,13 @@ class Cloud extends ChangeNotifier {
     }
   }
 
+  /// The owner's own attendance was just given: his home page shows it at once.
+  void ownerDone(Map rec) {
+    ownerDays[todayStr()] = rec;
+    knowsDays = true;
+    notifyListeners();
+  }
+
   /// Puts the server's login and logout times on the workers. A day that the owner changed by hand stays as he set it.
   bool _merge(Map att, String month) {
     var changed = false;
@@ -274,6 +285,7 @@ class Cloud extends ChangeNotifier {
       final r = (all as Map)['owner'];
       if (r is Map) ownerDays['$d'] = r;
     });
+    if (!knowsDays) changed = knowsDays = true;
     for (final mb in members) {
       if (mb.status != 'ok') continue;
       final w = ws.byCode(mb.id);

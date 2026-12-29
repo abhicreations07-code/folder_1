@@ -27,6 +27,9 @@ const monFull = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
+/// The shop is closed on Sundays.
+bool isSunday(String d) => parseYmd(d).weekday == DateTime.sunday;
+
 const weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 String fmtD(String s) {
