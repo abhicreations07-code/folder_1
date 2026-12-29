@@ -956,7 +956,7 @@ void main() {
     cloud.role = 'owner';
     cloud.fake = (p, b) async => {};
     await show(Scaffold(body: ProfileTab(onBack: () {})), 'q3_top');
-    await t.scrollUntilVisible(find.text('Logout'), 400, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Logout').last, 400, scrollable: find.byType(Scrollable).first);
     await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'q3_owner');
