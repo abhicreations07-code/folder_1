@@ -196,10 +196,10 @@ class _BillRowState extends State<BillRow> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       // the round green call button
                       Container(
-                        width: 36,
-                        height: 36,
+                        width: 30,
+                        height: 30,
                         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
-                        child: const Icon(Icons.call_outlined, size: 19, color: Colors.white),
+                        child: const Icon(Icons.call_outlined, size: 16, color: Colors.white),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
