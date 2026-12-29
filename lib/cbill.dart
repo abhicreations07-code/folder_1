@@ -62,7 +62,7 @@ class CBillHome extends StatelessWidget {
                   width: 30,
                   height: 30,
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE4EDFD)),
-                  child: const Icon(Icons.arrow_forward_rounded, size: 18, color: Color(0xFF163A9E)),
+                  child: const Icon(Icons.arrow_forward_rounded, size: 18, color: Color(0xFF4A90EE)),
                 ),
               ),
               Padding(
