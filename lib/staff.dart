@@ -1151,14 +1151,19 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(22),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorPage())),
                 child: const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 17, 12, 17),
+                  padding: EdgeInsets.fromLTRB(20, 34, 14, 34),
                   child: Row(children: [
-                    Icon(Icons.print_rounded, size: 30, color: Colors.white),
-                    SizedBox(width: 14),
+                    DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0x24FFFFFF), borderRadius: BorderRadius.all(Radius.circular(20))),
+                      child: SizedBox(width: 72, height: 72, child: Icon(Icons.print_rounded, size: 40, color: Colors.white)),
+                    ),
+                    SizedBox(width: 17),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Today printing', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-                        Text('Flex type, size, qty, pass', style: TextStyle(fontSize: 13.5, color: Color(0xFFDCE6FF))),
+                        Text('Today printing',
+                            style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.3)),
+                        SizedBox(height: 4),
+                        Text('Flex type, size, qty, pass', style: TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
                       ]),
                     ),
                     Icon(Icons.chevron_right_rounded, color: Colors.white),
