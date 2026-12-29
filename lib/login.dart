@@ -425,7 +425,7 @@ class _HelloPageState extends State<HelloPage> {
                       ]),
                     ),
                     SizedBox(height: 26 + x),
-                    Text(hello(),
+                    Text('Welcome',
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 29, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.6)),
                     const SizedBox(height: 4),
@@ -644,7 +644,7 @@ class _LoginPageState extends State<LoginPage> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                       const SizedBox(height: 3),
-                      Text(hello(),
+                      Text('Welcome',
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.8)),
                       const SizedBox(height: 14),
@@ -874,22 +874,20 @@ class _OwnerPageState extends State<OwnerPage> {
       ]);
     }
     return _FormPage(staff: false, plain: true, title: title, children: [
-      const SizedBox(height: 10),
+      const SizedBox(height: 2),
       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
       LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _mail),
       if (err != null) ErrLine(err!),
-      const SizedBox(height: 18),
+      const SizedBox(height: 8),
       BigBtn('Next: face', busy: busy, onTap: _mail),
-      const SizedBox(height: 6),
       _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
-      const SizedBox(height: 10),
-      const HowTo(['Type your email', 'Choose a password, 6 letters or more', 'Type the same password again', 'Tap Next: face']),
+      const HowTo(['మీ ఈమెయిల్ టైప్ చేయండి', 'పాస్‌వర్డ్ పెట్టండి, కనీసం 6 అక్షరాలు', 'అదే పాస్‌వర్డ్ మళ్లీ టైప్ చేయండి', 'Next: face నొక్కండి']),
     ]);
   }
 }
 
-const faceSteps = ['Stand in good light', 'Take off cap and sunglasses', 'Look straight at the camera', 'Blink your eyes and hold still, 6 seconds'];
+const faceSteps = ['మంచి వెలుతురులో నిలబడండి', 'టోపీ, కళ్లద్దాలు తీసేయండి', 'కెమెరా వైపు నేరుగా చూడండి', 'కళ్లు ఆర్పి, 6 సెకన్లు కదలకుండా ఉండండి'];
 
 /// What to do on this page, step by step.
 class HowTo extends StatelessWidget {
@@ -897,15 +895,15 @@ class HowTo extends StatelessWidget {
   const HowTo(this.steps, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 14),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.fromLTRB(16, 11, 16, 6),
         decoration: softBox(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('How to do it', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: C.ink)),
-          const SizedBox(height: 10),
+          const Text('ఎలా చేయాలి', style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
+          const SizedBox(height: 6),
           for (var i = 0; i < steps.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.only(bottom: 5),
               child: Row(children: [
                 Container(
                   width: 24,
@@ -1154,7 +1152,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
           SquareScan(shots, busy ? null : _face),
           if (err != null) ErrLine(err!),
           const HowTo(faceSteps),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (shots != null) BigBtn('Send to owner', busy: busy, onTap: _go),
           _word('Back to details', () => setState(() {
                 second = false;
@@ -1168,12 +1166,10 @@ class _CreateIdPageState extends State<CreateIdPage> {
         LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
         LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _go),
         if (err != null) ErrLine(err!),
-        const SizedBox(height: 18),
+        const SizedBox(height: 8),
         BigBtn('Next: face', busy: busy, onTap: _go),
-        const SizedBox(height: 4),
         _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
-        const SizedBox(height: 10),
-        const HowTo(['Fill your name, mobile and email', 'Choose a password, 6 letters or more', 'Tap Next: face and scan your face', 'The owner approves, then sign in']),
+        const HowTo(['మీ పేరు, మొబైల్, ఈమెయిల్ నింపండి', 'పాస్‌వర్డ్ పెట్టండి, కనీసం 6 అక్షరాలు', 'Next: face నొక్కి ముఖం స్కాన్ చేయండి', 'ఓనర్ ఒప్పుకున్నాక లాగిన్ అవ్వండి']),
       ]);
 }
 
@@ -1329,7 +1325,7 @@ class TodayPage extends StatelessWidget {
                     child: ListView(padding: const EdgeInsets.fromLTRB(16, 26, 16, 16), children: [
                       Text(longDay(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                       const SizedBox(height: 2),
-                      Text(hello(), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.6)),
+                      Text('Welcome', style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.6)),
                       const SizedBox(height: 18),
                       const AttendanceCard(big: true),
                       if (cloud.waiting.isNotEmpty) ...[
