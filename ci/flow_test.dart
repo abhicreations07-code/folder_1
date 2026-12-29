@@ -605,6 +605,13 @@ void main() {
     app0.welcomeOn = false;
     debugDisableShadows = false;
     final d = todayStr(), y = d.substring(0, 4);
+    await t.runAsync(() async {
+      final l = FontLoader('TeluguTest');
+      for (final w in [400, 600]) {
+        l.addFont(File('ci/fonts/tel$w.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+      }
+      await l.load();
+    });
     bz.data['cbill'] = [{'id': 'cx1', 'sec': 'town', 'name': 'Test', 'amt': '45000', 'st': 'Money received'}, {'id': 'cx2', 'sec': 'engg', 'name': 'Test', 'amt': '30000', 'st': 'Pending'}];
     await t.runAsync(() async {
       await Store.i.clearAll();
@@ -637,7 +644,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 700));
     }
 
-    await t.pumpWidget(app(const HelloPage()));
+    await t.pumpWidget(app(const LoginPage()));
     await pics();
     await shot(t, 'v0_login');
     await t.pumpWidget(const SizedBox());

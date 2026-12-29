@@ -369,7 +369,6 @@ class _PcHomeState extends State<PcHome> {
             final last = st.sorted(st.bills).take(7).toList();
             final due = st.bills.where((b) => b.t.bal > 0).toList()
               ..sort((a, b) => (a.promise.isEmpty ? '9999' : a.promise).compareTo(b.promise.isEmpty ? '9999' : b.promise));
-            final who = st.shop.owner.trim().isEmpty ? 'Maniraj' : neat(st.shop.owner.trim());
             return LayoutBuilder(builder: (context, c) {
               const g = 16.0;
               final w = min(1360.0, c.maxWidth) - 56, wide = w >= 1060;
@@ -414,7 +413,7 @@ class _PcHomeState extends State<PcHome> {
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Hi $who', style: const TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.5, color: C.ink)),
+                            Text('Hi Maniraj', style: const TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.5, color: C.ink)),
                             const SizedBox(height: 2),
                             Text(longDay(), style: const TextStyle(fontSize: 14, color: _ink2)),
                           ]),
@@ -543,7 +542,7 @@ class _Table extends StatelessWidget {
 
   Widget _line(List<(int, Widget, bool)> cells) => Row(children: [
         for (final (f, w, right) in cells)
-          Expanded(flex: f, child: Padding(padding: const EdgeInsets.only(right: 10), child: Align(alignment: right ? Alignment.centerRight : Alignment.centerLeft, child: w))),
+          Expanded(flex: f, child: Padding(padding: EdgeInsets.only(right: right && f != 7 ? 26 : 10), child: Align(alignment: right ? Alignment.centerRight : Alignment.centerLeft, child: w))),
       ]);
 
   @override
@@ -564,7 +563,7 @@ class _Table extends StatelessWidget {
           if (!small) (8, const Text('Paid', style: _hs), true),
           (8, const Text('Balance', style: _hs), true),
           if (due) (9, const Text('Pay date', style: _hs), false) else (8, const Text('Work', style: _hs), false),
-          if (!small) (6, const Text('', style: _hs), true),
+          if (!small) (7, const Text('', style: _hs), true),
         ]),
       ),
       if (l.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('No bills', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: _ink2))),
@@ -587,10 +586,10 @@ class _Table extends StatelessWidget {
                 if (due)
                   (9, c(b.promise.isEmpty ? 'Not set' : longDate(b.promise), col: b.promise.isNotEmpty && b.promise.compareTo(t) < 0 ? _red : C.ink), false)
                 else
-                  (8, b.done ? Chip2.paid('Completed') : Chip2.pend('Pending'), false),
+                  (8, Transform.translate(offset: const Offset(0, -2), child: b.done ? Chip2.paid('Completed') : Chip2.pend('Pending')), false),
                 if (!small)
                   (
-                    6,
+                    7,
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       if (b.t.bal > 0)
                         IconButton(
