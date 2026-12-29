@@ -665,6 +665,7 @@ void main() {
     await tapT(t, 'hello');
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'x6_reminder');
+    t.takeException(); // no sound on a test machine
     await tapT(t, 'OK, go to home');
     await t.pump(const Duration(seconds: 1));
     await page(Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [for (final b in Store.i.bills) Container(margin: const EdgeInsets.only(bottom: 10), decoration: cardDeco(16), child: BillRow(b, flat: true))])));

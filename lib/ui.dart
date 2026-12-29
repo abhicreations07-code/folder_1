@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:animations/animations.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -98,6 +99,27 @@ void toast(BuildContext c, String m) {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
       duration: const Duration(milliseconds: 1800),
     ));
+}
+
+/// On a computer the pages stand in the middle, not wider than is good to read. On a phone nothing changes.
+class PcFrame extends StatelessWidget {
+  final Widget child;
+  const PcFrame(this.child, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final q = MediaQuery.of(context);
+    if (!kIsWeb || q.size.width <= 700) return child;
+    final w = min(860.0, q.size.width);
+    return ColoredBox(
+      color: const Color(0xFFDDE5F3),
+      child: Center(
+        child: DecoratedBox(
+          decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x330B2A6B), blurRadius: 30)]),
+          child: SizedBox(width: w, child: ClipRect(child: MediaQuery(data: q.copyWith(size: Size(w, q.size.height)), child: child))),
+        ),
+      ),
+    );
+  }
 }
 
 /// Yes or No, before a bill is deleted. A tap beside the box is a No.

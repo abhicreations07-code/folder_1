@@ -61,6 +61,7 @@ class ManirajApp extends StatelessWidget {
         navigatorKey: updNav,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
+        builder: (c, child) => PcFrame(child!),
         home: smokePage(),
       );
 }

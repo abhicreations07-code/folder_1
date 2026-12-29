@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
@@ -2143,6 +2143,11 @@ mixin _Sending<T extends StatefulWidget> on State<T> {
     if (kind == null || !mounted) return;
     final f = await _run(jpg ? 'Download JPG' : 'Download PDF', () async {
       final f = await _file(jpg, kind);
+      if (kIsWeb) {
+        // on a computer the browser keeps it in Downloads
+        await XFile.fromData(f.bytes, mimeType: f.mime, name: f.name).saveTo(f.name);
+        return f;
+      }
       try {
         final dir = Directory('/storage/emulated/0/Download/Maniraj');
         await dir.create(recursive: true);
@@ -2154,6 +2159,7 @@ mixin _Sending<T extends StatefulWidget> on State<T> {
       }
       return f;
     });
+    if (kIsWeb && f != null && mounted) return toast(context, 'Downloaded');
     if (f == null || !mounted || (!saved && !jpg)) return;
     await _after(f, saved);
   }

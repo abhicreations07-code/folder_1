@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -292,7 +293,8 @@ class _HelloPageState extends State<HelloPage> {
                       const SizedBox(height: 22),
                       _big('Login', const Icon(Icons.lock_person_outlined, size: 66, color: Colors.white),
                           const [Color(0xFF2A55E0), Color(0xFF081F55)], _login),
-                      _big('Face Attendance', const ScanSign(size: 70), const [Colors.white, Color(0xFFF1F5FD)], () => faceAttendance(context)),
+                      if (!kIsWeb) _big('Face Attendance', const ScanSign(size: 70), const [Colors.white, Color(0xFFF1F5FD)], () => faceAttendance(context)),
+                      if (!kIsWeb) ...[
                       const OrLine(),
                       Center(child: _round('Google', busy ? null : _google, _googleSign)),
                       const SizedBox(height: 14),
@@ -306,9 +308,10 @@ class _HelloPageState extends State<HelloPage> {
                         _reg('Staff', Icons.badge_outlined, () => _signUp(false)),
                       ]),
                       const SizedBox(height: 4),
+                      ],
                       ListenableBuilder(
                         listenable: Store.i,
-                        builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
+                        builder: (_, __) => !kIsWeb && cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
                             ? Padding(
                                 padding: EdgeInsets.zero,
                                 child: _word('Open without login', () async {
@@ -455,14 +458,16 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: ErrLine(err!)),
                       BigBtn('Sign in', busy: busy, onTap: _login),
+                      if (!kIsWeb) ...[
                       const OrLine(),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         _round('Google', busy ? null : _google, _googleSign),
                         const SizedBox(width: 34),
                         _round('Face', busy ? null : () => faceAttendance(context, open: true), const Center(child: ScanSign(size: 34))),
                       ]),
+                      ],
                       const SizedBox(height: 18),
-                      _link('New here? ', 'Sign up', () => open(const CreateIdPage())),
+                      if (!kIsWeb) _link('New here? ', 'Sign up', () => open(const CreateIdPage())),
                       if (noOwner) _link('New shop? ', 'Register the owner', () => open(const OwnerPage())),
                       const Spacer(flex: 5),
                     ]),

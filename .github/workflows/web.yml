@@ -1,0 +1,29 @@
+name: Maniraj website test
+on:
+  push:
+    branches: [maniraj-smoke]
+permissions:
+  contents: write
+concurrency:
+  group: maniraj-webtest
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build
+        run: |
+          mkdir -p site; cp ci/real_main.dart lib/main.dart
+          bash ci/web.sh > site/log.txt 2>&1 && cp -r build/web/. site/ || true
+          tail -60 site/log.txt
+      - name: Result
+        if: always()
+        run: |
+          cd site; git init -q -b maniraj-web-test; git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
+          git add -A; git commit -q -m site --allow-empty; git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-web-test

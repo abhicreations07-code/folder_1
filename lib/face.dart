@@ -3,12 +3,13 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
-import 'package:flutter_litert/flutter_litert.dart';
 
+import 'litert_io.dart' if (dart.library.js_interop) 'litert_web.dart';
 import 'ui.dart';
 
 /// One camera picture (NV21) read as if the phone had turned it upright.
@@ -249,6 +250,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   }
 
   Future<void> _open() async {
+    if (kIsWeb) return setState(() => problem = 'The face is scanned on the phone.');
     try {
       final net = FaceNet.load(); // while the camera opens
       final all = await availableCameras();
