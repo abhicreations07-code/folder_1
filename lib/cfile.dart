@@ -76,7 +76,7 @@ const _sure =
 Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
   await _fonts();
   final nice = style == 2;
-  final blue = nice ? PdfColor.fromHex('#0B2A6B') : _dark, sky = nice ? PdfColor.fromHex('#DCE8F8') : null;
+  final blue = nice ? PdfColor.fromHex('#0B2A6B') : _dark;
   final hair = pw.BorderSide(width: .55, color: _dark);
   String v(String k) => '${e[k] ?? ''}'.trim();
   String rs(double x) => '${inrC(x.truncateToDouble())}-${((x - x.truncateToDouble()) * 100).round().toString().padLeft(2, '0')}';
@@ -128,7 +128,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
       pw.SizedBox(height: 13),
       rows([a + b, c], [
         [cell(head, h: 36), cell(two('Month', v('mo')), h: 36)]
-      ], first: true, bg: sky),
+      ], first: true),
       rows([a, b, c], [
         [cell(t('Head of\nService', b: true, size: 9.4, a: mid), h: 38, pad: 3), cell(service, h: 38, at: pw.Alignment.centerLeft), cell(two('No. of Voucher', v('nv')), h: 38, pad: 3)],
       ]),
@@ -138,7 +138,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
           cell(t('Description of Charges, and date of Authority\nwhere special sanction is necessary', b: true, a: mid), h: 36),
           cell(t('Amount', b: true, size: 10.2), h: 36),
         ],
-      ], bg: sky),
+      ]),
       rows([a, b, c], [
         [cell(t(v('sv'))), cell(what, h: 84, pad: 10, at: pw.Alignment.centerLeft), cell(amt(estTotal(e)))],
         [cell(t('')), cell(t('Roc No. ${v('roc')}', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerLeft), cell(t(''))],
@@ -146,7 +146,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
       ]),
       rows([a + b, c], first: true, [
         [cell(t('Total', b: true, size: 11, c: blue), h: 34, pad: 10, at: pw.Alignment.centerRight), cell(pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(rs(net), b: true, size: 12, c: blue)))],
-      ], bg: nice ? sky : _tint),
+      ]),
       rows([_w], [
         [cell(t('Amount in Rs. ${words(net)} Rupees Only', b: true, size: 10.2), h: 30, pad: 10, at: pw.Alignment.centerLeft)],
       ]),
@@ -210,6 +210,9 @@ class _F {
   final double w;
   const _F(this.s, [this.w = 84]);
 }
+
+const _flowers =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 16"><g fill="none" stroke="#0B2A6B" stroke-width="0.6"><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(0 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(60 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(120 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(180 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(240 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(300 110 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(0 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(72 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(144 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(216 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(288 88 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(0 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(72 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(144 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(216 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(288 132 8)"/></g><g fill="#0B2A6B"><circle cx="110" cy="8" r="1.3"/><circle cx="88" cy="8" r="0.8"/><circle cx="132" cy="8" r="0.8"/><path d="M4 8 L80 7.65 L80 8.35 Z"/><path d="M72 8 C70 5.2 66 4.4 63.5 4.8 C65 7 69 8 72 8 Z"/><path d="M72 8 C70 10.8 66 11.6 63.5 11.2 C65 9 69 8 72 8 Z"/><path d="M62 8 C60 5.2 56 4.4 53.5 4.8 C55 7 59 8 62 8 Z"/><path d="M62 8 C60 10.8 56 11.6 53.5 11.2 C55 9 59 8 62 8 Z"/><path d="M216 8 L140 7.65 L140 8.35 Z"/><path d="M148 8 C150 5.2 154 4.4 156.5 4.8 C155 7 151 8 148 8 Z"/><path d="M148 8 C150 10.8 154 11.6 156.5 11.2 C155 9 151 8 148 8 Z"/><path d="M158 8 C160 5.2 164 4.4 166.5 4.8 C165 7 161 8 158 8 Z"/><path d="M158 8 C160 10.8 164 11.6 166.5 11.2 C165 9 161 8 158 8 Z"/></g></svg>';
 
 const _teSize = 13.0, _teHeight = 1.74;
 
@@ -311,26 +314,26 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   Future<pw.Widget> gap(double h) async => pw.SizedBox(height: h);
   Future<pw.Widget> title(String s) => _te([s], full, size: 16, head: true, just: false, under: true, c: blue, height: 1.5);
   // the word on the left and its lines beside it
-  Future<pw.Widget> beside(String l, List<List<Object>> p, {bool box = false}) async {
+  Future<pw.Widget> beside(String l, List<List<Object>> p) async {
     const lw = 74.0, inX = 26.0;
-    final pad = box ? 12.0 : 0.0, tw = full - lw - (box ? 24 : inX);
+    const tw = full - lw - inX;
     final row = pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Container(width: lw, alignment: pw.Alignment.topLeft, child: await _te([l], lw + 20, size: 14.2, head: true, just: false, c: blue, height: 1.5)),
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [for (final x in p) await _te(x, tw, just: false, height: 1.68)]),
     ]);
-    return box
-        ? pw.Container(
-            width: full,
-            padding: pw.EdgeInsets.symmetric(horizontal: pad, vertical: 9),
-            decoration: pw.BoxDecoration(color: PdfColor.fromHex('#F1F6FD'), border: pw.Border.all(width: .55, color: _dark)),
-            child: row)
-        : pw.Padding(padding: const pw.EdgeInsets.only(left: inX), child: row);
+    return pw.Padding(padding: const pw.EdgeInsets.only(left: inX), child: row);
   }
 
   Future<pw.Widget> subject(String after) async => beside('విషయము:-', [
         ['కావలి పురపాలక సంఘము – $dept – ', ...doing('$after – గురించి.')]
-      ], box: nice);
-  final stars = pw.Center(child: pw.Text('*****', style: pw.TextStyle(font: _r, fontSize: 12, color: _ink)));
+      ]);
+  // between the parts: their five stars, or small fine flowers with leaves and a line that thins out
+  final stars = pw.Center(
+      child: nice
+          ? pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 3),
+              child: pw.SvgImage(width: 220, height: 16, svg: _flowers))
+          : pw.Text('*****', style: pw.TextStyle(font: _r, fontSize: 12, color: _ink)));
   Future<pw.Widget> body(List<Object> p) => _te(p, full, first: 36);
   Future<pw.Widget> top(String k, String sec) async => pw.Align(alignment: pw.Alignment.centerRight, child: await _te(roc(k, sec), 260, size: 12.8, just: false, under: true, bold: true, c: blue, height: 1.5));
   // the head of a paper that leaves the office: number, office and date

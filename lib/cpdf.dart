@@ -42,7 +42,6 @@ const _cols = [34.0, 178.0, 20.0, 18.0, 24.0, 35.0, 35.0, 53.0, 74.0];
 
 // black on white, no colours: only a light grey behind two rows
 final _dark = PdfColor.fromHex('#000000'), _ink = PdfColor.fromHex('#000000'), _hair = PdfColor.fromHex('#000000');
-final _tint = PdfColor.fromHex('#F1F1F1');
 
 Future<void> _fonts() async {
   _r ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Medium.ttf'));
@@ -149,7 +148,7 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
           )
         ],
         [cell(title, v: 7)],
-      ], first: true, bg: (i) => i == 2 ? _tint : null),
+      ], first: true),
       rows([sl, de, n1 + nx + n2, l + w, co, am], [
         [
           cell(hd('Sl.No'), h: 34),
@@ -189,7 +188,7 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
           // the whole amount stands out
           pw.Container(
             width: _w,
-            decoration: pw.BoxDecoration(color: _tint, border: pw.Border(top: edge, left: edge, right: edge, bottom: edge)),
+            decoration: pw.BoxDecoration(border: pw.Border(top: edge, left: edge, right: edge, bottom: edge)),
             padding: const pw.EdgeInsets.fromLTRB(12, 8, 9, 8),
             child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
               t('Total Amount in Rs.', bold: true, c: _dark, size: 11),
@@ -219,7 +218,6 @@ Future<Uint8List> _second(Map e) async {
   final town = v('town', 'KAVALI MUNICIPALITY'), nice = _words(town);
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final sky = PdfColor.fromHex('#DCE8F8'); // light blue head, dark letters
   final blue = PdfColor.fromHex('#0B2A6B'); // the name on top and the whole amount
   final hair = pw.BorderSide(width: .5, color: _dark); // black and fine
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
@@ -313,7 +311,6 @@ Future<Uint8List> _second(Map e) async {
       ),
       pw.Container(
         width: _w,
-        decoration: pw.BoxDecoration(color: sky),
         child: line([for (final x in ['Sl.No', 'Description of work', 'No', 'Sizes  L x W', 'Est. Cost', 'Lakhs Amount']) fit(x, bold: true, c: _dark, size: 9.3)], top: true),
       ),
       ...rows,
@@ -343,7 +340,6 @@ Future<Uint8List> _second(Map e) async {
                   pw.Container(height: .5, color: _dark),
                 ],
                 pw.Container(
-                  color: sky,
                   padding: const pw.EdgeInsets.fromLTRB(6, 9, 9, 9),
                   child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
                     t('Total Amount in Rs.', bold: true, c: blue, size: 11),
