@@ -2151,7 +2151,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(title,
-                                  style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: Colors.white))),
+                                  style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Colors.white))),
                           const SizedBox(height: 2),
                           FittedBox(
                               fit: BoxFit.scaleDown,
@@ -2165,7 +2165,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           const SizedBox(height: 14),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(v, style: const TextStyle(fontSize: 25, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -.6, color: Colors.white))),
+                              child: Text(v, style: const TextStyle(fontSize: 23, height: 1.15, fontWeight: FontWeight.w600, letterSpacing: -.4, color: Colors.white))),
                           Text(l, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xE6FFFFFF))),
                         ]),
                       ),
