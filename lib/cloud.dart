@@ -202,7 +202,7 @@ class Cloud extends ChangeNotifier {
   Future<void> staffLogin(String id, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'staff', 'id': id, 'password': pw}));
   Future<void> register(Map<String, dynamic> who, List<Uint8List> photos, List<List<double>> emb) async =>
-      _keep(await api('POST', '/register', {...who, 'photos': photos.map(base64Encode).toList(), 'emb': emb}));
+      _swap(await api('POST', '/register', {...who, 'photos': photos.map(base64Encode).toList(), 'emb': emb}));
   Future<void> registerAgain(List<Uint8List> photos, List<List<double>> emb) =>
       api('POST', '/reregister', {'photos': photos.map(base64Encode).toList(), 'emb': emb});
 
