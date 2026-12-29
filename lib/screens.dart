@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'avatar.dart';
+import 'cbill.dart';
 import 'cloud.dart';
 import 'lock.dart';
 import 'login.dart';
@@ -269,6 +270,8 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SecTitle('Shop Manage', top: 20),
         const ManageBoxes(),
+        const SizedBox(height: 18),
+        const CBillCard(),
         SecTitle('Recent Bills',
             trailing: TextButton(
                 // no taller than the heading, so that the box below stands as near as under Shop Manage

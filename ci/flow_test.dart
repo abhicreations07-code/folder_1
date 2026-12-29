@@ -1,3 +1,4 @@
+import 'package:maniraj/cbill.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -778,6 +779,30 @@ void main() {
     expect(neat('KALAM GREETINGS shop'), 'Kalam Greetings Shop');
     expect(neat('SVS printers మణి a@b.in'), 'SVS Printers మణి a@b.in');
     expect(neat(''), '');
+    await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [CBillCard()])));
+    await shot(t, 'c1_card');
+    await tapT(t, 'C BILL WORK');
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    for (final x in ['Town Planning', 'Revenue Section', 'Sanitary Section', 'Administration', 'Engineering Section', 'M Book']) {
+      expect(find.text(x), findsOneWidget);
+    }
+    await shot(t, 'c2_page');
+    await tapT(t, 'Engineering Section');
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('No works yet'), findsOneWidget);
+    await tapT(t, 'Add work');
+    await t.pump(const Duration(seconds: 1));
+    await type(t, 'Work name', 'road work ward 5');
+    await type(t, 'Amount (₹)', '25000');
+    await shot(t, 'c3_add');
+    await tapT(t, 'Save');
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 3));
+    expect(bz.of('cbill').length, 1);
+    expect(find.text('Road Work Ward 5'), findsOneWidget);
+    await shot(t, 'c4_list');
     await page(const StatementPage());
     await shot(t, 'g5_statement');
     await tapT(t, 'Custom date');

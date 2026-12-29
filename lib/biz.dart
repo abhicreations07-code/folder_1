@@ -123,7 +123,7 @@ class BizStore extends ChangeNotifier {
   Future<void> load() async {
     if (loaded) return;
     final sp = await SharedPreferences.getInstance();
-    for (final k in ['labour', 'rent', 'supplier', 'stock', 'print']) {
+    for (final k in ['labour', 'rent', 'supplier', 'stock', 'print', 'cbill']) {
       final s = sp.getString('biz_$k');
       data[k] = s == null ? [] : (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
