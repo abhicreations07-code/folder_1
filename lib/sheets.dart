@@ -153,7 +153,7 @@ class _BillRowState extends State<BillRow> {
         const SizedBox(height: 8),
         Row(children: [
           if (t.bal > 0) ...[
-            btn(Icons.add_rounded, 'Add payment', C.save, true, () => paySheet(context, b)),
+            btn(Icons.add_rounded, 'Add payment', C.v, true, () => paySheet(context, b)),
             const SizedBox(width: 9),
           ],
           btn(Icons.edit_outlined, 'Edit', C.nv, false, () => openEditor(context, bill: b)),
