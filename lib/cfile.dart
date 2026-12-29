@@ -403,8 +403,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       pw.Padding(
         padding: const pw.EdgeInsets.only(left: 36),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          await te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(all, 86), ' లు కొటేషను.'], full - 36, just: false),
-          await te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, just: false),
+          await te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(all, 86), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
+          await te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
         ]),
       ),
       await gap(24),

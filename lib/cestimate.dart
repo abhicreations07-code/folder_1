@@ -399,22 +399,22 @@ class _EstimatePageState extends State<EstimatePage> {
           ]),
           _more('te', 'Telugu (4 pages)', 'The work, dates and amount come by themselves', [
             _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
-            _two(_date('Our quotation', 'qd'), _f(_c['bn']!, 'Bill No.')),
+            _two(_date('Quote date', 'qd'), _f(_c['bn']!, 'Bill No.')),
           ]),
           // the shop does not know these: they stay lines on the paper
           _more('of', 'Office fills these', 'Leave empty: a line stays on the paper to write by hand', [
             _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['fund']!, 'Fund (Telugu)', hint: 'సాధారణ')),
             _f(_c['ref']!, 'References (one on each line)', lines: 6),
-            _two(_date('Quotation notice', 'nd'), _date('Last date', 'ld')),
-            _two(_date('Work order', 'wd'), _date('Commissioner note', 'cd')),
+            _two(_date('Notice date', 'nd'), _date('Last date', 'ld')),
+            _two(_date('Order date', 'wd'), _date('Note date', 'cd')),
             _f(_c['f2']!, 'Second firm that quoted', lines: 2),
             _two(_date('Its date', 'f2d'), _f(_c['f2a']!, 'Its amount', num: true)),
             if (cNotLowest(v))
               const Text('The second quotation is not higher than yours, but page 2 says yours is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red)),
             _two(_f(_c['vn']!, 'Voucher No.'), _f(_c['nv']!, 'No. of Voucher')),
-            _two(_f(_c['mo']!, 'Month', words: true), _f(_c['hs']!, 'Head of Service', words: true)),
+            _two(_f(_c['mo']!, 'Month', words: true), _f(_c['hs']!, 'Service head', words: true)),
             _two(_f(_c['al']!, 'Amount allotted', num: true), _f(_c['ex']!, 'Expenditure', num: true)),
-            _two(_f(_c['rn']!, 'Resolution No.'), _date('Resolution date', 'rd')),
+            _two(_f(_c['rn']!, 'Resolution No.'), _date('Date', 'rd')),
           ]),
           // the words of the form itself
           _more('hd', 'Heading and signatures', '', [

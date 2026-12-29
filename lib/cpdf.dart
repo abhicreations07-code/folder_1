@@ -218,7 +218,6 @@ Future<Uint8List> _second(Map e) async {
   final town = v('town', 'KAVALI MUNICIPALITY'), nice = _words(town);
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final blue = PdfColor.fromHex('#0B2A6B'); // the name on top and the whole amount
   final hair = pw.BorderSide(width: .5, color: _dark); // black and fine
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
   pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
@@ -243,7 +242,7 @@ Future<Uint8List> _second(Map e) async {
         ],
       );
 
-  final head = await _txt(town, _w - 20, size: 23, c: blue, f: _x, mid: town.length > 28, ls: .4);
+  final head = await _txt(town, _w - 20, size: 23, c: _dark, f: _x, mid: town.length > 28, ls: .4);
   final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 12.2, bold: true, ls: .9, mid: true, c: _dark);
   final name = await _txt('${e['name'] ?? ''}'.trim(), _w - 116, size: 10.9, bold: true);
   final rows = <pw.Widget>[];
@@ -342,9 +341,9 @@ Future<Uint8List> _second(Map e) async {
                 pw.Container(
                   padding: const pw.EdgeInsets.fromLTRB(6, 9, 9, 9),
                   child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-                    t('Total Amount in Rs.', bold: true, c: blue, size: 11),
+                    t('Total Amount in Rs.', bold: true, c: _dark, size: 11),
                     pw.SizedBox(width: 14),
-                    pw.Text(_rs(total), style: pw.TextStyle(font: _x, fontSize: 16, color: blue)),
+                    pw.Text(_rs(total), style: pw.TextStyle(font: _x, fontSize: 16, color: _dark)),
                   ]),
                 ),
               ]),
