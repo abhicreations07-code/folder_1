@@ -116,7 +116,7 @@ class BillRow extends StatelessWidget {
             if (t.bal > 0 && (t.paid > 0 || b.promise.isNotEmpty))
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => paySheet(context, b), child: PayDates(b)),
+                child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => paySheet(context, b), child: PayDates(b, commas: commas)),
               ),
             more,
           ]),
@@ -218,7 +218,8 @@ List<(String, double, String)> payLines(Bill b) => [
 /// What was given and when, and when the rest comes.
 class PayDates extends StatelessWidget {
   final Bill b;
-  const PayDates(this.b, {super.key});
+  final bool commas;
+  const PayDates(this.b, {super.key, this.commas = false});
   @override
   Widget build(BuildContext context) {
     final bal = b.t.bal, late = b.promise.isNotEmpty && b.promise.compareTo(todayStr()) < 0;
@@ -233,9 +234,9 @@ class PayDates extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
       decoration: BoxDecoration(color: const Color(0xFFF6F8FC), borderRadius: BorderRadius.circular(12)),
       child: Column(children: [
-        for (final (l, a, d) in payLines(b)) one(l, inrC(a), nice(d), C.ok),
+        for (final (l, a, d) in payLines(b)) one(l, (commas ? inrC : inr0)(a), nice(d), C.ok),
         if (bal > 0)
-          one('Balance', inrC(bal), b.promise.isEmpty ? 'date not set' : '${nice(b.promise)}${late ? ' (late)' : ''}', const Color(0xFFB91C1C)),
+          one('Balance', (commas ? inrC : inr0)(bal), b.promise.isEmpty ? 'date not set' : '${nice(b.promise)}${late ? ' (late)' : ''}', const Color(0xFFB91C1C)),
       ]),
     );
   }

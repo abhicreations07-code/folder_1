@@ -648,6 +648,9 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'x7_cust');
     expect(find.textContaining('Bill 201 ·').hitTestable(), findsOneWidget);
+    Navigator.of(t.element(find.text('hello'))).pop();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
     await t.runAsync(() async {
       for (var n = 1; n <= 9; n++) {
         await Store.i.remove('m$n');
