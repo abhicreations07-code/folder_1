@@ -74,18 +74,18 @@ class CBillHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(15),
+        decoration: cardDeco(26),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(26),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CBillPage())),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+              padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
-                    width: 70,
-                    height: 70,
+                    width: 78,
+                    height: 78,
                     child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                 const SizedBox(height: 7),
                 const FittedBox(
@@ -95,7 +95,12 @@ class CBillHome extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A)))),
                 const Spacer(),
-                Container(height: 1.2, color: const Color(0xFFD5DDEA)),
+                // a line that fades away towards its end
+                Container(
+                  height: 1.2,
+                  decoration: const BoxDecoration(
+                      gradient: LinearGradient(colors: [Color(0xFFB9C7DF), Color(0xFFB9C7DF), Color(0x00B9C7DF)], stops: [0, .45, 1])),
+                ),
                 const Spacer(),
                 ListenableBuilder(
                   listenable: bz,
