@@ -108,15 +108,12 @@ class _BillRowState extends State<BillRow> {
     Widget line(String l, String v, Color c, [String day = '']) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
+            // the signs and the amounts stand exactly under each other
+            SizedBox(width: 72, child: Text(l, style: const TextStyle(fontSize: 14, color: C.ink))),
+            const SizedBox(width: 16, child: Text(':', style: TextStyle(fontSize: 14, color: C.ink))),
             Expanded(
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: '$l : '),
-                  TextSpan(text: v, style: TextStyle(fontWeight: FontWeight.w600, color: c)),
-                ]),
-                style: const TextStyle(fontSize: 14, color: C.ink),
-              ),
-            ),
+                child: Text(v,
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c, fontFeatures: const [FontFeature.tabularFigures()]))),
             if (day.isNotEmpty) Text(day, style: const TextStyle(fontSize: 13, color: C.ink)),
           ]),
         );
@@ -153,7 +150,7 @@ class _BillRowState extends State<BillRow> {
         const SizedBox(height: 8),
         Row(children: [
           if (t.bal > 0) ...[
-            btn(Icons.add_rounded, 'Add payment', C.v, true, () => paySheet(context, b)),
+            btn(Icons.add_rounded, 'Add payment', const Color(0xFF163A9E), true, () => paySheet(context, b)),
             const SizedBox(width: 9),
           ],
           btn(Icons.edit_outlined, 'Edit', C.nv, false, () => openEditor(context, bill: b)),

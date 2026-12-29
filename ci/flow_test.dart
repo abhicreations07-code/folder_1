@@ -671,13 +671,13 @@ void main() {
     t.takeException();
     await t.pump(const Duration(seconds: 1));
     await page(Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [for (final b in Store.i.bills) Container(margin: const EdgeInsets.only(bottom: 10), decoration: cardDeco(16), child: BillRow(b, flat: true))])));
-    expect(find.textContaining('Balance :', findRichText: true), findsNothing);
+    expect(find.text('Balance'), findsNothing);
     await t.tap(find.byKey(const ValueKey('open q1')));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Work : Pending', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Advance :', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Paid : ', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Balance :', findRichText: true), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Advance'), findsOneWidget);
+    expect(find.text('Paid'), findsOneWidget);
+    expect(find.text('Balance'), findsOneWidget);
     await shot(t, 'x3_open');
     await tapT(t, 'Edit');
     await t.pump(const Duration(seconds: 1));
