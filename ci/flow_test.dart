@@ -981,9 +981,16 @@ void main() {
     await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(MaterialApp))));
     await t.pump(const Duration(milliseconds: 300));
     await shot(t, 'hs_a');
-    await t.drag(find.text('C BILL-Work'), const Offset(-200, 0));
-    await t.pump(const Duration(milliseconds: 100));
-    await t.pump(const Duration(seconds: 2));
+    final x0 = t.getTopLeft(find.text('C BILL-Work')).dx;
+    await t.fling(find.text('C BILL-Work'), const Offset(-200, 0), 900);
+    final sw = <double>[];
+    for (var i = 0; i < 90; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      sw.add(x0 - t.getTopLeft(find.text('C BILL-Work')).dx);
+    }
+    debugPrint('SWIPE ${[for (var i = 0; i < 90; i += 3) sw[i].round()].join(' ')}');
+    expect(sw.reduce((a, b) => a > b ? a : b) - sw.last, inInclusiveRange(6, 60)); // a light swing, then still
+    expect((sw.last - sw[80]).abs(), lessThan(1));
     await shot(t, 'hs_b');
     await t.drag(find.text('Pending').first, const Offset(300, 0));
     await t.pump(const Duration(milliseconds: 100));

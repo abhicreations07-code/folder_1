@@ -78,7 +78,7 @@ class CBillHome extends StatelessWidget {
                     child: Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
                 const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF2E86E8)))),
+                    child: Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
                 const Spacer(),
                 // a line that fades away towards its end
                 Container(

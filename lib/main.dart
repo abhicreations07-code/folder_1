@@ -287,6 +287,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = 0;
   bool reminded = false;
+  Timer? _clock;
 
   @override
   void initState() {
@@ -311,7 +312,7 @@ class _ShellState extends State<Shell> {
         }
         _today();
         Notify.init();
-        Timer.periodic(const Duration(seconds: 20), (_) => _checkTime());
+        if (mounted) _clock = Timer.periodic(const Duration(seconds: 20), (_) => _checkTime());
       }
       show();
     });
@@ -344,6 +345,7 @@ class _ShellState extends State<Shell> {
 
   @override
   void dispose() {
+    _clock?.cancel();
     AutoLock.i.opened.removeListener(_today);
     super.dispose();
   }
