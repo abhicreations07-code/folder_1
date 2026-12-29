@@ -643,7 +643,11 @@ void main() {
     expect(find.text('Type the size (10 x 5) and qty'), findsOneWidget);
     await t.pump(const Duration(seconds: 4));
     await type(t, 'Size (ft)', '20 x 10');
-    await type(t, 'Pass', '6');
+    await tapT(t, 'Submit');
+    expect(find.text('Choose the pass'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    await t.tap(find.byKey(const ValueKey('pass6')));
+    await t.pump();
     await tapT(t, 'Submit');
     await t.pump(const Duration(seconds: 4));
     expect(bz.usedInk, 414);
@@ -652,7 +656,8 @@ void main() {
     await shot(t, 'g3_wait');
     await tapT(t, 'Vinyl Printing');
     await t.pumpAndSettle();
-    await type(t, 'Pass', '8');
+    await t.tap(find.byKey(const ValueKey('pass4')));
+    await t.pump();
     await shot(t, 'g4_job');
     await tapT(t, 'Submit');
     await t.pumpAndSettle();
@@ -947,6 +952,24 @@ void main() {
     cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'printer': true, 'days': {}, 'money': {'id': 'w', 'name': 'Mani', 'role': 'Operator', 'salary': 15500, 'att': {}, 'times': {}, 'tx': []}} : {'now': now};
     await show(const StaffHome(), 'q2_att');
     if (!isSunday(td)) expect(find.text('Attendance'), findsWidgets);
+    final sent = <Map>[];
+    cloud.fake = (p, b) async {
+      if (p == '/print' && b != null) sent.add(b as Map);
+      return {'me': '101', 'today': td, 'jobs': [{'k': 'b1|Star Flex|10x5|0', 'no': '104', 't': 'Star Flex', 'sz': '10 x 5', 'q': 2, 'p': 0, 'pass': '6'}], 'drop': [],
+        'prints': [for (final e in sent) {...e, 'by': '101', 'name': 'Mani', 'at': now}]};
+    };
+    await show(const OperatorPage(), 'g8_op');
+    await type(t, 'Size (ft)', '10x5');
+    await type(t, 'Qty', '2');
+    await t.tap(find.byKey(const ValueKey('pass4')));
+    await t.pump(const Duration(milliseconds: 400));
+    await shot(t, 'g8_op2');
+    await tapT(t, 'Submit');
+    await t.pump(const Duration(seconds: 5));
+    expect(sent.single['k'], 'b1|Star Flex|10x5|0');
+    expect(sent.single['pass'], '4');
+    expect(sent.single['q'], 2);
+    await shot(t, 'g8_op3');
     cloud.role = 'owner';
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: jpg, looking: true), 'n3_look');
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', name: 'Mani', shown: jpg), 'n4_found');

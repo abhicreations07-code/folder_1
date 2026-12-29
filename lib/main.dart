@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud.dart';
 import 'data.dart';
+import 'lock.dart';
 import 'login.dart';
 import 'screens.dart';
 import 'sheets.dart';

@@ -1157,8 +1157,8 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
                     SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Print work', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-                        Text('Flex to print, and Submit', style: TextStyle(fontSize: 13.5, color: Color(0xFFDCE6FF))),
+                        Text('Today printing', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                        Text('Flex type, size, qty, pass', style: TextStyle(fontSize: 13.5, color: Color(0xFFDCE6FF))),
                       ]),
                     ),
                     Icon(Icons.chevron_right_rounded, color: Colors.white),
