@@ -663,12 +663,19 @@ void main() {
     await page(const Scaffold(body: DueTab()));
     await shot(t, 'x5_due');
     {
-      // the test machine has no Telugu letters of its own: the ones of the title are used for the picture
+      // the test machine has no Telugu letters of its own: an ordinary font is used for the picture
+      await t.runAsync(() async {
+        final l = FontLoader('TeluguTest');
+        for (final w in ['400', '600']) {
+          l.addFont(File('ci/fonts/tel$w.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+        }
+        await l.load();
+      });
       final th = appTheme();
       await t.pumpWidget(RepaintBoundary(
           key: key,
           child: MaterialApp(
-              theme: th.copyWith(textTheme: th.textTheme.apply(fontFamilyFallback: ['Ramabhadra'])),
+              theme: th.copyWith(textTheme: th.textTheme.apply(fontFamilyFallback: ['TeluguTest'])),
               debugShowCheckedModeBanner: false,
               home: Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => welcomePopup(c), child: const Text('hello')))))));
       await t.pump(const Duration(milliseconds: 600));
@@ -677,7 +684,7 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'x6_reminder');
     t.takeException(); // no sound on a test machine
-    await tapT(t, 'సరే, హోమ్ పేజీకి');
+    await tapT(t, 'OK, go to home');
     await t.pump(const Duration(seconds: 1));
     t.takeException();
     await t.pump(const Duration(seconds: 1));

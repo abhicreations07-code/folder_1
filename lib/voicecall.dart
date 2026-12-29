@@ -125,7 +125,7 @@ class CallBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF075E31), Color(0xFF17A34A)]),
+          color: const Color(0xFF11824A), // one plain green
           boxShadow: const [BoxShadow(color: Color(0x33075E31), blurRadius: 12, offset: Offset(0, 5))],
         ),
         child: Material(
@@ -141,7 +141,7 @@ class CallBox extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(te ? 'ఎవరికి కాల్ చేయాలి?' : 'Who should I call?',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.3)),
+                        style: const TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w600, color: Colors.white)),
                     Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF))),
                   ]),
                 ),

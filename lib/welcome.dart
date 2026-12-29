@@ -212,10 +212,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             Container(
               padding: const EdgeInsets.fromLTRB(18, 20, 14, 20),
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF0F2A78), Color(0xFF081A52)]),
+                color: Color(0xFF0F2A78),
               ),
               child: Row(children: [
                 const OwnerAvatar(size: 60),
@@ -264,7 +261,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
               child: Row(children: [
-                const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF111827))),
                 const SizedBox(width: 8),
                 Expanded(child: Container(height: 1, color: const Color(0xFFE6EBF3))),
               ]),
@@ -294,7 +291,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(colors: [Color(0xFF1D4ED8), Color(0xFF0B2A6B)]),
+                    color: const Color(0xFF163A9E), // one plain blue
                     boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))],
                   ),
                   child: TextButton(
@@ -302,7 +299,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('సరే, హోమ్ పేజీకి', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    child: const Text('OK, go to home', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
