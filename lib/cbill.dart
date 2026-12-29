@@ -66,7 +66,7 @@ class CBillHome extends StatelessWidget {
                 ),
               ),
               Padding(
-              padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 21),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
                     width: 78,
@@ -263,16 +263,16 @@ class _CBillPageState extends State<CBillPage> {
         child: InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(s))),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(15, 13, 13, 13),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Align(
                   alignment: Alignment.topLeft,
                   // the picture in a small light box of its own colour
                   child: Container(
-                    width: 48,
-                    height: 48,
-                    padding: const EdgeInsets.all(10),
+                    width: 52,
+                    height: 52,
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(17)),
                     child: s.pic(),
                   ),
@@ -307,7 +307,7 @@ class _CBillPageState extends State<CBillPage> {
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
               final head = up + 72 + moneyH + 63;
-              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 162.0);
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(152.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, 'C BILL-Work', cWorks()),
                 _title('Categories'),

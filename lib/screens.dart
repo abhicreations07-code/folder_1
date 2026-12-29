@@ -657,7 +657,7 @@ class _Tile extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 12, 11, 13),
+              padding: const EdgeInsets.fromLTRB(14, 13, 12, 19),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
@@ -724,7 +724,7 @@ class _MonthRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        const g = 6.0, h = 126.0, top = 44.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
+        const g = 6.0, h = 134.0, top = 44.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
         final full = c.maxWidth + side * 2, w = (c.maxWidth - g * 2) / 3;
         return SizedBox(
           height: top + h * 2 + g + 10,
