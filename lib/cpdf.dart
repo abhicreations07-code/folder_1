@@ -241,7 +241,7 @@ Future<Uint8List> _second(Map e) async {
         ],
       );
 
-  final head = await _txt(town, _w - 20, size: 23, c: _dark, f: _x, mid: true, ls: .4);
+  final head = await _txt(town, _w - 20, size: 23, c: _dark, f: _x, mid: town.length > 28, ls: .4);
   final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 12.2, bold: true, ls: .9, mid: true, c: _dark);
   final name = await _txt('${e['name'] ?? ''}'.trim(), _w - 116, size: 10.9, bold: true);
   final rows = <pw.Widget>[];
@@ -291,9 +291,14 @@ Future<Uint8List> _second(Map e) async {
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 66, (595.28 - _w) / 2, 56),
     build: (_) => [
-      pw.Center(child: head),
-      pw.SizedBox(height: 14),
-      pw.Container(width: _w, height: 1.4, color: navy),
+      // the line is only as long as the name, and close under it
+      pw.Center(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.only(bottom: 4),
+          decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .9, color: _dark))),
+          child: head,
+        ),
+      ),
       pw.SizedBox(height: 20),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.SizedBox(width: 112, child: t('Name of the Work :', bold: true, size: 10.9)),
@@ -307,7 +312,7 @@ Future<Uint8List> _second(Map e) async {
       pw.SizedBox(height: 11),
       pw.Container(
         width: _w,
-        decoration: pw.BoxDecoration(color: navy, borderRadius: const pw.BorderRadius.vertical(top: pw.Radius.circular(7))),
+        decoration: pw.BoxDecoration(color: navy),
         child: line([for (final x in ['Sl.No', 'Description of work', 'No', 'Sizes  L x W', 'Est. Cost', 'Lakhs Amount']) fit(x, bold: true, c: PdfColors.white, size: 9.3)], top: true),
       ),
       ...rows,
