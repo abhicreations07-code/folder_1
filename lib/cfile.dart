@@ -76,7 +76,7 @@ const _sure =
 Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
   await _fonts();
   final nice = style == 2;
-  final blue = nice ? PdfColor.fromHex('#0B2A6B') : _dark;
+  final strong = _dark; // everything on the paper is black
   final hair = pw.BorderSide(width: .55, color: _dark);
   String v(String k) => '${e[k] ?? ''}'.trim();
   String rs(double x) => '${inrC(x.truncateToDouble())}-${((x - x.truncateToDouble()) * 100).round().toString().padLeft(2, '0')}';
@@ -108,7 +108,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
   final d = v('d'), it = pct(v('it').isEmpty ? '1' : v('it')), net = cNet(e);
   final what = await _txt(cCharge(e), b - 20, size: 10.4);
   final service = await _txt(v('hs'), b - 20, size: 10);
-  final head = await _txt('BILL FOR CONTINGENT CHARGES\nOF THE OFFICE OF THE ${(v('town').isEmpty ? 'KAVALI MUNICIPALITY' : v('town')).toUpperCase()}', a + b - 24, size: nice ? 11.2 : 10.8, bold: true, mid: true, c: blue);
+  final head = await _txt('BILL FOR CONTINGENT CHARGES\nOF THE OFFICE OF THE ${(v('town').isEmpty ? 'KAVALI MUNICIPALITY' : v('town')).toUpperCase()}', a + b - 24, size: nice ? 11.2 : 10.8, bold: true, mid: true, c: strong);
   final got = numOf(v('al')), out = numOf(v('ex'));
   pw.Widget line(String l, String s) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6),
@@ -145,7 +145,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
         [cell(t('')), cell(t('IT - $it% (-)', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerRight), cell(amt(cIt(e)))],
       ]),
       rows([a + b, c], first: true, [
-        [cell(t('Total', b: true, size: 11, c: blue), h: 34, pad: 10, at: pw.Alignment.centerRight), cell(pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(rs(net), b: true, size: 12, c: blue)))],
+        [cell(t('Total', b: true, size: 11, c: strong), h: 34, pad: 10, at: pw.Alignment.centerRight), cell(pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(rs(net), b: true, size: 12, c: strong)))],
       ]),
       rows([_w], [
         [cell(t('Amount in Rs. ${words(net)} Rupees Only', b: true, size: 10.2), h: 30, pad: 10, at: pw.Alignment.centerLeft)],
@@ -212,13 +212,13 @@ class _F {
 }
 
 const _flowers =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 16"><g fill="none" stroke="#0B2A6B" stroke-width="0.6"><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(0 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(60 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(120 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(180 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(240 110 8)"/><ellipse cx="110" cy="3.41" rx="2.00" ry="3.11" transform="rotate(300 110 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(0 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(72 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(144 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(216 88 8)"/><ellipse cx="88" cy="5.15" rx="1.24" ry="1.93" transform="rotate(288 88 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(0 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(72 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(144 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(216 132 8)"/><ellipse cx="132" cy="5.15" rx="1.24" ry="1.93" transform="rotate(288 132 8)"/></g><g fill="#0B2A6B"><circle cx="110" cy="8" r="1.3"/><circle cx="88" cy="8" r="0.8"/><circle cx="132" cy="8" r="0.8"/><path d="M4 8 L80 7.65 L80 8.35 Z"/><path d="M72 8 C70 5.2 66 4.4 63.5 4.8 C65 7 69 8 72 8 Z"/><path d="M72 8 C70 10.8 66 11.6 63.5 11.2 C65 9 69 8 72 8 Z"/><path d="M62 8 C60 5.2 56 4.4 53.5 4.8 C55 7 59 8 62 8 Z"/><path d="M62 8 C60 10.8 56 11.6 53.5 11.2 C55 9 59 8 62 8 Z"/><path d="M216 8 L140 7.65 L140 8.35 Z"/><path d="M148 8 C150 5.2 154 4.4 156.5 4.8 C155 7 151 8 148 8 Z"/><path d="M148 8 C150 10.8 154 11.6 156.5 11.2 C155 9 151 8 148 8 Z"/><path d="M158 8 C160 5.2 164 4.4 166.5 4.8 C165 7 161 8 158 8 Z"/><path d="M158 8 C160 10.8 164 11.6 166.5 11.2 C165 9 161 8 158 8 Z"/></g></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 471 10"><g fill="#000000"><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(0 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(72 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(144 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(216 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(288 235.5 5)"/><path d="M0 5 L226.5 4.75 L226.5 5.25 Z"/><path d="M471 5 L244.5 4.75 L244.5 5.25 Z"/></g><circle cx="235.5" cy="5" r="0.8" fill="#FFFFFF"/></svg>';
 
 const _teSize = 13.0, _teHeight = 1.74;
 
 /// One paragraph in Telugu, drawn by the phone, both edges straight.
 Future<pw.Widget> _te(List<Object> parts, double width,
-    {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight}) async {
+    {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool dry = false}) async {
   const k = 4.5;
   final ink = ui.Color((c ?? _ink).toInt());
   ui.TextStyle st(bool bold) => ui.TextStyle(
@@ -256,6 +256,7 @@ Future<pw.Widget> _te(List<Object> parts, double width,
     }
   }
   final para = b.build()..layout(ui.ParagraphConstraints(width: width * k));
+  if (dry) return pw.SizedBox(height: para.height / k + (under ? 2 : 0)); // only its height is asked
   final wide = under || (!mid && !just) ? (para.longestLine + 2 * k).clamp(1.0, width * k) : width * k;
   final rec = ui.PictureRecorder(), cv = ui.Canvas(rec);
   if (wide < width * k && mid) cv.translate(-(width * k - wide) / 2, 0);
@@ -292,7 +293,7 @@ String _roc(String s) => s.replaceAllMapped(RegExp(r'([AF])\s*(?=\d*$)', caseSen
 Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   await _fonts();
   final nice = style == 2;
-  final blue = nice ? PdfColor.fromHex('#0B2A6B') : _dark;
+  final strong = _dark; // everything on the paper is black
   String v(String k) => '${e[k] ?? ''}'.trim();
   _F day(String k, [double w = 88]) => _F(v(k).isEmpty ? '' : fmtD(v(k)), w);
   final all = estTotal(e), it = cIt(e);
@@ -311,15 +312,29 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final refs = [for (final x in v('ref').split('\n')) if (x.trim().isNotEmpty) x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')];
 
   const full = _w;
-  Future<pw.Widget> gap(double h) async => pw.SizedBox(height: h);
-  Future<pw.Widget> title(String s) => _te([s], full, size: 16, head: true, just: false, under: true, c: blue, height: 1.5);
+  // every page fills its sheet: first only the heights are added up, then the lines and
+  // the gaps are opened, or drawn together when the words are many
+  var dry = true, text = 0.0, gaps = 0.0, lineBy = 1.0, gapBy = 1.0;
+  Future<pw.Widget> te(List<Object> parts, double width,
+      {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool count = true}) async {
+    final x = await _te(parts, width, size: size, first: first, just: just, mid: mid, head: head, under: under, bold: bold, c: c, height: height * lineBy, dry: dry);
+    if (dry && count) text += (x as pw.SizedBox).height!;
+    return x;
+  }
+
+  Future<pw.Widget> gap(double h) async {
+    if (dry) gaps += h;
+    return pw.SizedBox(height: h * gapBy);
+  }
+
+  Future<pw.Widget> title(String s) => te([s], full, size: 17.5, head: true, just: false, under: true, c: strong, height: 1.5);
   // the word on the left and its lines beside it
   Future<pw.Widget> beside(String l, List<List<Object>> p) async {
     const lw = 74.0, inX = 26.0;
     const tw = full - lw - inX;
     final row = pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Container(width: lw, alignment: pw.Alignment.topLeft, child: await _te([l], lw + 20, size: 14.2, head: true, just: false, c: blue, height: 1.5)),
-      pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [for (final x in p) await _te(x, tw, just: false, height: 1.68)]),
+      pw.Container(width: lw, alignment: pw.Alignment.topLeft, child: await te([l], lw + 20, count: false, size: 14.2, head: true, just: false, c: strong, height: 1.5)),
+      pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [for (final x in p) await te(x, tw, just: false, height: 1.68)]),
     ]);
     return pw.Padding(padding: const pw.EdgeInsets.only(left: inX), child: row);
   }
@@ -327,33 +342,33 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   Future<pw.Widget> subject(String after) async => beside('విషయము:-', [
         ['కావలి పురపాలక సంఘము – $dept – ', ...doing('$after – గురించి.')]
       ]);
-  // between the parts: their five stars, or small fine flowers with leaves and a line that thins out
+  // between the parts: their five stars, or one very small flower in the middle of a long fine line
   final stars = pw.Center(
       child: nice
           ? pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 3),
-              child: pw.SvgImage(width: 220, height: 16, svg: _flowers))
+              child: pw.SvgImage(width: _w, height: 10, svg: _flowers))
           : pw.Text('*****', style: pw.TextStyle(font: _r, fontSize: 12, color: _ink)));
-  Future<pw.Widget> body(List<Object> p) => _te(p, full, first: 36);
-  Future<pw.Widget> top(String k, String sec) async => pw.Align(alignment: pw.Alignment.centerRight, child: await _te(roc(k, sec), 260, size: 12.8, just: false, under: true, bold: true, c: blue, height: 1.5));
+  Future<pw.Widget> body(List<Object> p) => te(p, full, first: 36);
+  Future<pw.Widget> top(String k, String sec) async => pw.Align(alignment: pw.Alignment.centerRight, child: await te(roc(k, sec), 260, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5));
   // the head of a paper that leaves the office: number, office and date
   Future<pw.Widget> office(String k, String date) async => pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        await _te(roc(k, 'ఎఫ్1'), 250, size: 12.8, just: false, under: true, bold: true, c: blue, height: 1.5),
+        await te(roc(k, 'ఎఫ్1'), 250, count: false, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5),
         pw.SizedBox(
             width: 196,
             child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              await _te(['పురపాలక సంఘ కార్యాలయము, కావలి.'], 210, size: 12, just: false),
-              await _te(['తేది. ', day(date, 110)], 196, size: 12, just: false),
+              await te(['పురపాలక సంఘ కార్యాలయము, కావలి.'], 210, size: 12, just: false),
+              await te(['తేది. ', day(date, 110)], 196, size: 12, just: false),
             ])),
       ]);
-  Future<pw.Widget> middle(String s) async => pw.Center(child: await _te([s], full, size: 20, head: true, mid: true, just: false, under: true, c: blue, height: 1.5));
-  final signed = pw.Align(
+  Future<pw.Widget> middle(String s) async => pw.Center(child: await te([s], full, size: 27, head: true, mid: true, just: false, under: true, c: strong, height: 1.5));
+  Future<pw.Widget> signed() async => pw.Align(
       alignment: pw.Alignment.centerRight,
-      child: pw.SizedBox(width: 190, child: pw.Column(children: [await _te(['కమీషనరు'], 190, mid: true, just: false, height: 1.6), await _te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.6)])));
+      child: pw.SizedBox(width: 190, child: pw.Column(children: [await te(['కమీషనరు'], 190, mid: true, just: false, height: 1.6), await te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.6)])));
 
-  final pages = <List<pw.Widget>>[
+  final pages = <Future<List<pw.Widget>> Function()>[
     // 1: the note asking for permission
-    [
+    () async => [
       await top('roc1', 'ఎ1'),
       await gap(6),
       await title('సమర్పితముః-'),
@@ -379,7 +394,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await body(['పై ఉత్తర్వుల మేరకు సదరు పనిని కొటేషన్ పద్ధతి ద్వారా చేయించుటకు ఇ.ఎ. వారి ఉత్తర్వులు కోరుచూ వ్రాసిన కొటేషన్ నోటీసు ఇ.ఎ. వారి ఆమోదము కొరకు ఉంచడమైనది.']),
     ],
     // 2: the quotations, the order and the payment
-    [
+    () async => [
       await top('roc', 'ఎఫ్1'),
       await gap(4),
       await title('సమర్పితముః-'),
@@ -388,8 +403,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       pw.Padding(
         padding: const pw.EdgeInsets.only(left: 36),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          await _te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(all, 86), ' లు కొటేషను.'], full - 36, just: false),
-          await _te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, just: false),
+          await te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(all, 86), ' లు కొటేషను.'], full - 36, just: false),
+          await te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, just: false),
         ]),
       ),
       await gap(24),
@@ -411,7 +426,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       ]),
     ],
     // 3: the notice for quotations
-    [
+    () async => [
       await office('roc', 'nd'),
       await gap(16),
       await middle('కొటేషన్ నోటీసు'),
@@ -424,15 +439,15 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await gap(8),
       await body(['మీ యొక్క కొటేషన్లు పురపాలక సంఘము నందు తేది. ', day('ld'), ' సాయంత్రం 04.00 గంటలలోగా సమర్పించవలసినదిగా తెలియజేయడమైనది.']),
       await gap(62),
-      signed,
+      await signed(),
       await gap(16),
-      await _te(['టుః-'], 80, head: true, just: false, under: true, c: blue, height: 1.5),
+      await te(['టుః-'], 80, head: true, just: false, under: true, c: strong, height: 1.5),
       await gap(4),
-      await _te(['1. అన్ని సప్లయర్లకు.'], full, just: false),
-      await _te(['2. ఈ కార్యాలయ నోటీసు బోర్డునకు.'], full, just: false),
+      await te(['1. అన్ని సప్లయర్లకు.'], full, just: false),
+      await te(['2. ఈ కార్యాలయ నోటీసు బోర్డునకు.'], full, just: false),
     ],
     // 4: the work order
-    [
+    () async => [
       await office('roc', 'wd'),
       await gap(10),
       await middle('పని ఉత్తర్వులు'),
@@ -452,19 +467,29 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
         ...doing('చేయుటకు మరియు సంబంధిత మెటీరియల్స్ ను సప్లై చేయుటకు గాను పని ఉత్తర్వులు జారీచేయడమైనది. తదుపరి మీకు కేటాయించిన పని పూర్తి అయిన పిమ్మట సంబంధిత బిల్లును ఈ కార్యాలయము నందు సమర్పించిన యెడల బిల్లు చెల్లింపు చేయగలవారమని తెలియజేయడమైనది.'),
       ]),
       await gap(34),
-      signed,
+      await signed(),
       await gap(2),
-      await _te(['టుః-'], 80, head: true, just: false, under: true, c: blue, height: 1.5),
+      await te(['టుః-'], 80, head: true, just: false, under: true, c: strong, height: 1.5),
       await gap(3),
-      await _te(['M/s Maniraj Flex Printing, Kavali వారికి.'], full, just: false),
+      await te(['M/s Maniraj Flex Printing, Kavali వారికి.'], full, just: false),
     ],
   ];
 
+  const room = 841.89 - 56 - 48;
   final doc = pw.Document(title: 'Office File');
-  for (final p in pages) {
+  for (final (i, make) in pages.indexed) {
+    dry = true;
+    text = gaps = 0;
+    lineBy = gapBy = 1;
+    await make();
+    final free = room - (i == 1 ? 6 : 26); // the stars or flowers, and a little to spare
+    lineBy = ((free - gaps) / text).clamp(.8, 1.14);
+    gapBy = ((free - text * lineBy) / gaps).clamp(.4, 1.5);
+    dry = false;
+    final p = await make();
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 54, (595.28 - _w) / 2, 44),
+      margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 56, (595.28 - _w) / 2, 48),
       build: (_) => p,
     ));
   }
