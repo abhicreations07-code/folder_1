@@ -123,7 +123,7 @@ Widget _floatTop(BuildContext c, String t, [Widget? right]) => SafeArea(
               child: Text(t,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv))),
+                  style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.ink))),
           if (right != null) right,
         ]),
       ),
@@ -253,7 +253,7 @@ class _LiveStaffPageState extends State<LiveStaffPage> {
                             const SizedBox(width: 13),
                             const Expanded(
                                 child: Text('First show where your shop is. Only once.',
-                                    style: TextStyle(fontSize: 16, height: 1.35, fontWeight: FontWeight.w600, color: C.nv))),
+                                    style: TextStyle(fontSize: 16, height: 1.35, fontWeight: FontWeight.w600, color: C.ink))),
                           ]),
                           const SizedBox(height: 14),
                           BigBtn('Set shop place', onTap: _shop),
@@ -318,11 +318,11 @@ class _LiveStaffPageState extends State<LiveStaffPage> {
                       radius: 23,
                       backgroundColor: const Color(0xFFE8EFFF),
                       child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.nv))),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink))),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.nv)),
+                  Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink)),
                   Text(what, maxLines: 2, overflow: TextOverflow.ellipsis, style: _small),
                   if (on.isNotEmpty && seen != null || km > 0)
                     Text([if (on.isNotEmpty && seen != null) 'Seen ${seen < 60000 ? 'now' : '${_mins(seen)} ago'}', if (km > 0) 'today $km km'].join(' · '),
@@ -406,7 +406,7 @@ class _SendPageState extends State<SendPage> {
                   Text('${s['name']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.nv)),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
                 ]),
               ),
             ),
@@ -705,7 +705,7 @@ class _PinPageState extends State<PinPage> {
                   controller: name,
                   textCapitalization: TextCapitalization.words,
                   maxLength: 80,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.nv),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink),
                   decoration: InputDecoration(
                     counterText: '',
                     hintText: 'Name of the place',
@@ -1193,13 +1193,13 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a, maxLines: 1, overflow: TextOverflow.ellipsis, style: _small),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(av, style: const TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w700, color: C.nv))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(av, style: const TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w700, color: C.ink))),
           ]),
         ),
         const SizedBox(width: 14),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(b, style: _small),
-          Text(bv, style: const TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
+          Text(bv, style: const TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w700, color: C.ink)),
         ]),
       ]);
 
@@ -1221,7 +1221,7 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
       top = Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Sent to ${wait.first['place']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.nv)),
+            Text('Sent to ${wait.first['place']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
             const Text('He has not tapped Start yet', style: _small),
           ]),
         ),
@@ -1239,7 +1239,7 @@ class _LiveMapPageState extends State<LiveMapPage> with SingleTickerProviderStat
     } else if (done.isNotEmpty) {
       top = _two('Came back', clock((done.last['back'] as num).toInt()), 'Today', '$km km');
     } else {
-      top = const Text('No work outside today', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.nv));
+      top = const Text('No work outside today', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: C.ink));
     }
     return Container(
       width: double.infinity,

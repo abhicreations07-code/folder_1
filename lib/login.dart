@@ -79,7 +79,7 @@ class _FormPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
             const SizedBox(height: 7),
             ...children,
           ]),
@@ -245,7 +245,7 @@ class _HelloPageState extends State<HelloPage> {
                       const SizedBox(height: 3),
                       Text(hello(),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.8)),
+                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.8)),
                       const SizedBox(height: 22),
                       _big('Login', const Icon(Icons.lock_person_outlined, size: 66, color: Colors.white),
                           const [Color(0xFF2A55E0), Color(0xFF081F55)], _login),
@@ -336,7 +336,7 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(12, 0, 12, 6),
-                child: Text('Forgot password?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+                child: Text('Forgot password?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
               ),
               for (final (t, ic, p) in [
                 ('Staff: with my face', Icons.face_outlined, ForgotPage(email: email.text.trim()) as Widget),
@@ -388,7 +388,7 @@ class _LoginPageState extends State<LoginPage> {
                       const SizedBox(height: 3),
                       Text(hello(),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.8)),
+                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.8)),
                       const SizedBox(height: 14),
                       LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
                       LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true, onDone: _login),
@@ -695,7 +695,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Your work', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: C.nv)),
+              const Text('Your work', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: C.ink)),
               const SizedBox(height: 13),
               Row(children: [
                 for (final r in workerRoles) ...[
@@ -925,14 +925,14 @@ class TodayPage extends StatelessWidget {
                     child: ListView(padding: const EdgeInsets.fromLTRB(16, 26, 16, 16), children: [
                       Text(longDay(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                       const SizedBox(height: 2),
-                      Text(hello(), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.6)),
+                      Text(hello(), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.6)),
                       const SizedBox(height: 18),
                       const AttendanceCard(big: true),
                       if (cloud.waiting.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(2, 10, 2, 12),
                           child: Text('Approvals (${cloud.waiting.length})',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink)),
                         ),
                         for (final m in cloud.waiting) _Ask(m, key: ValueKey('${m.id}${m.again}')),
                       ],
@@ -1039,7 +1039,7 @@ class _AskState extends State<_Ask> {
                   Text(m.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv, letterSpacing: -.2)),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: -.2)),
                   const SizedBox(height: 1),
                   Text(m.again ? 'New face photos' : m.role, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
                   Text(m.phone, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),

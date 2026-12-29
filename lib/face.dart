@@ -566,7 +566,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                   Expanded(
                       child: Text(widget.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv))),
+                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.ink))),
                   const SizedBox(width: 48),
                 ]),
               ),
@@ -654,7 +654,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                             height: 1.3,
                             fontWeight: FontWeight.w700,
                             letterSpacing: problem == null ? -.5 : 0,
-                            color: C.nv)),
+                            color: C.ink)),
                     if (problem == null) const SizedBox(height: 8),
                     if (ok)
                       Container(
@@ -1068,7 +1068,7 @@ class FacePage extends StatelessWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(name,
-                              style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.8, color: C.nv)),
+                              style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.8, color: C.ink)),
                         ),
                       ),
                     if (!up) const Spacer(flex: 3),
@@ -1106,7 +1106,7 @@ class ScanTap extends StatelessWidget {
           child: Column(children: [
             ScanDisc(size: size),
             const SizedBox(height: 18),
-            Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv)),
+            Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.ink)),
             const SizedBox(height: 4),
           ]),
         ),

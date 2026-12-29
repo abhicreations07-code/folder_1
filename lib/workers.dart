@@ -226,7 +226,7 @@ class WAvatar extends StatelessWidget {
                   color: const Color(0xFFE8EFFF),
                   alignment: Alignment.center,
                   child: Text(w.name.trim().isEmpty ? '?' : w.name.trim()[0].toUpperCase(),
-                      style: TextStyle(fontSize: size * .4, fontWeight: FontWeight.w700, color: C.nv)),
+                      style: TextStyle(fontSize: size * .4, fontWeight: FontWeight.w700, color: C.ink)),
                 ),
         ),
       );
@@ -251,7 +251,7 @@ class WPhoto extends StatelessWidget {
                   child: w.name.trim().isEmpty
                       ? Icon(Icons.person_rounded, size: width * .56, color: const Color(0xFF8FA9E0))
                       : Text(w.name.trim()[0].toUpperCase(),
-                          style: TextStyle(fontSize: width * .42, fontWeight: FontWeight.w700, color: C.nv)),
+                          style: TextStyle(fontSize: width * .42, fontWeight: FontWeight.w700, color: C.ink)),
                 ),
         ),
       );
@@ -645,7 +645,7 @@ class _WorkersPageState extends State<WorkersPage> {
                             Text.rich(TextSpan(children: [
                               TextSpan(
                                   text: '$present',
-                                  style: const TextStyle(color: C.nv, fontSize: 27, height: 1.15, fontWeight: FontWeight.w500)),
+                                  style: const TextStyle(color: C.ink, fontSize: 27, height: 1.15, fontWeight: FontWeight.w500)),
                               TextSpan(
                                   text: '  of ${ws.list.length} present',
                                   style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5)),
@@ -684,7 +684,7 @@ class _WorkersPageState extends State<WorkersPage> {
                           ),
                           const SizedBox(width: 8),
                           Text(inr0(totLeft),
-                              style: const TextStyle(color: C.nv, fontSize: 20, height: 1.2, fontWeight: FontWeight.w800)),
+                              style: const TextStyle(color: C.ink, fontSize: 20, height: 1.2, fontWeight: FontWeight.w800)),
                           const SizedBox(width: 4),
                           const Icon(Icons.chevron_right_rounded, size: 24, color: C.nv),
                         ]),
@@ -770,7 +770,7 @@ void _toPaySheet(BuildContext context, String m) {
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: C.ink)),
         subtitle: Text('Salary ${inr0(w.salary)}', style: const TextStyle(fontSize: 12.5, color: C.mute)),
         trailing: Text(inr0(max(0, w.month(m).left)),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink)),
         onTap: () {
           final nav = Navigator.of(context);
           nav.pop();
@@ -794,7 +794,7 @@ class _DateBox extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_wkFull[d.weekday - 1],
               style: const TextStyle(color: Color(0xFF0F172A), fontSize: 10.5, height: 1.25, fontWeight: FontWeight.w500)),
-          Text('${d.day}', style: const TextStyle(color: C.nv, fontSize: 34, height: 1.1, fontWeight: FontWeight.w600)),
+          Text('${d.day}', style: const TextStyle(color: C.ink, fontSize: 34, height: 1.1, fontWeight: FontWeight.w600)),
           Text('${_mShort[d.month - 1]} ${d.year}',
               style: const TextStyle(color: Color(0xFFA67F2C), fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w500)),
         ]),
@@ -1086,7 +1086,7 @@ class _StaffRow extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 6, bottom: 2),
                     child: Text('See all ${tx.length}',
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.nv)),
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink)),
                   ),
                 ),
             ]),
@@ -1587,7 +1587,7 @@ class CardSide extends StatelessWidget {
                       : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           const Icon(Icons.add_a_photo_outlined, size: 25, color: C.nv),
                           const SizedBox(height: 6),
-                          Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.nv)),
+                          Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
                         ]),
             ),
           ),
@@ -1626,7 +1626,7 @@ class CardPage extends StatelessWidget {
           Panel(
             top: k == w.card[0] ? 0 : 14,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(k == 'f' ? 'Front' : 'Back', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
+              Text(k == 'f' ? 'Front' : 'Back', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
               const SizedBox(height: 10),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 190),
@@ -1752,19 +1752,19 @@ class _WorkerPageState extends State<WorkerPage> {
                 child: Column(children: [
                   Text(w.name.isEmpty ? 'No name' : w.name,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv)),
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.ink)),
                   Text(w.role.isEmpty ? 'Worker' : w.role, style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
                   if (w.phone.isNotEmpty)
                     TextButton.icon(
                         onPressed: () => openUrl('tel:${w.phone}'),
                         icon: const Icon(Icons.call_outlined, size: 19, color: C.nv),
-                        label: Text(w.phone, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv))),
+                        label: Text(w.phone, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink))),
                   Row(children: [
                     IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 28)),
                     Expanded(
                         child: Text('${monthName(m)} ${m.substring(0, 4)}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv))),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink))),
                     IconButton(
                         onPressed: now ? null : () => _shift(1),
                         icon: Icon(Icons.chevron_right_rounded, color: now ? const Color(0xFFCBD5E1) : C.nv, size: 28)),
@@ -2015,8 +2015,8 @@ class _GivePageState extends State<GivePage> {
               child: Row(children: [
                 Expanded(
                     child: Text(kind == 'loan' ? 'Borrow left after this' : 'To give after this',
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv))),
-                Text(inrC(after), style: const TextStyle(fontSize: 19.5, fontWeight: FontWeight.w800, color: C.nv)),
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink))),
+                Text(inrC(after), style: const TextStyle(fontSize: 19.5, fontWeight: FontWeight.w800, color: C.ink)),
               ]),
             ),
             const SizedBox(height: 16),

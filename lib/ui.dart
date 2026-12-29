@@ -16,7 +16,7 @@ const darkIcons = SystemUiOverlayStyle(
 
 class C {
   static const bg = Color(0xFFF6F8FC);
-  static const ink = Color(0xFF0F172A);
+  static const ink = Color(0xFF0A0A0C);
   static const mute = Color(0xFF1B2434);
   static const line = Color(0xFFE9EEF6);
   static const v = Color(0xFF1D4ED8);
@@ -442,7 +442,7 @@ class MonthPick extends StatelessWidget {
               child: Text(label,
                   maxLines: 1,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.nv)),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.ink)),
             ),
             _arrow(Icons.chevron_right_rounded, onNext),
           ]),
