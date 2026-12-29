@@ -98,7 +98,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
     updater.splash = false;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 600),
-      pageBuilder: (_, __, ___) => startPage(),
+      pageBuilder: (_, __, ___) => const HelloPage(),
       transitionsBuilder: (_, an, __, child) => FadeTransition(opacity: an, child: child),
     ));
   }

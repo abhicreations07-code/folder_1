@@ -2,6 +2,9 @@ name: Maniraj on a phone
 on:
   push:
     branches: [maniraj-smoke]
+concurrency:
+  group: maniraj-phone
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:

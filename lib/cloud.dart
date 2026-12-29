@@ -98,7 +98,7 @@ class Cloud extends ChangeNotifier {
   }
 
   /// The face was known on this phone: the person's own page.
-  Future<void> openAs(Map r) => _keep(r);
+  Future<void> openAs(Map r) => _swap(r);
 
   Future<void> _keep(Map r) async {
     role = '${r['role']}';
@@ -191,8 +191,12 @@ class Cloud extends ChangeNotifier {
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
   /// Owner or staff: the email says who it is.
-  Future<void> signIn(String email, String pw) async => _keep(await api('POST', '/login', {'email': email, 'password': pw}));
-  Future<void> google(String idToken) async => _keep(await api('POST', '/google', {'idToken': idToken}));
+  Future<void> signIn(String email, String pw) async => _swap(await api('POST', '/login', {'email': email, 'password': pw}));
+  Future<void> google(String idToken) async => _swap(await api('POST', '/google', {'idToken': idToken}));
+  Future<void> _swap(Map r) async {
+    if (role != null && (role != '${r['role']}' || (r['id'] != null && id != '${r['id']}'))) await signOut(); // another person
+    await _keep(r);
+  }
   Future<void> forgot(String email, String pw, List<double> emb) async =>
       _keep(await api('POST', '/forgot', {'email': email, 'password': pw, 'emb': emb}));
   Future<void> staffLogin(String id, String pw) async =>

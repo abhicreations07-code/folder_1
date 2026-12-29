@@ -935,6 +935,8 @@ void main() {
     });
     cloud.role = null;
     cloud.fake = (p, b) async => p == '/open' ? {'owner': true} : {};
+    await show(const HelloPage(), 'n0_hello');
+    expect(find.text('Face Attendance'), findsOneWidget);
     await show(const LoginPage(), 'n1_login');
     await tapT(t, 'Forgot password?');
     await t.pump(const Duration(seconds: 1));
