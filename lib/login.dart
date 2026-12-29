@@ -718,13 +718,39 @@ Future<bool> faceAttendance(BuildContext context) async {
           await nav.push(MaterialPageRoute(
               builder: (_) => DonePage(kind: 'in', name: name, staff: !own, rec: a['rec'] as Map, pic: s.pic)));
         } on CloudErr catch (_) {} // the page itself asks again
+      } else if (rec['out'] == null &&
+          DateTime.now().millisecondsSinceEpoch - (rec['in'] as num) > 4 * 3600000 &&
+          nav.context.mounted) {
+        // the second attendance of the day: the same scan is enough for it, but only when the person says so
+        final out = await showDialog<bool>(
+          context: nav.context,
+          builder: (c) => AlertDialog(
+            backgroundColor: Colors.white,
+            title: Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            content: Text('Morning attendance ${clock((rec['in'] as num).toInt())}. Give evening attendance now?',
+                style: const TextStyle(fontSize: 15, height: 1.4)),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Later')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes')),
+            ],
+          ),
+        );
+        if (out == true) {
+          try {
+            final a = await cloud.api('POST', own ? '/owner/att' : '/att', {'kind': 'out', 'emb': s.emb.first});
+            await nav.push(MaterialPageRoute(
+                builder: (_) => DonePage(kind: 'out', name: name, staff: !own, rec: a['rec'] as Map, pic: s.pic)));
+          } on CloudErr catch (e) {
+            if (nav.context.mounted) toast(nav.context, e.msg);
+          }
+        }
       }
       if (nav.context.mounted) goStart(nav.context);
       return true;
     }
     if (rec['out'] != null) {
       close();
-      throw CloudErr(409, '$name, your login and logout are already done today.');
+      throw CloudErr(409, '$name, both attendances are already done today.');
     }
     if (rec['in'] != null) {
       close();
@@ -737,10 +763,10 @@ Future<bool> faceAttendance(BuildContext context) async {
             if (s.pic != null) ...[TickPhoto(s.pic!, size: 58), const SizedBox(width: 13)],
             Expanded(child: Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
           ]),
-          content: Text('Login was at ${clock((rec['in'] as num).toInt())}. Logout now?', style: const TextStyle(fontSize: 15)),
+          content: Text('Morning attendance ${clock((rec['in'] as num).toInt())}. Give evening attendance now?', style: const TextStyle(fontSize: 15)),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Later')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes')),
           ],
         ),
       );

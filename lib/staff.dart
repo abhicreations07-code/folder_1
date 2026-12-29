@@ -802,7 +802,7 @@ class _DonePageState extends State<DonePage> {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(into ? 'Login submitted' : 'Logout submitted',
+              Text(into ? 'Morning attendance' : 'Evening attendance',
                   style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
               Text(clock((into ? a : b) ?? 0),
                   style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: col, letterSpacing: -.8)),
@@ -845,7 +845,7 @@ class InOut extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: BoxDecoration(color: const Color(0xFFF3F6FC), borderRadius: BorderRadius.circular(18)),
-      child: Row(children: [one('Login', a, kAdv), one('Logout', b, C.v)]),
+      child: Row(children: [one('Morning', a, kAdv), one('Evening', b, C.v)]),
     );
   }
 }
@@ -938,7 +938,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
   }
 
   Future<void> _mark(String kind) async {
-    final s = await scanFace(context, title: kind == 'in' ? 'Login' : 'Logout', name: '${me!['name']}');
+    final s = await scanFace(context, title: kind == 'in' ? 'Morning attendance' : 'Evening attendance', name: '${me!['name']}');
     if (s == null || !mounted) return;
     setState(() {
       busy = true;
@@ -1137,13 +1137,13 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
         Panel(
           pad: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(children: [
-            panelTitle('Today', blueChip(b != null ? 'Logout submitted' : a != null ? 'Login submitted' : 'Not logged in')),
+            panelTitle('Today', blueChip(b != null ? 'Both done' : a != null ? 'Morning done' : 'Not given')),
             const SizedBox(height: 12),
             InOut(a, b),
             if (err != null) ErrLine(err!),
             if (b == null) ...[
               const SizedBox(height: 14),
-              BigBtn(a == null ? 'Login with face' : 'Logout with face',
+              BigBtn(a == null ? 'Morning attendance' : 'Evening attendance',
                   busy: busy, color: a == null ? kAdv : C.v, onTap: () => _mark(a == null ? 'in' : 'out')),
             ],
             if (m['again'] == true)
@@ -1409,7 +1409,7 @@ class _AttendancePageState extends State<AttendancePage> {
   bool week = false, busy = false;
 
   Future<void> _out() async {
-    final s = await scanFace(context, title: 'Logout', name: ownerName());
+    final s = await scanFace(context, title: 'Evening attendance', name: ownerName());
     if (s == null || !mounted) return;
     setState(() => busy = true);
     try {
