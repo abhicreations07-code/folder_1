@@ -655,7 +655,7 @@ class _OperatorPageState extends State<OperatorPage> with _PrintForm {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FD),
-        appBar: blueBar('Print work'),
+        appBar: blueBar('Printing'),
         body: RefreshIndicator(
           color: C.nv,
           onRefresh: _load,

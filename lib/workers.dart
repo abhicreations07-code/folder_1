@@ -248,8 +248,10 @@ class WPhoto extends StatelessWidget {
               : Container(
                   color: const Color(0xFFE8EFFF),
                   alignment: Alignment.center,
-                  child: Text(w.name.trim().isEmpty ? '?' : w.name.trim()[0].toUpperCase(),
-                      style: TextStyle(fontSize: width * .42, fontWeight: FontWeight.w700, color: C.nv)),
+                  child: w.name.trim().isEmpty
+                      ? Icon(Icons.person_rounded, size: width * .56, color: const Color(0xFF8FA9E0))
+                      : Text(w.name.trim()[0].toUpperCase(),
+                          style: TextStyle(fontSize: width * .42, fontWeight: FontWeight.w700, color: C.nv)),
                 ),
         ),
       );
@@ -397,7 +399,6 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
         foregroundColor: Colors.white,
         title: const Text('Adjust photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
         actions: [
-          IconButton(tooltip: 'Turn', onPressed: _turn, icon: const Icon(Icons.rotate_90_degrees_cw_outlined, color: Colors.white)),
           TextButton(
               onPressed: _done,
               child: const Text('Done', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700))),
@@ -449,8 +450,10 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
             padding: const EdgeInsets.fromLTRB(24, 14, 24, 18),
             child: Row(children: [
               _zb(Icons.zoom_out_rounded, 'Smaller', () => _zoom(1 / 1.15)),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               _zb(Icons.zoom_in_rounded, 'Bigger', () => _zoom(1.15)),
+              const SizedBox(width: 10),
+              _zb(Icons.rotate_90_degrees_cw_outlined, 'Turn', _turn),
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
@@ -469,15 +472,15 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
     );
   }
 
-  Widget _zb(IconData ic, String t, VoidCallback f) => OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
+  Widget _zb(IconData ic, String t, VoidCallback f) => IconButton(
+        tooltip: t,
+        style: IconButton.styleFrom(
             foregroundColor: Colors.white,
             side: const BorderSide(color: Color(0xFF475569)),
-            minimumSize: const Size(0, 50),
+            fixedSize: const Size(52, 50),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         onPressed: f,
-        icon: Icon(ic, size: 20),
-        label: Text(t),
+        icon: Icon(ic, size: 23),
       );
 }
 
@@ -1399,7 +1402,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               _tf(upi, 'UPI ID (e.g. 98xxxxxx21@ybl)', kb: TextInputType.emailAddress),
               _tf(addr, 'Address · optional', cap: TextCapitalization.words),
               _tf(sal, 'Monthly salary (₹)', kb: TextInputType.number, num: true),
-              if (isNew) _tf(loan, 'Borrow already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
+              if (isNew) _tf(loan, 'Old borrow (₹) · optional', kb: TextInputType.number, num: true),
               _tf(emi, 'Borrow cut every month (₹) · optional', kb: TextInputType.number, num: true),
               InkWell(
                 onTap: () async {
@@ -1621,6 +1624,7 @@ class CardPage extends StatelessWidget {
   Widget build(BuildContext context) => BluePage(title: 'Aadhaar card', sub: w.name, children: [
         for (final k in w.card.split(''))
           Panel(
+            top: k == w.card[0] ? 0 : 14,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(k == 'f' ? 'Front' : 'Back', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
               const SizedBox(height: 10),
