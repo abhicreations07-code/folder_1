@@ -164,15 +164,17 @@ class Segments extends StatelessWidget {
         decoration: softBox(16),
         child: Row(children: [
           for (final (i, t) in l.indexed)
+            // a longer word gets a wider box, so every word has the same space at its sides
             Expanded(
+              flex: t.length + 5,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => on(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  height: 44,
+                  height: 46,
                   alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(color: i == at ? C.nv : Colors.white, borderRadius: BorderRadius.circular(12)),
                   child: FittedBox(
                       fit: BoxFit.scaleDown,
