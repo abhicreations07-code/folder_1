@@ -364,7 +364,7 @@ class CWorksPage extends StatelessWidget {
             },
           ),
           floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: C.save,
+            backgroundColor: const Color(0xFF163A9E),
             foregroundColor: Colors.white,
             onPressed: () => editCWork(context, s),
             icon: const Icon(Icons.add_rounded),
