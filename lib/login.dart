@@ -199,7 +199,7 @@ class _HelloPageState extends State<HelloPage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text(owner ? 'Register the owner here?' : 'Register new staff here?'),
+          title: Text(owner ? 'Register the owner here?' : 'Register new staff here?'),
           content: Text('${cloud.owner ? ownerName() : cloud.name ?? ''} will be logged out on this phone after the registration.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
