@@ -31,7 +31,7 @@ const cStates = ['Pending', 'Bill given', 'Money received'];
 List<Map<String, dynamic>> cWorks([String? sec]) => [for (final e in bz.of('cbill')) if (sec == null || e['sec'] == sec) e];
 double _amt(Iterable<Map> l) => l.fold(0.0, (s, e) => s + numOf('${e['amt'] ?? ''}'));
 
-const _town = 'కావలి మున్సిపాలిటీ';
+const _town = 'కావలి మునిసిపాలిటీ';
 
 /// The large white box on the home page, as big as four of the small ones: the emblem,
 /// the name, a line, and the money of these works.
