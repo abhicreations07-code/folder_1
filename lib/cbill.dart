@@ -49,25 +49,6 @@ class _Rings extends CustomPainter {
   bool shouldRepaint(_Rings o) => false;
 }
 
-class _Logo extends StatelessWidget {
-  final double size;
-  const _Logo(this.size);
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * .05),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(size * .24),
-          boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 14, offset: Offset(0, 5))],
-        ),
-        child: ClipRRect(
-            borderRadius: BorderRadius.circular(size * .2),
-            child: Image.asset('assets/img/kmc.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-      );
-}
-
 const _town = 'కావలి మున్సిపాలిటీ';
 
 /// The large white box on the home page, as big as four of the small ones: the emblem,
@@ -230,7 +211,14 @@ class _CBillPageState extends State<CBillPage> {
               Expanded(
                 child: Align(
                   alignment: Alignment.topLeft,
-                  child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 66), child: s.pic()),
+                  // the picture in a small light box of its own colour
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(14)),
+                    child: s.pic(),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -337,7 +325,7 @@ class _CBillPageState extends State<CBillPage> {
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
               final head = up + 72 + moneyH + 14 + 42;
-              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(112.0, 168.0);
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(124.0, 160.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 Stack(children: [
                   Container(
@@ -353,14 +341,8 @@ class _CBillPageState extends State<CBillPage> {
                         child: Row(children: [
                           const SizedBox(width: 6),
                           _back(context),
-                          const _Logo(46),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
-                              Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w500, color: _gold)),
-                            ]),
-                          ),
+                          const SizedBox(width: 4),
+                          const Text('C BILL-Work', style: TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
                         ]),
                       ),
                       const SizedBox(height: 6),
