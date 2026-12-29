@@ -91,7 +91,7 @@ class CBillHome extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78))),
                   SizedBox(height: 1),
-                  Text(_town, style: TextStyle(fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A))),
+                  Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A))),
                 ]),
               ),
             ]),
