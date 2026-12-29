@@ -154,6 +154,7 @@ Widget submitBar(BuildContext context, Widget child) => Container(
     );
 
 class Segments extends StatelessWidget {
+  static const _pickBg = Color(0xFFEDF3FF), _pickLine = Color(0xFF7FA3EE); // light, with a line around it
   final List<String> l;
   final int at;
   final ValueChanged<int> on;
@@ -175,11 +176,14 @@ class Segments extends StatelessWidget {
                   height: 46,
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(color: i == at ? C.nv : Colors.white, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(
+                      color: i == at ? _pickBg : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: i == at ? _pickLine : Colors.white, width: 1.4)),
                   child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(t,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: i == at ? Colors.white : const Color(0xFF475569)))),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: i == at ? C.nv : const Color(0xFF475569)))),
                 ),
               ),
             ),
@@ -220,9 +224,9 @@ class PassPick extends StatelessWidget {
                 label: 'Pass $x',
                 excludeSemantics: true,
                 child: Material(
-                  color: x == v ? C.nv : Colors.white,
+                  color: x == v ? Segments._pickBg : Colors.white,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14), side: BorderSide(color: x == v ? C.nv : const Color(0xFFCBD5E6), width: 1.3)),
+                      borderRadius: BorderRadius.circular(14), side: BorderSide(color: x == v ? Segments._pickLine : const Color(0xFFD9E1EE), width: x == v ? 1.8 : 1.2)),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () {
@@ -236,7 +240,7 @@ class PassPick extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: Text(x,
                               key: ValueKey('pass$x'),
-                              style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, color: x == v ? Colors.white : C.nv)),
+                              style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, color: x == v ? C.nv : const Color(0xFF475569))),
                         ),
                       ),
                     ),
