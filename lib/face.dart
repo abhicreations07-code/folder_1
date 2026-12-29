@@ -1004,7 +1004,7 @@ class _GlowArc extends CustomPainter {
 
 /// A whole white page around the big round: the title on top, the round in the middle, small words at the end.
 class FacePage extends StatelessWidget {
-  final String title, name;
+  final String title, name, label;
   final bool back, busy, up; // [up]: title and name stand together, close above the round
   final VoidCallback onScan;
   final Widget? note, end;
@@ -1013,6 +1013,7 @@ class FacePage extends StatelessWidget {
       {super.key,
       this.title = '',
       this.name = '',
+      this.label = 'Tap to scan',
       this.back = true,
       this.busy = false,
       this.up = false,
@@ -1074,7 +1075,7 @@ class FacePage extends StatelessWidget {
                     SizedBox(height: up ? 30 : 14),
                     busy
                         ? SizedBox(height: size + 52, child: const Center(child: CircularProgressIndicator(color: C.nv)))
-                        : ScanTap(onScan, size: size),
+                        : ScanTap(onScan, size: size, label: label),
                     if (note != null) Padding(padding: const EdgeInsets.fromLTRB(28, 14, 28, 0), child: note),
                     const SizedBox(height: 26),
                     if (end != null) end!,
@@ -1094,7 +1095,8 @@ class FacePage extends StatelessWidget {
 class ScanTap extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
-  const ScanTap(this.onTap, {super.key, this.size = 244});
+  final String label;
+  const ScanTap(this.onTap, {super.key, this.size = 244, this.label = 'Tap to scan'});
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
@@ -1104,7 +1106,7 @@ class ScanTap extends StatelessWidget {
           child: Column(children: [
             ScanDisc(size: size),
             const SizedBox(height: 18),
-            const Text('Tap to scan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv)),
+            Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.2, color: C.nv)),
             const SizedBox(height: 4),
           ]),
         ),

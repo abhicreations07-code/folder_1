@@ -280,6 +280,7 @@ List<Widget> monthLines(Worker w, String m, {bool owner = false}) {
               if (mm.h > 0) '${mm.h} half day',
             ].join(' + ')} = ${halfNum(mm.missed)} × ${inrC(mm.perDay)}'),
     ],
+    if (mm.od > 0) moneyLine('Extra OD', '+ ${inrC(mm.od)}', c: kAdv),
     if (mm.adv > 0) moneyLine('Advance taken', '− ${inrC(mm.adv)}', c: kAdv),
     if (mm.cut > 0) moneyLine('Borrow cut', '− ${inrC(mm.cut)}', c: kBorrow),
     for (final t in paid) moneyLine('Salary paid', '− ${inrC(t.amt)}', note: nice(t.on.isEmpty ? t.date : t.on)),
@@ -567,8 +568,10 @@ class DayGate extends StatelessWidget {
   final VoidCallback onScan;
   final Widget below;
   final List<Widget> actions;
+  final bool back;
   const DayGate(
       {super.key,
+      this.back = false,
       required this.staff,
       required this.name,
       required this.onScan,
@@ -579,7 +582,8 @@ class DayGate extends StatelessWidget {
       this.actions = const []});
   @override
   Widget build(BuildContext context) => FacePage(
-        back: false,
+        back: back,
+        label: register ? 'Face registration' : 'Attendance',
         title: longDay(),
         name: hello(),
         up: true,
@@ -598,57 +602,43 @@ class DayGate extends StatelessWidget {
       );
 }
 
-/// Opens the shop for the owner after the day's login. The shop is never kept closed for want of internet.
+/// The owner's morning attendance (and the face registration before the first one), opened from the Attendance box on Home.
 class OwnerGate extends StatefulWidget {
   const OwnerGate({super.key});
   @override
   State<OwnerGate> createState() => _OwnerGateState();
 }
 
-class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
+class _OwnerGateState extends State<OwnerGate> {
   Map? me;
   bool open = false, busy = false;
   String? err;
-  String _day = todayStr();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _check();
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    // a new day while the app was in the background; never on top of work that is open
-    if (s == AppLifecycleState.resumed && open && _day != todayStr() && !Navigator.of(context).canPop()) {
-      setState(() => open = false);
-      _check();
-    }
-  }
-
   Future<void> _check() async {
-    _day = todayStr();
-    final sp = await SharedPreferences.getInstance();
-    if (sp.getString('owner_day') == _day) return _go();
     try {
       final m = await cloud.api('GET', '/owner/me').timeout(const Duration(seconds: 6));
-      if ((m['rec'] as Map)['in'] != null) return _go(true);
+      if ((m['rec'] as Map)['in'] != null) {
+        cloud.ownerDone(m['rec'] as Map);
+        return _go(true);
+      }
       if (mounted) setState(() => me = m);
     } catch (_) {
-      _go(); // no internet: the bills come first, attendance is asked next time
+      if (mounted) toast(context, 'No internet');
+      _go();
     }
   }
 
   Future<void> _go([bool done = false]) async {
     if (done) (await SharedPreferences.getInstance()).setString('owner_day', todayStr());
-    if (mounted) setState(() => open = true);
+    if (!mounted || open) return;
+    open = true;
+    Navigator.pop(context);
   }
 
   Future<void> _send(Map<String, Object?> how) async {
@@ -659,6 +649,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
     try {
       final r = await cloud.api('POST', '/owner/att', {'kind': 'in', ...how});
       if (how['emb'] case final List<double> e) await AutoLock.i.keep(e);
+      cloud.ownerDone(r['rec'] as Map);
       cloud.sync();
       if (!mounted) return;
       await Navigator.push(context,
@@ -691,7 +682,7 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
       }
       return;
     }
-    final s = await scanFace(context, title: 'Login', name: ownerName());
+    final s = await scanFace(context, title: 'Morning attendance', name: ownerName());
     _pic = s?.pic;
     if (s != null && mounted) await _send({'emb': s.emb.first});
   }
@@ -715,11 +706,11 @@ class _OwnerGateState extends State<OwnerGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (open) return const Shell();
     if (me == null) {
       return const Scaffold(backgroundColor: Colors.white, body: Center(child: CircularProgressIndicator(color: C.nv)));
     }
     return DayGate(
+      back: true,
       staff: false,
       name: ownerName(),
       busy: busy,
@@ -862,7 +853,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
   Map? me;
   Worker? w;
   String? err;
-  bool busy = false, look = false; // look: only to see the details, without attendance
+  bool busy = false;
   List<WTx> fresh = [];
   Timer? t;
 
@@ -900,7 +891,6 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
       }
       if (mounted) {
         setState(() {
-          if (me != null && me!['today'] != m['today']) look = false;
           me = m;
           w = x;
           err = null;
@@ -979,11 +969,10 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
     }
   }
 
-  /// The menu's dots are dark on the white pages: waiting for the owner, and the daily face.
+  /// The menu's dots are dark on the white page of somebody who waits for the owner.
   bool get _dark {
     final m = me;
-    if (m == null || m['status'] != 'ok') return true;
-    return !look && (((m['days'] as Map?) ?? {})[m['today']] as Map?)?['in'] == null;
+    return m == null || m['status'] != 'ok';
   }
 
   List<Widget> get _menu => [
@@ -1021,19 +1010,6 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
     }
     if (m['status'] != 'ok') return _wait(m);
     final rec = (((m['days'] as Map?) ?? {})[m['today']] as Map?) ?? {};
-    if (rec['in'] == null && !look) {
-      return DayGate(
-        staff: true,
-        name: '${m['name']}',
-        busy: busy,
-        err: err,
-        actions: _menu,
-        onScan: () => _mark('in'),
-        below: TextButton(
-            onPressed: () => setState(() => look = true),
-            child: const Text('My details', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
-      );
-    }
     return _home(m, rec);
   }
 
@@ -1117,6 +1093,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
                               'adv' => 'New advance ',
                               'loan' => 'New borrow ',
                               'rep' => 'Borrow cut ',
+                              'od' => 'Extra OD ',
                               _ => 'Salary paid ',
                             },
                             children: [
@@ -1137,13 +1114,19 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
         Panel(
           pad: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(children: [
-            panelTitle('Today', blueChip(b != null ? 'Both done' : a != null ? 'Morning done' : 'Not given')),
+            panelTitle('Today', blueChip(b != null ? 'Both done' : a != null ? 'Morning done' : isSunday('${m['today']}') ? 'Holiday' : 'Not given')),
             const SizedBox(height: 12),
             InOut(a, b),
             if (err != null) ErrLine(err!),
-            if (b == null) ...[
+            if (a == null && isSunday('${m['today']}')) ...[
+              const SizedBox(height: 12),
+              const Text('Sunday is a holiday', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
+              TextButton(
+                  onPressed: busy ? null : () => _mark('in'),
+                  child: const Text('Came to work today', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
+            ] else if (b == null) ...[
               const SizedBox(height: 14),
-              BigBtn(a == null ? 'Morning attendance' : 'Evening attendance',
+              BigBtn(a == null ? 'Attendance' : 'Evening attendance',
                   busy: busy, color: a == null ? kAdv : C.v, onTap: () => _mark(a == null ? 'in' : 'out')),
             ],
             if (m['again'] == true)
@@ -1398,6 +1381,71 @@ class _StaffTodayState extends State<StaffToday> {
       );
 }
 
+/// The owner's evening attendance.
+Future<void> ownerOut(BuildContext context) async {
+  final s = await scanFace(context, title: 'Evening attendance', name: ownerName());
+  if (s == null || !context.mounted) return;
+  try {
+    final r = await cloud.api('POST', '/owner/att', {'kind': 'out', 'emb': s.emb.first});
+    cloud.ownerDone(r['rec'] as Map);
+    cloud.sync();
+    if (!context.mounted) return;
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => DonePage(kind: 'out', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: s.pic)));
+  } on CloudErr catch (e) {
+    if (context.mounted) await failSheet(context, e);
+  }
+}
+
+/// On the owner's home page while his own attendance is open: in the morning, and again from four in the evening.
+class AttendanceCard extends StatelessWidget {
+  const AttendanceCard({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: cloud,
+        builder: (_, __) {
+          final d = todayStr(), o = cloud.ownerDays[d] ?? const {}, morning = o['in'] == null;
+          if (!cloud.owner || !cloud.knowsDays || isSunday(d) || o['out'] != null || (!morning && DateTime.now().hour < 16)) {
+            return const SizedBox.shrink();
+          }
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 12, offset: Offset(0, 4))]),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => morning
+                    ? Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerGate()))
+                    : ownerOut(context),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                  child: Row(children: [
+                    const ScanSign(size: 44),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                        Text(morning ? 'Morning' : 'Evening', style: const TextStyle(fontSize: 13.5, color: _soft)),
+                      ]),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      decoration: BoxDecoration(color: C.nv, borderRadius: BorderRadius.circular(13)),
+                      child: const Text('Scan', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
 class AttendancePage extends StatefulWidget {
   const AttendancePage({super.key});
   @override
@@ -1409,21 +1457,9 @@ class _AttendancePageState extends State<AttendancePage> {
   bool week = false, busy = false;
 
   Future<void> _out() async {
-    final s = await scanFace(context, title: 'Evening attendance', name: ownerName());
-    if (s == null || !mounted) return;
     setState(() => busy = true);
-    try {
-      final r = await cloud.api('POST', '/owner/att', {'kind': 'out', 'emb': s.emb.first});
-      cloud.sync();
-      if (mounted) {
-        await Navigator.push(context,
-            MaterialPageRoute(builder: (_) => DonePage(kind: 'out', name: ownerName(), staff: false, rec: r['rec'] as Map, pic: s.pic)));
-      }
-    } on CloudErr catch (e) {
-      if (mounted) await failSheet(context, e);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+    await ownerOut(context);
+    if (mounted) setState(() => busy = false);
   }
 
   Future<void> _late() async {

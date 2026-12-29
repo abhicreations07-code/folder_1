@@ -19,7 +19,8 @@ import 'ui.dart';
 /* ---------------- DATA ---------------- */
 
 /// kind: adv = advance (cut from this month's salary), sal = salary paid,
-/// loan = loan given by owner, rep = loan repaid (monthly cut)
+/// loan = loan given by owner, rep = loan repaid (monthly cut),
+/// od = extra for overtime, only when the owner gives it: it is added to the month's salary
 class WTx {
   String date, kind, note;
   double amt;
@@ -88,7 +89,10 @@ class Worker {
   int? went(String d) => int.tryParse((times[d] ?? '|').split('|').last);
 
   /// What to show today: with a login of their own, nobody by noon means absent so far.
-  String? mark(String d) => att[d] ?? (code.isNotEmpty && d == todayStr() && DateTime.now().hour >= 12 ? 'A' : null);
+  /// Sunday is a holiday: nobody is absent then.
+  String? mark(String d) =>
+      att[d] ??
+      (code.isNotEmpty && d == todayStr() && DateTime.now().hour >= 12 && !isSunday(d) ? 'A' : null);
 
   double get loanLeft => max(0, sum('loan') - sum('rep'));
 
@@ -113,18 +117,18 @@ class Worker {
     }
     final leaveCut = byDays ? 0.0 : min(base, (a + h * .5) * perDay);
     final earned = byDays ? (p + h * .5) * perDay : base - leaveCut;
-    final adv = sum('adv', m), paid = sum('sal', m), cut = sum('rep', m);
-    final left = earned - adv - paid - cut;
-    return WMonth(days, p, a, h, byDays, perDay, base, leaveCut, earned, adv, paid, cut, left);
+    final adv = sum('adv', m), paid = sum('sal', m), cut = sum('rep', m), od = sum('od', m);
+    final left = earned + od - adv - paid - cut;
+    return WMonth(days, p, a, h, byDays, perDay, base, leaveCut, earned, adv, paid, cut, left, od);
   }
 }
 
 class WMonth {
   final int days, p, a, h;
   final bool byDays; // an old month: paid by the days that were worked
-  final double perDay, base, leaveCut, earned, adv, paid, cut, left;
+  final double perDay, base, leaveCut, earned, adv, paid, cut, left, od;
   WMonth(this.days, this.p, this.a, this.h, this.byDays, this.perDay, this.base, this.leaveCut, this.earned, this.adv,
-      this.paid, this.cut, this.left);
+      this.paid, this.cut, this.left, this.od);
   double get worked => p + h * .5;
   double get missed => a + h * .5;
 }
@@ -1022,7 +1026,7 @@ class _StaffRow extends StatelessWidget {
                     SizedBox(width: 92, child: Text(nice(t.date), style: const TextStyle(fontSize: 13, color: C.ink))),
                     Expanded(
                       child: Text(
-                          switch (t.kind) { 'adv' => 'Advance', 'loan' => 'Borrow', _ => 'Borrow cut' },
+                          switch (t.kind) { 'adv' => 'Advance', 'loan' => 'Borrow', 'od' => 'Extra OD', _ => 'Borrow cut' },
                           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: C.ink)),
                     ),
                     Text('${t.kind == 'rep' ? '− ' : ''}${inr0(t.amt)}',
@@ -1046,6 +1050,8 @@ class _StaffRow extends StatelessWidget {
           const SizedBox(width: 10),
           btn('Borrow', Icons.add_rounded, Colors.white, kBorrow, () => _payWorker(context, w, 'loan', m)),
         ]),
+        const SizedBox(height: 10),
+        Row(children: [btn('Extra OD', Icons.more_time_rounded, C.nv, const Color(0xFFE8EFFF), () => _payWorker(context, w, 'od', m))]),
         const SizedBox(height: 10),
         Row(children: [
           btn('Edit', Icons.edit_outlined, C.nv, const Color(0xFFF1F5FC), () => editWorker(context, w)),
@@ -1232,6 +1238,7 @@ class _WorkerCardState extends State<_WorkerCard> {
                           if (mm.h > 0) line('Half days', '${mm.h}'),
                           line('Absent', '${mm.a} days'),
                           if (mm.byDays) line('Earned this month', inr0(mm.earned)) else if (mm.leaveCut > 0) line('Leave cut', '− ${inr0(mm.leaveCut)}'),
+                          if (mm.od > 0) line('Extra OD', '+ ${inr0(mm.od)}', c: _deep),
                           if (mm.adv > 0) line('Advance taken', '− ${inr0(mm.adv)}'),
                           if (mm.cut > 0) line('Borrow cut', '− ${inr0(mm.cut)}'),
                           if (mm.paid > 0) line('Salary paid', '− ${inr0(mm.paid)}'),
@@ -1538,7 +1545,11 @@ class _WorkerPageState extends State<WorkerPage> {
                 act('Cut', C.nv, w.loanLeft > 0 ? () => _payWorker(context, w, 'rep', m) : null),
               ]),
               const SizedBox(height: 10),
-              Row(children: [act('Pay salary', C.nv, () => _payWorker(context, w, 'sal', m))]),
+              Row(children: [
+                act('+ Extra OD', C.v, () => _payWorker(context, w, 'od', m)),
+                const SizedBox(width: 10),
+                act('Pay salary', C.nv, () => _payWorker(context, w, 'sal', m)),
+              ]),
               Panel(
                   top: 14,
                   pad: const EdgeInsets.fromLTRB(18, 7, 18, 16),
@@ -1576,6 +1587,7 @@ class _WorkerPageState extends State<WorkerPage> {
       'sal' => ('Salary paid', C.nv, '−'),
       'adv' => ('Advance', kAdv, '−'),
       'loan' => ('Borrow given', kBorrow, '+'),
+      'od' => ('Extra OD', C.v, '+'),
       _ => ('Borrow cut', C.nv, '−'),
     };
     return ListTile(
@@ -1661,7 +1673,7 @@ class _GivePageState extends State<GivePage> {
     try {
       final word = note.text.trim().isNotEmpty
           ? note.text.trim()
-          : switch (kind) { 'sal' => '${monthName(m)} salary', 'adv' => 'Advance', 'loan' => 'Borrow', _ => 'Monthly borrow cut' };
+          : switch (kind) { 'sal' => '${monthName(m)} salary', 'adv' => 'Advance', 'loan' => 'Borrow', 'od' => 'Extra OD', _ => 'Monthly borrow cut' };
       if (upi) {
         await openUpiPay(_upiLink(w, a, word));
         if (!mounted) return;
@@ -1682,7 +1694,7 @@ class _GivePageState extends State<GivePage> {
       final own = (kind == 'sal' || kind == 'rep') && !day.startsWith(m);
       // the list may have come new from the server while this page was open
       final now = ws.list.where((x) => x.id == w.id).firstOrNull ?? w;
-      now.tx.add(WTx(own ? '$m-28' : day, kind, a, kind == 'rep' ? word : '$word${upi ? ' · UPI' : ' · Cash'}', own ? day : ''));
+      now.tx.add(WTx(own ? '$m-28' : day, kind, a, kind == 'rep' || kind == 'od' ? word : '$word${upi ? ' · UPI' : ' · Cash'}', own ? day : ''));
       await ws.put(now);
       if (mounted) {
         toast(context, 'Saved');
@@ -1695,11 +1707,15 @@ class _GivePageState extends State<GivePage> {
 
   @override
   Widget build(BuildContext context) {
-    final a = numOf(amt.text), mo = kind == 'adv' ? day.substring(0, 7) : m;
-    final after = kind == 'loan' ? w.loanLeft + a : max(0.0, w.month(mo).left - a);
-    final col = switch (kind) { 'adv' => kAdv, 'loan' => kBorrow, _ => C.nv };
+    final a = numOf(amt.text), mo = kind == 'adv' || kind == 'od' ? day.substring(0, 7) : m;
+    final after = kind == 'loan'
+        ? w.loanLeft + a
+        : kind == 'od'
+            ? max(0.0, w.month(mo).left + a)
+            : max(0.0, w.month(mo).left - a);
+    final col = switch (kind) { 'adv' => kAdv, 'loan' => kBorrow, 'od' => C.v, _ => C.nv };
     return BluePage(
-      title: switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', 'loan' => 'Give borrow', _ => 'Cut borrow' },
+      title: switch (kind) { 'sal' => 'Pay salary', 'adv' => 'Give advance', 'loan' => 'Give borrow', 'od' => 'Extra OD', _ => 'Cut borrow' },
       high: 142,
       children: [
         Panel(
@@ -1714,6 +1730,7 @@ class _GivePageState extends State<GivePage> {
                       switch (kind) {
                         'adv' => 'Advance this month ${inrC(w.sum('adv', mo))}',
                         'sal' => '${monthName(m)} salary',
+                        'od' => 'Added to ${monthName(mo)} salary',
                         _ => 'Borrow left ${inrC(w.loanLeft)}',
                       },
                       style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
@@ -1742,9 +1759,9 @@ class _GivePageState extends State<GivePage> {
               controller: note,
               textCapitalization: TextCapitalization.sentences,
               style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w500, color: C.ink),
-              decoration: const InputDecoration(labelText: 'For what (optional)'),
+              decoration: InputDecoration(labelText: kind == 'od' ? 'Hours or work (optional)' : 'For what (optional)'),
             ),
-            if (kind != 'rep' && w.upi.trim().isNotEmpty)
+            if (kind != 'rep' && kind != 'od' && w.upi.trim().isNotEmpty)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: upi,
@@ -1885,6 +1902,7 @@ Future<void> shareWorkerReport(Worker w, String m) async {
       pw.SizedBox(height: 4),
       row('One day salary', inr0(mm.perDay.roundToDouble())),
       if (mm.byDays) row('Earned this month', inr0(mm.earned)) else row('Leave cut', '- ${inr0(mm.leaveCut)}'),
+      if (mm.od > 0) row('Extra OD', '+ ${inr0(mm.od)}', c: PdfColor.fromHex('#15803D')),
       row('Advance taken', '- ${inr0(mm.adv)}', c: PdfColor.fromHex('#B45309')),
       if (mm.cut > 0) row('Borrow cut', '- ${inr0(mm.cut)}', c: PdfColor.fromHex('#DC2626')),
       row('Salary paid', '- ${inr0(mm.paid)}', c: PdfColor.fromHex('#15803D')),

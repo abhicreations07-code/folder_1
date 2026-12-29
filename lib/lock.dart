@@ -29,11 +29,11 @@ class AutoLock with WidgetsBindingObserver {
   /// Was the app away for so long that it closes?
   static bool due(int? left, int now, int mins) => mins > 0 && left != null && (now - left >= mins * 60000 || now < left - 60000);
 
-  /// [fresh]: the first opening of a day asks for the face anyway.
+  /// [fresh]: the first opening of a day begins with the moving logo; the lock waits until that is over.
   Future<void> begin({bool fresh = false}) async {
     WidgetsBinding.instance.addObserver(this);
     mins = (await SharedPreferences.getInstance()).getInt('lock_mins') ?? 30;
-    if (!fresh) WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+    WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(Duration(milliseconds: fresh ? 5600 : 0), _look));
   }
 
   Future<void> choose(int m) async {
@@ -69,7 +69,6 @@ class AutoLock with WidgetsBindingObserver {
     final sp = await SharedPreferences.getInstance(), left = sp.getInt('lock_left'), nav = updNav.currentState;
     if (nav == null || shut || !due(left, DateTime.now().millisecondsSinceEpoch, mins)) return;
     if (Track.i.on != null) return; // out on shop work: the phone is in the pocket on purpose
-    if (ymd(DateTime.fromMillisecondsSinceEpoch(left!)) != todayStr() && !nav.canPop()) return; // a new day asks for the face itself
     if (await face() == null) return; // this person never used the face on this phone
     shut = true;
     await nav.push(PageRouteBuilder(pageBuilder: (_, __, ___) => const LockPage(), transitionDuration: Duration.zero));

@@ -261,8 +261,28 @@ const R = {
       await guard(env, req, 'owner', async () => same(await hashPw(pw, o.salt), o.hash) && email === o.email);
       return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
     }
+    if (!b.as) {
+      // one page for everybody: the email says whose account it is. The same email in both: the password decides.
+      const mail = String(b.email || '').trim().toLowerCase().slice(0, 120), o = sh.owner, own = !!o && mail === o.email;
+      const id = memberId(sh, mail), m = id ? sh.members[id] : null; let as = null;
+      await guard(env, req, own ? 'owner' : 'staff' + (id || mail), async () => {
+        if (own && same(await hashPw(pw, o.salt), o.hash)) as = 'owner';
+        else if (m && same(await hashPw(pw, m.salt), m.hash)) as = 'staff';
+        return !!as;
+      });
+      return as === 'owner' ? json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) })
+        : json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
+    }
     const id = memberId(sh, b.id || b.email), m = id ? sh.members[id] : null;
     await guard(env, req, 'staff' + (id || String(b.id || b.email || '').trim().toLowerCase().slice(0, 120)), async () => !!m && same(await hashPw(pw, m.salt), m.hash));
+    return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
+  },
+
+  'POST /google': async (req, env, b) => {
+    const email = await googleEmail(env, b.idToken), sh = await shop(env), o = sh.owner;
+    if (o && email === o.email) return json({ role: 'owner', token: await token(env, 'owner', 'owner', o.ver) });
+    const id = memberId(sh, email), m = id ? sh.members[id] : null;
+    if (!m) throw new Err(404, 'This Google account is not registered. Tap Sign up.');
     return json({ role: 'staff', id, name: m.name, token: await token(env, 'staff', id, m.ver) });
   },
 
