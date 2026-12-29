@@ -40,11 +40,10 @@ class CBillHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        // white, with a fine light-gold rim and a deep, soft shadow
+        // white, with no line round it: only a soft shadow
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: const Color(0xFFF1E3BC), width: 1.3),
           boxShadow: const [
             BoxShadow(color: Color(0x240B2A6B), blurRadius: 20, offset: Offset(0, 7)),
             BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
@@ -65,11 +64,11 @@ class CBillHome extends StatelessWidget {
                   height: 170,
                   child: Opacity(opacity: .07, child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain))),
               Positioned(
-                right: 15,
-                top: 17,
+                right: 22,
+                top: 24,
                 child: Container(
-                  width: 32,
-                  height: 32,
+                  width: 30,
+                  height: 30,
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0B6B3A)),
                   child: const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
                 ),
@@ -101,9 +100,16 @@ class CBillHome extends StatelessWidget {
                   builder: (_, __) {
                     final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
                     return Column(children: [
+                      // the whole amount alone, without a word, larger and bold
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(inrC(all), style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -.2, color: C.ink))),
+                      ),
+                      const SizedBox(height: 5),
                       // the same small lines as on the box at the top of the page
                       for (final (c, words) in [
-                        (const Color(0xFF0F2A78), 'Total: ${inrC(all)}'),
                         (const Color(0xFF116631), 'Received: ${inrC(got)}'),
                         (const Color(0xFFC81E1E), 'Balance: ${inrC(all - got)}'),
                       ])
@@ -151,7 +157,7 @@ class _CBillPageState extends State<CBillPage> {
   }
 
   Widget _card(CSec s) {
-    final l = cWorks(s.key), n = l.length;
+    final l = cWorks(s.key);
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -174,9 +180,9 @@ class _CBillPageState extends State<CBillPage> {
                   alignment: Alignment.topLeft,
                   // the picture in a small light box of its own colour
                   child: Container(
-                    width: 56,
-                    height: 56,
-                    padding: const EdgeInsets.all(9),
+                    width: 50,
+                    height: 50,
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(14)),
                     child: s.pic(),
                   ),
@@ -186,18 +192,12 @@ class _CBillPageState extends State<CBillPage> {
               FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(s.name, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
-              const SizedBox(height: 8),
-              Row(children: [
-                Text(n == 1 ? '1 work' : '$n works', style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w700, color: s.b)),
-                  ),
-                ),
-              ]),
+              const SizedBox(height: 3),
+              Text(s.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
+              const SizedBox(height: 7),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
             ]),
           ),
         ),
@@ -286,7 +286,7 @@ class _CBillPageState extends State<CBillPage> {
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
               final head = up + 72 + moneyH + 63;
-              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(124.0, 160.0);
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 162.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 Stack(children: [
                   Container(
