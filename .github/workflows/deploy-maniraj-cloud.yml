@@ -44,12 +44,12 @@ jobs:
           curl -s -m 20 $U/ | grep -q 'flutter_bootstrap'; curl -s -m 20 $U/open | grep -q '"owner":'
           # reads and writes in the bucket: a wrong login must be refused, not fail
           C=$(curl -s -m 20 -w ' %{http_code}' -X POST -d '{"as":"staff","id":"0","password":"x"}' $U/login); echo "$C"; echo "$C" | grep -q '403$\|429$'
+      # manirajflex.pages.dev: the same website and server under the shop's own name
       - name: Short address
         continue-on-error: true
         working-directory: cloud/short
         run: |
-          npx --yes wrangler@3.114.0 deploy 2>&1 | tail -5
           npx --yes wrangler@3.114.0 pages project create manirajflex --production-branch=main 2>&1 | tail -4 || true
-          npx --yes wrangler@3.114.0 pages deploy site --project-name=manirajflex --branch=main --commit-dirty=true 2>&1 | tail -4 || true
-          sleep 15
-          for u in https://maniraj.chinnari-app.workers.dev https://manirajflex.pages.dev; do echo "$u $(curl -s -m 15 -o /dev/null -w '%{http_code} %{redirect_url}' $u)"; done
+          npx --yes wrangler@3.114.0 pages deploy --branch=main --commit-dirty=true 2>&1 | tail -6
+          sleep 20
+          U=https://manirajflex.pages.dev; curl -s -m 15 $U/ping; curl -s -m 15 -o /dev/null -w ' %{http_code}\n' $U/; curl -s -m 15 $U/open
