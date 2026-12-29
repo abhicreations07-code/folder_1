@@ -54,6 +54,9 @@ const _charged = ['Design', 'Transport', 'Fitting', 'Extra labour'];
 pw.TextStyle _t(double size, {pw.Font? f, PdfColor? c, double ls = 0}) =>
     pw.TextStyle(font: f ?? _F.r, fontSize: size, color: c ?? _ink, letterSpacing: ls);
 
+/// 98498 83021: a space in the middle, easy to read.
+String phone5(String p) => p.replaceAllMapped(RegExp(r'(?<!\d)(\d{5})(\d{5})(?!\d)'), (m) => '${m[1]} ${m[2]}');
+
 /// Telugu cannot be written with the PDF's own letters: the phone draws it and it goes in as a picture.
 Future<(Uint8List, double, double)?> _teluguLine(String s, double tw, {bool big = false}) async {
   if (!s.runes.any((r) => r > 0x2AF && r != 0x20B9 && r != 0x2013 && r != 0x2014 && r != 0x2018 && r != 0x2019)) return null;
@@ -107,7 +110,7 @@ List<(String, String)> _payLines(String text) {
 /// wider sheet and that is made smaller, so a long bill gets smaller letters but never a narrow page.
 class _FillPage extends pw.SingleChildWidget {
   _FillPage({required pw.Widget child}) : super(child: child);
-  static const _base = 1.14; // the letters of a normal bill; only a long one gets smaller
+  static const _base = 1.2; // the letters of a normal bill; only a long one gets smaller
   double _k = _base;
 
   @override
@@ -149,12 +152,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
                     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
                       pw.FittedBox(
                           fit: pw.BoxFit.fitWidth,
-                          // drawn twice, a hair apart: thicker letters, which stay strong on paper
-                          child: pw.Stack(children: [
-                            pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4)),
-                            pw.Padding(
-                                padding: const pw.EdgeInsets.only(left: .7), child: pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4))),
-                          ])),
+                          child: pw.Text('MANIRAJ', style: _t(34, f: _F.x, c: _brand, ls: -.3))),
                       pw.Container(
                         padding: const pw.EdgeInsets.symmetric(vertical: 3.5),
                         decoration: pw.BoxDecoration(color: _nv, borderRadius: pw.BorderRadius.circular(2)),
@@ -182,7 +180,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
                   pw.SizedBox(height: 2),
                   pw.RichText(
                       text: pw.TextSpan(text: 'Cell: ', style: _t(11, f: _F.s), children: [
-                    pw.TextSpan(text: shop.phone, style: _t(12.5, f: _F.x, c: _ink)),
+                    pw.TextSpan(text: phone5(shop.phone), style: _t(12.5, f: _F.s, c: _ink)),
                   ])),
                   pw.SizedBox(height: 2),
                   pw.Text(shop.mail, style: _t(10.2, f: _F.m)),
@@ -571,7 +569,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
       // A4 always: a long bill is made smaller to fit the page instead of being cut at the bottom
       pw.Expanded(
         child: pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 25),
+        padding: const pw.EdgeInsets.fromLTRB(40, 14, 40, 0), // wide white sides
         child: _FillPage(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
             // header
@@ -635,7 +633,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                     pw.Row(children: [
                       if (b.cPhone.isNotEmpty) ...[
                         pw.Text('Mobile: ', style: _t(11, f: _F.s)),
-                        pw.Text(b.cPhone, style: _t(13.5, f: _F.x, c: _ink)),
+                        pw.Text(phone5(b.cPhone), style: _t(13.5, f: _F.s, c: _ink)),
                       ],
                       if (b.cGstin.isNotEmpty && b.gstOn && !b.estimate) ...[
                         pw.SizedBox(width: 12),
@@ -792,7 +790,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
-                      child: pw.Text('Customer signature', style: _t(10, f: _F.s)),
+                      child: pw.Text('Customer signature', style: _t(10, f: _F.r)),
                     ),
                   ]),
                 ),
@@ -803,7 +801,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.RichText(
                         text: pw.TextSpan(text: 'For ', style: _t(10, f: _F.m), children: [
-                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(10, f: _F.b, c: _nv)),
+                      pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(10, f: _F.m, c: _nv)),
                     ])),
                     pw.SizedBox(height: 11),
                     pw.SizedBox(
@@ -816,7 +814,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                       padding: const pw.EdgeInsets.only(top: 4),
                       decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _g5, width: .9))),
                       alignment: pw.Alignment.center,
-                      child: pw.Text('Authorised signature', style: _t(10, f: _F.s)),
+                      child: pw.Text('Authorised signature', style: _t(10, f: _F.r)),
                     ),
                   ]),
                 ),
@@ -829,7 +827,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
       ),
       // the last thing on the page: a thin line and the terms in small letters
       pw.Padding(
-        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 46),
+        padding: const pw.EdgeInsets.fromLTRB(40, 0, 40, 58),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(height: .8, color: _vl),
           pw.SizedBox(height: 7),

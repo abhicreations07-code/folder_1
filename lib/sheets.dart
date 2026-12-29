@@ -95,7 +95,27 @@ class BillRow extends StatelessWidget {
               ? const SizedBox()
               : Align(
                   alignment: Alignment.centerLeft,
-                  child: act(Icons.call_rounded, phone, const Color(0xFF16A34A), const Color(0xFFECF8F0), () => openUrl('tel:$phone'))),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: () => openUrl('tel:$phone'),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      // the round green call button
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
+                        child: const Icon(Icons.call_outlined, size: 19, color: Colors.white),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(phone,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink)),
+                      ),
+                      const SizedBox(width: 8),
+                    ]),
+                  )),
         ),
         const SizedBox(width: 8),
         act(Icons.receipt_long_outlined, 'View bill', C.nv, const Color(0xFFEEF3FF), () => openEditor(context, bill: b, view: true)),

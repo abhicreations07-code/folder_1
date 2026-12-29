@@ -23,6 +23,21 @@ class BillFile {
     return f.path;
   }
 
+  /// The first page as an 8K photo, drawn by the phone itself. Null when the phone cannot: the usual photo is made then.
+  static Future<Uint8List?> photo8k(Uint8List pdf) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final d = Directory('${(await getTemporaryDirectory()).path}/bills');
+      await d.create(recursive: true);
+      final a = File('${d.path}/_page.pdf'), b = File('${d.path}/_page.jpg');
+      await a.writeAsBytes(pdf, flush: true);
+      await _ch.invokeMethod('jpg', {'pdf': a.path, 'out': b.path, 'long': 7680});
+      return await b.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Installed ones out of WhatsApp and WhatsApp Business.
   static Future<List<String>> whatsApps() async => await _ch.invokeListMethod<String>('whatsapps') ?? const [];
 
