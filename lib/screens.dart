@@ -172,11 +172,8 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
                 ])),
               );
-    // At both ends the whole screen gives a little under the finger, like Android's own lists, and settles back.
-    // It stands outside the refresh circle, which would otherwise hold the page still.
-    return StretchingOverscrollIndicator(
-      axisDirection: AxisDirection.down,
-      child: ScrollConfiguration(
+    // The blue top with the name never moves: at both ends the page simply stops.
+    return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
       child: RefreshIndicator(
       color: C.nv,
@@ -294,7 +291,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
     ]),
       const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: homeBlue)), // no thin line under the clock
-    ]))));
+    ])));
   }
 
   String _greet() {
