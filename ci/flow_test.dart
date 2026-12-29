@@ -19,6 +19,8 @@ import 'package:image/image.dart' as im;
 import 'package:maniraj/avatar.dart';
 import 'package:maniraj/cloud.dart';
 import 'package:maniraj/lock.dart';
+import 'package:maniraj/voicecall.dart';
+import 'package:maniraj/welcome.dart';
 import 'package:maniraj/pdfbill.dart';
 import 'package:maniraj/workers.dart';
 import 'package:maniraj/staff.dart';
@@ -100,6 +102,9 @@ Widget app() => RepaintBoundary(
                 ))));
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('net.nfet.printing'), (c) async => 1); // no PDF pictures on a test machine
+
   testWidgets('new bill', (t) async {
     t.view.physicalSize = const Size(1080, 2400);
     t.view.devicePixelRatio = 2.75;
@@ -607,6 +612,17 @@ void main() {
       await Store.i.put(mk('q2', '105', [Item(d: 'Vinyl Printing', sz: '6 x 3', q: '2', r: '300')]));
     });
     expect(openJobs().length, 3);
+    {
+      Bill c(String n, String p) => Bill(id: n, billNo: '1', billDate: d, cName: n, cPhone: p, created: 1, items: [Item(d: 'Star Flex', sz: '10 x 5', q: '1', r: '500')]);
+      final l = [c('Ravi Kumar', '9000000001'), c('Srinivasa Rao', '9000000002'), c('Lakshmi Traders', '9000000003'), c('Raju', '9000000004'), c('Ravi Teja', '9000000005')];
+      String who(String s) => whoIs([s], l).map((b) => b.cName).join(',');
+      expect(who('Srinivas Rao ki call cheyyi'), 'Srinivasa Rao');
+      expect(who('call laxmi traders'), 'Lakshmi Traders');
+      expect(who('rajuki'), 'Raju');
+      expect(who('ravi teja'), 'Ravi Teja');
+      expect(who('ravi'), 'Ravi Kumar,Ravi Teja');
+      expect(who('mahesh'), '');
+    }
     // the bill on paper, and deleting it
     await t.runAsync(() async {
       final f = Store.i.byId('q1')!.copy()..adv = '500'..occasion = 'Shop opening'..dDate = d;
@@ -618,6 +634,15 @@ void main() {
     expect(find.text('9000000000'), findsNWidgets(2));
     expect(find.text('View bill'), findsNWidgets(2));
     await shot(t, 'x0_rows');
+    await page(const Scaffold(body: DueTab()));
+    await shot(t, 'x5_due');
+    await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => welcomePopup(c), child: const Text('hello')))));
+    await tapT(t, 'hello');
+    await t.pump(const Duration(seconds: 2));
+    await shot(t, 'x6_reminder');
+    await tapT(t, 'OK, go to home');
+    await t.pump(const Duration(seconds: 1));
+    await page(Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [for (final b in Store.i.bills) Container(margin: const EdgeInsets.only(bottom: 10), decoration: cardDeco(16), child: BillRow(b, flat: true))])));
     expect(find.textContaining('Balance ·'), findsWidgets);
     await tapT(t, 'Balance · ${nice(addDays(d, 5))}');
     await t.pump(const Duration(seconds: 1));
@@ -640,9 +665,9 @@ void main() {
     await tapT(t, 'No');
     await t.pump(const Duration(seconds: 1));
     expect(Store.i.byId('q2') != null, true);
-    await tapT(t, 'Save bill');
-    for (var i = 0; i < 6; i++) {
-      await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.text('Save bill'));
+    for (var i = 0; i < 9; i++) {
+      await t.pump(const Duration(milliseconds: 60));
     }
     expect(find.text('Bill updated successfully'), findsOneWidget);
     await shot(t, 'x3_saved');

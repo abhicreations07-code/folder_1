@@ -107,12 +107,13 @@ List<(String, String)> _payLines(String text) {
 /// wider sheet and that is made smaller, so a long bill gets smaller letters but never a narrow page.
 class _FillPage extends pw.SingleChildWidget {
   _FillPage({required pw.Widget child}) : super(child: child);
-  double _k = 1;
+  static const _base = 1.14; // the letters of a normal bill; only a long one gets smaller
+  double _k = _base;
 
   @override
   void layout(pw.Context context, pw.BoxConstraints constraints, {bool parentUsesSize = false}) {
     final w = constraints.maxWidth, h = constraints.maxHeight;
-    for (_k = 1;; _k += .02) {
+    for (_k = _base;; _k += .02) {
       child!.layout(context, pw.BoxConstraints(minWidth: w * _k, maxWidth: w * _k), parentUsesSize: true);
       if (child!.box!.height <= h * _k || _k > 5) break;
     }
@@ -144,7 +145,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
                   pw.Text('WE TRUST IN JESUS', style: _t(7.6, f: _F.b, c: _ink, ls: 1.2)),
                   pw.SizedBox(height: 3),
                   pw.SizedBox(
-                    width: 214,
+                    width: 262,
                     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
                       pw.FittedBox(
                           fit: pw.BoxFit.fitWidth,
@@ -158,7 +159,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
                         padding: const pw.EdgeInsets.symmetric(vertical: 3.5),
                         decoration: pw.BoxDecoration(color: _nv, borderRadius: pw.BorderRadius.circular(2)),
                         alignment: pw.Alignment.center,
-                        child: pw.Text('FLEX PRINTING', style: _t(17, f: _F.k, c: PdfColors.white, ls: 2.6)),
+                        child: pw.Text('FLEX PRINTING', style: _t(21, f: _F.k, c: PdfColors.white, ls: 3)),
                       ),
                     ]),
                   ),
@@ -168,7 +169,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
                     pw.TextSpan(text: shop.owner, style: _t(12, f: _F.s, c: _ink)),
                   ])),
                 ]),
-                pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 96))),
+                pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 104))),
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
                   if (shop.gstin.isNotEmpty && gst)
                     pw.Padding(

@@ -203,8 +203,9 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   double part = 0; // how much of the ring is green
   int step = 0, bad = 0; // [bad]: pictures in a row that could not be read
   final seen = Stopwatch(), none = Stopwatch(); // since a face is there; since there is none
-  final held = Stopwatch(); // how long the face was looked at: the light goes round for ten seconds, then it is taken
-  static const _long = 10000;
+  final held = Stopwatch(); // how long the face was looked at: the light goes round for six seconds, then it is taken
+  static const _long = 6000;
+  int odd = 0; // pictures in a row that look like somebody else
   int read = 0; // how often the face was read during that time
   bool moved = false;
   Timer? _late;
@@ -390,7 +391,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (!widget.register && (other || gone.elapsedMilliseconds > 1500)) {
       held.reset();
       moved = false;
-      read = 0;
+      read = odd = 0;
       asked = null;
       _bestDone();
       sum = null;
@@ -419,9 +420,10 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       ..stop()
       ..reset();
     // one picture in every round, so that the last ones are calm and clear
-    if (!shut || seen.elapsedMilliseconds > _long + 2500) _best(f, face, mk);
+    if (!shut) _best(f, face, mk);
     if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Scanning', p());
-    if (_bestPhoto == null) return _tell('Open your eyes', p());
+    if (_bestPhoto == null && held.elapsedMilliseconds < _long * (step + 1) / 3 + 900) return _tell('Open your eyes', p());
+    if (_bestPhoto == null) _best(f, face, mk); // spectacles can make open eyes look closed
     final e = _bestEmb!, photo = _bestPhoto!;
     _score.add(_bestScore);
     _bestDone();
@@ -473,32 +475,36 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       return _tell('Blink once', p);
     }
     // Read again every two seconds: many readings together know a person far better than one.
-    if (read < 5 && held.elapsedMilliseconds > read * 1900 && yaw.abs() < 16 && !(eyes < .5 && openMost > .55)) {
+    if (read < 5 && held.elapsedMilliseconds > read * 1100 && yaw.abs() < 16 && !(eyes < .5 && openMost > .55)) {
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0, true); // somebody else came in
+      if (FaceNet.like(sum!, e) < .45) {
+        // one poor picture is only left out; three in a row are another person
+        return ++odd > 2 ? _lost('Look at the camera', 0, true) : _tell('Scanning', p);
+      }
+      odd = 0;
       sum = FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] * read + e[i]]);
       read++;
       if (read == 5 && widget.find != null) asked = _ask(sum!); // the name is there when the ten seconds are over
     }
-    if (!moved && (openMost - openLeast > .4 || yawMax - yawMin > 8)) {
+    if (!moved && (openMost - openLeast > .4 || yawMax - yawMin > 6)) {
       moved = true;
       _late?.cancel();
     }
     if (moved) {
-      if (held.elapsedMilliseconds > _long - 3500 && yaw.abs() < 14 && (eyes > .5 || openMost < .55)) _best(f, face);
+      if (held.elapsedMilliseconds > _long * .4 && yaw.abs() < 14 && (eyes > .5 || openMost < .55)) _best(f, face);
       // the light finishes its rounds; then a calm picture with open eyes, looking at the camera
       if (held.elapsedMilliseconds < _long) return _tell('Scanning', p);
       if (widget.find != null) asked ??= _ask(sum!);
       if (held.elapsedMilliseconds < _long + 2500 && ((eyes < .5 && openMost > .55) || yaw.abs() > 14)) return _tell('Look at the camera', p);
       if (yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0, true); // somebody else came in
+      if (FaceNet.like(sum!, e) < .45) return ++odd > 2 ? _lost('Look at the camera', 0, true) : null;
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] * read + e[i]]));
       photos.add(_bestPhoto ?? _photo(f, face.boundingBox)); // only shown on this page
       _finish();
       return;
     }
-    _late ??= Timer(const Duration(milliseconds: 3500), () => turnNow = true);
+    _late ??= Timer(const Duration(milliseconds: 2200), () => turnNow = true);
     _tell(turnNow ? 'Turn your head a little' : 'Blink once', min(p, .85));
   }
 

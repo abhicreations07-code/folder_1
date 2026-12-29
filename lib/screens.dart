@@ -1211,6 +1211,7 @@ class DueTab extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 14),
+        if (due.any((b) => b.cPhone.trim().isNotEmpty)) ...[CallBox(due), const SizedBox(height: 14)],
         if (due.isEmpty)
           Container(
               padding: const EdgeInsets.all(26),

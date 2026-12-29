@@ -556,12 +556,6 @@ mixin _PrintForm<W extends StatefulWidget> on State<W> {
         q.text = '1';
       });
 
-  Future<void> _pick() async {
-    FocusScope.of(context).unfocus();
-    final v = await pickSheet(context, 'Flex type', flexTypes, type);
-    if (v != null && mounted) setState(() => type = v);
-  }
-
   Widget form() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
@@ -579,14 +573,32 @@ mixin _PrintForm<W extends StatefulWidget> on State<W> {
           ]),
         ),
         const SizedBox(height: 24),
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: _pick,
-          child: InputDecorator(
-            decoration: _dec('Flex type').copyWith(suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28)),
-            child: Text(type, style: _typed),
-          ),
-        ),
+        const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 9),
+            child: Text('Flex type', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final x in flexTypes)
+            Semantics(
+              button: true,
+              selected: x == type,
+              child: Material(
+                color: x == type ? Segments._pickBg : Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                    side: BorderSide(color: x == type ? Segments._pickLine : const Color(0xFFD9E1EE), width: x == type ? 1.8 : 1.2)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => type = x);
+                  },
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                      child: Text(x, style: TextStyle(fontSize: 14.5, fontWeight: x == type ? FontWeight.w700 : FontWeight.w500, color: C.ink))),
+                ),
+              ),
+            ),
+        ]),
         const SizedBox(height: 20),
         Row(children: [
           Expanded(
