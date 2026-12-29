@@ -1025,6 +1025,11 @@ void main() {
     ws.list = [od];
     await show(GivePage(od, 'od', mth), 'w1_od');
     await show(WorkerPage(id: 'od'), 'w2_worker');
+    await show(const WorkersPage(), 'w3_office');
+    await tapT(t, 'Add staff');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'w4_add');
+    expect(find.text('Address · optional'), findsOneWidget);
     ws.list = [];
     Track.i.on = null;
     Track.i.trips = [];

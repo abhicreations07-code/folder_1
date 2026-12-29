@@ -32,7 +32,7 @@ class WTx {
 }
 
 class Worker {
-  String id, name, phone, upi, role;
+  String id, name, phone, upi, role, addr;
   double salary, emi;
   Uint8List? photo;
   Map<String, String> att; // ymd -> P / A / H
@@ -45,6 +45,7 @@ class Worker {
     this.name = '',
     this.phone = '',
     this.upi = '',
+    this.addr = '',
     this.role = '',
     this.salary = 0,
     this.emi = 0,
@@ -59,7 +60,7 @@ class Worker {
         tx = tx ?? [];
 
   Map<String, dynamic> toJson() => {
-        'id': id, 'name': name, 'phone': phone, 'upi': upi, 'role': role, 'salary': salary, 'emi': emi,
+        'id': id, 'name': name, 'phone': phone, 'upi': upi, if (addr.isNotEmpty) 'addr': addr, 'role': role, 'salary': salary, 'emi': emi,
         'photo': photo == null ? null : base64Encode(photo!), 'att': att, 'code': code, 'times': times,
         if (from.isNotEmpty) 'from': from,
         'tx': tx.map((e) => e.toJson()).toList(),
@@ -70,6 +71,7 @@ class Worker {
         name: '${m['name'] ?? ''}',
         phone: '${m['phone'] ?? ''}',
         upi: '${m['upi'] ?? ''}',
+        addr: '${m['addr'] ?? ''}',
         role: '${m['role'] ?? ''}',
         salary: (m['salary'] as num?)?.toDouble() ?? 0,
         emi: (m['emi'] as num?)?.toDouble() ?? 0,
@@ -532,10 +534,9 @@ class _WorkersPageState extends State<WorkersPage> {
           const SizedBox(width: 6),
         ],
       ),
-      // Adding is on the My Staff page; the button is here only while there is nobody yet.
       floatingActionButton: ListenableBuilder(
         listenable: ws,
-        builder: (_, __) => ws.loaded && ws.list.isEmpty ? const _AddStaffBtn() : const SizedBox.shrink(),
+        builder: (_, __) => ws.loaded ? const _AddStaffBtn() : const SizedBox.shrink(),
       ),
       body: ListenableBuilder(
         listenable: ws,
@@ -1010,6 +1011,7 @@ class _StaffRow extends StatelessWidget {
           ),
         line('Monthly salary', inr0(w.salary)),
         line('UPI', w.upi.isEmpty ? 'Not added' : w.upi),
+        if (w.addr.isNotEmpty) line('Address', w.addr),
         const Padding(padding: EdgeInsets.only(top: 13, bottom: 3), child: Divider(height: 1, color: Color(0xFFE1E7F1))),
         line('Advance · ${monFull[int.parse(m.substring(5)) - 1]}', inr0(w.sum('adv', m))),
         line('Borrow taken', inr0(w.sum('loan'))),
@@ -1278,6 +1280,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
   final name = TextEditingController(text: w.name),
       phone = TextEditingController(text: w.phone),
       upi = TextEditingController(text: w.upi),
+      addr = TextEditingController(text: w.addr),
       role = TextEditingController(text: w.role.isEmpty ? 'Helper' : w.role),
       sal = TextEditingController(text: w.salary > 0 ? trimNum(w.salary) : ''),
       emi = TextEditingController(text: w.emi > 0 ? trimNum(w.emi) : '');
@@ -1352,6 +1355,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               const SizedBox(height: 16),
               _tf(phone, 'Mobile number', kb: TextInputType.phone),
               _tf(upi, 'UPI ID (e.g. 98xxxxxx21@ybl)', kb: TextInputType.emailAddress),
+              _tf(addr, 'Address · optional', cap: TextCapitalization.words),
               _tf(sal, 'Monthly salary (₹)', kb: TextInputType.number, num: true),
               if (isNew) _tf(loan, 'Borrow already taken from owner (₹) · optional', kb: TextInputType.number, num: true),
               _tf(emi, 'Borrow cut every month (₹) · optional', kb: TextInputType.number, num: true),
@@ -1385,6 +1389,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
                   ..role = role.text.trim()
                   ..phone = phone.text.trim()
                   ..upi = upi.text.trim()
+                  ..addr = addr.text.trim()
                   ..salary = numOf(sal.text)
                   ..emi = numOf(emi.text);
                 final l = numOf(loan.text);
