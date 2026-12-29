@@ -672,13 +672,13 @@ class _Tile extends StatelessWidget {
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
+                      style: const TextStyle(fontSize: 14.3, letterSpacing: -.1, color: C.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 5),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(value,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: valColor ?? fg)),
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: valColor ?? fg)),
                   ),
                 ]),
                 if (dot)
