@@ -200,7 +200,7 @@ class _HelloPageState extends State<HelloPage> {
       child: Container(
         height: 172,
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: l),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l),
           borderRadius: BorderRadius.circular(28),
           border: Border.all(color: light ? const Color(0xFFE3E9F4) : Colors.transparent, width: 1.2),
           boxShadow: const [
@@ -248,7 +248,7 @@ class _HelloPageState extends State<HelloPage> {
                           style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.8)),
                       const SizedBox(height: 22),
                       _big('Login', const Icon(Icons.lock_person_outlined, size: 66, color: Colors.white),
-                          const [Color(0xFF2A55E0), Color(0xFF0B2A6B)], _login),
+                          const [Color(0xFF2A55E0), Color(0xFF081F55)], _login),
                       _big('Face Attendance', const ScanSign(size: 70), const [Colors.white, Color(0xFFF1F5FD)], () => faceAttendance(context)),
                       const OrLine(),
                       Center(child: _round('Google', busy ? null : _google, _googleSign)),
@@ -505,7 +505,7 @@ class BigBtn extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           gradient: color == null
               ? const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17408F), Color(0xFF0B2A6B), Color(0xFF081F55)])
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C4AAE), Color(0xFF0B2A6B), Color(0xFF081F55)])
               : null,
           color: color,
           boxShadow: const [BoxShadow(color: Color(0x2E0B2A6B), blurRadius: 10, offset: Offset(0, 4))],
@@ -969,7 +969,8 @@ class ApprovalsPage extends StatelessWidget {
 
 class _Ask extends StatefulWidget {
   final Member m;
-  const _Ask(this.m, {super.key});
+  final bool full; // everything about one person; otherwise one line in the list
+  const _Ask(this.m, {super.key, this.full = false});
   @override
   State<_Ask> createState() => _AskState();
 }
@@ -998,6 +999,7 @@ class _AskState extends State<_Ask> {
     try {
       await cloud.approve(widget.m, ok, link);
       if (mounted) toast(context, ok ? 'Approved' : 'Rejected');
+      if (mounted && widget.full) Navigator.pop(context);
     } on CloudErr catch (e) {
       if (mounted) toast(context, e.msg);
     } finally {
@@ -1005,23 +1007,87 @@ class _AskState extends State<_Ask> {
     }
   }
 
-  Widget _pic(String set, int n, [String? l]) => Column(children: [
-        ClipOval(
-          child: Image.network('$kCloud/owner/photo?id=${widget.m.id}&set=$set&n=$n',
-              headers: cloud.authHeader,
-              width: 86,
-              height: 86,
-              fit: BoxFit.cover,
-              alignment: const Alignment(0, -.4),
-              gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => Container(
-                  width: 86, height: 86, color: const Color(0xFFE8EFFC), child: const Icon(Icons.person_rounded, size: 40, color: Color(0xFF8FA9DB)))),
+  void _open() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFFF6F8FC),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+        builder: (c) => SafeArea(
+            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 4), child: _Ask(widget.m, full: true))),
+      );
+
+  /// One line for one person, so that all who wait are seen together. A tap shows the photos and the rest.
+  Widget _line() {
+    final m = widget.m;
+    // is it somebody of My Staff whose number does not say so? Then that is asked first.
+    final ask = !m.again && link == null && _free.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: cardDeco(20),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: _open,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+            child: Row(children: [
+              ClipOval(child: _face(m.again ? 'new' : 'now', 0, 54)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(m.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv, letterSpacing: -.2)),
+                  const SizedBox(height: 1),
+                  Text(m.again ? 'New face photos' : m.role, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                  Text(m.phone, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
+                ]),
+              ),
+              IconButton(
+                tooltip: 'Reject',
+                onPressed: busy ? null : _open,
+                icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFFDC2626)),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: kGreen,
+                    minimumSize: const Size(0, 42),
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+                onPressed: busy ? null : ask ? _open : () => _do(true),
+                child: Text(busy ? '...' : 'Approve', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _face(String set, int n, double size) => Image.network('$kCloud/owner/photo?id=${widget.m.id}&set=$set&n=$n',
+      headers: cloud.authHeader,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      alignment: const Alignment(0, -.4),
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => Container(
+          width: size,
+          height: size,
+          color: const Color(0xFFE8EFFC),
+          child: Icon(Icons.person_rounded, size: size * .47, color: const Color(0xFF8FA9DB))));
+
+  Widget _pic(String set, int n, [String? l]) => Column(children: [
+        ClipOval(child: _face(set, n, 86)),
         if (l != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l, style: const TextStyle(fontSize: 13, color: C.ink))),
       ]);
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.full) return _line();
     final m = widget.m;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),

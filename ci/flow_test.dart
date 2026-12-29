@@ -1004,14 +1004,20 @@ void main() {
     cloud.members = [
       Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'}),
       Member({'id': '105', 'name': 'Ravi', 'role': 'Helper', 'phone': '9000000002', 'email': 'ravi@example.com', 'status': 'pending'}),
+      Member({'id': '106', 'name': 'Kiran', 'role': 'Designer', 'phone': '9000000003', 'email': 'kiran@example.com', 'status': 'pending'}),
     ];
     cloud.ownerDays = {};
     cloud.knowsDays = true;
     await show(Scaffold(body: HomeTab(goTab: (_) {})), 'n7_home');
     expect(find.text('Approve'), findsNothing); // the home page stays clean
     await show(const TodayPage(), 'n8_today');
-    expect(find.text('Approvals (2)'), findsOneWidget);
+    expect(find.text('Approvals (3)'), findsOneWidget);
     if (!isSunday(td)) expect(find.text('Attendance'), findsOneWidget);
+    await tapT(t, 'Kiran');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'n9_one');
+    await t.tapAt(const Offset(200, 30));
+    await t.pump(const Duration(seconds: 1));
     cloud.ownerDone({'in': 1, 'out': 2});
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Attendance'), findsNothing);
