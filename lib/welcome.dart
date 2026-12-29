@@ -361,7 +361,14 @@ Future<void> setupTts(FlutterTts tts) async {
       } catch (_) {}
       await tts.awaitSpeakCompletion(true);
       try {
-        voiceLang = (await SharedPreferences.getInstance()).getString('voice_lang') ?? 'te';
+        final sp = await SharedPreferences.getInstance();
+        // 29 Dec 2026: he wants Telugu; an older choice of English is set back once
+        if (sp.getBool('voice_te') != true) {
+          await sp.setBool('voice_te', true);
+          await sp.setString('voice_lang', 'te');
+          await sp.remove('tts_voice_te-IN');
+        }
+        voiceLang = sp.getString('voice_lang') ?? 'te';
       } catch (_) {}
       var lang = voiceLang == 'en' ? 'en-IN' : 'te-IN';
       final ok = await tts.isLanguageAvailable(lang);
@@ -380,8 +387,7 @@ Future<void> setupTts(FlutterTts tts) async {
             var sc = 0;
             if (g.contains('female') || n.contains('female')) sc += 100;
             if (g == 'male' || n.contains('-male') || n.endsWith('male') && !n.contains('female')) sc -= 100;
-            if (n.contains('local')) sc += 20;
-            if ('${v['network_required']}' == '1' || '${v['network_required']}' == 'true') sc -= 10;
+            if ('${v['network_required']}' == '1' || '${v['network_required']}' == 'true') sc += 15; // Google's online voices sound more like a person
             final q = int.tryParse('${v['quality'] ?? ''}') ?? 0;
             sc += q ~/ 50;
             return sc;
@@ -400,8 +406,8 @@ Future<void> setupTts(FlutterTts tts) async {
           await tts.setVoice({'name': p[0], 'locale': p[1]});
         }
       } catch (_) {}
-      await tts.setSpeechRate(.46);
-      await tts.setPitch(1.12);
+      await tts.setSpeechRate(.48);
+      await tts.setPitch(1.04);
       await tts.setVolume(1);
     } catch (_) {}
   }
