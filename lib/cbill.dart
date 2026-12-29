@@ -270,10 +270,10 @@ class _CBillPageState extends State<CBillPage> {
                   alignment: Alignment.topLeft,
                   // the picture in a small light box of its own colour
                   child: Container(
-                    width: 50,
-                    height: 50,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(14)),
+                    width: 48,
+                    height: 48,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(17)),
                     child: s.pic(),
                   ),
                 ),
