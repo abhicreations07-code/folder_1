@@ -247,9 +247,11 @@ const R = {
     const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const email = mailIn(b.email), pw = pwIn(b.password);
     if (code) await guard(env, req, 'setup', async () => same(await sha(code), env.SETUP_HASH));
+    // no code: a new shop, or the owner himself, who is signed in on this phone
+    const self = !code && await who(req, env, 'owner').then(() => true, () => false);
     const p = await newPw(pw), ver = rnd(6);
     await editShop(env, (s) => {
-      if (!code && s.owner) throw new Err(409, 'The owner account is already made. Login with email and password.');
+      if (!code && !self && s.owner) throw new Err(409, 'This shop has an owner already. Login, or type the shop code.');
       s.owner = { ...(s.owner?.emb ? { emb: s.owner.emb } : {}), email, ...p, ver, at: Date.now() }; });
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
   },
