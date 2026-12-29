@@ -297,6 +297,21 @@ class _HomeTabState extends State<HomeTab> {
         ),
       )),
     ])))),
+      // while the page is up: a clear white band under the blue, so the boxes do not stick to it
+      Positioned(
+        left: 0,
+        right: 0,
+        top: -1,
+        height: 15,
+        child: IgnorePointer(
+          child: AnimatedBuilder(
+            animation: _sc,
+            builder: (_, child) => Opacity(opacity: _sc.hasClients ? ((_sc.offset - 36) / 24).clamp(0.0, 1.0) : 0, child: child),
+            child: const DecoratedBox(
+                decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 7, offset: Offset(0, 3))])),
+          ),
+        ),
+      ),
           ]),
         ),
       ),
