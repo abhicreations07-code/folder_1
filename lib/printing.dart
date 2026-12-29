@@ -340,7 +340,7 @@ class _JobCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               child: Column(children: [
                 Row(children: [
-                  Expanded(child: Text(j.t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv))),
+                  Expanded(child: Text(j.t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink))),
                   Text('Bill ${j.no}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                   const Icon(Icons.chevron_right_rounded, color: C.nv),
                 ]),
@@ -380,7 +380,7 @@ class PrintedList extends StatelessWidget {
             Expanded(
                 child: Text(d == t ? 'Today, ${nice(d)}' : d == addDays(t, -1) ? 'Yesterday, ${nice(d)}' : nice(d),
                     style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
-            Text('${trimNum(es.fold(0.0, (s, e) => s + ft(e)))} sq.ft', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.nv)),
+            Text('${trimNum(es.fold(0.0, (s, e) => s + ft(e)))} sq.ft', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.ink)),
           ]),
         ),
         Container(
@@ -405,7 +405,7 @@ class PrintedList extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${e['t']} ${niceSize('${e['sz']}')}, ${trimNum(numOf('${e['q']}'))} qty, ${e['pass']} pass',
-                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
                         Text(
                             [
                               '${e['name']}, ${clock((e['at'] as num).toInt())}',
@@ -418,7 +418,7 @@ class PrintedList extends StatelessWidget {
                       ]),
                     ),
                     const SizedBox(width: 8),
-                    Text('${trimNum(ft(e))} ft', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.nv)),
+                    Text('${trimNum(ft(e))} ft', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.ink)),
                   ]),
                 ),
               ),
@@ -465,7 +465,7 @@ class _JobPageState extends State<JobPage> {
         child: Row(children: [
           Text(l, style: const TextStyle(fontSize: 15, color: Color(0xFF475569))),
           const SizedBox(width: 14),
-          Expanded(child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv))),
+          Expanded(child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.ink))),
         ]),
       );
 
@@ -505,7 +505,7 @@ class _JobPageState extends State<JobPage> {
           decoration: softBox(),
           child: Row(children: [
             _step(Icons.remove_rounded, q > 1 ? () => setState(() => q--) : null),
-            Expanded(child: Text('$q', textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: C.nv))),
+            Expanded(child: Text('$q', textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: C.ink))),
             _step(Icons.add_rounded, q < 999 ? () => setState(() => q++) : null),
           ]),
         ),
@@ -572,7 +572,7 @@ mixin _PrintForm<W extends StatefulWidget> on State<W> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Today printing, ${nice(todayStr())}',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink)),
                 const Text('Flex and ink come off the stock', style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
               ]),
             ),

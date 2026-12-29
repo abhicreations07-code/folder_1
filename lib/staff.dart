@@ -189,7 +189,7 @@ class DaysBoxes extends StatelessWidget {
               child: Column(children: [
                 markIcon(k, 26),
                 const SizedBox(height: 6),
-                Text('$n', style: const TextStyle(fontSize: 25, height: 1.15, fontWeight: FontWeight.w800, color: C.nv)),
+                Text('$n', style: const TextStyle(fontSize: 25, height: 1.15, fontWeight: FontWeight.w800, color: C.ink)),
                 Text(l, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF334155))),
               ]),
             ),
@@ -223,7 +223,7 @@ class MoneyTiles extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(children: [
-        Row(children: [one('Salary', w.salary, C.nv), const SizedBox(width: 12), one('Advance taken', mm.adv, kAdv)]),
+        Row(children: [one('Salary', w.salary, C.ink), const SizedBox(width: 12), one('Advance taken', mm.adv, kAdv)]),
         const SizedBox(height: 12),
         Row(children: [one('Borrow left', w.loanLeft, kBorrow), const SizedBox(width: 12), one('Cut this month', mm.cut, C.nv)]),
       ]),
@@ -232,7 +232,7 @@ class MoneyTiles extends StatelessWidget {
 }
 
 /// One line of money: name (and a small note), then the amount.
-Widget moneyLine(String l, String v, {String note = '', Color c = C.nv, bool last = false}) => Container(
+Widget moneyLine(String l, String v, {String note = '', Color c = C.ink, bool last = false}) => Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: last ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE6EBF3)))),
       child: Row(children: [
@@ -358,14 +358,14 @@ class MarkCalendar extends StatelessWidget {
 }
 
 Widget panelTitle(String t, [Widget? right]) => Row(children: [
-      Expanded(child: Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv))),
+      Expanded(child: Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.ink))),
       if (right != null) right,
     ]);
 
 Widget blueChip(String t) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(color: const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(20)),
-      child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.nv)),
+      child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.ink)),
     );
 
 /* ---------------- STAFF: MONEY PAGES ---------------- */
@@ -432,7 +432,7 @@ class BorrowBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final got = w.sum('loan'), left = w.loanLeft;
-    Widget one(String l, double v, [Color c = C.nv]) => Expanded(
+    Widget one(String l, double v, [Color c = C.ink]) => Expanded(
           child: Column(children: [
             Text(l, style: const TextStyle(fontSize: 13, color: _soft)),
             const SizedBox(height: 2),
@@ -538,7 +538,7 @@ Widget _go(BuildContext context, String t, Widget Function() page, {String note 
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.nv)),
+              Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
               if (note.isNotEmpty) Text(note, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
             ]),
           ),
@@ -770,7 +770,7 @@ class _DonePageState extends State<DonePage> {
       head: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(longDay(), style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
           const SizedBox(height: 4),
-          FittedBox(child: Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: C.nv))),
+          FittedBox(child: Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: C.ink))),
         ]),
       children: [
           Panel(
@@ -794,7 +794,7 @@ class _DonePageState extends State<DonePage> {
               ),
               const SizedBox(height: 18),
               Text(into ? 'Morning attendance' : 'Evening attendance',
-                  style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+                  style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
               Text(clock((into ? a : b) ?? 0),
                   style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: col, letterSpacing: -.8)),
               const SizedBox(height: 14),
@@ -808,7 +808,7 @@ class _DonePageState extends State<DonePage> {
                   child: Column(children: [
                     const Text('Today', style: TextStyle(fontSize: 13, color: _soft)),
                     Text('${mins ~/ 60} h ${mins % 60} m · ${markOf(a, b) == 'H' ? 'Half day' : 'Full day'}',
-                        style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.nv)),
+                        style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: C.ink)),
                   ]),
                 ),
               const SizedBox(height: 18),
@@ -1020,7 +1020,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
         flat: true,
         pad: const EdgeInsets.fromLTRB(20, 66, 20, 24),
         child: Column(children: [
-          Text('${m['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv)),
+          Text('${m['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.ink)),
           Text('${m['email'] ?? ''}', style: const TextStyle(fontSize: 14, color: _soft)),
           const SizedBox(height: 26),
           Icon(no ? Icons.block_rounded : Icons.hourglass_top_rounded, size: 46, color: no ? kBorrow : const Color(0xFFF59E0B)),
@@ -1120,7 +1120,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
             if (err != null) ErrLine(err!),
             if (a == null && isSunday('${m['today']}')) ...[
               const SizedBox(height: 12),
-              const Text('Sunday is a holiday', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.nv)),
+              const Text('Sunday is a holiday', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink)),
               TextButton(
                   onPressed: busy ? null : () => _mark('in'),
                   child: const Text('Came to work today', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
@@ -1339,7 +1339,7 @@ class _StaffTodayState extends State<StaffToday> {
                       const SizedBox(width: 13),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Staff attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                          const Text('Staff attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink)),
                           Text('$n of ${ws.list.length} came today',
                               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: n == 0 ? _soft : kAdv)),
                         ]),
@@ -1448,7 +1448,7 @@ class AttendanceCard extends StatelessWidget {
                           const Expanded(child: Center(child: FittedBox(child: ScanSign(size: 122)))),
                           const SizedBox(height: 14),
                           const Text('Attendance',
-                              style: TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.5)),
+                              style: TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.5)),
                           const SizedBox(height: 2),
                           Text(morning ? 'Morning' : 'Evening', style: const TextStyle(fontSize: 15.5, color: _soft)),
                           const SizedBox(height: 18),
@@ -1479,7 +1479,7 @@ class AttendanceCard extends StatelessWidget {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                        const Text('Attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink)),
                         Text(morning ? 'Morning' : 'Evening', style: const TextStyle(fontSize: 13.5, color: _soft)),
                       ]),
                     ),
@@ -1558,7 +1558,7 @@ class _AttendancePageState extends State<AttendancePage> {
                       child: Text(
                           week ? '${nice(days.first)} - ${nice(days.last)}' : '${d == today ? 'Today, ' : ''}${nice(d)}',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv))),
+                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.ink))),
                   IconButton(
                       onPressed: end ? null : () => setState(() => d = addDays(d, step)),
                       icon: Icon(Icons.chevron_right_rounded, color: end ? const Color(0xFFCBD5E1) : C.nv, size: 28)),

@@ -147,7 +147,7 @@ Future<void> lockSheet(BuildContext context) => showModalBottomSheet<void>(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Auto logout', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
+            const Text('Auto logout', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
             const SizedBox(height: 4),
             const Text('When the app is not used for this time, your face opens it again. Open work is not lost.',
                 style: TextStyle(fontSize: 14, height: 1.4, color: Color(0xFF475569))),

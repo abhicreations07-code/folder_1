@@ -111,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(inrC(tot),
-                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: C.nv)),
+                                style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: C.ink)),
                           ),
                           // a thin line under the amount
                           Container(
@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: C.nv)),
+                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: C.ink)),
                               const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                             ])),
                           ),
@@ -279,7 +279,7 @@ class _HomeTabState extends State<HomeTab> {
               ? const Padding(
                   padding: EdgeInsets.all(26),
                   child: Column(children: [
-                    Text('No bills yet', style: TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 16)),
+                    Text('No bills yet', style: TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 16)),
                     SizedBox(height: 4),
                     Text('Tap "Create bill" above to start.', style: TextStyle(color: C.mute)),
                   ]),
@@ -340,7 +340,7 @@ class _DateStrip extends StatelessWidget {
             ),
             Expanded(
               child: Center(
-                child: Text('${n.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, height: 1)),
+                child: Text('${n.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.ink, height: 1)),
               ),
             ),
           ]),
@@ -440,7 +440,7 @@ class _NewBillCard extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Make a new bill',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv)),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.ink)),
                     const SizedBox(height: 3),
                     const Text('Flex · Banner · Sign board', style: TextStyle(fontSize: 13, color: C.mute)),
                     const SizedBox(height: 12),
@@ -486,7 +486,7 @@ class _TodayDeliveries extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             const Expanded(
-                child: Text("Today's deliveries", style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.nv))),
+                child: Text("Today's deliveries", style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink))),
             Chip2.pend('${today.length} today'),
             if (lateL.isNotEmpty) ...[const SizedBox(width: 6), Chip2.overdue('${lateL.length} late')],
           ]),
@@ -870,7 +870,7 @@ class _BillsTabState extends State<BillsTab> {
         Text(d.bill.cName.trim().isEmpty ? 'No name yet' : d.bill.cName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink)),
         const SizedBox(height: 2),
         Text('${n == 1 ? '1 item' : '$n items'}  ·  ${inr0(d.bill.t.grand)}', style: const TextStyle(fontSize: 14, color: C.mute)),
         const SizedBox(height: 13),
@@ -997,7 +997,7 @@ class _BillsTabState extends State<BillsTab> {
                         icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv, fontSize: 14.5)),
+                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 14.5)),
                     ),
                     IconButton(
                         visualDensity: VisualDensity.compact,
@@ -1008,7 +1008,7 @@ class _BillsTabState extends State<BillsTab> {
               ]),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(inr0(yt), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.nv)),
+                child: Text(inr0(yt), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: C.ink)),
               ),
               const Padding(
                   padding: EdgeInsets.only(top: 10, bottom: 10, right: 8), child: Divider(color: C.line, height: 1)),
@@ -1025,7 +1025,7 @@ class _BillsTabState extends State<BillsTab> {
             padding: const EdgeInsets.all(26),
             decoration: cardDeco(18),
             child: Text(qq.isEmpty ? 'No bills in $yr' : 'No bills found',
-                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: C.nv)),
+                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink)),
           ),
         for (var mi = 12; mi >= 1; mi--) ..._month(yb, mi, cm, qq.isNotEmpty),
           ],
@@ -1216,7 +1216,7 @@ class DueTab extends StatelessWidget {
               padding: const EdgeInsets.all(26),
               decoration: cardDeco(18),
               child: const Text('All clear — no customer owes money right now.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: C.nv)))
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: C.ink)))
         else
           Container(
             decoration: cardDeco(18),
@@ -1414,7 +1414,7 @@ class _ProfileTabState extends State<ProfileTab> {
           padding: const EdgeInsets.all(14),
           decoration: cardDeco(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+            Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
             const SizedBox(height: 9),
             ...ch,
           ]),
@@ -1446,7 +1446,7 @@ class _ProfileTabState extends State<ProfileTab> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Padding(
                     padding: EdgeInsets.fromLTRB(18, 20, 18, 6),
-                    child: Text('More options', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv))),
+                    child: Text('More options', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink))),
                 tile(Icons.settings_backup_restore_rounded, 'Restore from backup', 'Bring bills back from a backup file', () => then(_restore)),
                 if (st.hasCleared)
                   tile(Icons.undo_rounded, 'Undo last clear', 'Bring back the bills you cleared', () => then(() async {
@@ -1617,7 +1617,7 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(14, 14, 14, 4),
-                child: Text('Backup & data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+                child: Text('Backup & data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
               ),
               tile(Icons.account_balance_outlined, 'Payment details on bill',
                   st.shop.pay.trim().isEmpty ? 'Add your bank account once, it comes on every bill' : 'ON · comes on every bill', _pay),
@@ -1729,7 +1729,7 @@ class _ShopTitle extends StatelessWidget {
   const _ShopTitle({this.size = 30});
   @override
   Widget build(BuildContext context) {
-    final title = TextStyle(fontFamily: 'Ramabhadra', fontSize: size, color: C.nv, height: 1.05);
+    final title = TextStyle(fontFamily: 'Ramabhadra', fontSize: size, color: C.ink, height: 1.05);
     final subSize = size * .34;
     final tp = TextPainter(text: TextSpan(text: 'మణిరాజ్', style: title), textDirection: TextDirection.ltr)..layout();
     final s0 = TextPainter(
@@ -1775,7 +1775,7 @@ class _ClockState extends State<_Clock> {
     final g = n.hour < 12 ? 'Good morning' : (n.hour < 17 ? 'Good afternoon' : 'Good evening');
     return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-        Text('$h:$m', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.nv, height: 1.1)),
+        Text('$h:$m', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.ink, height: 1.1)),
         const SizedBox(width: 3),
         Text(n.hour < 12 ? 'AM' : 'PM', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: C.red)),
       ]),
@@ -1806,7 +1806,7 @@ class _MonthGlance extends StatelessWidget {
           child: Column(children: [
             Icon(ic, size: 21, color: c),
             const SizedBox(height: 6),
-            FittedBox(child: Text(v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.nv))),
+            FittedBox(child: Text(v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink))),
             const SizedBox(height: 2),
             Text(l, style: const TextStyle(fontSize: 11.5, color: C.mute)),
           ]),

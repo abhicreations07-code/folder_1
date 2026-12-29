@@ -309,7 +309,7 @@ class _TripBoxState extends State<TripBox> {
                       Text(there ? 'You reached' : going ? 'You are going to' : 'Owner sent you to',
                           style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
                       Text('${now['place']}',
-                          style: const TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w700, color: C.nv)),
+                          style: const TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w700, color: C.ink)),
                       if (what.isNotEmpty) Text(what, style: const TextStyle(fontSize: 14, height: 1.35, color: C.ink)),
                     ]),
                   ),
@@ -373,7 +373,7 @@ class _TripBoxState extends State<TripBox> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(ic, size: 19, color: C.nv),
                   const SizedBox(width: 7),
-                  Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+                  Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
                 ]),
               ),
             ),
