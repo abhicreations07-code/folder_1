@@ -124,20 +124,14 @@ class SecTitle extends StatelessWidget {
   final String t;
   final Widget? trailing;
   final double top;
-  const SecTitle(this.t, {super.key, this.trailing, this.top = 24});
+  const SecTitle(this.t, {super.key, this.trailing, this.top = 26});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(2, top, 2, 12),
+        padding: EdgeInsets.fromLTRB(2, top, 2, 13),
         child: Row(children: [
-          Container(
-            width: 4,
-            height: 16,
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(2),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.red, C.v])),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
+          Expanded(
+              child: Text(t,
+                  style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: Color(0xFF0B1220)))),
           if (trailing != null) trailing!,
         ]),
       );
