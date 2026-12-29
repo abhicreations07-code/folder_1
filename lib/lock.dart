@@ -30,11 +30,10 @@ class AutoLock with WidgetsBindingObserver {
   /// Was the app away for so long that it closes?
   static bool due(int? left, int now, int mins) => mins > 0 && left != null && (now - left >= mins * 60000 || now < left - 60000);
 
-  /// [fresh]: the first opening of a day begins with the moving logo; the lock waits until that is over.
-  Future<void> begin({bool fresh = false}) async {
+  /// An app that was closed begins with HelloPage, which asks for the login itself.
+  Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
     mins = (await SharedPreferences.getInstance()).getInt('lock_mins') ?? 30;
-    WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(Duration(milliseconds: fresh ? 5600 : 0), _look));
   }
 
   Future<void> choose(int m) async {
@@ -79,6 +78,25 @@ class AutoLock with WidgetsBindingObserver {
   }
 }
 
+/// Is it the face of the person who is signed in on this phone? Works without internet.
+Future<bool> sameFace(BuildContext context) async {
+  final mine = await AutoLock.i.face(), who = cloud.owner ? ownerName() : '${cloud.name ?? ''}';
+  if (mine == null || !context.mounted) return false;
+  final s = await Navigator.push<FaceShots>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => FaceScanPage(
+              register: false,
+              title: 'Login',
+              find: (e) async =>
+                  FaceNet.like(FaceNet.unit(mine), FaceNet.unit(e)) >= .6 ? {'name': who} : throw CloudErr(422, 'Face did not match'))));
+  if (s == null || !context.mounted) return false;
+  if (s.found != null) return true;
+  final again = await failSheet(context, s.err is CloudErr ? s.err as CloudErr : CloudErr(422, ''), true);
+  if (!again || !context.mounted) return false;
+  return sameFace(context);
+}
+
 class LockPage extends StatefulWidget {
   const LockPage({super.key});
   @override
@@ -89,23 +107,8 @@ class _LockPageState extends State<LockPage> {
   bool open = false;
 
   Future<void> _scan() async {
-    final mine = await AutoLock.i.face(), who = cloud.owner ? ownerName() : '${cloud.name ?? ''}';
-    if (!mounted) return;
-    if (mine == null) return _email();
-    final s = await Navigator.push<FaceShots>(
-        context,
-        MaterialPageRoute(
-            builder: (_) => FaceScanPage(
-                register: false,
-                title: 'Open the app',
-                find: (e) async =>
-                    FaceNet.like(FaceNet.unit(mine), FaceNet.unit(e)) >= .6 ? {'name': who} : throw CloudErr(422, 'Face did not match'))));
-    if (s == null || !mounted) return;
-    if (s.found == null) {
-      final again = await failSheet(context, s.err is CloudErr ? s.err as CloudErr : CloudErr(422, ''), true);
-      if (again && mounted) _scan();
-      return;
-    }
+    if (await AutoLock.i.face() == null) return _email();
+    if (!mounted || !await sameFace(context) || !mounted) return;
     setState(() => open = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.pop(context);

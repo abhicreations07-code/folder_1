@@ -19,7 +19,7 @@ import 'workers.dart';
 Widget startPage() => switch (cloud.role) {
       'staff' => const StaffHome(),
       'owner' => const Shell(),
-      _ => cloud.noLogin ? const Shell() : const LoginPage(),
+      _ => cloud.noLogin ? const Shell() : const HelloPage(),
     };
 
 Future<FaceShots?> scanFace(BuildContext context, {bool register = false, required String title, String name = ''}) =>
@@ -102,7 +102,178 @@ const _noteStyle = TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF475569
 
 /* ---------------- SIGN IN ---------------- */
 
-/// The first page for everybody: email and password, Google or the face. Who it is, owner or staff, the server knows.
+Widget _round(String label, VoidCallback? f, Widget child) => Semantics(
+      button: true,
+      label: 'Sign in with $label',
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [
+            BoxShadow(color: Color(0x260B2A6B), blurRadius: 16, offset: Offset(0, 6)),
+            BoxShadow(color: Color(0x140B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+          ]),
+          child: Material(
+            color: Colors.white,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(onTap: f, child: child),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFF334155))),
+      ]),
+    );
+
+/// Google's own picture, put in by the build; its thin edge stays outside the circle.
+final _googleSign = Transform.scale(
+    scale: 1.34, child: Image.asset('assets/img/google.png', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()));
+
+/// Google login: only an email that is registered in the shop gets in. null = done, otherwise what went wrong ('' = nothing chosen).
+Future<String?> googleIn() async {
+  final g = GoogleSignIn(
+      scopes: const ['email'], serverClientId: '1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com');
+  try {
+    await g.signOut(); // so that the account can be chosen
+    final a = await g.signIn();
+    if (a == null) return '';
+    final t = (await a.authentication).idToken;
+    if (t == null) return 'Google login did not finish. Use email and password.';
+    await cloud.google(t);
+    return null;
+  } on CloudErr catch (e) {
+    return e.msg;
+  } on PlatformException catch (e) {
+    return e.code == 'network_error'
+        ? 'No internet. Check and try again.'
+        : 'Google login is not switched on yet. Use email and password.';
+  }
+}
+
+/// What every opening of the app begins with: Login and Face Attendance, two large boxes, and Google.
+class HelloPage extends StatefulWidget {
+  const HelloPage({super.key});
+  @override
+  State<HelloPage> createState() => _HelloPageState();
+}
+
+class _HelloPageState extends State<HelloPage> {
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AutoLock.i.shut = true; // nothing is open yet, so there is nothing to lock
+  }
+
+  @override
+  void dispose() {
+    AutoLock.i.shut = false;
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    if (cloud.role == null) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
+    // signed in on this phone: the face opens it, also without internet. Nobody's face is kept here yet: it opens as before.
+    final ok = await AutoLock.i.face() == null || (mounted && await sameFace(context));
+    if (!mounted) return;
+    if (ok) return goStart(context);
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage())); // the email is the other way in
+  }
+
+  Future<void> _google() async {
+    setState(() => busy = true);
+    final e = await googleIn();
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (e == null) return goStart(context);
+    if (e.isNotEmpty) toast(context, e);
+  }
+
+  Widget _big(String t, Widget sign, List<Color> l, VoidCallback f) {
+    final light = l.first == Colors.white;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        height: 172,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: light ? const Color(0xFFE3E9F4) : Colors.transparent, width: 1.2),
+          boxShadow: const [
+            BoxShadow(color: Color(0x240B2A6B), blurRadius: 24, offset: Offset(0, 10)),
+            BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(28),
+            onTap: busy ? null : f,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              SizedBox(height: 76, child: Center(child: sign)),
+              const SizedBox(height: 14),
+              Text(t,
+                  style: TextStyle(
+                      fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: light ? C.nv : Colors.white)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: darkIcons,
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (_, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text(longDay(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                      const SizedBox(height: 3),
+                      Text(hello(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.8)),
+                      const SizedBox(height: 22),
+                      _big('Login', const Icon(Icons.lock_person_outlined, size: 66, color: Colors.white),
+                          const [Color(0xFF2A55E0), Color(0xFF081F55)], _login),
+                      _big('Face Attendance', const ScanSign(size: 70), const [Colors.white, Color(0xFFF1F5FD)], () => faceAttendance(context)),
+                      const OrLine(),
+                      Center(child: _round('Google', busy ? null : _google, _googleSign)),
+                      ListenableBuilder(
+                        listenable: Store.i,
+                        builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: _word('Open without login', () async {
+                                  await cloud.openPlain();
+                                  if (context.mounted) goStart(context);
+                                }))
+                            : const SizedBox(),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Behind the Login box: email and password, Google or the face. Who it is, owner or staff, the server knows.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
   @override
@@ -145,27 +316,13 @@ class _LoginPageState extends State<LoginPage> {
       busy = true;
       err = null;
     });
-    final g = GoogleSignIn(
-        scopes: const ['email'], serverClientId: '1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com');
-    try {
-      await g.signOut(); // so that the account can be chosen
-      final a = await g.signIn();
-      if (a == null) return;
-      final t = (await a.authentication).idToken;
-      if (t == null) throw CloudErr(1, 'Google login did not finish. Use email and password.');
-      await cloud.google(t);
-      if (mounted) goStart(context);
-    } on CloudErr catch (e) {
-      if (mounted) setState(() => err = e.msg);
-    } on PlatformException catch (e) {
-      if (mounted) {
-        setState(() => err = e.code == 'network_error'
-            ? 'No internet. Check and try again.'
-            : 'Google login is not switched on yet. Use email and password.');
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+    final e = await googleIn();
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      err = e;
+    });
+    if (e == null) goStart(context);
   }
 
   /// The owner's password comes back with the shop code, the one of a staff member with the face.
@@ -196,29 +353,6 @@ class _LoginPageState extends State<LoginPage> {
             ]),
           ),
         ),
-      );
-
-  Widget _round(String label, VoidCallback f, Widget child) => Semantics(
-        button: true,
-        label: 'Sign in with $label',
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [
-              BoxShadow(color: Color(0x260B2A6B), blurRadius: 16, offset: Offset(0, 6)),
-              BoxShadow(color: Color(0x140B2A6B), blurRadius: 3, offset: Offset(0, 1)),
-            ]),
-            child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(onTap: busy ? null : f, child: child),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFF334155))),
-        ]),
       );
 
   @override
@@ -269,29 +403,13 @@ class _LoginPageState extends State<LoginPage> {
                       BigBtn('Sign in', busy: busy, onTap: _login),
                       const OrLine(),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        // Google's own picture, put in by the build; its thin edge stays outside the circle
-                        _round(
-                            'Google',
-                            _google,
-                            Transform.scale(
-                                scale: 1.34,
-                                child: Image.asset('assets/img/google.png', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()))),
+                        _round('Google', busy ? null : _google, _googleSign),
                         const SizedBox(width: 34),
-                        _round('Face', () => faceAttendance(context), const Center(child: ScanSign(size: 34))),
+                        _round('Face', busy ? null : () => faceAttendance(context, open: true), const Center(child: ScanSign(size: 34))),
                       ]),
                       const SizedBox(height: 18),
                       _link('New here? ', 'Sign up', () => open(const CreateIdPage())),
                       if (noOwner) _link('New shop? ', 'Register the owner', () => open(const ShopCodePage(signUp: true))),
-                      if (!back)
-                        ListenableBuilder(
-                          listenable: Store.i,
-                          builder: (_, __) => cloud.hadApp || Store.i.bills.isNotEmpty
-                              ? _word('Open without login', () async {
-                                  await cloud.openPlain();
-                                  if (context.mounted) goStart(context);
-                                })
-                              : const SizedBox(),
-                        ),
                       const Spacer(flex: 5),
                     ]),
                   ),
@@ -387,7 +505,7 @@ class BigBtn extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           gradient: color == null
               ? const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17408F), Color(0xFF0B2A6B), Color(0xFF081F55)])
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C4AAE), Color(0xFF0B2A6B), Color(0xFF081F55)])
               : null,
           color: color,
           boxShadow: const [BoxShadow(color: Color(0x2E0B2A6B), blurRadius: 10, offset: Offset(0, 4))],
@@ -641,12 +759,13 @@ class _CreateIdPageState extends State<CreateIdPage> {
 /* ---------------- FACE ATTENDANCE ---------------- */
 
 /// Nothing to type: the face says who it is, and the login or logout is saved. The phone does not stay signed in.
-Future<bool> faceAttendance(BuildContext context) async {
+/// [open]: the face opens the own page (on a phone that knows the person). Otherwise it only writes the attendance.
+Future<bool> faceAttendance(BuildContext context, {bool open = false}) async {
   final nav = Navigator.of(context);
   final s = await nav.push<FaceShots>(MaterialPageRoute(
       builder: (_) => FaceScanPage(
-          register: false, title: 'Face login', find: (e) async {
-            final r = await cloud.api('POST', '/face', {'emb': e, if (cloud.role == null) 'devs': cloud.devs});
+          register: false, title: open ? 'Face login' : 'Face Attendance', find: (e) async {
+            final r = await cloud.api('POST', '/face', {'emb': e, 'devs': cloud.devs});
             return (r['open'] as Map?)?['role'] == 'owner' ? {...r, 'name': ownerName()} : r;
           })));
   if (s == null || !context.mounted) return false;
@@ -658,11 +777,12 @@ Future<bool> faceAttendance(BuildContext context) async {
 
   try {
     if (s.found == null) throw s.err is CloudErr ? s.err as CloudErr : CloudErr(0, 'No internet');
-    final r = s.found!, rec = r['rec'] as Map, name = '${r['name']}', pass = '${r['token']}';
+    final r = s.found!, rec = r['rec'] as Map, name = '${r['name']}', mine = r['open'] as Map?, pass = '${mine?['token'] ?? r['token']}';
+    final own = mine?['role'] == 'owner';
     var kind = 'in';
-    if (r['open'] != null && cloud.role == null) {
+    if (open && mine != null) {
       // this phone knows the person: the own page opens. Attendance is given there.
-      await cloud.openAs(r['open'] as Map);
+      await cloud.openAs(mine);
       await AutoLock.i.keep(s.emb.first);
       if (nav.context.mounted) goStart(nav.context);
       return true;
@@ -696,17 +816,18 @@ Future<bool> faceAttendance(BuildContext context) async {
     wait = true;
     showDialog<void>(
         context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)));
-    final a = await cloud.api('POST', '/att', {'kind': kind, 'emb': s.emb.first}, pass);
+    final a = await cloud.api('POST', own ? '/owner/att' : '/att', {'kind': kind, 'emb': s.emb.first}, pass);
     close();
+    if (own && cloud.owner) cloud.ownerDone(a['rec'] as Map);
     if (cloud.owner) cloud.sync();
     await nav.push(MaterialPageRoute(
-        builder: (_) => DonePage(kind: kind, name: name, rec: a['rec'] as Map, pic: s.pic)));
-    if (cloud.role == null && nav.context.mounted) toast(nav.context, 'To open your page here, login with email once');
+        builder: (_) => DonePage(kind: kind, name: name, staff: !own, rec: a['rec'] as Map, pic: s.pic)));
+    if (open && nav.context.mounted) toast(nav.context, 'To open your page here, login with email once');
     return true;
   } on CloudErr catch (e) {
     close();
     HapticFeedback.heavyImpact();
-    if (context.mounted && await failSheet(context, e, cloud.role == null) && context.mounted) return faceAttendance(context);
+    if (context.mounted && await failSheet(context, e, cloud.role == null) && context.mounted) return faceAttendance(context, open: open);
     return e.status == 409;
   }
 }
@@ -848,7 +969,8 @@ class ApprovalsPage extends StatelessWidget {
 
 class _Ask extends StatefulWidget {
   final Member m;
-  const _Ask(this.m, {super.key});
+  final bool full; // everything about one person; otherwise one line in the list
+  const _Ask(this.m, {super.key, this.full = false});
   @override
   State<_Ask> createState() => _AskState();
 }
@@ -877,6 +999,7 @@ class _AskState extends State<_Ask> {
     try {
       await cloud.approve(widget.m, ok, link);
       if (mounted) toast(context, ok ? 'Approved' : 'Rejected');
+      if (mounted && widget.full) Navigator.pop(context);
     } on CloudErr catch (e) {
       if (mounted) toast(context, e.msg);
     } finally {
@@ -884,23 +1007,87 @@ class _AskState extends State<_Ask> {
     }
   }
 
-  Widget _pic(String set, int n, [String? l]) => Column(children: [
-        ClipOval(
-          child: Image.network('$kCloud/owner/photo?id=${widget.m.id}&set=$set&n=$n',
-              headers: cloud.authHeader,
-              width: 86,
-              height: 86,
-              fit: BoxFit.cover,
-              alignment: const Alignment(0, -.4),
-              gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => Container(
-                  width: 86, height: 86, color: const Color(0xFFE8EFFC), child: const Icon(Icons.person_rounded, size: 40, color: Color(0xFF8FA9DB)))),
+  void _open() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFFF6F8FC),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+        builder: (c) => SafeArea(
+            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 4), child: _Ask(widget.m, full: true))),
+      );
+
+  /// One line for one person, so that all who wait are seen together. A tap shows the photos and the rest.
+  Widget _line() {
+    final m = widget.m;
+    // is it somebody of My Staff whose number does not say so? Then that is asked first.
+    final ask = !m.again && link == null && _free.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: cardDeco(20),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: _open,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+            child: Row(children: [
+              ClipOval(child: _face(m.again ? 'new' : 'now', 0, 54)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(m.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv, letterSpacing: -.2)),
+                  const SizedBox(height: 1),
+                  Text(m.again ? 'New face photos' : m.role, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                  Text(m.phone, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
+                ]),
+              ),
+              IconButton(
+                tooltip: 'Reject',
+                onPressed: busy ? null : _open,
+                icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFFDC2626)),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: kGreen,
+                    minimumSize: const Size(0, 42),
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+                onPressed: busy ? null : ask ? _open : () => _do(true),
+                child: Text(busy ? '...' : 'Approve', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _face(String set, int n, double size) => Image.network('$kCloud/owner/photo?id=${widget.m.id}&set=$set&n=$n',
+      headers: cloud.authHeader,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      alignment: const Alignment(0, -.4),
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => Container(
+          width: size,
+          height: size,
+          color: const Color(0xFFE8EFFC),
+          child: Icon(Icons.person_rounded, size: size * .47, color: const Color(0xFF8FA9DB))));
+
+  Widget _pic(String set, int n, [String? l]) => Column(children: [
+        ClipOval(child: _face(set, n, 86)),
         if (l != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l, style: const TextStyle(fontSize: 13, color: C.ink))),
       ]);
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.full) return _line();
     final m = widget.m;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),

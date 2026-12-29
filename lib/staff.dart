@@ -1142,7 +1142,8 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
             margin: const EdgeInsets.only(top: 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(colors: [Color(0xFF061539), Color(0xFF0B2A6B), Color(0xFF1A44B4)]),
+              gradient: const LinearGradient(
+                  begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF061539), Color(0xFF0B2A6B), Color(0xFF2350CF)]),
               boxShadow: const [BoxShadow(color: Color(0x400B2A6B), blurRadius: 16, offset: Offset(0, 6))],
             ),
             child: Material(
