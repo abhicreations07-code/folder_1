@@ -37,7 +37,7 @@ Future<void> refreshAll(BuildContext context) async {
 }
 
 /// The blue behind the time, the name and the upper half of the white box on the home page.
-const homeBlue = Color(0xFF061642), homeBlue2 = Color(0xFF0C2771);
+const homeBlue = Color(0xFF173FA6), homeBlue2 = Color(0xFF0C2670);
 
 class HomeTab extends StatefulWidget {
   final void Function(int) goTab;
@@ -224,7 +224,7 @@ class _HomeTabState extends State<HomeTab> {
                     gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [homeBlue2, homeBlue2, Color(0xFF12378F)],
+                        colors: [homeBlue2, homeBlue2, Color(0xFF051238)],
                         stops: [0, .54, 1]))),
           ),
           Padding(
