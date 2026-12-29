@@ -242,8 +242,8 @@ class _HomeTabState extends State<HomeTab> {
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
         MonthBoxes([
-            _Tile(Icons.receipt_long_outlined, 'All bills', 'Bills of the month', '${ms.length}', const Color(0xFFE6F7FB),
-                const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All bills', monthName, ms)),
+            _Tile(Icons.receipt_long_outlined, 'All Bills', 'Bills of the month', '${ms.length}', const Color(0xFFE6F7FB),
+                const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All Bills', monthName, ms)),
             _Tile(Icons.local_shipping_outlined, 'Delivered', 'Work given', '${mDone.length}', const Color(0xFFFFF4D6),
                 const Color(0xFFA16207), onTap: () => monthBillsSheet(context, 'Delivered', monthName, mDone)),
             _Tile(Icons.handyman_outlined, 'Pending', 'Work to do', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
@@ -262,7 +262,7 @@ class _HomeTabState extends State<HomeTab> {
         ]),
         const SecTitle('Shop Manage'),
         const ManageBoxes(),
-        SecTitle('Recent bills',
+        SecTitle('Recent Bills',
             trailing: TextButton(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
                 onPressed: () => widget.goTab(1),

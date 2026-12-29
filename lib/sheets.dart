@@ -49,8 +49,15 @@ class BillRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(b.cName.isEmpty ? 'No name' : b.cName,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-          Text('Bill ${b.billNo} · ${nice(b.billDate)}',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.mute)),
+          const SizedBox(height: 3),
+          Text('Bill No : ${b.billNo}',
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: C.ink)),
+          if (b.billDate.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text('Date : ${longDate(b.billDate)}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: C.ink)),
+          ],
+          const SizedBox(height: 2),
           chip,
         ]),
       ),

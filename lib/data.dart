@@ -39,6 +39,13 @@ String fmtD(String s) {
   return '${p[2]}/${p[1]}/${p[0]}';
 }
 
+/// 29 December
+String longDate(String s) {
+  if (s.isEmpty) return '';
+  final d = parseYmd(s);
+  return '${d.day} ${monFull[d.month - 1]}${d.year == DateTime.now().year ? '' : ' ${d.year}'}';
+}
+
 String nice(String s) {
   if (s.isEmpty) return '';
   final d = parseYmd(s);
