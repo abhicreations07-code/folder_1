@@ -410,7 +410,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
             !widget.isNew
                 ? 'Bill ${b.billNo}'
                 : _all
-                    ? 'New bill'
+                    ? 'New Bill'
                     : const ['flex', 'offset', 'mic'].contains(_kind)
                         ? '${_word[_kind]} Bill'
                         : workNames[_kind]!,

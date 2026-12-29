@@ -650,7 +650,7 @@ void main() {
     await t.drag(find.text('All bills (9)'), const Offset(0, -3000));
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'x7_cust');
-    expect(find.textContaining('Bill 201 ·').hitTestable(), findsOneWidget);
+    expect(find.textContaining('Bill No : 201').hitTestable(), findsOneWidget);
     Navigator.of(t.element(find.text('hello'))).pop();
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
