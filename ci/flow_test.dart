@@ -930,12 +930,12 @@ void main() {
     await shot(t, 'c5_form');
     t.view.physicalSize = const Size(1080, 8200);
     await t.pump();
-    for (final x in ['Office fills these', 'Telugu (4 pages)', 'C Bill (Form 72)']) {
+    for (final x in ['Office details (optional)', 'Telugu (4 pages)', 'C Bill (Form 72)']) {
       await t.tap(find.text(x));
       await t.pump(const Duration(milliseconds: 400));
     }
     await shot(t, 'c8_all');
-    for (final x in ['Office fills these', 'Telugu (4 pages)', 'C Bill (Form 72)']) {
+    for (final x in ['Office details (optional)', 'Telugu (4 pages)', 'C Bill (Form 72)']) {
       await t.tap(find.text(x));
       await t.pump(const Duration(milliseconds: 400));
     }
@@ -984,6 +984,21 @@ void main() {
     debugDisableShadows = false;
     await t.pump();
     await shot(t, 'c4_list');
+    await tapT(t, 'Road work ward 5');
+    await t.pump(const Duration(seconds: 1));
+    for (final (b, a) in [('Add advance', '20000'), ('Add payment', '10000')]) {
+      await tapT(t, b);
+      await t.pump(const Duration(seconds: 1));
+      await type(t, 'Amount (₹)', a);
+      await tapT(t, 'Save');
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('₹26,700'), findsOneWidget);
+    expect(cGot(cWorks('engg').first), 30000);
+    await shot(t, 'c9_open');
+    await tapT(t, 'Road work ward 5');
+    await t.pump(const Duration(seconds: 1));
     t.view.physicalSize = const Size(1080, 1500);
     await t.pump();
     await t.drag(find.text('Road work ward 5'), const Offset(0, -140));

@@ -31,6 +31,15 @@ const cStates = ['Pending', 'Bill given', 'Money received'];
 List<Map<String, dynamic>> cWorks([String? sec]) => [for (final e in bz.of('cbill')) if (sec == null || e['sec'] == sec) e];
 double _amt(Iterable<Map> l) => l.fold(0.0, (s, e) => s + numOf('${e['amt'] ?? ''}'));
 
+/// What has come in for one bill, as {'d': day, 'a': amount}: the first is the advance.
+List<Map<String, dynamic>> cPays(Map e) => [for (final x in (e['pays'] as List? ?? const [])) if (x is Map) Map<String, dynamic>.from(x)];
+
+/// All of it when the bill is marked as received, otherwise what was paid so far.
+double cGot(Map e) {
+  final all = numOf('${e['amt'] ?? ''}'), p = cPays(e).fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
+  return e['st'] == cStates[2] ? all : p > all ? all : p;
+}
+
 const _town = 'కావలి మునిసిపాలిటీ';
 
 /// The large white box on the home page, as big as four of the small ones: the emblem,
@@ -94,7 +103,7 @@ class CBillHome extends StatelessWidget {
                 ListenableBuilder(
                   listenable: bz,
                   builder: (_, __) {
-                    final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
+                    final l = cWorks(), all = _amt(l), got = l.fold(0.0, (s, e) => s + cGot(e));
                     return Column(children: [
                       // the whole amount alone, without a word, larger and bold
                       Align(
@@ -137,7 +146,7 @@ class CBillHome extends StatelessWidget {
 const _light = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark);
 /// Total, received and due, with the ring beside them, as on the home page.
 Widget _money(List<Map<String, dynamic>> l) {
-    final all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
+    final all = _amt(l), got = l.fold(0.0, (s, e) => s + cGot(e));
     final pc = all > 0 ? (got / all).clamp(0.0, 1.0) : 0.0;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -320,14 +329,6 @@ class _CBillPageState extends State<CBillPage> {
         child: InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(s))),
           child: Stack(fit: StackFit.expand, children: [
-            // a soft light of its own colour comes in from the corner
-            Positioned(
-              right: -46,
-              top: -46,
-              width: 132,
-              height: 132,
-              child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: s.a.withAlpha(26))),
-            ),
             Positioned(
                 right: 13,
                 top: 14,
@@ -355,7 +356,7 @@ class _CBillPageState extends State<CBillPage> {
                 ),
                 FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
+                    child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: s.b))),
               ]),
             ),
           ]),
@@ -446,21 +447,30 @@ class CWorksPage extends StatelessWidget {
       );
 }
 
-class _WorkRow extends StatelessWidget {
+/// One bill: its name, amount and day. The arrow opens the money: total, advance, what came between, balance.
+class _WorkRow extends StatefulWidget {
   final Map<String, dynamic> e;
   final CSec s;
-  const _WorkRow(this.e, this.s);
+  _WorkRow(this.e, this.s) : super(key: ValueKey(e['id']));
+  @override
+  State<_WorkRow> createState() => _WorkRowState();
+}
 
-  void _view(BuildContext c, [int paper = 0]) => Navigator.push(c, MaterialPageRoute(builder: (_) => EstimateView(e, paper: paper)));
+class _WorkRowState extends State<_WorkRow> {
+  bool open = false;
+  Map<String, dynamic> get e => widget.e;
+  static const _blue = Color(0xFF163A9E), _green = Color(0xFF116631), _red = Color(0xFFC81E1E);
 
-  Widget _btn(IconData ic, String l, Color c, bool full, VoidCallback f) => Expanded(
+  void _view() => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimateView(e)));
+
+  Widget _btn(IconData ic, String l, bool full, VoidCallback f) => Expanded(
         child: SizedBox(
           height: 42,
           child: TextButton.icon(
             style: TextButton.styleFrom(
-                backgroundColor: full ? c : Colors.white,
-                foregroundColor: full ? Colors.white : c,
-                side: BorderSide(color: full ? c : const Color(0xFFCBD5E6)),
+                backgroundColor: full ? _blue : Colors.white,
+                foregroundColor: full ? Colors.white : _blue,
+                side: BorderSide(color: full ? _blue : const Color(0xFFB9C8E2)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: f,
             icon: Icon(ic, size: 18),
@@ -468,76 +478,183 @@ class _WorkRow extends StatelessWidget {
           ),
         ),
       );
+
+  /// One line of the money: the name on the left, all amounts straight under each other on the right.
+  Widget _line(String l, double v, {String day = '', Color c = C.ink, bool big = false, VoidCallback? away}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(children: [
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: l, style: TextStyle(fontSize: big ? 15.5 : 14, fontWeight: big ? FontWeight.w700 : FontWeight.w500, color: big ? c : C.ink)),
+              if (day.isNotEmpty) TextSpan(text: '   ${fmtD(day)}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+            ])),
+          ),
+          if (away != null)
+            InkWell(
+                onTap: away,
+                borderRadius: BorderRadius.circular(20),
+                child: const Padding(padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3), child: Icon(Icons.close_rounded, size: 17, color: Color(0xFF64748B)))),
+          Text(inrC(v), style: TextStyle(fontSize: big ? 18 : 15, fontWeight: FontWeight.w700, color: c)),
+        ]),
+      );
+
+  Future<void> _put(List<Map<String, dynamic>> p) => bz.put('cbill', {...e, 'pays': p});
+
+  Future<void> _add() async {
+    final t = TextEditingController(), left = numOf('${e['amt'] ?? ''}') - cGot(e), had = cPays(e);
+    var d = todayStr();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(had.isEmpty ? 'Advance received' : 'Payment received'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Balance: ${inrC(left)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _red)),
+            const SizedBox(height: 14),
+            TextField(
+                controller: t,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [AmountFmt()],
+                decoration: const InputDecoration(labelText: 'Amount (₹)')),
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: () async {
+                final x = await showDatePicker(context: c, initialDate: parseYmd(d), firstDate: DateTime(2015), lastDate: DateTime(2040));
+                if (x != null) set(() => d = ymd(x));
+              },
+              child: InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Date', suffixIcon: Icon(Icons.calendar_month_rounded, size: 20, color: C.nv)), child: Text(fmtD(d), style: const TextStyle(fontSize: 15, color: C.ink))),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: C.red))),
+            FilledButton(
+                onPressed: () {
+                  final v = numOf(t.text);
+                  if (v <= 0) {
+                    toast(c, 'Type the amount');
+                  } else if (v > left + .5) {
+                    toast(c, 'More than the balance ${inrC(left)}');
+                  } else {
+                    Navigator.pop(c, true);
+                  }
+                },
+                child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    final v = t.text.trim();
+    WidgetsBinding.instance.addPostFrameCallback((_) => t.dispose());
+    if (ok != true) return;
+    await _put([...had, {'d': d, 'a': v}]);
+  }
+
+  Future<void> _away(int i) async {
+    final p = cPays(e);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(title: Text('Remove ${inrC(numOf('${p[i]['a']}'))}?'), actions: [
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes', style: TextStyle(color: C.red))),
+        FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+      ]),
+    );
+    if (ok == true) await _put(p..removeAt(i));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final st = '${e['st'] ?? cStates[0]}', d = '${e['d'] ?? ''}';
+    final st = '${e['st'] ?? cStates[0]}', d = '${e['d'] ?? ''}', all = numOf('${e['amt'] ?? ''}'), got = cGot(e), p = cPays(e), full = st == cStates[2];
+    final listed = p.fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
+    const thin = Divider(height: 1, thickness: 1, color: Color(0xFFDCE5F3));
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       // a clear fine line all round the added bill
       decoration: cardDeco(18).copyWith(border: Border.all(color: const Color(0xFFB9C8E2), width: 1.1)),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          onTap: () => _view(context),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final (k, v, c, big) in [
-                ('Work Name', '${e['name']}', C.ink, true),
-                ('Bill Amount', inrC(numOf('${e['amt'] ?? ''}')), const Color(0xFF0F2A78), true),
-                if (d.isNotEmpty) ('Date', longDate(d), C.ink, false),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 84, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
-                    const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
-                    Expanded(child: Text(v, style: TextStyle(fontSize: big ? 15 : 14, height: 1.3, fontWeight: big ? FontWeight.w700 : FontWeight.w500, color: c))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            onTap: () => setState(() => open = !open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 14, 12, 12),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${e['name']}',
+                        maxLines: open ? 6 : 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w600, color: C.ink)),
+                    const SizedBox(height: 6),
+                    Text(inrC(all), style: const TextStyle(fontSize: 18, height: 1.25, fontWeight: FontWeight.w700, color: Color(0xFF0F2A78))),
+                    const SizedBox(height: 4),
+                    Wrap(spacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      if (d.isNotEmpty) Text(longDate(d), style: const TextStyle(fontSize: 13, height: 1.4, color: C.ink)),
+                      full ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
+                    ]),
                   ]),
                 ),
-              for (final (k, chip) in [
-                ('Work Status', e['ws'] == 'Completed' ? Chip2.paid('Completed') : Chip2.pend('Pending')),
-                ('Bill Status', st == cStates[2] ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st)),
-              ])
-                Row(children: [
-                  SizedBox(width: 84, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
-                  const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
-                  chip,
-                ]),
-              const SizedBox(height: 12),
-              // the three papers of this work, each opened with one touch
-              Row(children: [
-                for (final (i, x) in ['Estimate', 'C Bill', 'Telugu'].indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: SizedBox(
-                      height: 42,
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                            backgroundColor: const Color(0xFF163A9E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 4), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                        onPressed: () => _view(context, i),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(children: [
-                            const Icon(Icons.picture_as_pdf_outlined, size: 16),
-                            const SizedBox(width: 5),
-                            Text(x, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                          ]),
+                const SizedBox(width: 10),
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(color: Color(0xFFE7F0FE), shape: BoxShape.circle),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded, size: 25, color: _blue)),
+                ),
+              ]),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !open
+                ? const SizedBox(width: double.infinity)
+                : Container(
+                    margin: const EdgeInsets.fromLTRB(15, 0, 15, 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
+                    decoration: BoxDecoration(color: const Color(0xFFF7FAFE), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFDCE5F3))),
+                    child: Column(children: [
+                      _line('Total', all),
+                      thin,
+                      if (p.isEmpty) _line('Advance', 0),
+                      for (final (i, x) in p.indexed) ...[
+                        if (i > 0) thin,
+                        _line(i == 0 ? 'Advance' : 'Paid', numOf('${x['a'] ?? ''}'), day: '${x['d'] ?? ''}', c: _green, away: () => _away(i)),
+                      ],
+                      // marked as received: the rest came in with that mark
+                      if (full && all - listed > 0) ...[thin, _line('Received', all - listed, c: _green)],
+                      thin,
+                      _line('Balance', all - got, c: all - got > 0 ? _red : _green, big: true),
+                      if (all - got > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10, top: 2),
+                          child: SizedBox(
+                            height: 40,
+                            width: double.infinity,
+                            child: TextButton.icon(
+                                style: TextButton.styleFrom(
+                                    backgroundColor: const Color(0xFFE4F4E9), foregroundColor: _green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                                onPressed: _add,
+                                icon: const Icon(Icons.add_rounded, size: 19),
+                                label: Text(p.isEmpty ? 'Add advance' : 'Add payment', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                          ),
                         ),
-                      ),
-                    ),
+                    ]),
                   ),
-                ],
-              ]),
-              const SizedBox(height: 8),
-              Row(children: [
-                _btn(Icons.edit_outlined, 'Edit', const Color(0xFF163A9E), false,
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, sec: s.key)))),
-              ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
+            child: Row(children: [
+              _btn(Icons.picture_as_pdf_outlined, 'PDF View', true, _view),
+              const SizedBox(width: 9),
+              _btn(Icons.edit_outlined, 'Edit', false, () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, sec: widget.s.key)))),
             ]),
           ),
-        ),
+        ]),
       ),
     );
   }

@@ -404,7 +404,7 @@ class _EstimatePageState extends State<EstimatePage> {
             _two(_date('Quote date', 'qd'), _f(_c['bn']!, 'Bill No.')),
           ]),
           // the shop does not know these: they stay lines on the paper
-          _more('of', 'Office fills these', 'Leave empty: a line stays on the paper to write by hand', [
+          _more('of', 'Office details (optional)', 'Not needed to save. Left empty, a line stays on the paper', [
             _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['fund']!, 'Fund (Telugu)', hint: 'సాధారణ')),
             _f(_c['ref']!, 'References (one on each line)', lines: 6),
             _two(_date('Notice date', 'nd'), _date('Last date', 'ld')),
