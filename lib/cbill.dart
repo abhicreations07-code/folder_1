@@ -210,7 +210,7 @@ Widget _head(BuildContext context, List<Map<String, dynamic>> l) => Stack(childr
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: _money(l)),
     ]);
 
-AppBar _bar(String t) => AppBar(
+AppBar _bar(String t, {bool sign = false}) => AppBar(
       backgroundColor: const Color(0xFF0F2A78),
       foregroundColor: Colors.white,
       flexibleSpace: const UnderBar(),
@@ -218,7 +218,23 @@ AppBar _bar(String t) => AppBar(
       titleSpacing: 0,
       elevation: 0,
       scrolledUnderElevation: 0,
-      title: Text(t, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
+      title: !sign
+          ? Text(t, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white))
+          : Row(children: [
+              Container(
+                  width: 44,
+                  height: 44,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: const Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white)),
+                  const Text(_town, style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500, color: Colors.white)),
+                ]),
+              ),
+            ]),
     );
 
 Widget _title(String t, [Widget? end]) => Padding(
@@ -234,7 +250,7 @@ class _NewBill extends StatelessWidget {
   const _NewBill();
   @override
   Widget build(BuildContext context) => Container(
-        height: 122,
+        height: 104,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         decoration: homeBox,
         clipBehavior: Clip.antiAlias,
@@ -246,31 +262,18 @@ class _NewBill extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
               child: Row(children: [
                 Container(
-                    width: 74,
-                    height: 74,
-                    padding: const EdgeInsets.all(13),
-                    decoration: BoxDecoration(color: const Color(0xFFE7F0FE), borderRadius: BorderRadius.circular(22)),
+                    width: 68,
+                    height: 68,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: const Color(0xFFD9E7FD), borderRadius: BorderRadius.circular(13)),
                     child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                 const SizedBox(width: 15),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('New Bill', style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     const FittedBox(
                         fit: BoxFit.scaleDown, child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, color: C.ink))),
-                    const SizedBox(height: 9),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(children: [
-                        for (final x in ['Estimate', 'C Bill', 'Telugu'])
-                          Container(
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: const Color(0xFFE7F0FE), borderRadius: BorderRadius.circular(20)),
-                            child: Text(x, style: const TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w600, color: Color(0xFF163A9E))),
-                          ),
-                      ]),
-                    ),
                   ]),
                 ),
                 const SizedBox(width: 6),
@@ -316,34 +319,40 @@ class _CBillPageState extends State<CBillPage> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(s))),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  // the picture in a small light box of its own colour
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(17)),
-                    child: s.pic(),
-                  ),
+          child: Stack(fit: StackFit.expand, children: [
+            // a soft light of its own colour comes in from the corner
+            Positioned(
+              right: -46,
+              top: -46,
+              width: 132,
+              height: 132,
+              child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: s.a.withAlpha(26))),
+            ),
+            Positioned(
+                right: 13,
+                top: 14,
+                child: Text(l.length == 1 ? '1 bill' : '${l.length} bills', style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: s.b))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(color: Color.alphaBlend(s.a.withAlpha(52), Colors.white), borderRadius: BorderRadius.circular(12)),
+                  child: s.pic(),
                 ),
-              ),
-              const SizedBox(height: 8),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(s.name, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
-              const SizedBox(height: 3),
-              Text(s.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
-              const SizedBox(height: 7),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
-            ]),
-          ),
+                const Spacer(),
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(s.name, style: const TextStyle(fontSize: 16.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+                const SizedBox(height: 3),
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
+              ]),
+            ),
+          ]),
         ),
       ),
     );
@@ -354,14 +363,14 @@ class _CBillPageState extends State<CBillPage> {
         value: _light,
         child: Scaffold(
           backgroundColor: C.bg,
-          appBar: _bar('C BILL-Work'),
+          appBar: _bar('C BILL-Work', sign: true),
           body: ListenableBuilder(
             listenable: bz,
             builder: (_, __) => LayoutBuilder(builder: (context, box) {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = 8 + moneyH + 122 + 63 + 14;
+              final head = 8 + moneyH + 104 + 63 + 14;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
