@@ -178,6 +178,13 @@ class Cloud extends ChangeNotifier {
   Future<Map> api(String method, String path, [Object? body, String? pass]) async =>
       fake != null ? await fake!(path, body) : jsonDecode(utf8.decode(await _raw(method, path, body, pass))) as Map;
 
+  // ---- ID card of a staff member: kept on the server only, never on this phone ----
+  Future<Uint8List> card(String id, String side) async => fake != null
+      ? (await fake!('/owner/doc?id=$id&side=$side', null))['b'] as Uint8List
+      : await _raw('GET', '/owner/doc?id=$id&side=$side');
+  Future<void> putCard(String id, String side, Uint8List? jpg) =>
+      api('POST', '/owner/doc', {'id': id, 'side': side, 'data': jpg == null ? null : base64Encode(jpg)});
+
   // ---- logins ----
   Future<void> ownerSetup(String code, String email, String pw) async =>
       _keep(await api('POST', '/owner/setup', {'code': code, 'email': email, 'password': pw}));

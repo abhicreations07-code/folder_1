@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
+import 'package:file_selector/file_selector.dart' as fs;
 import 'package:image_picker/image_picker.dart';
+import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -33,6 +35,7 @@ class WTx {
 
 class Worker {
   String id, name, phone, upi, role, addr;
+  String card; // sides of the ID card that are on the server: f, b or fb
   double salary, emi;
   Uint8List? photo;
   Map<String, String> att; // ymd -> P / A / H
@@ -46,6 +49,7 @@ class Worker {
     this.phone = '',
     this.upi = '',
     this.addr = '',
+    this.card = '',
     this.role = '',
     this.salary = 0,
     this.emi = 0,
@@ -60,7 +64,7 @@ class Worker {
         tx = tx ?? [];
 
   Map<String, dynamic> toJson() => {
-        'id': id, 'name': name, 'phone': phone, 'upi': upi, if (addr.isNotEmpty) 'addr': addr, 'role': role, 'salary': salary, 'emi': emi,
+        'id': id, 'name': name, 'phone': phone, 'upi': upi, if (addr.isNotEmpty) 'addr': addr, if (card.isNotEmpty) 'card': card, 'role': role, 'salary': salary, 'emi': emi,
         'photo': photo == null ? null : base64Encode(photo!), 'att': att, 'code': code, 'times': times,
         if (from.isNotEmpty) 'from': from,
         'tx': tx.map((e) => e.toJson()).toList(),
@@ -72,6 +76,7 @@ class Worker {
         phone: '${m['phone'] ?? ''}',
         upi: '${m['upi'] ?? ''}',
         addr: '${m['addr'] ?? ''}',
+        card: '${m['card'] ?? ''}',
         role: '${m['role'] ?? ''}',
         salary: (m['salary'] as num?)?.toDouble() ?? 0,
         emi: (m['emi'] as num?)?.toDouble() ?? 0,
@@ -282,23 +287,27 @@ Widget callBtn(String phone, {double size = 40}) => InkWell(
       ),
     );
 
-Future<Uint8List?> pickWorkerPhoto(BuildContext context) async {
-  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600);
+/// A photo from the camera or from the phone, then moved, zoomed and turned until it fits. [ratio] is height by width.
+Future<Uint8List?> pickPhoto(BuildContext context, ImageSource from, {double ratio = 1.25, int width = 400}) async {
+  final XFile? x;
+  try {
+    x = await ImagePicker().pickImage(source: from, maxWidth: 1800, imageQuality: 92);
+  } catch (_) {
+    if (context.mounted) toast(context, from == ImageSource.camera ? 'Allow the camera and try again' : 'Photo did not open');
+    return null;
+  }
   if (x == null) return null;
-  final bytes = await x.readAsBytes();
-  final src = img.decodeImage(bytes);
-  if (src == null || !context.mounted) return null;
-  final r = await Navigator.of(context).push<Rect>(MaterialPageRoute(
+  final raw = img.decodeImage(await x.readAsBytes());
+  if (!context.mounted) return null;
+  if (raw == null) {
+    toast(context, 'This photo cannot be used');
+    return null;
+  }
+  // a phone photo often lies on its side with a note how to turn it
+  return Navigator.of(context).push<Uint8List>(MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => PhotoAdjustPage(bytes: bytes, iw: src.width, ih: src.height),
+    builder: (_) => PhotoAdjustPage(img.bakeOrientation(raw), ratio: ratio, width: width),
   ));
-  if (r == null) return null;
-  final cx = r.left.round().clamp(0, src.width - 1);
-  final cy = r.top.round().clamp(0, src.height - 1);
-  final cw = r.width.round().clamp(1, src.width - cx);
-  final ch = r.height.round().clamp(1, src.height - cy);
-  final cut = img.copyCrop(src, x: cx, y: cy, width: cw, height: ch);
-  return Uint8List.fromList(img.encodeJpg(img.copyResize(cut, width: 400, height: 500), quality: 88));
 }
 
 class _GridPainter extends CustomPainter {
@@ -317,11 +326,12 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Move + pinch-zoom the photo inside a 2 : 2.5 frame and choose how much shows.
+/// Move, pinch-zoom and turn the photo inside a frame, and choose how much shows.
 class PhotoAdjustPage extends StatefulWidget {
-  final Uint8List bytes;
-  final int iw, ih;
-  const PhotoAdjustPage({super.key, required this.bytes, required this.iw, required this.ih});
+  final img.Image src;
+  final double ratio;
+  final int width;
+  const PhotoAdjustPage(this.src, {super.key, this.ratio = 1.25, this.width = 400});
   @override
   State<PhotoAdjustPage> createState() => _PhotoAdjustPageState();
 }
@@ -330,13 +340,22 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
   final tc = TransformationController();
   double fw = 0, fh = 0, s0 = 1;
   bool ready = false;
+  late img.Image src = widget.src;
+  late Uint8List bytes = _jpg(src);
+  static Uint8List _jpg(img.Image i) => Uint8List.fromList(img.encodeJpg(i, quality: 90));
+
+  void _turn() => setState(() {
+        src = img.copyRotate(src, angle: 90);
+        bytes = _jpg(src);
+        ready = false;
+      });
 
   void _setup(double w, double h) {
     if (ready) return;
     fw = w;
     fh = h;
-    s0 = max(fw / widget.iw, fh / widget.ih);
-    final cw = widget.iw * s0, ch = widget.ih * s0;
+    s0 = max(fw / src.width, fh / src.height);
+    final cw = src.width * s0, ch = src.height * s0;
     tc.value = Matrix4.identity()..translate(-(cw - fw) / 2, -(ch - fh) / 2);
     ready = true;
   }
@@ -348,8 +367,8 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
     // keep frame centre fixed
     final px = (fw / 2 - t.x) / k, py = (fh / 2 - t.y) / k;
     var nx = fw / 2 - px * nk, ny = fh / 2 - py * nk;
-    nx = nx.clamp(fw - widget.iw * s0 * nk, 0.0);
-    ny = ny.clamp(fh - widget.ih * s0 * nk, 0.0);
+    nx = nx.clamp(fw - src.width * s0 * nk, 0.0);
+    ny = ny.clamp(fh - src.height * s0 * nk, 0.0);
     setState(() => tc.value = Matrix4.identity()
       ..translate(nx, ny)
       ..scale(nk));
@@ -359,7 +378,14 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
     final k = tc.value.getMaxScaleOnAxis();
     final t = tc.value.getTranslation();
     final sc = k * s0;
-    Navigator.pop(context, Rect.fromLTWH(-t.x / sc, -t.y / sc, fw / sc, fh / sc));
+    final x = (-t.x / sc).round().clamp(0, src.width - 1), y = (-t.y / sc).round().clamp(0, src.height - 1);
+    final cut = img.copyCrop(src,
+        x: x, y: y, width: (fw / sc).round().clamp(1, src.width - x), height: (fh / sc).round().clamp(1, src.height - y));
+    Navigator.pop(
+        context,
+        Uint8List.fromList(img.encodeJpg(
+            img.copyResize(cut, width: widget.width, height: (widget.width * widget.ratio).round(), interpolation: img.Interpolation.average),
+            quality: 88)));
   }
 
   @override
@@ -371,6 +397,7 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
         foregroundColor: Colors.white,
         title: const Text('Adjust photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
         actions: [
+          IconButton(tooltip: 'Turn', onPressed: _turn, icon: const Icon(Icons.rotate_90_degrees_cw_outlined, color: Colors.white)),
           TextButton(
               onPressed: _done,
               child: const Text('Done', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700))),
@@ -385,10 +412,10 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
           Expanded(
             child: LayoutBuilder(builder: (c, bc) {
               var w = bc.maxWidth - 64;
-              var h = w * 1.25;
+              var h = w * widget.ratio;
               if (h > bc.maxHeight - 10) {
                 h = bc.maxHeight - 10;
-                w = h / 1.25;
+                w = h / widget.ratio;
               }
               _setup(w, h);
               return Center(
@@ -408,8 +435,8 @@ class _PhotoAdjustPageState extends State<PhotoAdjustPage> {
                         minScale: 1,
                         maxScale: 6,
                         boundaryMargin: EdgeInsets.zero,
-                        child: Image.memory(widget.bytes,
-                            width: widget.iw * s0, height: widget.ih * s0, fit: BoxFit.fill, gaplessPlayback: true),
+                        child: Image.memory(bytes,
+                            width: src.width * s0, height: src.height * s0, fit: BoxFit.fill, gaplessPlayback: true),
                       ),
                       Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _GridPainter()))),
                     ]),
@@ -474,6 +501,14 @@ Future<bool> removeWorkerAsk(BuildContext context, Worker w) async {
     // the login and the face photos go too
     try {
       await cloud.removeMember(w.code);
+    } on CloudErr catch (e) {
+      if (context.mounted) toast(context, e.msg);
+      return false;
+    }
+  }
+  if (w.card.isNotEmpty) {
+    try {
+      await cloud.putCard(w.id, 'all', null); // the ID card goes too
     } on CloudErr catch (e) {
       if (context.mounted) toast(context, e.msg);
       return false;
@@ -1012,6 +1047,12 @@ class _StaffRow extends StatelessWidget {
         line('Monthly salary', inr0(w.salary)),
         line('UPI', w.upi.isEmpty ? 'Not added' : w.upi),
         if (w.addr.isNotEmpty) line('Address', w.addr),
+        InkWell(
+          onTap: w.card.isEmpty
+              ? () => editWorker(context, w)
+              : () => Navigator.push(context, MaterialPageRoute(builder: (_) => CardPage(w))),
+          child: line('Aadhaar card', w.card.isEmpty ? 'Not added' : 'View'),
+        ),
         const Padding(padding: EdgeInsets.only(top: 13, bottom: 3), child: Divider(height: 1, color: Color(0xFFE1E7F1))),
         line('Advance · ${monFull[int.parse(m.substring(5)) - 1]}', inr0(w.sum('adv', m))),
         line('Borrow taken', inr0(w.sum('loan'))),
@@ -1285,6 +1326,9 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
       sal = TextEditingController(text: w.salary > 0 ? trimNum(w.salary) : ''),
       emi = TextEditingController(text: w.emi > 0 ? trimNum(w.emi) : '');
   final isNew = old == null;
+  final fresh = <String, Uint8List>{}; // sides chosen now; they are sent with Save
+  final gone = <String>{};
+  var busy = false;
   final loan = TextEditingController();
   await showModalBottomSheet(
     context: context,
@@ -1301,32 +1345,30 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
               Text(isNew ? 'Add staff' : 'Edit staff',
                   style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
               const SizedBox(height: 14),
-              Center(
-                child: GestureDetector(
-                  onTap: () async {
-                    final p = await pickWorkerPhoto(c);
-                    if (p != null) set(() => w.photo = p);
-                  },
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    WAvatar(w, size: 96),
-                    Positioned(
-                      right: 0,
-                      bottom: 2,
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                            color: C.v, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
-                        child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 15),
-                      ),
-                    ),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                WPhoto(w, width: 88),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(children: [
+                    _tf(name, 'Name', cap: TextCapitalization.words),
+                    Row(children: [
+                      for (final (t, ic, from) in [
+                        ('Camera', Icons.photo_camera_outlined, ImageSource.camera),
+                        ('Upload', Icons.upload_rounded, ImageSource.gallery),
+                      ]) ...[
+                        if (from == ImageSource.gallery) const SizedBox(width: 8),
+                        Expanded(
+                          child: _smallBtn(t, ic, () async {
+                            final p = await pickPhoto(c, from);
+                            if (p != null && c.mounted) set(() => w.photo = p);
+                          }),
+                        ),
+                      ],
+                    ]),
                   ]),
                 ),
-              ),
-              const SizedBox(height: 6),
-              const Center(child: Text('Tap to upload photo', style: TextStyle(fontSize: 12, color: C.mute))),
-              const SizedBox(height: 16),
-              _tf(name, 'Worker name', cap: TextCapitalization.words),
+              ]),
+              const SizedBox(height: 18),
               const Text('Work', style: TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Row(children: [
@@ -1378,11 +1420,60 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
                   child: Text(w.from.isEmpty ? 'Full month salary' : fmtD(w.from), style: const TextStyle(fontSize: 15.5, color: C.ink)),
                 ),
               ),
-              const SizedBox(height: 14),
-              PrimaryBtn(isNew ? 'Add staff' : 'Save', onTap: () async {
+              const SizedBox(height: 20),
+              const Text('Aadhaar card · optional', style: TextStyle(fontSize: 13, color: C.mute, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Row(children: [
+                for (final (side, t) in const [('f', 'Front'), ('b', 'Back')]) ...[
+                  if (side == 'b') const SizedBox(width: 10),
+                  Expanded(
+                    child: CardSide(
+                      t,
+                      jpg: fresh[side],
+                      from: w.card.contains(side) && !gone.contains(side) ? (w.id, side) : null,
+                      onTap: () async {
+                        if (!cloud.owner) return toast(c, 'Login as the owner to add the card');
+                        final got = await _pickCard(c, side, fresh.containsKey(side) || (w.card.contains(side) && !gone.contains(side)));
+                        if (got == null || !c.mounted) return;
+                        set(() {
+                          if (got.isEmpty) {
+                            fresh.remove(side);
+                            gone.add(side);
+                          }
+                          got.forEach((k, v) {
+                            fresh[k] = v;
+                            gone.remove(k);
+                          });
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 18),
+              PrimaryBtn(busy ? 'Saving...' : isNew ? 'Add staff' : 'Save', onTap: () async {
+                if (busy) return;
                 if (name.text.trim().isEmpty) {
                   toast(c, 'Enter worker name');
                   return;
+                }
+                if (fresh.isNotEmpty || gone.any(w.card.contains)) {
+                  set(() => busy = true);
+                  try {
+                    for (final e in fresh.entries) {
+                      await cloud.putCard(w.id, e.key, e.value);
+                    }
+                    for (final k in gone.where(w.card.contains)) {
+                      await cloud.putCard(w.id, k, null);
+                    }
+                  } on CloudErr catch (e) {
+                    if (c.mounted) {
+                      set(() => busy = false);
+                      toast(c, 'Aadhaar card is not saved. ${e.msg}');
+                    }
+                    return;
+                  }
+                  w.card = [for (final k in ['f', 'b']) if (fresh.containsKey(k) || (w.card.contains(k) && !gone.contains(k))) k].join();
                 }
                 w
                   ..name = name.text.trim()
@@ -1403,6 +1494,143 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
       ),
     ),
   );
+}
+
+Widget _smallBtn(String t, IconData ic, VoidCallback f) => TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: C.nv,
+        backgroundColor: const Color(0xFFEAF0FD),
+        minimumSize: const Size(0, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onPressed: f,
+      icon: Icon(ic, size: 19),
+      label: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+    );
+
+/* ---------------- AADHAAR CARD: TWO SIDES ---------------- */
+
+const _cardRatio = 54 / 85.6;
+
+/// Camera, a photo from the phone, or a PDF. A PDF with two pages gives both sides.
+/// null = nothing changed, empty = this side is removed.
+Future<Map<String, Uint8List>?> _pickCard(BuildContext context, String side, bool has) async {
+  final how = await sheet<String>(context, title: side == 'f' ? 'Aadhaar front' : 'Aadhaar back', children: [
+    for (final (k, t, ic) in [
+      ('cam', 'Camera', Icons.photo_camera_outlined),
+      ('up', 'Upload photo', Icons.image_outlined),
+      ('pdf', 'Upload PDF', Icons.picture_as_pdf_outlined),
+      if (has) ('del', 'Remove', Icons.delete_outline_rounded),
+    ])
+      Builder(
+        builder: (c) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(ic, color: k == 'del' ? _red : C.nv),
+          title: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: k == 'del' ? _red : C.ink)),
+          onTap: () => Navigator.pop(c, k),
+        ),
+      ),
+  ]);
+  if (how == null || !context.mounted) return null;
+  if (how == 'del') return {};
+  if (how != 'pdf') {
+    final p = await pickPhoto(context, how == 'cam' ? ImageSource.camera : ImageSource.gallery, ratio: _cardRatio, width: 1300);
+    return p == null ? null : {side: p};
+  }
+  try {
+    final f = await fs.openFile(acceptedTypeGroups: [
+      const fs.XTypeGroup(label: 'PDF', extensions: ['pdf'], mimeTypes: ['application/pdf'])
+    ]);
+    if (f == null) return null;
+    final pages = <Uint8List>[];
+    await for (final p in Printing.raster(await f.readAsBytes(), dpi: 170)) {
+      // paper is white; without it the empty parts of the page become black
+      final i = img.decodePng(await p.toPng())!, w = img.Image(width: i.width, height: i.height)..clear(img.ColorRgb8(255, 255, 255));
+      img.compositeImage(w, i);
+      pages.add(Uint8List.fromList(img.encodeJpg(w.width > 1500 ? img.copyResize(w, width: 1500) : w, quality: 86)));
+      if (pages.length == 2) break;
+    }
+    if (pages.length == 2) return {'f': pages[0], 'b': pages[1]};
+    if (pages.length == 1) return {side: pages[0]};
+  } catch (_) {}
+  if (context.mounted) toast(context, 'This PDF did not open. If it has a password, use the camera.');
+  return null;
+}
+
+class CardSide extends StatelessWidget {
+  final String label;
+  final Uint8List? jpg; // chosen now
+  final (String, String)? from; // on the server
+  final VoidCallback onTap;
+  const CardSide(this.label, {super.key, this.jpg, this.from, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Aadhaar $label',
+        child: AspectRatio(
+          aspectRatio: 1 / _cardRatio,
+          child: Material(
+            color: const Color(0xFFF4F7FC),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFC9D2DE), width: 1.2)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: jpg != null
+                  ? Image.memory(jpg!, fit: BoxFit.contain)
+                  : from != null
+                      ? CloudCard(from!.$1, from!.$2)
+                      : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const Icon(Icons.add_a_photo_outlined, size: 25, color: C.nv),
+                          const SizedBox(height: 6),
+                          Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.nv)),
+                        ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// One side, read from the server when it is looked at.
+class CloudCard extends StatefulWidget {
+  final String id, side;
+  const CloudCard(this.id, this.side, {super.key});
+  @override
+  State<CloudCard> createState() => _CloudCardState();
+}
+
+class _CloudCardState extends State<CloudCard> {
+  late final get = cloud.card(widget.id, widget.side);
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: get,
+        builder: (_, s) => s.hasData
+            ? Image.memory(s.data!, fit: BoxFit.contain)
+            : Center(
+                child: s.hasError
+                    ? const Text('No internet', style: TextStyle(fontSize: 13.5, color: Color(0xFF475569)))
+                    : const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.6, color: C.nv))),
+      );
+}
+
+class CardPage extends StatelessWidget {
+  final Worker w;
+  const CardPage(this.w, {super.key});
+  @override
+  Widget build(BuildContext context) => BluePage(title: 'Aadhaar card', sub: w.name, children: [
+        for (final k in w.card.split(''))
+          Panel(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(k == 'f' ? 'Front' : 'Back', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.nv)),
+              const SizedBox(height: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 190),
+                child: InteractiveViewer(maxScale: 5, child: CloudCard(w.id, k)),
+              ),
+            ]),
+          ),
+      ]);
 }
 
 Widget _tf(TextEditingController c, String l, {TextInputType? kb, bool num = false, TextCapitalization cap = TextCapitalization.none}) =>

@@ -704,7 +704,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     await t.runAsync(() async {
       for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
-        await precacheImage(x.image, t.element(find.byType(MaterialApp)));
+        await precacheImage(x.image, t.element(find.byType(MaterialApp)), onError: (_, __) {});
       }
     });
     await shot(t, 'h1_home');
@@ -879,7 +879,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       await t.runAsync(() async {
         for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
-          await precacheImage(x.image, t.element(find.byType(MaterialApp)));
+          await precacheImage(x.image, t.element(find.byType(MaterialApp)), onError: (_, __) {});
         }
       });
       await t.pump(const Duration(milliseconds: 300));
@@ -1030,6 +1030,18 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'w4_add');
     expect(find.text('Address · optional'), findsOneWidget);
+    await t.drag(find.text('Monthly salary (₹)').last, const Offset(0, -500));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'w5_card');
+    await t.tap(find.text('Front'));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'w6_how');
+    await show(PhotoAdjustPage(im.decodeImage(jpg)!), 'w7_adjust');
+    await t.tap(find.byTooltip('Turn'));
+    await t.pump(const Duration(milliseconds: 500));
+    cloud.fake = (p, b) async => {'b': jpg};
+    await show(CardPage(Worker(id: 'x', name: 'Suresh', card: 'fb')), 'w8_view');
+    expect(Worker.fromJson(Worker(id: 'x', card: 'fb', addr: 'Kavali').toJson()).card, 'fb');
     ws.list = [];
     Track.i.on = null;
     Track.i.trips = [];
