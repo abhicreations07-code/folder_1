@@ -106,7 +106,7 @@ class _BillRowState extends State<BillRow> {
       ),
     ]);
     Widget line(String l, String v, Color c, [String day = '']) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(children: [
             // the signs and the amounts stand exactly under each other
             SizedBox(width: 72, child: Text(l, style: const TextStyle(fontSize: 14, color: C.ink))),
