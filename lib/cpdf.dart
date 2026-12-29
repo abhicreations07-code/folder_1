@@ -201,13 +201,14 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
 /// KAVALI MUNICIPALITY as Kavali Municipality.
 String _words(String s) => s.toLowerCase().replaceAllMapped(RegExp(r'(^|\s)([a-z])'), (m) => '${m[1]}${m[2]!.toUpperCase()}');
 
-/// The second look: open, without a grid. Rounded parts, a number in a ring, the total in a black band.
+/// The second look: open, without a grid, in deep blue with a little gold.
 Future<Uint8List> _second(Map e) async {
   String v(String k, String other) => '${e[k] ?? ''}'.trim().isEmpty ? other : '${e[k]}'.trim();
   final town = v('town', 'KAVALI MUNICIPALITY'), nice = _words(town);
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final hair = pw.BorderSide(width: .6, color: PdfColor.fromHex('#C9C9C9'));
+  final navy = PdfColor.fromHex('#0F2A78'), gold = PdfColor.fromHex('#C99A2E');
+  final hair = pw.BorderSide(width: .6, color: PdfColor.fromHex('#CBD5E8'));
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
   pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
 
@@ -223,9 +224,9 @@ Future<Uint8List> _second(Map e) async {
               child: c[i]),
       ]));
 
-  final head = await _txt(town, 330, size: 21, c: _dark, f: _x);
-  final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), 330, size: 10.4, bold: true, ls: .6);
-  final name = await _txt('${e['name'] ?? ''}'.trim(), _w - 40, size: 11.4, bold: true);
+  final head = await _txt(town, _w - 20, size: 23, c: navy, f: _x, mid: true, ls: .4);
+  final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 11, bold: true, ls: 1.1, mid: true);
+  final name = await _txt('${e['name'] ?? ''}'.trim(), _w - 116, size: 10.9, bold: true);
   final rows = <pw.Widget>[];
   for (final (i, x) in items.indexed) {
     final l = '${x['l'] ?? ''}'.trim(), b = '${x['w'] ?? ''}'.trim();
@@ -237,8 +238,8 @@ Future<Uint8List> _second(Map e) async {
             width: 21,
             height: 21,
             alignment: pw.Alignment.center,
-            decoration: pw.BoxDecoration(shape: pw.BoxShape.circle, border: pw.Border.all(width: .9, color: _dark)),
-            child: t('${i + 1}', bold: true, size: 8.8)),
+            decoration: pw.BoxDecoration(shape: pw.BoxShape.circle, border: pw.Border.all(width: .9, color: navy)),
+            child: t('${i + 1}', bold: true, c: navy, size: 8.8)),
         await _txt('${x['d'] ?? ''}'.trim(), w[1] - 8, size: 10),
         fit('${pct('${x['a'] ?? 1}')} x ${pct('${x['q'] ?? 1}')}'),
         fit(l.isEmpty && b.isEmpty ? '-' : '${feet(l)} x ${feet(b)}'),
@@ -252,7 +253,7 @@ Future<Uint8List> _second(Map e) async {
     signs.add(pw.SizedBox(
         width: 176,
         child: pw.Column(children: [
-          pw.Container(width: 150, height: .9, color: _dark),
+          pw.Container(width: 150, height: .9, color: navy),
           pw.SizedBox(height: 6),
           await _txt(v(k, d), 170, size: 10.2, bold: true, mid: true),
           pw.SizedBox(height: 2),
@@ -261,13 +262,13 @@ Future<Uint8List> _second(Map e) async {
   }
   pw.Widget day(String l, String d) => pw.Expanded(
         child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-          t(l, bold: true, size: 9.6),
+          t(l, bold: true, c: navy, size: 9.8),
           pw.SizedBox(width: 8),
           pw.Expanded(
               child: pw.Container(
                   height: 17,
                   alignment: pw.Alignment.centerLeft,
-                  decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .8, color: _dark))),
+                  decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .8, color: PdfColor.fromHex('#8FA0C4')))),
                   child: d.isEmpty ? null : t(fmtD(d), size: 10))),
           pw.SizedBox(width: 18),
         ]),
@@ -281,33 +282,23 @@ Future<Uint8List> _second(Map e) async {
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 46, (595.28 - _w) / 2, 40),
     build: (_) => [
-      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-        pw.Container(width: 5, height: 44, color: _dark),
-        pw.SizedBox(width: 13),
-        pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [head, pw.SizedBox(height: 6), title])),
-        pw.Container(
-            padding: const pw.EdgeInsets.fromLTRB(18, 9, 18, 9),
-            decoration: pw.BoxDecoration(color: _dark, borderRadius: pw.BorderRadius.circular(9)),
-            child: t('ESTIMATE', bold: true, c: PdfColors.white, size: 11.5)),
-      ]),
+      pw.Center(child: head),
+      pw.SizedBox(height: 7),
+      pw.Center(child: title),
+      pw.SizedBox(height: 11),
+      pw.Center(child: pw.Container(width: 64, height: 2, color: gold)),
       pw.SizedBox(height: 20),
-      pw.Container(
-        width: _w,
-        padding: const pw.EdgeInsets.fromLTRB(18, 14, 18, 15),
-        decoration: pw.BoxDecoration(color: PdfColor.fromHex('#F4F4F4'), borderRadius: pw.BorderRadius.circular(12)),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          t('Name of the Work', bold: true, size: 9.6),
-          pw.SizedBox(height: 5),
-          name,
-          pw.SizedBox(height: 9),
-          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [day('From', from), day('To', to), t('in $nice', size: 9.6)]),
-        ]),
-      ),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.SizedBox(width: 112, child: t('Name of the Work', bold: true, c: navy, size: 10.9)),
+        pw.Expanded(child: name),
+      ]),
+      pw.SizedBox(height: 12),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [day('From', from), day('To', to), t('in $nice', size: 9.6)]),
       pw.SizedBox(height: 18),
       pw.Container(
         width: _w,
-        decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(width: 1.4, color: _dark), bottom: pw.BorderSide(width: 1.4, color: _dark))),
-        child: line([for (final x in ['Sl.No', 'Description of work', 'No', 'Sizes  L x W', 'Est. Cost', 'Lakhs Amount']) fit(x, bold: true, size: 9.2)], v: 8),
+        decoration: pw.BoxDecoration(color: navy, borderRadius: pw.BorderRadius.circular(7)),
+        child: line([for (final x in ['Sl.No', 'Description of work', 'No', 'Sizes  L x W', 'Est. Cost', 'Lakhs Amount']) fit(x, bold: true, c: PdfColors.white, size: 9.2)], v: 9),
       ),
       ...rows,
       pw.Inseparable(
@@ -321,7 +312,7 @@ Future<Uint8List> _second(Map e) async {
               pw.SizedBox(height: 6),
               pw.Container(
                 padding: const pw.EdgeInsets.fromLTRB(14, 10, 10, 10),
-                decoration: pw.BoxDecoration(color: _dark, borderRadius: pw.BorderRadius.circular(9)),
+                decoration: pw.BoxDecoration(color: navy, borderRadius: pw.BorderRadius.circular(9)),
                 child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
                   t('Total Amount in Rs.', bold: true, c: PdfColors.white, size: 10.6),
                   t(_rs(estTotal(e)), bold: true, c: PdfColors.white, size: 14.5),
