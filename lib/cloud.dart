@@ -187,7 +187,7 @@ class Cloud extends ChangeNotifier {
 
   // ---- logins ----
   Future<void> ownerSetup(String code, String email, String pw) async =>
-      _keep(await api('POST', '/owner/setup', {'code': code, 'email': email, 'password': pw}));
+      _swap(await api('POST', '/owner/setup', {'code': code, 'email': email, 'password': pw}));
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
   /// Owner or staff: the email says who it is.

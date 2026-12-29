@@ -937,7 +937,12 @@ void main() {
     cloud.fake = (p, b) async => p == '/open' ? {'owner': true} : {};
     await show(const HelloPage(), 'n0_hello');
     expect(find.text('Face Attendance'), findsOneWidget);
-    expect(find.textContaining('Register', findRichText: true), findsWidgets);
+    expect(find.text('Registration'), findsOneWidget);
+    await tapT(t, 'Owner');
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Shop code'), findsOneWidget); // without it nobody becomes the owner
+    await shot(t, 'n0_owner');
     await show(const LoginPage(), 'n1_login');
     await tapT(t, 'Forgot password?');
     await t.pump(const Duration(seconds: 1));
