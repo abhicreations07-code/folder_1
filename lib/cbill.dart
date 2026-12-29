@@ -25,29 +25,11 @@ const cSecs = [
   CSec('mbook', 'M Book', 'M Book', 'Measurements', Icons.menu_book_outlined, Color(0xFF14B8A6), Color(0xFF0F6B63)),
 ];
 
-const _g1 = Color(0xFF11824A), _g2 = Color(0xFF075C33), _g3 = Color(0xFF032A18), _gold = Color(0xFFFFD978);
+const _gold = Color(0xFFFFD978);
 const cStates = ['Pending', 'Bill given', 'Money received'];
 
 List<Map<String, dynamic>> cWorks([String? sec]) => [for (final e in bz.of('cbill')) if (sec == null || e['sec'] == sec) e];
 double _amt(Iterable<Map> l) => l.fold(0.0, (s, e) => s + numOf('${e['amt'] ?? ''}'));
-
-/// Thin rings, as on the opening page.
-class _Rings extends CustomPainter {
-  const _Rings();
-  @override
-  void paint(Canvas c, Size z) {
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..color = const Color(0x1FFFE29A);
-    for (final r in [38.0, 66.0, 96.0, 128.0, 162.0]) {
-      c.drawCircle(Offset(z.width - 6, z.height * .1), r, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Rings o) => false;
-}
 
 const _town = 'కావలి మున్సిపాలిటీ';
 
@@ -150,27 +132,6 @@ class CBillHome extends StatelessWidget {
       );
 }
 
-/// The blue top of its pages.
-class _Top extends StatelessWidget {
-  final Widget child;
-  const _Top({required this.child});
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3FA8), Color(0xFF0F2A78), Color(0xFF051238)]),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: CustomPaint(
-          painter: const _Rings(),
-          child: SafeArea(
-            bottom: false,
-            child: Padding(padding: const EdgeInsets.fromLTRB(6, 6, 16, 20), child: child),
-          ),
-        ),
-      );
-}
-
 const _light = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark);
 Widget _back(BuildContext c) =>
     IconButton(tooltip: 'Back', onPressed: () => Navigator.maybePop(c), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white));
@@ -225,7 +186,7 @@ class _CBillPageState extends State<CBillPage> {
               FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(s.name, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Row(children: [
                 Text(n == 1 ? '1 work' : '$n works', style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
                 const SizedBox(width: 6),
@@ -253,7 +214,7 @@ class _CBillPageState extends State<CBillPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Color(0x260B2A6B), blurRadius: 20, offset: Offset(0, 8))],
+        boxShadow: const [BoxShadow(color: Color(0x170B2A6B), blurRadius: 10, offset: Offset(0, 3))],
       ),
       child: Row(children: [
         Expanded(
@@ -324,14 +285,13 @@ class _CBillPageState extends State<CBillPage> {
               final up = MediaQuery.viewPaddingOf(context).top, down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = up + 72 + moneyH + 14 + 42;
+              final head = up + 72 + moneyH + 63;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(124.0, 160.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 Stack(children: [
                   Container(
-                    height: up + 72 + moneyH / 2,
-                    decoration: const BoxDecoration(
-                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3FA8), Color(0xFF0F2A78), Color(0xFF051238)])),
+                    height: up + 68 + 46,
+                    color: const Color(0xFF0F2A78),
                   ),
                   Padding(
                     padding: EdgeInsets.only(top: up + 6),
@@ -342,7 +302,7 @@ class _CBillPageState extends State<CBillPage> {
                           const SizedBox(width: 6),
                           _back(context),
                           const SizedBox(width: 4),
-                          const Text('C BILL-Work', style: TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
+                          const Text('C BILL-Work', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
                         ]),
                       ),
                       const SizedBox(height: 6),
@@ -351,7 +311,7 @@ class _CBillPageState extends State<CBillPage> {
                   ),
                 ]),
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(18, 16, 16, 10),
+                  padding: EdgeInsets.fromLTRB(18, 28, 16, 12),
                   child: Text('Categories', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink)),
                 ),
                 for (var i = 0; i < cSecs.length; i += 2)
@@ -388,27 +348,18 @@ class CWorksPage extends StatelessWidget {
             builder: (_, __) {
               final l = cWorks(s.key), got = _amt(l.where((e) => e['st'] == cStates[2]));
               return ListView(padding: EdgeInsets.zero, children: [
-                _Top(
-                  child: Row(children: [
-                    _back(context),
-                    const SizedBox(width: 2),
-                    Container(
-                      width: 48,
-                      height: 48,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                      child: s.pic(),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(s.name, style: const TextStyle(fontSize: 19.5, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white))),
-                        const Text(_town, style: TextStyle(fontSize: 13, height: 1.35, color: _gold)),
-                      ]),
-                    ),
-                  ]),
+                Container(
+                  color: const Color(0xFF0F2A78),
+                  padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top),
+                  child: SizedBox(
+                    height: 60,
+                    child: Row(children: [
+                      const SizedBox(width: 6),
+                      _back(context),
+                      const SizedBox(width: 4),
+                      Text(s.name, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
+                    ]),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 110),
