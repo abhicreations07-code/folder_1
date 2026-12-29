@@ -191,7 +191,7 @@ class FaceScanPage extends StatefulWidget {
 }
 
 class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat();
+  late final AnimationController sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..repeat();
   bool ok = false; // the scan is complete
   CameraController? cam;
   final det = FaceDetector(
@@ -203,8 +203,9 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
   double part = 0; // how much of the ring is green
   int step = 0, bad = 0; // [bad]: pictures in a row that could not be read
   final seen = Stopwatch(), none = Stopwatch(); // since a face is there; since there is none
-  final held = Stopwatch(); // how long the face was looked at: the light goes round three times, then it is taken
-  static const _long = 3000;
+  final held = Stopwatch(); // how long the face was looked at: the light goes round for ten seconds, then it is taken
+  static const _long = 10000;
+  int read = 0; // how often the face was read during that time
   bool moved = false;
   Timer? _late;
   final emb = <List<double>>[];
@@ -308,7 +309,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       ));
       if (!mounted || done) return;
       bad = 0;
-      final base = widget.register ? min(.97, held.elapsedMilliseconds / _long) : 0.0;
+      final base = min(.97, held.elapsedMilliseconds / _long);
       if (faces.isEmpty) {
         seen
           ..stop()
@@ -341,11 +342,17 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     }
   }
 
-  void _lost(String s, double p) {
+  final gone = Stopwatch();
+
+  /// The face went away. For a moment that only pauses the ten seconds; longer, or [other] person, and it begins again.
+  void _lost(String s, double p, [bool other = false]) {
     held.stop();
-    if (!widget.register) {
+    gone.start();
+    if (!widget.register && (other || gone.elapsedMilliseconds > 1500)) {
       held.reset();
       moved = false;
+      read = 0;
+      asked = null;
       sum = null;
       openMost = 0;
       openLeast = 1;
@@ -368,6 +375,9 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       return _tell('Look straight', p());
     }
     held.start();
+    gone
+      ..stop()
+      ..reset();
     // one picture in every round, so that the last ones are calm and clear
     if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Scanning', p());
     if (shut && seen.elapsedMilliseconds < _long + 2500) return _tell('Open your eyes', p());
@@ -403,12 +413,23 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     yawMin = min(yawMin, yaw);
     yawMax = max(yawMax, yaw);
     held.start();
+    gone
+      ..stop()
+      ..reset();
     final p = min(.97, held.elapsedMilliseconds / _long);
     if (sum == null) {
       if (yaw.abs() > 20 || (eyes < .4 && seen.elapsedMilliseconds < 1200)) return _tell('Look at the camera', p * .3);
       sum = FaceNet.of(f, mk);
-      if (widget.find != null) asked = _ask(sum!);
+      read = 1;
       return _tell('Blink once', p);
+    }
+    // Read again every two seconds: many readings together know a person far better than one.
+    if (read < 5 && held.elapsedMilliseconds > read * 1900 && yaw.abs() < 16 && !(eyes < .5 && openMost > .55)) {
+      final e = FaceNet.of(f, mk);
+      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0, true); // somebody else came in
+      sum = FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] * read + e[i]]);
+      read++;
+      if (read == 5 && widget.find != null) asked = _ask(sum!); // the name is there when the ten seconds are over
     }
     if (!moved && (openMost - openLeast > .4 || yawMax - yawMin > 8)) {
       moved = true;
@@ -417,11 +438,12 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (moved) {
       // the light finishes its rounds; then a calm picture with open eyes, looking at the camera
       if (held.elapsedMilliseconds < _long) return _tell('Scanning', p);
+      if (widget.find != null) asked ??= _ask(sum!);
       if (held.elapsedMilliseconds < _long + 2500 && ((eyes < .5 && openMost > .55) || yaw.abs() > 14)) return _tell('Look at the camera', p);
       if (yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0); // somebody else came in
-      emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] + e[i]]));
+      if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0, true); // somebody else came in
+      emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] * read + e[i]]));
       photos.add(_photo(f, face.boundingBox)); // only shown on this page
       _finish();
       return;

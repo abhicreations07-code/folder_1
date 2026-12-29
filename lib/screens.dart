@@ -1492,6 +1492,27 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 const SizedBox(width: 8),
                 const Text('Profile', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colors.white)),
+                const Spacer(),
+                // always in sight, not only at the end of the page
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => cloud.owner
+                        ? signOutAsk(context)
+                        : Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage())),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 9, 15, 9),
+                      child: Row(children: [
+                        Icon(cloud.owner ? Icons.logout_rounded : Icons.login_rounded, size: 19, color: cloud.owner ? C.red : C.nv),
+                        const SizedBox(width: 7),
+                        Text(cloud.owner ? 'Logout' : 'Login',
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: cloud.owner ? C.red : C.nv)),
+                      ]),
+                    ),
+                  ),
+                ),
               ]),
             ),
             const SizedBox(height: 8),
