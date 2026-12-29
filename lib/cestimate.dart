@@ -493,7 +493,6 @@ class EstimateView extends StatefulWidget {
 class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView> {
   late Map<String, dynamic> e = _asEstimate(widget.e, '${widget.e['sec'] ?? ''}');
   List<Uint8List>? pages;
-  late int look = numOf(e['look'] ?? 1).round() == 2 ? 2 : 1; // which of the two looks
   int paper = 0; // Estimate, C Bill, Office File
   bool bad = false;
 
@@ -505,11 +504,11 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
 
   Future<void> _make() async {
     try {
-      final was = (look, paper), pdf = await _pdfOf(''), l = <Uint8List>[];
+      final was = paper, pdf = await _pdfOf(''), l = <Uint8List>[];
       await for (final p in Printing.raster(pdf, dpi: 200)) {
         l.add(await p.toPng());
       }
-      if (mounted && was == (look, paper)) setState(() => pages = l);
+      if (mounted && was == paper) setState(() => pages = l);
     } catch (_) {
       if (mounted) setState(() => bad = true);
     }
@@ -517,9 +516,9 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
 
   @override
   Future<Uint8List> _pdfOf(String kind) => switch (paper) {
-        1 => buildCBillPdf(e, style: look),
-        2 => buildNotePdf(e, style: look),
-        _ => buildEstimatePdf(e, style: look),
+        1 => buildCBillPdf(e, style: 2),
+        2 => buildNotePdf(e, style: 2),
+        _ => buildEstimatePdf(e, style: 2),
       };
 
   /// The other papers of the same work.
@@ -530,22 +529,6 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
       pages = null;
       bad = false;
     });
-    _make();
-  }
-
-  /// The other look; a saved bill remembers it.
-  void _pick(int i) {
-    if (look == i + 1) return;
-    setState(() {
-      look = i + 1;
-      pages = null;
-      bad = false;
-    });
-    e['look'] = look;
-    if (!widget.look) {
-      final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
-      if (n != null) bz.put('cbill', {...n, 'look': look});
-    }
     _make();
   }
 
@@ -598,11 +581,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           ],
         ),
         body: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Column(children: [
-                Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn),
-                const SizedBox(height: 8),
-                Segments(const ['Model 1', 'Model 2'], look - 1, _pick),
-              ])),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn)),
           Expanded(
             child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
