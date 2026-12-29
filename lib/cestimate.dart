@@ -18,6 +18,8 @@ Map<String, dynamic> _asEstimate(Map<String, dynamic>? old, String sec) {
   return e;
 }
 
+String _money(double v) => v == v.roundToDouble() ? inrC(v) : '${inrC(v.truncateToDouble())}.${v.toStringAsFixed(2).split('.').last}';
+
 /// A new estimate, or changing one: everything that stands on the paper can be typed here.
 class EstimatePage extends StatefulWidget {
   final Map<String, dynamic>? old;
@@ -266,9 +268,9 @@ class _EstimatePageState extends State<EstimatePage> {
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: _date('From · optional', 'from')),
+              Expanded(child: _date('From', 'from')),
               const SizedBox(width: 10),
-              Expanded(child: _date('To · optional', 'to')),
+              Expanded(child: _date('To', 'to')),
             ]),
           ]),
           for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
@@ -293,16 +295,16 @@ class _EstimatePageState extends State<EstimatePage> {
               const SizedBox(width: 12),
               SizedBox(width: 74, child: _f(_c['gst']!, '%', num: true)),
               const Spacer(),
-              Text(plain(estGst(v)) == '0' ? '₹0' : '₹${plain(estGst(v))}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
+              Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
             ]),
             const Divider(height: 20, color: C.line),
-            _sum('Total Amount', '₹${plain(estTotal(v))}', big: true),
+            _sum('Total Amount', _money(estTotal(v)), big: true),
           ]),
           _box([
             Row(children: [
               Expanded(child: _date('Bill date', 'd', clear: false)),
               const SizedBox(width: 10),
-              Expanded(child: _f(_c['no']!, 'Bill No · optional')),
+              Expanded(child: _f(_c['no']!, 'Bill No')),
             ]),
             const SizedBox(height: 12),
             _drop('Status', '${e['st']}', cStates, (x) => e['st'] = x),

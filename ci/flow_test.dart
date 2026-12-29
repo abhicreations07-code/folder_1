@@ -924,7 +924,7 @@ void main() {
     t.view.physicalSize = const Size(1080, 4200);
     await t.pump();
     await shot(t, 'c5_form');
-    expect(find.text('₹56700'), findsOneWidget);
+    expect(find.text('₹56,700'), findsOneWidget);
     t.view.physicalSize = const Size(1080, 2400);
     await t.pump();
     await tapT(t, 'Save');

@@ -62,7 +62,7 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
   const line = pw.BorderSide(width: 1.1);
   pw.Widget cell(pw.Widget c, {double h = 0, double v = 1.2, bool left = false}) => pw.Container(
       constraints: pw.BoxConstraints(minHeight: h),
-      padding: pw.EdgeInsets.symmetric(horizontal: left ? 1.6 : 1, vertical: v),
+      padding: pw.EdgeInsets.fromLTRB(left ? 1.6 : 1, v, left ? 7 : 1, v),
       alignment: left ? pw.Alignment.centerLeft : pw.Alignment.center,
       child: c);
   // one table under the other; every one closes itself at the bottom, only the first also at the top
@@ -77,10 +77,10 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
   const dots = '..............................';
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final name = await txt('Name of the Work: ${'${e['name'] ?? ''}'.trim()}', _w - 14, bold: true, mid: true);
-  final span = await txt('from ${from.isEmpty ? dots : fmtD(from)} to ${to.isEmpty ? '$dots.........' : fmtD(to)} in $nice', _w - 14, bold: true, mid: true);
-  final head = await txt(town, _w - 10, size: 15.5, bold: true, mid: true), title = await txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 10, size: 14, bold: true, mid: true);
-  final what = [for (final i in items) await txt('${i['d'] ?? ''}'.trim(), _cols[1] - 4)];
+  final name = await txt('Name of the Work: ${'${e['name'] ?? ''}'.trim()}', _w - 12, size: 12.4, bold: true, mid: true);
+  final span = await txt('from ${from.isEmpty ? dots : fmtD(from)} to ${to.isEmpty ? '$dots.........' : fmtD(to)} in $nice', _w - 12, size: 12.4, bold: true, mid: true);
+  final head = await txt(town, _w - 10, size: 16, bold: true, mid: true), title = await txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 10, size: 14, bold: true, mid: true);
+  final what = [for (final i in items) await txt('${i['d'] ?? ''}'.trim(), _cols[1] - 9)];
   final signs = <pw.Widget>[];
   for (final (k, d) in [('s1', 'Sanitary Inspector'), ('s2', 'Commissioner')]) {
     signs.add(pw.Column(children: [await txt(v(k, d), 170, mid: true), pw.SizedBox(height: 1.5), await txt(nice, 170, mid: true)]));
@@ -93,6 +93,8 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB(50, 54, 595.28 - 50 - _w, 40),
+    // a table that goes on to the next page is closed there at the top too
+    header: (c) => c.pageNumber > 1 ? pw.Container(width: _w, height: 1.1, color: PdfColors.black) : pw.SizedBox(),
     build: (_) => [
       rows([_w], [
         [cell(head, h: 20)],

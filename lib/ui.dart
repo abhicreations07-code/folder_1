@@ -93,6 +93,7 @@ class _UnderBarState extends State<UnderBar> {
           ),
         ),
         widget.child ?? const ColoredBox(color: Color(0xFF0F2A78)),
+        if (widget.child == null) const Positioned(left: 0, right: 0, bottom: -1, height: 2, child: ColoredBox(color: Color(0xFF0F2A78))), // no seam
       ]);
 }
 
