@@ -802,7 +802,8 @@ void main() {
     t.view.physicalSize = const Size(1080, 4560);
     t.view.devicePixelRatio = 2.75;
     debugDisableShadows = false;
-    app0.firstOpenToday = false; // no welcome box over the page
+    app0.firstOpenToday = false;
+    app0.welcomeOn = false; // no welcome box over the page
     final d = todayStr();
     await t.runAsync(() async {
       await Store.i.clearAll();

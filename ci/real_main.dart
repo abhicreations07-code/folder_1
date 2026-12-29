@@ -37,6 +37,7 @@ Future<void> main() async {
 }
 
 bool firstOpenToday = true;
+bool welcomeOn = true; // a page test switches the box off
 
 class ManirajApp extends StatelessWidget {
   const ManirajApp({super.key});
@@ -288,9 +289,9 @@ class _ShellState extends State<Shell> {
           await Future.delayed(const Duration(milliseconds: 100));
         }
         await Future.delayed(const Duration(milliseconds: 300));
-        if (mounted && !reminded && firstOpenToday) {
+        if (mounted && !reminded && welcomeOn) {
           reminded = true;
-          welcomePopup(context);
+          welcomePopup(context, speak: firstOpenToday); // at every opening; spoken only at the first one of the day
         }
         _today();
         Notify.init();
@@ -448,7 +449,7 @@ class _ShellState extends State<Shell> {
                     onTap: () => openEditor(context),
                     child: const Align(
                       alignment: Alignment.bottomCenter,
-                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New bill', style: _navName)),
+                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New Bill', style: _navName)),
                     ),
                   ),
                 ),

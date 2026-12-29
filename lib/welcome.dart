@@ -110,13 +110,13 @@ List<_Line> _lines() {
   return l;
 }
 
-Future<void> welcomePopup(BuildContext context) => showGeneralDialog(
+Future<void> welcomePopup(BuildContext context, {bool speak = true}) => showGeneralDialog(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'welcome',
       barrierColor: const Color(0x8C0A142D),
       transitionDuration: const Duration(milliseconds: 320),
-      pageBuilder: (_, __, ___) => const _Welcome(),
+      pageBuilder: (_, __, ___) => _Welcome(speak),
       transitionBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: .92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: child),
@@ -124,7 +124,8 @@ Future<void> welcomePopup(BuildContext context) => showGeneralDialog(
     );
 
 class _Welcome extends StatefulWidget {
-  const _Welcome();
+  final bool speak;
+  const _Welcome(this.speak);
   @override
   State<_Welcome> createState() => _WelcomeState();
 }
@@ -139,7 +140,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   @override
   void initState() {
     super.initState();
-    _run();
+    widget.speak ? _run() : cur = lines.length;
   }
 
   Future<void> _setup() => setupTts(tts);

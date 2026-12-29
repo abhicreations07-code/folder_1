@@ -163,7 +163,7 @@ class _HomeTabState extends State<HomeTab> {
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: C.ink)),
+                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700, color: C.v)),
                               const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                             ])),
                           ),
