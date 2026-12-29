@@ -174,11 +174,18 @@ class HelloPage extends StatefulWidget {
 
 class _HelloPageState extends State<HelloPage> {
   bool busy = false;
+  bool noOwner = false;
 
   @override
   void initState() {
     super.initState();
     AutoLock.i.shut = true; // nothing is open yet, so there is nothing to lock
+    // the owner's registration shows only while the shop has no owner, and never on a staff member's phone
+    if (!kIsWeb && cloud.role != 'staff') {
+      cloud.api('GET', '/open').then((r) {
+        if (mounted) setState(() => noOwner = r['owner'] == false);
+      }, onError: (_) {});
+    }
   }
 
   @override
@@ -335,7 +342,7 @@ class _HelloPageState extends State<HelloPage> {
                     Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
                     SizedBox(height: 28 + x * .9),
                     Row(children: [
-                      _big(186 + x * 1.2, 'Login', 'Owner, staff', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
+                      _big(186 + x * 1.2, 'Login', 'Email or face', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
                       const SizedBox(width: 14),
                       _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
                     ]),
@@ -367,8 +374,10 @@ class _HelloPageState extends State<HelloPage> {
                           child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
                         ),
                         Row(children: [
-                          _reg('Owner', Icons.workspace_premium_outlined, const Color(0xFF6D28D9), const Color(0xFFF0E9FD), () => _signUp(true)),
-                          const SizedBox(width: 10),
+                          if (noOwner || cloud.owner) ...[
+                            _reg('Owner', Icons.workspace_premium_outlined, const Color(0xFF6D28D9), const Color(0xFFF0E9FD), () => _signUp(true)),
+                            const SizedBox(width: 10),
+                          ],
                           _reg('Staff', Icons.badge_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => _signUp(false)),
                         ]),
                       ]),
@@ -494,7 +503,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               for (final (t, ic, p) in [
                 ('Staff: with my face', Icons.face_outlined, ForgotPage(email: email.text.trim()) as Widget),
-                ('Owner: with my face', Icons.workspace_premium_outlined, const OwnerPage(forgot: true)),
+                if (cloud.role != 'staff') ('Owner: with my face', Icons.workspace_premium_outlined, const OwnerPage(forgot: true)),
               ])
                 ListTile(
                   leading: Icon(ic, color: C.nv),
