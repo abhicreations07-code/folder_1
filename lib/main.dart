@@ -428,12 +428,12 @@ class _ShellState extends State<Shell> {
         child: GestureDetector(
           onTap: () => openEditor(context),
           child: Container(
-            width: 62,
-            height: 62,
+            width: 55,
+            height: 55,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
-              border: Border.all(color: C.red, width: 2.2),
+              border: Border.all(color: C.red, width: 1.7),
             ),
             padding: const EdgeInsets.all(4),
             child: Container(
@@ -442,7 +442,7 @@ class _ShellState extends State<Shell> {
                 gradient: LinearGradient(
                     begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 31),
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 27),
             ),
           ),
         ),
@@ -456,8 +456,8 @@ class _ShellState extends State<Shell> {
             child: SizedBox(
               height: 71,
               child: Row(children: [
-                _nav(Icons.home_outlined, Icons.home_rounded, 'Home', 0),
-                _nav(Icons.description_outlined, Icons.description_rounded, 'Bills', 1),
+                _nav('', 'Home', 0),
+                _nav('nav_bill', 'Bills', 1),
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -468,8 +468,8 @@ class _ShellState extends State<Shell> {
                     ),
                   ),
                 ),
-                _nav(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Due', 2),
-                _nav(Icons.person_outline_rounded, Icons.person_rounded, 'Profile', 3),
+                _nav('nav_wallet', 'Due', 2),
+                _nav('nav_user', 'Profile', 3),
               ]),
             ),
           ),
@@ -509,14 +509,20 @@ class _ShellState extends State<Shell> {
   static const _navName = TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w400, color: Color(0xFF475569));
 
   /// One place of the bottom bar: the picture and always its name under it.
-  Widget _nav(IconData off, IconData on, String l, int i) {
-    final sel = tab == i;
+  Widget _nav(String pic, String l, int i) {
+    final sel = tab == i, c = sel ? C.nv : const Color(0xFF475569);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => go(i),
         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-          Icon(sel ? on : off, size: 26, color: sel ? C.nv : const Color(0xFF64748B)),
+          // the owner's own pictures
+          SizedBox(
+            height: 26,
+            child: pic.isEmpty
+                ? Icon(sel ? Icons.home_rounded : Icons.home_outlined, size: 27, color: c)
+                : Image.asset('assets/img/$pic.png', width: 23, height: 23, color: c, filterQuality: FilterQuality.medium),
+          ),
           const SizedBox(height: 4),
           Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w500, color: C.nv) : _navName),
           const SizedBox(height: 15),

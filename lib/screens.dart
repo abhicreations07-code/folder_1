@@ -127,7 +127,7 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                           // deep green and red, easy to read on white
                           for (final (dot, words) in [
-                            (const Color(0xFF15803D), 'Received: ${inrC(rec)}'),
+                            (const Color(0xFF116631), 'Received: ${inrC(rec)}'),
                             (const Color(0xFFC81E1E), 'Due: ${inrC(bal)}'),
                           ])
                             Padding(
