@@ -324,7 +324,7 @@ class _EstimatePageState extends State<EstimatePage> {
         if (!did) _leave();
       },
       child: Scaffold(
-        backgroundColor: C.bg,
+        backgroundColor: const Color(0xFFFDFEFF),
         appBar: AppBar(
           flexibleSpace: const UnderBar(),title: Text(widget.old == null ? 'New Bill' : 'Edit Bill', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
           backgroundColor: const Color(0xFF0F2A78),
