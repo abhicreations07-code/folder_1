@@ -755,7 +755,7 @@ class _MonthRowState extends State<_MonthRow> {
                 physics: const TwoStops(),
                 padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SizedBox(width: w * 2 + g, height: h * 2 + g, child: const CBillHome()),
+                  SizedBox(width: w * 2 + g - 34, height: h * 2 + g, child: const CBillHome()),
                   const SizedBox(width: g),
                   SizedBox(
                     width: c.maxWidth,

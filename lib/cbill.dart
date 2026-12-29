@@ -56,29 +56,33 @@ class CBillHome extends StatelessWidget {
                   height: 170,
                   child: Opacity(opacity: .07, child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain))),
               Positioned(
-                right: 22,
-                top: 24,
+                right: 15,
+                top: 17,
+                // white on white: only a soft shadow and a fine blue arrow
                 child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE4EDFD)),
-                  child: const Icon(Icons.arrow_forward_rounded, size: 18, color: Color(0xFF4A90EE)),
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [
+                    BoxShadow(color: Color(0x2E2F6BD8), blurRadius: 12, offset: Offset(0, 4)),
+                    BoxShadow(color: Color(0x140B2A6B), blurRadius: 2, offset: Offset(0, 1)),
+                  ]),
+                  child: const Icon(Icons.chevron_right_rounded, size: 23, color: Color(0xFF3E7BE6)),
                 ),
               ),
               Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 21),
+              padding: const EdgeInsets.fromLTRB(16, 16, 14, 21),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
-                    width: 78,
-                    height: 78,
+                    width: 72,
+                    height: 72,
                     child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                 const SizedBox(height: 7),
                 const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
+                    child: Text('C BILL-Work', style: TextStyle(fontSize: 18.5, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
                 const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(_town, style: TextStyle(fontSize: 13.8, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
+                    child: Text(_town, style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
                 const Spacer(),
                 // a line that fades away towards its end
                 Container(
@@ -97,7 +101,7 @@ class CBillHome extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(inrC(all), style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -.2, color: C.ink))),
+                            child: Text(inrC(all), style: const TextStyle(fontSize: 20, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -.2, color: C.ink))),
                       ),
                       const SizedBox(height: 5),
                       // the same small lines as on the box at the top of the page
@@ -114,7 +118,7 @@ class CBillHome extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: Text(words, style: TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w500, color: c)),
+                                child: Text(words, style: TextStyle(fontSize: 12.8, height: 1.35, fontWeight: FontWeight.w500, color: c)),
                               ),
                             ),
                           ]),
