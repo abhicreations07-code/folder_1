@@ -216,7 +216,7 @@ Future<Uint8List> _second(Map e) async {
   final town = v('town', 'KAVALI MUNICIPALITY'), nice = _words(town);
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final navy = PdfColor.fromHex('#0B2A6B');
+  final sky = PdfColor.fromHex('#DCE8F8'); // light blue head, dark letters
   final hair = pw.BorderSide(width: .5, color: _dark); // black and fine
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
   pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
@@ -227,7 +227,7 @@ Future<Uint8List> _second(Map e) async {
         columnWidths: {for (var i = 0; i < w.length; i++) i: pw.FixedColumnWidth(w[i])},
         defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
         border: top
-            ? pw.TableBorder(verticalInside: pw.BorderSide(width: .6, color: PdfColor.fromHex('#5C74A8')))
+            ? pw.TableBorder(left: hair, top: hair, right: hair, bottom: hair, verticalInside: hair)
             : pw.TableBorder(left: hair, right: hair, bottom: hair, verticalInside: hair),
         children: [
           pw.TableRow(children: [
@@ -306,14 +306,18 @@ Future<Uint8List> _second(Map e) async {
       ]),
       pw.SizedBox(height: 12),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [day('From', from), day('To', to), t('in $nice', size: 9.6)]),
-      // the same order as on their own form: the second heading stands right over the items
+      // the same order as on their own form: the second heading is the first row of the box
       pw.SizedBox(height: 22),
-      pw.Center(child: title),
-      pw.SizedBox(height: 11),
       pw.Container(
         width: _w,
-        decoration: pw.BoxDecoration(color: navy),
-        child: line([for (final x in ['Sl.No', 'Description of work', 'No', 'Sizes  L x W', 'Est. Cost', 'Lakhs Amount']) fit(x, bold: true, c: PdfColors.white, size: 9.3)], top: true),
+        padding: const pw.EdgeInsets.symmetric(vertical: 10),
+        decoration: pw.BoxDecoration(border: pw.Border(left: hair, top: hair, right: hair)),
+        child: pw.Center(child: title),
+      ),
+      pw.Container(
+        width: _w,
+        decoration: pw.BoxDecoration(color: sky),
+        child: line([for (final x in ['Sl.No', 'Description of work', 'No', 'Sizes  L x W', 'Est. Cost', 'Lakhs Amount']) fit(x, bold: true, c: _dark, size: 9.3)], top: true),
       ),
       ...rows,
       pw.Inseparable(
