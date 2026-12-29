@@ -195,16 +195,22 @@ class _HelloPageState extends State<HelloPage> {
     super.dispose();
   }
 
-  Future<void> _login() async {
+  /// Somebody registered or signed in on this phone before: the face is the way in.
+  bool get _known => cloud.role != null || cloud.devs.isNotEmpty;
+
+  Future<void> _mail() => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+
+  Future<void> _faceIn() async {
     if (cloud.role == null) {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+      await faceAttendance(context, open: true);
       return;
     }
-    // signed in on this phone: the face opens it, also without internet. Nobody's face is kept here yet: it opens as before.
-    final ok = await AutoLock.i.face() == null || (mounted && await sameFace(context));
+    if (await AutoLock.i.face() == null) return _mail(); // no face kept on this phone yet: email and password
+    // signed in on this phone: the face opens it, also without internet
+    final ok = mounted && await sameFace(context);
     if (!mounted) return;
     if (ok) return goStart(context);
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage())); // the email is the other way in
+    await _mail(); // the other way in
   }
 
   Future<void> _google() async {
@@ -242,7 +248,7 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   /// One of the two square boxes that stand half on the blue.
-  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f) => Expanded(
+  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f, [double tile = 88]) => Expanded(
         child: Container(
           height: h,
           decoration: BoxDecoration(
@@ -260,17 +266,47 @@ class _HelloPageState extends State<HelloPage> {
               onTap: busy ? null : f,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(
-                  width: 88,
-                  height: 88,
+                  width: tile,
+                  height: tile,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(26)),
                   child: sign,
                 ),
                 const SizedBox(height: 14),
                 FittedBox(
-                    child: Text(t, style: const TextStyle(fontSize: 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+                    child: Text(t, style: TextStyle(fontSize: tile > 88 ? 23 : 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
                 const SizedBox(height: 3),
                 Text(sub, style: const TextStyle(fontSize: 13, height: 1.2, color: Color(0xFF526077))),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget _reg(String t, IconData ic, Color c, Color tint, VoidCallback f) => Expanded(
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          elevation: 5,
+          shadowColor: const Color(0x330B2A6B),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: busy ? null : f,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+              child: Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(ic, size: 22, color: c),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)))),
               ]),
             ),
           ),
@@ -346,7 +382,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - 654) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 752 : 654)) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -375,14 +411,25 @@ class _HelloPageState extends State<HelloPage> {
                     const SizedBox(height: 4),
                     Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
                     SizedBox(height: 28 + x * .9),
-                    Row(children: [
-                      _big(186 + x * 1.2, 'Login', 'Email or face', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
-                      const SizedBox(width: 14),
-                      _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
-                    ]),
+                    if (_known) ...[
+                      Row(children: [
+                        _big(214 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
+                      ]),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
+                        const SizedBox(width: 12),
+                        _reg('Attendance', Icons.how_to_reg_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                      ]),
+                    ] else
+                      Row(children: [
+                        _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
+                        const SizedBox(width: 14),
+                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                      ]),
                     SizedBox(height: 24 + x * .6),
                     // nobody is registered on this phone: that comes first
-                    if (cloud.role == null) ...[_panel(), SizedBox(height: 18 + x * .6)],
+                    if (!_known) ...[_panel(), SizedBox(height: 18 + x * .6)],
                     SizedBox(
                       height: 58,
                       child: OutlinedButton(
@@ -400,7 +447,7 @@ class _HelloPageState extends State<HelloPage> {
                         ]),
                       ),
                     ),
-                    if (cloud.role != null) ...[SizedBox(height: 18 + x * .6), _panel()],
+                    if (_known) ...[SizedBox(height: 18 + x * .6), _panel()],
                     SizedBox(height: 8 + x * .4),
                     ListenableBuilder(
                       listenable: Store.i,

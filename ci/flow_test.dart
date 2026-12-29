@@ -1072,9 +1072,10 @@ void main() {
       await t.pump(const Duration(milliseconds: 90));
     }
     expect(find.text('Registration successful'), findsOneWidget);
-    expect(find.text('Face Attendance'), findsOneWidget);
+    expect(find.text('Face login'), findsOneWidget); // now the face is the big one
     await shot(t, 'n0_ok');
     await t.pump(const Duration(seconds: 3));
+    await shot(t, 'n0_face_in');
     cloud.role = null;
     await show(const CreateIdPage(), 'n0_staff');
     expect(find.text('Next: face'), findsOneWidget);
