@@ -102,17 +102,22 @@ class CBillHome extends StatelessWidget {
                   builder: (_, __) {
                     final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
                     return Column(children: [
-                      for (final (t, v, c) in [('Total', all, C.ink), ('Received', got, C.ok), ('Balance', all - got, const Color(0xFFB91C1C))])
+                      // the same small lines as on the box at the top of the page
+                      for (final (c, words) in [
+                        (const Color(0xFF0F2A78), 'Total: ${inrC(all)}'),
+                        (const Color(0xFF116631), 'Received: ${inrC(got)}'),
+                        (const Color(0xFFC81E1E), 'Balance: ${inrC(all - got)}'),
+                      ])
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          padding: const EdgeInsets.symmetric(vertical: 1.5),
                           child: Row(children: [
-                            Text(t, style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: C.ink)),
-                            const SizedBox(width: 8),
+                            Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+                            const SizedBox(width: 7),
                             Expanded(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Text(inrC(v), style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700, color: c)),
+                                alignment: Alignment.centerLeft,
+                                child: Text(words, style: TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w500, color: c)),
                               ),
                             ),
                           ]),
