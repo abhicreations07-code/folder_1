@@ -254,48 +254,131 @@ Widget _title(String t, [Widget? end]) => Padding(
       ]),
     );
 
-/// Above the six boxes: what is typed here once fills all the papers.
-class _NewBill extends StatelessWidget {
+/// Above the six boxes: what is typed here once fills all the papers. In the colours of the
+/// emblem, green, gold and red: a light passes over it and the red button breathes.
+class _NewBill extends StatefulWidget {
   const _NewBill();
   @override
+  State<_NewBill> createState() => _NewBillState();
+}
+
+class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin {
+  late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  static const _green = Color(0xFF07502A), _gold = Color(0xFFF7C531), _red = Color(0xFFC40000);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // still, when the phone is set to have no animations
+    MediaQuery.disableAnimationsOf(context) ? _t.stop() : _t.repeat();
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Container(
-        height: 86,
+        height: 92,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-        decoration: homeBox,
+        decoration: BoxDecoration(
+          color: _green,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _gold, width: 1.6),
+          boxShadow: const [BoxShadow(color: Color(0x3307502A), blurRadius: 14, offset: Offset(0, 5))],
+        ),
         clipBehavior: Clip.antiAlias,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
-              child: Row(children: [
-                Container(
-                    width: 56,
-                    height: 56,
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(color: const Color(0xFFD9E7FD), borderRadius: BorderRadius.circular(13)),
-                    child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-                const SizedBox(width: 15),
-                Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('New Bill', style: TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
-                    const SizedBox(height: 2),
-                    const FittedBox(
-                        fit: BoxFit.scaleDown, child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, color: C.ink))),
-                  ]),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                    width: 38,
-                    height: 38,
-                    decoration: const BoxDecoration(color: Color(0xFF163A9E), shape: BoxShape.circle),
-                    child: const Icon(Icons.add_rounded, size: 24, color: Colors.white)),
-              ]),
-            ),
+            child: Stack(fit: StackFit.expand, children: [
+              RepaintBoundary(child: CustomPaint(painter: _Shine(_t))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
+                child: Row(children: [
+                  Container(
+                      width: 58,
+                      height: 58,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                      child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('New Bill', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
+                      SizedBox(height: 3),
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w500, color: Color(0xFFFFE08A)))),
+                    ]),
+                  ),
+                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 58,
+                    height: 58,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _Ring(_t),
+                        child: Center(
+                          child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(color: _red, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                              child: const Icon(Icons.add_rounded, size: 24, color: Colors.white)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+            ]),
           ),
         ),
       );
+}
+
+/// A soft light that crosses the box and then rests.
+class _Shine extends CustomPainter {
+  final Animation<double> t;
+  _Shine(this.t) : super(repaint: t);
+  @override
+  void paint(Canvas c, Size z) {
+    final p = t.value / .45;
+    if (p <= 0 || p >= 1) return;
+    final x = -90 + (z.width + 180) * Curves.easeInOut.transform(p);
+    final path = Path()..addPolygon([Offset(x, 0), Offset(x + 54, 0), Offset(x + 20, z.height), Offset(x - 34, z.height)], true);
+    c.drawPath(
+        path,
+        Paint()
+          ..color = const Color(0x2EFFFFFF)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
+  }
+
+  @override
+  bool shouldRepaint(_Shine o) => o.t != t;
+}
+
+/// A gold ring that goes out from the button.
+class _Ring extends CustomPainter {
+  final Animation<double> t;
+  _Ring(this.t) : super(repaint: t);
+  @override
+  void paint(Canvas c, Size z) {
+    final p = (t.value * 2) % 1;
+    c.drawCircle(
+        z.center(Offset.zero),
+        20 + 9 * Curves.easeOut.transform(p),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..color = const Color(0xFFF7C531).withValues(alpha: .9 * (1 - p)));
+  }
+
+  @override
+  bool shouldRepaint(_Ring o) => o.t != t;
 }
 
 /// The six sections.
@@ -337,9 +420,9 @@ class _CBillPageState extends State<CBillPage> {
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
-                  width: 54,
-                  height: 54,
-                  padding: const EdgeInsets.all(6),
+                  width: 46,
+                  height: 46,
+                  padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(color: Color.alphaBlend(s.a.withAlpha(52), Colors.white), borderRadius: BorderRadius.circular(12)),
                   child: s.pic(),
                 ),
@@ -377,8 +460,8 @@ class _CBillPageState extends State<CBillPage> {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = 8 + moneyH + 86 + 63 + 14;
-              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(158.0, 174.0);
+              final head = 8 + moneyH + 92 + 63 + 14;
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 168.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
                 const _NewBill(),
