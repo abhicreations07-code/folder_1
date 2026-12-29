@@ -185,7 +185,7 @@ Widget _money(List<Map<String, dynamic>> l) {
               strokeAlign: BorderSide.strokeAlignInside,
               strokeCap: StrokeCap.round,
               backgroundColor: const Color(0xFFE6ECF7),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF1FA855)),
+              valueColor: const AlwaysStoppedAnimation(Color(0xFF198644)),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
