@@ -101,14 +101,10 @@ class BillRow extends StatelessWidget {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       // the round green call button
                       Container(
-                        width: 42,
-                        height: 42,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF0B7A3B), Color(0xFF22B455)]),
-                          boxShadow: [BoxShadow(color: Color(0x33075E31), blurRadius: 8, offset: Offset(0, 3))],
-                        ),
-                        child: const Icon(Icons.call_rounded, size: 22, color: Colors.white),
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
+                        child: const Icon(Icons.call_outlined, size: 19, color: Colors.white),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
