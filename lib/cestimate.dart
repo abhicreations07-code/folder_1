@@ -279,9 +279,9 @@ class _EstimatePageState extends State<EstimatePage> {
         const Padding(padding: EdgeInsets.symmetric(horizontal: 7), child: Text('x', style: TextStyle(fontSize: 16, color: C.ink))),
         Expanded(child: _f(x.q, 'Qty', num: true)),
         const SizedBox(width: 10),
-        Expanded(child: _f(x.l, 'L (ft)')),
+        Expanded(child: _f(x.l, 'L ft')),
         const SizedBox(width: 10),
-        Expanded(child: _f(x.w, 'W (ft)')),
+        Expanded(child: _f(x.w, 'W ft')),
       ]),
       const SizedBox(height: 11),
       _f(x.r, 'Est. Cost of one (₹)', num: true),
@@ -356,7 +356,10 @@ class _EstimatePageState extends State<EstimatePage> {
             height: 48,
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFE4EDFD), foregroundColor: const Color(0xFF163A9E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  backgroundColor: const Color(0xFFEFF5FF),
+                  foregroundColor: const Color(0xFF163A9E),
+                  side: const BorderSide(color: Color(0xFF163A9E), width: 1.3),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
               onPressed: () => setState(() {
                 lines.add(_Line({}));
                 dirty = true;

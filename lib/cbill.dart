@@ -398,6 +398,7 @@ class CBillPage extends StatefulWidget {
 }
 
 class _CBillPageState extends State<CBillPage> {
+  int tab = 0; // Home, Bills, Due, Received
   @override
   void initState() {
     super.initState();
@@ -473,9 +474,10 @@ class _CBillPageState extends State<CBillPage> {
         child: Scaffold(
           backgroundColor: const Color(0xFFFDFEFF),
           appBar: _bar('C BILL-Work', sign: true),
+          bottomNavigationBar: _CNav(tab, (i) => setState(() => tab = i)),
           body: ListenableBuilder(
             listenable: bz,
-            builder: (_, __) => LayoutBuilder(builder: (context, box) {
+            builder: (_, __) => tab > 0 ? _CList(tab, key: ValueKey(tab)) : LayoutBuilder(builder: (context, box) {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
@@ -502,6 +504,127 @@ class _CBillPageState extends State<CBillPage> {
           ),
         ),
       );
+}
+
+/// The bar under the page: all the bills, a new one, what is still to come and what has come in.
+class _CNav extends StatelessWidget {
+  final int at;
+  final ValueChanged<int> go;
+  const _CNav(this.at, this.go);
+
+  Widget _one(String l, int i, Widget Function(Color) pic) {
+    final sel = at == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF475569);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: sel,
+        child: InkResponse(
+          onTap: () => go(i),
+          radius: 38,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 48,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: sel ? const Color(0xFFE1EBFE) : const Color(0x00E1EBFE), borderRadius: BorderRadius.circular(14)),
+              child: pic(c),
+            ),
+            const SizedBox(height: 3),
+            Text(l, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: c)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  static Widget Function(Color) _img(String k) => (c) => Image.asset('assets/img/$k.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            boxShadow: [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]),
+        padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
+        child: SizedBox(
+          height: 66,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _one('Home', 0, _img('nav_home')),
+            _one('Bills', 1, _img('nav_bill')),
+            // the same green and yellow as the New Bill box
+            Expanded(
+              child: Center(
+                child: Semantics(
+                  button: true,
+                  label: 'Create a new bill',
+                  child: GestureDetector(
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
+                    child: Container(
+                        width: 50,
+                        height: 50,
+                        decoration: const BoxDecoration(color: Color(0xFF065A31), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x4D033B20), blurRadius: 10, offset: Offset(0, 4))]),
+                        child: const Icon(Icons.add_rounded, size: 31, color: Color(0xFFF9C82E))),
+                  ),
+                ),
+              ),
+            ),
+            _one('Due', 2, _img('nav_wallet')),
+            _one('Received', 3, (c) => Icon(Icons.task_alt_rounded, size: 22, color: c)),
+          ]),
+        ),
+      );
+}
+
+/// The bills of all categories: every one, those with money to come, or those that brought some.
+class _CList extends StatelessWidget {
+  final int tab;
+  const _CList(this.tab, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    double due(Map e) => numOf('${e['amt'] ?? ''}') - cGot(e);
+    final l = [for (final e in cWorks()) if (tab == 1 || (tab == 2 ? due(e) > 0 : cGot(e) > 0)) e];
+    final (name, sum, color, none) = switch (tab) {
+      1 => ('All Bills', l.fold(0.0, (s, e) => s + numOf('${e['amt'] ?? ''}')), const Color(0xFF0F2A78), 'No bills yet'),
+      2 => ('Due', l.fold(0.0, (s, e) => s + due(e)), const Color(0xFFC81E1E), 'Nothing is due'),
+      _ => ('Received', l.fold(0.0, (s, e) => s + cGot(e)), const Color(0xFF116631), 'Nothing received yet'),
+    };
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 14),
+        child: Row(children: [
+          Text(name, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink)),
+          const SizedBox(width: 9),
+          Container(
+              height: 25,
+              constraints: const BoxConstraints(minWidth: 25),
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: color.withAlpha(24), borderRadius: BorderRadius.circular(13)),
+              child: Text('${l.length}', style: TextStyle(fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w600, color: color))),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(inrC(sum), style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, color: color))),
+            ),
+          ),
+        ]),
+      ),
+      if (l.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 60),
+          child: Column(children: [
+            Image.asset('assets/img/nav_${tab == 1 ? 'bill' : 'wallet'}.png', width: 54, height: 54, color: const Color(0xFFB9C8E2)),
+            const SizedBox(height: 14),
+            Text(none, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink)),
+          ]),
+        )
+      else
+        for (final e in l) _WorkRow(e, cSecs.firstWhere((x) => x.key == e['sec'], orElse: () => cSecs.first), tag: true),
+    ]);
+  }
 }
 
 /// The works of one section.
@@ -553,7 +676,8 @@ class CWorksPage extends StatelessWidget {
 class _WorkRow extends StatefulWidget {
   final Map<String, dynamic> e;
   final CSec s;
-  _WorkRow(this.e, this.s) : super(key: ValueKey(e['id']));
+  final bool tag; // the category is written on it, where the categories are mixed
+  _WorkRow(this.e, this.s, {this.tag = false}) : super(key: ValueKey(e['id']));
   @override
   State<_WorkRow> createState() => _WorkRowState();
 }
@@ -692,6 +816,7 @@ class _WorkRowState extends State<_WorkRow> {
                     const SizedBox(height: 4),
                     Wrap(spacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       if (d.isNotEmpty) Text(longDate(d), style: const TextStyle(fontSize: 13, height: 1.4, color: C.ink)),
+                      if (widget.tag) Chip2(widget.s.name, widget.s.a.withAlpha(34), widget.s.b),
                       full ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
                     ]),
                   ]),

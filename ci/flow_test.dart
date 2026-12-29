@@ -906,6 +906,13 @@ void main() {
     });
     await t.pump(const Duration(milliseconds: 300));
     await shot(t, 'c2_page');
+    for (final (l, k) in [('Bills', 'ca_bills'), ('Due', 'cb_due'), ('Received', 'cc_got')]) {
+      await t.tap(find.text(l).last);
+      await t.pump(const Duration(seconds: 1));
+      await shot(t, k);
+    }
+    await t.tap(find.text('Home').last);
+    await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Engineering');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
@@ -923,8 +930,8 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await type(t, 'Description of work', 'SASA Awareness flexie boards (Flexie, frame, poles, labour and transport)');
     await type(t, 'Qty', '4');
-    await type(t, 'L (ft)', '15');
-    await type(t, 'W (ft)', '10');
+    await type(t, 'L ft', '15');
+    await type(t, 'W ft', '10');
     await type(t, 'Est. Cost of one (₹)', '13500');
     expect(find.text('₹54,000'), findsWidgets);
     await shot(t, 'c3_add');
