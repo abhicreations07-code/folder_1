@@ -172,9 +172,37 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
                 ])),
               );
-    // At both ends the whole screen gives a little under the finger, like Android's own lists, and settles back.
-    // It stands outside the refresh circle, which would otherwise hold the page still.
-    return StretchingOverscrollIndicator(
+    // The blue top never moves. The page goes up under the name row, and at both ends it gives a little under the finger.
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (widget.header != null)
+        Stack(clipBehavior: Clip.none, children: [
+          Container(
+            decoration: const BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [homeBlue, homeBlue2])),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: widget.header!,
+          ),
+          const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: homeBlue)), // no thin line under the clock
+          const Positioned(left: 0, right: 0, bottom: -2, height: 3, child: ColoredBox(color: homeBlue2)), // nor under the name row
+        ]),
+      Expanded(
+        child: ClipRect(
+          child: Stack(fit: StackFit.expand, children: [
+      // stands still behind the page, down to the middle of the white box
+      const Positioned(
+        left: 0,
+        right: 0,
+        top: -1,
+        height: 150,
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [homeBlue2, Color(0xFF051238), Color(0xFF051238)],
+                    stops: [0, .5, 1]))),
+      ),
+      StretchingOverscrollIndicator(
       axisDirection: AxisDirection.down,
       child: ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
@@ -182,45 +210,21 @@ class _HomeTabState extends State<HomeTab> {
       color: C.nv,
       backgroundColor: Colors.white,
       strokeWidth: 2.4,
-      edgeOffset: 70, // over the white under the name row
       displacement: 26,
       onRefresh: () => refreshAll(context),
-      child: Stack(clipBehavior: Clip.none, children: [
-      CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
-      // The name row stays; everything else goes up under it and is cut off straight.
-      if (widget.header != null)
-        PinnedHeaderSliver(
-          child: Stack(clipBehavior: Clip.none, children: [
-            Container(
-              decoration: const BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [homeBlue, homeBlue2])),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: widget.header!,
-            ),
-          ]),
-        ),
+      child: CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
       SliverToBoxAdapter(
         child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: -90, // also seen when the page is pulled down
-            height: 164, // down to the middle of the white box
-            child: const DecoratedBox(
-                decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [homeBlue2, homeBlue2, Color(0xFF051238)],
-                        stops: [0, .54, 1]))),
-          ),
+          const Positioned(left: 0, right: 0, top: 74, bottom: -2, child: ColoredBox(color: C.bg)),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: topCard)),
           ),
         ]),
       ),
-      SliverPadding(
+      DecoratedSliver(
+        decoration: const BoxDecoration(color: C.bg),
+        sliver: SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
@@ -291,10 +295,12 @@ class _HomeTabState extends State<HomeTab> {
         ),
           ].map((w) => RepaintBoundary(child: w)).toList()),
         ),
+      )),
+    ])))),
+          ]),
+        ),
       ),
-    ]),
-      const Positioned(left: 0, right: 0, top: -2, height: 3, child: ColoredBox(color: homeBlue)), // no thin line under the clock
-    ]))));
+    ]);
   }
 
   String _greet() {
