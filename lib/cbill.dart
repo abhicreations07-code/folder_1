@@ -415,7 +415,7 @@ class _CBillPageState extends State<CBillPage> {
             Positioned(
                 right: 13,
                 top: 14,
-                child: Text(l.length == 1 ? '1 bill' : '${l.length} bills', style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: s.b))),
+                child: Text('${l.length}', style: TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
