@@ -873,6 +873,16 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 104);
     await t.pump();
     await shot(t, 'h7_top');
+    cPlace = 1;
+    Store.i.notifyListeners();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(HomeTab))));
+    await t.pump(const Duration(milliseconds: 300));
+    await shot(t, 'h7_b');
+    cPlace = 0;
+    Store.i.notifyListeners();
+    await t.pump(const Duration(milliseconds: 300));
+    await shot(t, 'h7_top');
     print('RECT view ${t.view.devicePixelRatio} shell ${t.getRect(find.byType(app0.Shell))} home ${t.getRect(find.byType(HomeTab))} scroll ${t.getRect(find.byType(CustomScrollView))} head ${t.getRect(find.byType(OwnerAvatar))}');
     for (final e in find.ancestor(of: find.byType(HomeTab), matching: find.byWidgetPredicate((w) => w is Column || w is Material || w is Container || w is Stack || w is Transform)).evaluate()) {
       final b = e.renderObject as RenderBox;

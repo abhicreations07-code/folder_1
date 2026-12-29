@@ -235,6 +235,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        if (cPlace == 0) ...[const CBillStrip(), const SizedBox(height: 14)],
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
@@ -270,8 +271,6 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SecTitle('Shop Manage', top: 20),
         const ManageBoxes(),
-        const SizedBox(height: 18),
-        const CBillCard(),
         SecTitle('Recent Bills',
             trailing: TextButton(
                 // no taller than the heading, so that the box below stands as near as under Shop Manage
@@ -2199,6 +2198,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
             const gap = 7.0, side = 16.0; // the row goes to the edges of the phone, over the page's own margin
             final full = c.maxWidth + side * 2, w = min(230.0, (full - side - gap * 2 - 33) / 2); // two whole ones and a bit of the third
             final l = [
+              if (cPlace == 1) CBillTile(w),
               _box(w, const Color(0xFF2A55E0), const Color(0xFF030B2B), Icons.groups_outlined, 'Office Staff', 'Login, salary',
                   n == 0 ? '—' : '$came/$n', 'came today', () => const WorkersPage()),
               _box(w, const Color(0xFF7C3AED), const Color(0xFF1E0550), Icons.business_center_outlined, 'Business', 'Rent, stock, labour',
@@ -2219,7 +2219,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                     child: ListView.separated(
                       controller: _sc,
                       scrollDirection: Axis.horizontal,
-                      physics: const TwoStops(),
+                      physics: cPlace == 1 ? const ClampingScrollPhysics() : const TwoStops(),
                       padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(width: gap),

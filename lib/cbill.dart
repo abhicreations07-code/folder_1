@@ -65,6 +65,88 @@ class _Logo extends StatelessWidget {
       );
 }
 
+int cPlace = 0; // where it stands on the home page: 0 on top, 1 the first box of Shop Manage
+
+void _open(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const CBillPage()));
+
+/// The slim box right under the month's total.
+class CBillStrip extends StatelessWidget {
+  const CBillStrip({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [_g1, _g3]),
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: const [BoxShadow(color: Color(0x3307341E), blurRadius: 14, offset: Offset(0, 6))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _open(context),
+            child: CustomPaint(
+              painter: const _Rings(),
+              child: const Padding(
+                padding: EdgeInsets.fromLTRB(11, 11, 14, 11),
+                child: Row(children: [
+                  _Logo(66),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('C BILL WORK',
+                            style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: .3, color: Colors.white)),
+                      ),
+                      SizedBox(height: 3),
+                      FittedBox(fit: BoxFit.scaleDown, child: Text('Kavali Municipality', style: TextStyle(fontSize: 13.5, height: 1.25, color: _gold))),
+                    ]),
+                  ),
+                  SizedBox(width: 10),
+                  CircleAvatar(radius: 17, backgroundColor: _gold, child: Icon(Icons.arrow_forward_rounded, size: 19, color: _g3)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The same as one of the Shop Manage boxes.
+class CBillTile extends StatelessWidget {
+  final double w;
+  const CBillTile(this.w, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: w,
+        height: w / .7,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_g1, _g3]),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 13, offset: Offset(0, 6))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _open(context),
+            child: Padding(
+              padding: EdgeInsets.all(w * .1),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _Logo(w * .58),
+                const Spacer(),
+                const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('C Bill Work', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Colors.white))),
+                const SizedBox(height: 3),
+                const FittedBox(fit: BoxFit.scaleDown, child: Text('Kavali Municipality', style: TextStyle(fontSize: 12.5, height: 1.3, color: _gold))),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
 /// The wide green box on the home page.
 class CBillCard extends StatelessWidget {
   const CBillCard({super.key});
@@ -79,7 +161,7 @@ class CBillCard extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CBillPage())),
+            onTap: () => _open(context),
             child: CustomPaint(
               painter: const _Rings(),
               child: Padding(
