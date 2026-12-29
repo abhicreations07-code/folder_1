@@ -897,7 +897,7 @@ void main() {
       expect(find.text(x), findsOneWidget);
     }
     await t.runAsync(() async {
-      for (final k in ['town', 'revenue', 'sanitary', 'admin', 'engg', 'mbook']) {
+      for (final k in ['new', 'town', 'revenue', 'sanitary', 'admin', 'engg', 'mbook']) {
         await precacheImage(AssetImage('assets/img/cb_$k.png'), t.element(find.byType(MaterialApp)));
       }
     });

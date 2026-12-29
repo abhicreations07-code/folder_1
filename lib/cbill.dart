@@ -234,7 +234,7 @@ class _NewBill extends StatelessWidget {
   const _NewBill();
   @override
   Widget build(BuildContext context) => Container(
-        height: 66,
+        height: 122,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         decoration: homeBox,
         clipBehavior: Clip.antiAlias,
@@ -243,23 +243,42 @@ class _NewBill extends StatelessWidget {
           child: InkWell(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
               child: Row(children: [
                 Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: const Color(0xFF163A9E), borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.add_rounded, size: 25, color: Colors.white)),
-                const SizedBox(width: 12),
-                const Expanded(
+                    width: 74,
+                    height: 74,
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(color: const Color(0xFFE7F0FE), borderRadius: BorderRadius.circular(22)),
+                    child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+                const SizedBox(width: 15),
+                Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('New Bill', style: TextStyle(fontSize: 16.5, height: 1.25, fontWeight: FontWeight.w600, color: C.ink)),
+                    const Text('New Bill', style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
+                    const SizedBox(height: 2),
+                    const FittedBox(
+                        fit: BoxFit.scaleDown, child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, color: C.ink))),
+                    const SizedBox(height: 9),
                     FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('Enter once: Estimate, C Bill, Telugu 4 pages', style: TextStyle(fontSize: 12.5, height: 1.35, color: C.ink))),
+                      fit: BoxFit.scaleDown,
+                      child: Row(children: [
+                        for (final x in ['Estimate', 'C Bill', 'Telugu'])
+                          Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: const Color(0xFFE7F0FE), borderRadius: BorderRadius.circular(20)),
+                            child: Text(x, style: const TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w600, color: Color(0xFF163A9E))),
+                          ),
+                      ]),
+                    ),
                   ]),
                 ),
-                const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0xFF3E7BE6)),
+                const SizedBox(width: 6),
+                Container(
+                    width: 38,
+                    height: 38,
+                    decoration: const BoxDecoration(color: Color(0xFF163A9E), shape: BoxShape.circle),
+                    child: const Icon(Icons.add_rounded, size: 24, color: Colors.white)),
               ]),
             ),
           ),
@@ -342,7 +361,7 @@ class _CBillPageState extends State<CBillPage> {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = 8 + moneyH + 66 + 63 + 14;
+              final head = 8 + moneyH + 122 + 63 + 14;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
