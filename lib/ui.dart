@@ -38,6 +38,13 @@ class C {
 
 const shadow = <BoxShadow>[BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))];
 
+/// The white boxes of the home page: no line round them, only a soft shadow.
+const homeBox = BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+  boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 12, offset: Offset(0, 4)), BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1))],
+);
+
 BoxDecoration cardDeco([double r = 14]) => BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(r),

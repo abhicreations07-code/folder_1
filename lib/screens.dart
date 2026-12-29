@@ -235,7 +235,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        const SecTitle('Highlights', top: 8),
+        const SizedBox(height: 4),
         _MonthRow(
           month: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
           onPrev: () => _shift(-1),
@@ -650,11 +650,11 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(15),
+        decoration: homeBox,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(13, 12, 11, 13),
@@ -700,6 +700,13 @@ class _MonthRow extends StatelessWidget {
   final VoidCallback? onNext; // null on the current month
   const _MonthRow({required this.month, required this.onPrev, this.onNext, required this.children});
 
+  Widget _name(String t) => Container(
+        height: 32,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 2),
+        child: Text(t, maxLines: 1, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Color(0xFF0B1220))),
+      );
+
   Widget _arrow(IconData ic, VoidCallback? f) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: f,
@@ -717,7 +724,7 @@ class _MonthRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        const g = 4.0, h = 122.0, top = 39.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
+        const g = 6.0, h = 126.0, top = 44.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
         final full = c.maxWidth + side * 2, w = (c.maxWidth - g * 2) / 3;
         return SizedBox(
           height: top + h * 2 + g + 10,
@@ -731,25 +738,26 @@ class _MonthRow extends StatelessWidget {
                 physics: const TwoStops(),
                 padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SizedBox(width: w * 2 + g, height: top + h * 2 + g, child: const CBillHome()),
+                  // each part has its own heading on the same line, so all boxes begin and end together
+                  SizedBox(
+                    width: w * 2 + g,
+                    child: Column(children: [
+                      SizedBox(height: top, child: _name('Municipal Work')),
+                      SizedBox(height: h * 2 + g, child: const CBillHome()),
+                    ]),
+                  ),
                   const SizedBox(width: g),
                   SizedBox(
                     width: c.maxWidth,
                     child: Column(children: [
-                      // the month belongs to these six boxes, so it stands over them
                       SizedBox(
                         height: top,
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: Row(children: [
-                            const SizedBox(width: 6),
-                            Expanded(
-                                child: Text(month, maxLines: 1, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.2, color: C.ink))),
-                            _arrow(Icons.chevron_left_rounded, onPrev),
-                            _arrow(Icons.chevron_right_rounded, onNext),
-                            const SizedBox(width: 2),
-                          ]),
-                        ),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Expanded(child: _name(month)),
+                          _arrow(Icons.chevron_left_rounded, onPrev),
+                          _arrow(Icons.chevron_right_rounded, onNext),
+                          const SizedBox(width: 2),
+                        ]),
                       ),
                       Wrap(spacing: g, runSpacing: g, children: [for (final x in children) SizedBox(width: w - .01, height: h, child: x)]),
                     ]),

@@ -40,20 +40,12 @@ class CBillHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        // white, with no line round it: only a soft shadow
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: const [
-            BoxShadow(color: Color(0x240B2A6B), blurRadius: 20, offset: Offset(0, 7)),
-            BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
-          ],
-        ),
+        decoration: homeBox, // the same as the six boxes beside it
         clipBehavior: Clip.antiAlias,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(20),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CBillPage())),
             child: Stack(fit: StackFit.expand, children: [
               // the emblem once more, large and very light, in the corner
@@ -69,7 +61,7 @@ class CBillHome extends StatelessWidget {
                 child: Container(
                   width: 30,
                   height: 30,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0B6B3A)),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF2E86E8)),
                   child: const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
                 ),
               ),
