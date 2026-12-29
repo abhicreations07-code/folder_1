@@ -672,7 +672,7 @@ class _Tile extends StatelessWidget {
                   const SizedBox(height: 2),
                   FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: C.ink))),
+                      child: Text(sub, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400, color: C.ink))),
                   const Spacer(),
                   Container(height: 2, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2))),
                   const SizedBox(height: 13),
@@ -2183,7 +2183,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           const SizedBox(height: 2),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xE6FFFFFF)))),
+                              child: Text(sub, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xF2FFFFFF)))),
                           const SizedBox(height: 16),
                           Stack(children: [
                             Container(height: 2, decoration: BoxDecoration(color: const Color(0x3DFFFFFF), borderRadius: BorderRadius.circular(2))),
@@ -2194,7 +2194,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(v, style: const TextStyle(fontSize: 23, height: 1.15, fontWeight: FontWeight.w600, letterSpacing: -.4, color: Colors.white))),
-                          Text(l, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xE6FFFFFF))),
+                          Text(l, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xF2FFFFFF))),
                         ]),
                       ),
                     ),
