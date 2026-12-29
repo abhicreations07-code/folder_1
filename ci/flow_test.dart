@@ -924,6 +924,13 @@ void main() {
     t.view.physicalSize = const Size(1080, 4200);
     await t.pump();
     await shot(t, 'c5_form');
+    await tapT(t, 'C Bill (Form 72)');
+    await tapT(t, 'Office File (Telugu, 4 pages)');
+    await t.pump(const Duration(milliseconds: 400));
+    await shot(t, 'c8_all');
+    await tapT(t, 'C Bill (Form 72)');
+    await tapT(t, 'Office File (Telugu, 4 pages)');
+    await t.pump(const Duration(milliseconds: 400));
     expect(find.text('₹56,700'), findsOneWidget);
     t.view.physicalSize = const Size(1080, 2400);
     await t.pump();
@@ -954,6 +961,11 @@ void main() {
     await t.runAsync(() async {
       File('out/est.pdf').writeAsBytesSync(await buildEstimatePdf({...est, 'from': '2026-12-01', 'to': '2026-12-28'}));
       File('out/est3.pdf').writeAsBytesSync(await buildEstimatePdf({...est, 'from': '2026-12-01', 'to': '2026-12-28'}, style: 2));
+      final f = {...est, 'sec': 'revenue', 'from': '2026-12-01', 'to': '2026-12-28', 'w1': '21', 'w2': '40', 'tw': cTopics['revenue']![0].te, 'ref': cTopics['revenue']![0].ref, 'roc': '324/2026/F1', 'who': 'P. Nagaraju, Proprietor of M/s Maniraj Flex Printing', 'nd': '2026-11-20', 'ld': '2026-11-25', 'fund': 'సాధారణ', 'qd': '2026-11-24', 'wd': '2026-11-30', 'bn': '12'};
+      for (final i in [1, 2]) {
+        File('out/cb$i.pdf').writeAsBytesSync(await buildCBillPdf(f, style: i));
+        File('out/te$i.pdf').writeAsBytesSync(await buildNotePdf(f, style: i));
+      }
       File('out/est2.pdf').writeAsBytesSync(await buildEstimatePdf({...est, 'from': '2026-12-01', 'to': '2026-12-28', 'name': 'కావలి పట్టణంలో రోడ్డు పనులు', 'items': [for (var i = 0; i < 30; i++) (est['items'] as List)[i % 4]]}));
     });
     debugDisableShadows = true;

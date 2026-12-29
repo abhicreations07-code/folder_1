@@ -8,6 +8,8 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'data.dart';
 
+part 'cfile.dart';
+
 /// The estimate for the municipality on A4, line by line as their own form.
 /// The letters are Inter, as everywhere in the app, in clear black.
 
@@ -332,7 +334,7 @@ Future<Uint8List> _second(Map e) async {
             // one box from the sub total to the whole amount, as wide as the last four parts of the table
             pw.Container(
               width: w[2] + w[3] + w[4] + w[5],
-              decoration: pw.BoxDecoration(border: pw.Border(left: hair, top: hair, right: hair, bottom: hair)),
+              foregroundDecoration: pw.BoxDecoration(border: pw.Border(left: hair, top: hair, right: hair, bottom: hair)),
               child: pw.Column(children: [
                 sum('Sub - Total', _rs(estSub(e))),
                 pw.Container(height: .5, color: _dark),

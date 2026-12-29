@@ -56,3 +56,8 @@ flutter:
     - family: Ramabhadra
       fonts:
         - asset: assets/fonts/Ramabhadra-Regular.ttf
+    - family: TeluguText
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu-Regular.ttf
+        - asset: assets/fonts/NotoSansTelugu-Bold.ttf
+          weight: 700

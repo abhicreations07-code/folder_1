@@ -8,6 +8,10 @@ Map<String, dynamic> _asEstimate(Map<String, dynamic>? old, String sec) {
   if (old == null) {
     e['items'] = [<String, dynamic>{}];
     e['gst'] = '5';
+    // what stays the same from work to work is taken from the last one
+    final last = bz.of('cbill').firstOrNull;
+    e['who'] = '${last?['who'] ?? ''}'.isEmpty ? 'P. Nagaraju, Proprietor of M/s Maniraj Flex Printing' : last!['who'];
+    if ('${last?['fund'] ?? ''}'.isNotEmpty) e['fund'] = last!['fund'];
   } else if (estItems(e).isEmpty) {
     e['items'] = [
       {'d': e['name'] ?? '', 'r': '${e['amt'] ?? ''}'}
@@ -24,7 +28,8 @@ String _money(double v) => v == v.roundToDouble() ? inrC(v) : '${inrC(v.truncate
 class EstimatePage extends StatefulWidget {
   final Map<String, dynamic>? old;
   final String sec; // '' : the category is chosen on the page
-  const EstimatePage({super.key, this.old, this.sec = ''});
+  final String at; // the box that is open from the start: 'cb' or 'te'
+  const EstimatePage({super.key, this.old, this.sec = '', this.at = ''});
   @override
   State<EstimatePage> createState() => _EstimatePageState();
 }
@@ -55,10 +60,13 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final (k, d) in [
       ('name', ''), ('gst', '5'), ('note', ''), //
       ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', 'Sanitary Inspector'), ('s2', 'Commissioner'),
+      for (final k in ['tw', 'w1', 'w2', 'roc1', 'roc', 'ref', 'fund', 'f2', 'f2a', 'bn', 'who', 'c72', 'vn', 'mo', 'hs', 'nv', 'al', 'ex', 'rn']) (k, ''),
+      ('it', '1'),
     ])
-      k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !(k == 'gst' && e.containsKey('gst')) ? d : '${e[k]}')
+      k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k)) ? d : '${e[k]}')
   };
-  bool dirty = false, form = false;
+  bool dirty = false, own = false;
+  late final open = <String>{if (widget.at.isNotEmpty) widget.at}; // the boxes that are open
 
   @override
   void dispose() {
@@ -172,6 +180,47 @@ class _EstimatePageState extends State<EstimatePage> {
       decoration: homeBox,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l));
 
+  /// A box that opens when its name is touched.
+  Widget _more(String k, String name, String sub, List<Widget> l) => _box([
+        InkWell(
+          onTap: () => setState(() => open.contains(k) ? open.remove(k) : open.add(k)),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+                if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569))),
+              ]),
+            ),
+            AnimatedRotation(turns: open.contains(k) ? .5 : 0, duration: const Duration(milliseconds: 200), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 27, color: C.nv)),
+          ]),
+        ),
+        if (open.contains(k))
+          for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
+      ]);
+
+  Widget _two(Widget a, Widget b) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
+
+  /// The Telugu words of the work: chosen from the list of its category, or typed.
+  List<Widget> _topic() {
+    final l = cTopics['${e['sec']}'] ?? const <CWork>[], now = _c['tw']!.text.trim();
+    final i = l.indexWhere((x) => x.te == now);
+    return [
+      _drop('Work (Telugu pages)', i >= 0 ? '$i' : now.isEmpty && !own ? '' : 'own', [for (var j = 0; j < l.length; j++) '$j', 'own'], (x) {
+        final w = x == 'own' ? null : l[int.parse(x)];
+        // the references belong to the work they came with
+        if (l.any((y) => y.ref.isNotEmpty && y.ref == _c['ref']!.text.trim())) _c['ref']!.text = '';
+        if (w != null) {
+          _c['tw']!.text = w.te;
+          if (w.ref.isNotEmpty) _c['ref']!.text = w.ref;
+        } else if (i >= 0) {
+          _c['tw']!.text = '';
+        }
+        own = w == null;
+      }, names: [for (final x in l) x.name, 'Type my own']),
+      if (own || now.isNotEmpty) ...[const SizedBox(height: 12), _f(_c['tw']!, 'Work in Telugu', lines: 9)],
+    ];
+  }
+
   Widget _item(int i) {
     final x = lines[i];
     return _box([
@@ -263,7 +312,11 @@ class _EstimatePageState extends State<EstimatePage> {
         ),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
           _box([
-            _drop('Category', '${e['sec']}', keys, (x) => e['sec'] = x, names: [for (final s in cSecs) s.name]),
+            _drop('Category', '${e['sec']}', keys, (x) {
+              // the list of works belongs to the category
+              if (e['sec'] != x && (cTopics['${e['sec']}'] ?? const <CWork>[]).any((w) => w.te == _c['tw']!.text.trim())) _c['tw']!.text = _c['ref']!.text = '';
+              e['sec'] = x;
+            }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             const SizedBox(height: 12),
@@ -272,6 +325,7 @@ class _EstimatePageState extends State<EstimatePage> {
               const SizedBox(width: 10),
               Expanded(child: _date('To', 'to')),
             ]),
+            if ('${e['sec']}'.isNotEmpty) ...[const SizedBox(height: 12), ..._topic()],
           ]),
           for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
           SizedBox(
@@ -314,21 +368,33 @@ class _EstimatePageState extends State<EstimatePage> {
             const SizedBox(height: 12),
             _f(_c['note']!, 'Notes', words: true, lines: 3),
           ]),
+          _more('cb', 'C Bill (Form 72)', 'The amount, work and dates come by themselves', [
+            _two(_f(_c['roc']!, 'Roc No.', hint: '324/2026/F1'), _f(_c['it']!, 'IT %', num: true)),
+            _sum('IT ${pct(_c['it']!.text)}%', '- ${_money(cIt(v))}'),
+            _sum('Net amount', _money(cNet(v)), big: true),
+            _f(_c['who']!, 'Payable to', words: true, lines: 2),
+            _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
+            _two(_f(_c['vn']!, 'Voucher No.'), _f(_c['nv']!, 'No. of Voucher')),
+            _two(_f(_c['mo']!, 'Month', words: true), _f(_c['hs']!, 'Head of Service', words: true)),
+            _two(_f(_c['al']!, 'Amount allotted', num: true), _f(_c['ex']!, 'Expenditure', num: true)),
+            _two(_f(_c['rn']!, 'Resolution No.'), _date('Resolution date', 'rd')),
+          ]),
+          _more('te', 'Office File (Telugu, 4 pages)', 'An empty place becomes a line to write on', [
+            _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
+            _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['roc']!, 'Roc No. page 2-4', hint: '324/2026/F1')),
+            _f(_c['ref']!, 'References (one on each line)', lines: 6),
+            _f(_c['fund']!, 'Fund name (Telugu)', hint: 'సాధారణ'),
+            _two(_date('Quotation notice', 'nd'), _date('Last date', 'ld')),
+            _two(_date('Our quotation', 'qd'), _date('Commissioner note', 'cd')),
+            _two(_date('Work order', 'wd'), _f(_c['bn']!, 'Bill No.')),
+            _f(_c['f2']!, 'Second firm that quoted', lines: 2),
+            _two(_date('Its date', 'f2d'), _f(_c['f2a']!, 'Its amount', num: true)),
+            if (cNotLowest(v))
+              const Text('The second quotation is not higher than yours, but page 2 says yours is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red)),
+          ]),
           // the words of the form itself
-          _box([
-            InkWell(
-              onTap: () => setState(() => form = !form),
-              child: Row(children: [
-                const Expanded(child: Text('Heading and signatures', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink))),
-                AnimatedRotation(turns: form ? .5 : 0, duration: const Duration(milliseconds: 200), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 27, color: C.nv)),
-              ]),
-            ),
-            if (form) ...[
-              for (final (k, l) in [('town', 'Heading'), ('title', 'Second heading'), ('s1', 'Left signature'), ('s2', 'Right signature')]) ...[
-                const SizedBox(height: 12),
-                _f(_c[k]!, l, lines: 2),
-              ],
-            ],
+          _more('hd', 'Heading and signatures', '', [
+            for (final (k, l) in [('town', 'Heading'), ('title', 'Second heading'), ('s1', 'Left signature'), ('s2', 'Right signature')]) _f(_c[k]!, l, lines: 2),
           ]),
           if (widget.old != null)
             TextButton.icon(
@@ -404,6 +470,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   late Map<String, dynamic> e = _asEstimate(widget.e, '${widget.e['sec'] ?? ''}');
   List<Uint8List>? pages;
   late int look = numOf(e['look'] ?? 1).round() == 2 ? 2 : 1; // which of the two looks
+  int paper = 0; // Estimate, C Bill, Office File
   bool bad = false;
 
   @override
@@ -414,18 +481,34 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
 
   Future<void> _make() async {
     try {
-      final pdf = await buildEstimatePdf(e, style: look), l = <Uint8List>[], was = look;
+      final was = (look, paper), pdf = await _pdfOf(''), l = <Uint8List>[];
       await for (final p in Printing.raster(pdf, dpi: 200)) {
         l.add(await p.toPng());
       }
-      if (mounted && was == look) setState(() => pages = l);
+      if (mounted && was == (look, paper)) setState(() => pages = l);
     } catch (_) {
       if (mounted) setState(() => bad = true);
     }
   }
 
   @override
-  Future<Uint8List> _pdfOf(String kind) => buildEstimatePdf(e, style: look);
+  Future<Uint8List> _pdfOf(String kind) => switch (paper) {
+        1 => buildCBillPdf(e, style: look),
+        2 => buildNotePdf(e, style: look),
+        _ => buildEstimatePdf(e, style: look),
+      };
+
+  /// The other papers of the same work.
+  void _turn(int i) {
+    if (paper == i) return;
+    setState(() {
+      paper = i;
+      pages = null;
+      bad = false;
+    });
+    _make();
+  }
+
   /// The other look; a saved bill remembers it.
   void _pick(int i) {
     if (look == i + 1) return;
@@ -445,7 +528,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   @override
   String _fileOf(String kind) {
     final n = '${e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return 'Estimate-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Office-File'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
@@ -461,7 +544,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFE6ECF6),
         appBar: AppBar(
-          flexibleSpace: const UnderBar(),title: const Text('Estimate', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
+          flexibleSpace: const UnderBar(),title: const Text('Bill', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
           backgroundColor: const Color(0xFF0F2A78),
           foregroundColor: Colors.white,
           titleSpacing: 0,
@@ -473,7 +556,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                 style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF163A9E), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () async {
                   if (widget.look) return Navigator.pop(context);
-                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e)));
+                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['', 'cb', 'te'][paper])));
                   if (!context.mounted) return;
                   if (x == 'gone') return Navigator.pop(context);
                   final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
@@ -491,7 +574,11 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           ],
         ),
         body: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Model 1', 'Model 2'], look - 1, _pick)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Column(children: [
+                Segments(const ['Estimate', 'C Bill', 'Office File'], paper, _turn),
+                const SizedBox(height: 8),
+                Segments(const ['Model 1', 'Model 2'], look - 1, _pick),
+              ])),
           Expanded(
             child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
