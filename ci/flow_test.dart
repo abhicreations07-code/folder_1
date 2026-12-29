@@ -944,6 +944,8 @@ void main() {
     expect(find.text('Shop code'), findsOneWidget); // without it nobody becomes the owner
     await shot(t, 'n0_owner');
     await show(const ShopCodePage(register: true, known: true), 'n0_known');
+    await show(const CreateIdPage(), 'n0_staff');
+    expect(find.text('Scan face'), findsOneWidget);
     expect(find.text('Shop code'), findsNothing);
     await show(const LoginPage(), 'n1_login');
     await tapT(t, 'Forgot password?');
