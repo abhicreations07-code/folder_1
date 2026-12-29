@@ -27,10 +27,19 @@ String feet(String s) {
   return t.isEmpty ? '-' : RegExp(r'^\d+(\.\d+)?$').hasMatch(t) ? '${t}ft' : t;
 }
 
+/// 54,000 with Indian commas; paise only when there are any.
+String _rs(double v) {
+  final p = plain(v).split('.');
+  return inrC(double.parse(p[0])).replaceFirst('₹', '') + (p.length > 1 ? '.${p[1]}' : '');
+}
+
 pw.Font? _r, _b;
 
-const _w = 478.0; // the width of the whole table
-const _cols = [33.0, 203.5, 16.5, 22.5, 22.5, 26.5, 28.0, 47.5, 78.0];
+const _w = 499.0; // the width of the whole table: the same margin at both sides of the A4 page
+const _cols = [36.0, 200.0, 21.0, 18.0, 25.0, 35.0, 35.0, 55.0, 74.0];
+
+final _navy = PdfColor.fromHex('#0F2A78'), _ink = PdfColor.fromHex('#141B2D'), _hair = PdfColor.fromHex('#B4C0D8');
+final _tint = PdfColor.fromHex('#EEF3FC'), _soft = PdfColor.fromHex('#F8FAFE');
 
 Future<Uint8List> buildEstimatePdf(Map e) async {
   _r ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Carlito-Regular.ttf'));
@@ -38,10 +47,12 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
   String v(String k, String other) => '${e[k] ?? ''}'.trim().isEmpty ? other : '${e[k]}'.trim();
 
   /// Telugu goes in as a picture that the phone draws; everything else as letters.
-  Future<pw.Widget> txt(String s, double width, {double size = 11, bool bold = false, bool mid = false}) async {
+  Future<pw.Widget> txt(String s, double width, {double size = 11, bool bold = false, bool mid = false, PdfColor? c, double ls = 0}) async {
     final own = s.runes.any((r) => r > 0x24F && !(r >= 0x2010 && r <= 0x203A) && r != 0x20B9);
     if (!own) {
-      return pw.Text(s, textAlign: mid ? pw.TextAlign.center : pw.TextAlign.left, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, lineSpacing: 1.6));
+      return pw.Text(s,
+          textAlign: mid ? pw.TextAlign.center : pw.TextAlign.left,
+          style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, lineSpacing: 2.2, color: c ?? _ink, letterSpacing: ls));
     }
     const k = 5.0;
     final tp = fp.TextPainter(
@@ -50,7 +61,7 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
         text: fp.TextSpan(
             text: s,
             style: fp.TextStyle(
-                fontFamily: 'Inter', fontSize: size * .9 * k, height: 1.4, fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400, color: const ui.Color(0xFF000000))))
+                fontFamily: 'Inter', fontSize: size * .9 * k, height: 1.4, fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400, color: ui.Color((c ?? _ink).toInt()))))
       ..layout(maxWidth: width * k, minWidth: mid ? width * k : 0);
     final rec = ui.PictureRecorder();
     tp.paint(ui.Canvas(rec), ui.Offset.zero);
@@ -59,95 +70,111 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
     return pw.Image(pw.MemoryImage(d!.buffer.asUint8List()), width: tp.width / k, height: tp.height / k);
   }
 
-  const line = pw.BorderSide(width: 1.1);
-  pw.Widget cell(pw.Widget c, {double h = 0, double v = 1.2, bool left = false}) => pw.Container(
+  // fine light lines inside, the deep blue only round the whole
+  final hair = pw.BorderSide(width: .6, color: _hair), edge = pw.BorderSide(width: 1.1, color: _navy);
+  pw.Widget cell(pw.Widget c, {double h = 0, double v = 3, bool left = false, bool right = false}) => pw.Container(
       constraints: pw.BoxConstraints(minHeight: h),
-      padding: pw.EdgeInsets.fromLTRB(left ? 1.6 : 1, v, left ? 7 : 1, v),
-      alignment: left ? pw.Alignment.centerLeft : pw.Alignment.center,
+      padding: pw.EdgeInsets.fromLTRB(left ? 8 : 2, v, left ? 5 : right ? 9 : 2, v),
+      alignment: left ? pw.Alignment.centerLeft : right ? pw.Alignment.centerRight : pw.Alignment.center,
       child: c);
-  // one table under the other; every one closes itself at the bottom, only the first also at the top
-  pw.Widget rows(List<double> w, List<List<pw.Widget>> r, {bool first = false}) => pw.Table(
+  pw.Widget rows(List<double> w, List<List<pw.Widget>> r, {PdfColor? Function(int)? bg, bool first = false, bool last = false}) => pw.Table(
         columnWidths: {for (var i = 0; i < w.length; i++) i: pw.FixedColumnWidth(w[i])},
         defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-        border: pw.TableBorder(top: first ? line : pw.BorderSide.none, left: line, right: line, bottom: line, horizontalInside: line, verticalInside: line),
-        children: [for (final x in r) pw.TableRow(children: x)],
+        border: pw.TableBorder(top: first ? edge : pw.BorderSide.none, left: edge, right: edge, bottom: last ? edge : hair, horizontalInside: hair, verticalInside: hair),
+        children: [for (final (i, x) in r.indexed) pw.TableRow(decoration: pw.BoxDecoration(color: bg?.call(i)), children: x)],
       );
 
   final town = v('town', 'KAVALI MUNICIPALITY'), nice = _words(town);
   const dots = '..............................';
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final name = await txt('Name of the Work: ${'${e['name'] ?? ''}'.trim()}', _w - 12, size: 12.4, bold: true, mid: true);
-  final span = await txt('from ${from.isEmpty ? dots : fmtD(from)} to ${to.isEmpty ? '$dots.........' : fmtD(to)} in $nice', _w - 12, size: 12.4, bold: true, mid: true);
-  final head = await txt(town, _w - 10, size: 16, bold: true, mid: true), title = await txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 10, size: 14, bold: true, mid: true);
-  final what = [for (final i in items) await txt('${i['d'] ?? ''}'.trim(), _cols[1] - 9)];
+  final label = await txt('Name of the Work', _w - 40, size: 10, mid: true, c: PdfColor.fromHex('#5A6884'), ls: .4);
+  final name = await txt('${e['name'] ?? ''}'.trim(), _w - 50, size: 12.4, bold: true, mid: true);
+  final span = await txt('from ${from.isEmpty ? dots : fmtD(from)} to ${to.isEmpty ? '$dots.........' : fmtD(to)} in $nice', _w - 40, size: 11.4, mid: true);
+  final head = await txt(town, _w - 20, size: 19, bold: true, mid: true, c: _navy, ls: 1.1);
+  final title = await txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 12.6, bold: true, mid: true, c: _navy, ls: .9);
+  final what = [for (final i in items) await txt('${i['d'] ?? ''}'.trim(), _cols[1] - 14)];
   final signs = <pw.Widget>[];
   for (final (k, d) in [('s1', 'Sanitary Inspector'), ('s2', 'Commissioner')]) {
-    signs.add(pw.Column(children: [await txt(v(k, d), 170, mid: true), pw.SizedBox(height: 1.5), await txt(nice, 170, mid: true)]));
+    signs.add(pw.Column(children: [
+      pw.Container(width: 146, height: .7, color: _hair),
+      pw.SizedBox(height: 6),
+      await txt(v(k, d), 170, size: 11.5, bold: true, mid: true),
+      pw.SizedBox(height: 2),
+      await txt(nice, 170, size: 10.5, mid: true),
+    ]));
   }
-  pw.Widget t(String s, {bool bold = false}) => pw.Text(s, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: bold ? _b : _r, fontSize: 11));
-  pw.Widget fit(String s, {bool bold = false}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold));
+  pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 11}) =>
+      pw.Text(s, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
+  pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 11}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
+  pw.Widget hd(String s) => fit(s, bold: true, c: _navy, size: 10.5);
 
   final [sl, de, n1, nx, n2, l, w, co, am] = _cols;
   final doc = pw.Document(title: '${e['name'] ?? 'Estimate'}');
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.fromLTRB(50, 54, 595.28 - 50 - _w, 40),
+    margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 50, (595.28 - _w) / 2, 40),
     // a table that goes on to the next page is closed there at the top too
-    header: (c) => c.pageNumber > 1 ? pw.Container(width: _w, height: 1.1, color: PdfColors.black) : pw.SizedBox(),
+    header: (c) => c.pageNumber > 1 ? pw.Container(width: _w, height: 1.1, color: _navy) : pw.SizedBox(),
     build: (_) => [
       rows([_w], [
-        [cell(head, h: 20)],
-        [cell(pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [name, pw.SizedBox(height: 1.6), span]), v: 2)],
-        [cell(title, h: 21)],
-      ], first: true),
+        [cell(head, v: 9)],
+        [cell(pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [label, pw.SizedBox(height: 3), name, pw.SizedBox(height: 4), span]), v: 9)],
+        [cell(title, v: 7)],
+      ], first: true, bg: (i) => i == 2 ? _tint : null),
       rows([sl, de, n1 + nx + n2, l + w, co, am], [
         [
-          cell(t('Sl.No'), h: 29),
-          cell(t('Description of work'), h: 29),
-          cell(t('No'), h: 29),
+          cell(hd('Sl.No'), h: 34),
+          cell(hd('Description of work'), h: 34),
+          cell(hd('No'), h: 34),
           pw.Column(children: [
-            pw.Container(height: 14.5, width: l + w, alignment: pw.Alignment.center, decoration: const pw.BoxDecoration(border: pw.Border(bottom: line)), child: t('Sizes')),
+            pw.Container(height: 17, width: l + w, alignment: pw.Alignment.center, decoration: pw.BoxDecoration(border: pw.Border(bottom: hair)), child: hd('Sizes')),
             pw.Row(children: [
-              pw.Container(width: l, height: 14.5, alignment: pw.Alignment.center, decoration: const pw.BoxDecoration(border: pw.Border(right: line)), child: t('L')),
-              pw.Container(width: w, height: 14.5, alignment: pw.Alignment.center, child: t('W')),
+              pw.Container(width: l, height: 17, alignment: pw.Alignment.center, decoration: pw.BoxDecoration(border: pw.Border(right: hair)), child: hd('L')),
+              pw.Container(width: w, height: 17, alignment: pw.Alignment.center, child: hd('W')),
             ]),
           ]),
-          cell(fit('Est. Cost'), h: 29),
-          cell(fit('Lakhs Amount'), h: 29),
+          cell(hd('Est. Cost'), h: 34),
+          cell(hd('Lakhs Amount'), h: 34),
         ]
-      ]),
+      ], bg: (_) => _soft),
       rows(_cols, [
         for (final (i, x) in items.indexed)
           [
-            cell(t('${i + 1}'), h: 28.5),
-            cell(what[i], h: 28.5, left: true),
-            cell(fit(pct('${x['a'] ?? 1}')), h: 28.5),
-            cell(t('x'), h: 28.5),
-            cell(fit(pct('${x['q'] ?? 1}')), h: 28.5),
-            cell(fit(feet('${x['l'] ?? ''}')), h: 28.5),
-            cell(fit(feet('${x['w'] ?? ''}')), h: 28.5),
-            cell(fit(plain(numOf('${x['r'] ?? ''}'))), h: 28.5),
-            cell(fit(plain(estAmt(x))), h: 28.5),
+            cell(t('${i + 1}'), h: 34),
+            cell(what[i], h: 34, v: 6, left: true),
+            cell(fit(pct('${x['a'] ?? 1}')), h: 34),
+            cell(t('x', c: PdfColor.fromHex('#7785A3')), h: 34),
+            cell(fit(pct('${x['q'] ?? 1}')), h: 34),
+            cell(fit(feet('${x['l'] ?? ''}')), h: 34),
+            cell(fit(feet('${x['w'] ?? ''}')), h: 34),
+            cell(fit(_rs(numOf('${x['r'] ?? ''}'))), h: 34, right: true),
+            cell(fit(_rs(estAmt(x)), bold: true), h: 34, right: true),
           ],
       ]),
-      rows([sl, de, n1, nx, n2, l + w + co, am], [
-        [for (var i = 0; i < 5; i++) cell(pw.SizedBox(), h: 14.5), cell(t('Sub - Total'), h: 14.5, v: 0), cell(fit(plain(estSub(e)), bold: true), h: 14.5, v: 0)],
-      ]),
-      rows([sl, _w - sl - am, am], [
-        if (gst > 0)
-          [cell(pw.SizedBox(), h: 14.5), cell(t('Provision for GST @ ${pct('$gst')}%', bold: true), h: 14.5, v: 0, left: true), cell(fit(plain(estGst(e)), bold: true), h: 14.5, v: 0)],
-        [cell(pw.SizedBox(), h: 14.5), cell(t('Total Amount in Rs.', bold: true), h: 14.5, v: 0, left: true), cell(fit(plain(estTotal(e)), bold: true), h: 14.5, v: 0)],
-      ]),
       pw.Inseparable(
-        child: pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 60),
-          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.SizedBox(width: _w * .28),
-            pw.SizedBox(width: _w * .36, child: signs[0]),
-            pw.SizedBox(width: _w * .36, child: signs[1]),
+        child: pw.Column(children: [
+          rows([_w - am, am], [
+            [cell(t('Sub - Total'), v: 6, right: true), cell(fit(_rs(estSub(e)), bold: true), v: 6, right: true)],
+            if (gst > 0) [cell(t('Provision for GST @ ${pct('$gst')}%'), v: 6, right: true), cell(fit(_rs(estGst(e)), bold: true), v: 6, right: true)],
           ]),
-        ),
+          // the whole amount stands out
+          pw.Container(
+            width: _w,
+            color: _navy,
+            padding: const pw.EdgeInsets.fromLTRB(12, 8, 9, 8),
+            child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+              t('Total Amount in Rs.', bold: true, c: PdfColors.white, size: 12.5),
+              t(_rs(estTotal(e)), bold: true, c: PdfColors.white, size: 14.5),
+            ]),
+          ),
+          pw.SizedBox(height: 74), // signed and sealed by hand
+          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.SizedBox(width: _w * .26),
+            pw.SizedBox(width: _w * .37, child: signs[0]),
+            pw.SizedBox(width: _w * .37, child: signs[1]),
+          ]),
+        ]),
       ),
     ],
   ));
