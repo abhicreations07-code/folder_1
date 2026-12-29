@@ -88,6 +88,19 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.error("file", e.message, null)
                 }
+                "jpg" -> {
+                    val pdf = File(call.argument<String>("pdf")!!)
+                    val out = File(call.argument<String>("out")!!)
+                    Thread {
+                        var why: String? = null
+                        try {
+                            BillJpg.make(pdf, out, call.argument<Int>("long")!!)
+                        } catch (e: Throwable) { // too little memory counts too: the app then makes the usual photo
+                            why = e.toString()
+                        }
+                        runOnUiThread { if (why == null) result.success(true) else result.error("jpg", why, null) }
+                    }.start()
+                }
                 "listen" -> try {
                     heard?.success(null)
                     heard = null
@@ -107,6 +120,8 @@ class MainActivity : FlutterActivity() {
     }
 }
 ''')
+
+open(os.path.join(os.path.dirname(main), 'BillJpg.kt'), 'w').write('package ' + pkg + open('ci/BillJpg.kt').read())
 
 os.makedirs(A + 'res/xml', exist_ok=True)
 open(A + 'res/xml/bill_files.xml', 'w').write(

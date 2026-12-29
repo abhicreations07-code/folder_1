@@ -1947,8 +1947,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
 /// The empty part of the page under the bill is cut out, so the photo is just the bill.
 Uint8List _toJpg((Uint8List, int, int) x) {
   final (px, pw, h) = x;
-  // narrower white sides than on paper, so the letters come bigger on a phone
-  final side = pw * 13 ~/ 595, w = pw - side * 2;
+  const side = 0;
+  final w = pw;
   final rgb = Uint8List(w * h * 3);
   for (var y = 0, o = 0; y < h; y++) {
     for (var i = (y * pw + side) * 4, e = i + w * 4; i < e; i += 4) {
@@ -2120,6 +2120,8 @@ mixin _Sending<T extends StatefulWidget> on State<T> {
   Future<BillFile> _file(bool jpg, String kind) async {
     final pdf = await _pdfOf(kind);
     if (!jpg) return BillFile(pdf, _fileOf(kind));
+    final big = kIsWeb ? null : await BillFile.photo8k(pdf);
+    if (big != null) return BillFile(big, _fileOf(kind).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
     final page = await Printing.raster(pdf, pages: const [0], dpi: 300).first; // HD on WhatsApp
     final bytes = await compute(_toJpg, (page.pixels, page.width, page.height));
     return BillFile(bytes, _fileOf(kind).replaceFirst(RegExp(r'\.pdf$'), '.jpg'));
