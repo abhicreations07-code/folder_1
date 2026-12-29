@@ -748,7 +748,7 @@ class _MonthRowState extends State<_MonthRow> {
             minWidth: full,
             maxWidth: full,
             child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context).copyWith(overscroll: true),
+              behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
               child: SingleChildScrollView(
                 controller: _sc,
                 scrollDirection: Axis.horizontal,
@@ -2282,7 +2282,7 @@ class _ManageBoxesState extends State<ManageBoxes> {
                   minWidth: full,
                   maxWidth: full,
                   child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(context).copyWith(overscroll: true),
+                    behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
                     child: ListView.separated(
                       controller: _sc,
                       scrollDirection: Axis.horizontal,
