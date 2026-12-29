@@ -215,8 +215,8 @@ Widget _money(List<Map<String, dynamic>> l) {
 
 /// The blue bar with the name, and the white money box half over it.
 Widget _head(BuildContext context, List<Map<String, dynamic>> l) => Stack(children: [
-      Container(height: 54, color: const Color(0xFF0F2A78)),
-      Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: _money(l)),
+      Container(height: 66, color: const Color(0xFF0F2A78)),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 20, 16, 0), child: _money(l)),
     ]);
 
 AppBar _bar(String t, {bool sign = false}) => AppBar(
@@ -479,7 +479,7 @@ class _CBillPageState extends State<CBillPage> {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = 8 + moneyH + 92 + 63 + 14;
+              final head = 20 + moneyH + 92 + 63 + 14;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(178.0, 190.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
