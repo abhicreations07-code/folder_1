@@ -193,6 +193,25 @@ class _HelloPageState extends State<HelloPage> {
     if (e.isNotEmpty) toast(context, e);
   }
 
+  /// Registering: photo, face and details. A phone that somebody is signed in on would be logged out by it, so that is said first.
+  Future<void> _signUp() async {
+    if (cloud.role != null) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Register new staff here?'),
+          content: Text('${cloud.owner ? ownerName() : cloud.name ?? ''} will be logged out on this phone after the registration.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Register')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage()));
+  }
+
   Widget _big(String t, Widget sign, List<Color> l, VoidCallback f) {
     final light = l.first == Colors.white;
     return Padding(
@@ -252,11 +271,13 @@ class _HelloPageState extends State<HelloPage> {
                       _big('Face Attendance', const ScanSign(size: 70), const [Colors.white, Color(0xFFF1F5FD)], () => faceAttendance(context)),
                       const OrLine(),
                       Center(child: _round('Google', busy ? null : _google, _googleSign)),
+                      const SizedBox(height: 14),
+                      _link('New staff? ', 'Register', _signUp),
                       ListenableBuilder(
                         listenable: Store.i,
                         builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
                             ? Padding(
-                                padding: const EdgeInsets.only(top: 10),
+                                padding: EdgeInsets.zero,
                                 child: _word('Open without login', () async {
                                   await cloud.openPlain();
                                   if (context.mounted) goStart(context);
