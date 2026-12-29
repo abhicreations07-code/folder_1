@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'data.dart' show neat;
+
 const darkIcons = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarIconBrightness: Brightness.dark,
@@ -472,6 +474,15 @@ Widget pickField(BuildContext context, String label, String shown, VoidCallback 
       ),
     );
 
+
+/// A name while it is typed: every word begins with a capital. See neat().
+class NameFmt extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue o, TextEditingValue n) {
+    final t = neat(n.text);
+    return t == n.text || t.length != n.text.length ? n : n.copyWith(text: t);
+  }
+}
 
 /// Amount typing: digits and one dot only (no commas)
 class AmountFmt extends TextInputFormatter {

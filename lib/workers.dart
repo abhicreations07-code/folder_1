@@ -1645,7 +1645,7 @@ Widget _tf(TextEditingController c, String l, {TextInputType? kb, bool num = fal
         controller: c,
         keyboardType: kb,
         textCapitalization: cap,
-        inputFormatters: num ? [AmountFmt()] : null,
+        inputFormatters: num ? [AmountFmt()] : cap == TextCapitalization.words ? [NameFmt()] : null,
         decoration: InputDecoration(labelText: l),
       ),
     );

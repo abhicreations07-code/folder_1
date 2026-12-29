@@ -568,7 +568,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
         initialValue: value,
         onChanged: (v) => setState(() => on(v)),
         keyboardType: kb,
-        inputFormatters: amt ? [AmountFmt()] : null,
+        inputFormatters: amt ? [AmountFmt()] : cap == TextCapitalization.words ? [NameFmt()] : null,
         textCapitalization: cap,
         autocorrect: false,
         enableSuggestions: false,
@@ -1286,7 +1286,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
             key: const ValueKey('what'),
             initialValue: c.m,
             onChanged: (v) => setState(() => c.m = v),
-            textCapitalization: TextCapitalization.sentences,
+            textCapitalization: TextCapitalization.words,
+          inputFormatters: [NameFmt()],
             autocorrect: false,
             enableSuggestions: false,
             decoration: _cellDec(
@@ -1786,7 +1787,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           controller: c.$1,
           focusNode: it == _cur && (!it.offset || typed) ? _firstField : null,
           onChanged: (v) => setState(() => it.d = v),
-          textCapitalization: TextCapitalization.sentences,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: [NameFmt()],
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
@@ -1815,7 +1817,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           initialValue: it.m,
           focusNode: it == _cur && it.offset && !typed ? _firstField : null,
           onChanged: (v) => setState(() => it.m = v),
-          textCapitalization: TextCapitalization.sentences,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: [NameFmt()],
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(

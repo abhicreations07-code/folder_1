@@ -804,7 +804,7 @@ Widget _field(BuildContext c, Fd d, TextEditingController t, VoidCallback change
             _ => TextInputType.text,
           },
           textCapitalization: d.t == FT.text ? TextCapitalization.words : TextCapitalization.none,
-          inputFormatters: d.t == FT.num ? [AmountFmt()] : null,
+          inputFormatters: d.t == FT.num ? [AmountFmt()] : d.t == FT.text ? [NameFmt()] : null,
           decoration: InputDecoration(labelText: d.label),
         ),
       );

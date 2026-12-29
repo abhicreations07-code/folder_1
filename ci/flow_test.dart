@@ -760,6 +760,10 @@ void main() {
     expect(bz.usedInk, 450);
     expect(find.text('To print (0)'), findsOneWidget);
 
+    expect(neat('kalam greetings shop'), 'Kalam Greetings Shop');
+    expect(neat('KALAM GREETINGS shop'), 'Kalam Greetings Shop');
+    expect(neat('SVS printers మణి a@b.in'), 'SVS Printers మణి a@b.in');
+    expect(neat(''), '');
     await page(const StatementPage());
     await shot(t, 'g5_statement');
     await tapT(t, 'Custom date');

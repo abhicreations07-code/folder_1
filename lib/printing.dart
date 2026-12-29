@@ -580,7 +580,7 @@ mixin _PrintForm<W extends StatefulWidget> on State<W> {
         ),
         const SizedBox(height: 24),
         TextField(
-            controller: what, style: _typed, textCapitalization: TextCapitalization.sentences, decoration: _dec('Occasion', 'Shop opening - Sai')),
+            controller: what, style: _typed, textCapitalization: TextCapitalization.words, inputFormatters: [NameFmt()], decoration: _dec('Occasion', 'Shop opening - Sai')),
         const SizedBox(height: 20),
         InkWell(
           borderRadius: BorderRadius.circular(12),
