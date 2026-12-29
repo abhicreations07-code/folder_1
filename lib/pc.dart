@@ -133,12 +133,15 @@ class PcShell extends StatefulWidget {
 class _PcShellState extends State<PcShell> {
   int at = 0;
   int _run = 0;
+  bool ready = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) pcOpen.value = true;
+      if (!mounted) return;
+      pcOpen.value = true; // first the whole width, then the page
+      setState(() => ready = true);
     });
   }
 
@@ -170,7 +173,7 @@ class _PcShellState extends State<PcShell> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => !ready ? const ColoredBox(color: Color(0xFFEFF3FA)) : Scaffold(
         backgroundColor: const Color(0xFFEFF3FA),
         body: Row(children: [
           Container(
