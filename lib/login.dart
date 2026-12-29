@@ -147,7 +147,7 @@ Future<String?> googleIn() async {
   } on PlatformException catch (e) {
     return e.code == 'network_error'
         ? 'No internet. Check and try again.'
-        : 'Google login is not switched on yet. Use email and password.';
+        : 'Google login is not switched on yet (${RegExp(r'\d+').firstMatch('${e.message}')?.group(0) ?? e.code}). Use email and password.';
   }
 }
 
@@ -598,14 +598,10 @@ class _OwnerPageState extends State<OwnerPage> {
   String? err;
   FaceShots? shots;
 
-  Future<bool> _face() async {
-    final s = await Navigator.push<FaceShots>(context,
-        MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Face registration', name: ownerName())));
-    if (s != null && mounted) setState(() => shots = s);
-    return s != null && mounted;
-  }
+  bool second = false, made = false; // [second]: the face page; [made]: the account is there, only the face is left
 
-  Future<void> _register() async {
+  /// First the email and password. In a shop without an owner the account is made at once.
+  Future<void> _mail() async {
     FocusScope.of(context).unfocus();
     final e = !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.text.trim())
         ? 'Email is not correct.'
@@ -615,14 +611,39 @@ class _OwnerPageState extends State<OwnerPage> {
                 ? 'The two passwords are not the same.'
                 : null;
     setState(() => err = e);
-    if (e != null || (shots == null && !await _face())) return;
+    if (e != null) return;
     setState(() => busy = true);
     try {
-      await cloud.ownerSetup(email.text.trim(), pw.text, shots!.emb.first);
-      await cloud.api('POST', '/owner/face', {'emb': shots!.emb});
-      await AutoLock.i.keep(shots!.emb.first);
+      if (!widget.forgot) {
+        await cloud.ownerSetup(email.text.trim(), pw.text);
+        made = true;
+      }
+      if (mounted) setState(() => second = true);
+    } on CloudErr catch (e) {
+      // the shop has an owner: his face on this phone decides, with the next page
+      if (mounted) setState(() => e.status == 409 && cloud.devs.isNotEmpty ? second = true : err = e.msg);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  /// Then the face, and it is done.
+  Future<void> _face() async {
+    final s = await Navigator.push<FaceShots>(context,
+        MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Face registration', name: ownerName())));
+    if (s == null || !mounted) return;
+    setState(() {
+      shots = s;
+      busy = true;
+      err = null;
+    });
+    try {
+      if (!made) await cloud.ownerSetup(email.text.trim(), pw.text, s.emb.first);
+      made = true;
+      await cloud.api('POST', '/owner/face', {'emb': s.emb});
+      await AutoLock.i.keep(s.emb.first);
       if (!mounted) return;
-      toast(context, 'Saved');
+      toast(context, 'Registered');
       goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -632,18 +653,35 @@ class _OwnerPageState extends State<OwnerPage> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _FormPage(staff: false, plain: true, title: widget.forgot ? 'New password' : 'Owner sign up', children: [
+  Widget build(BuildContext context) {
+    final title = widget.forgot ? 'New password' : 'Owner sign up';
+    if (second) {
+      return _FormPage(staff: false, plain: true, title: title, children: [
         SquareScan(shots, busy ? null : _face, title: widget.forgot ? 'Owner face' : 'Face registration'),
-        LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-        LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
-        LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _register),
+        if (busy) const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator(color: C.nv))),
         if (err != null) ErrLine(err!),
-        const SizedBox(height: 18),
-        BigBtn(widget.forgot ? 'Save' : 'Sign up', busy: busy, onTap: _register),
-        const SizedBox(height: 6),
-        _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+        const SizedBox(height: 8),
+        if (made)
+          _word('Later', () => goStart(context))
+        else
+          _word('Back to email', () => setState(() {
+                second = false;
+                err = null;
+              })),
       ]);
+    }
+    return _FormPage(staff: false, plain: true, title: title, children: [
+      const SizedBox(height: 10),
+      LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+      LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
+      LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _mail),
+      if (err != null) ErrLine(err!),
+      const SizedBox(height: 18),
+      BigBtn('Next: face', busy: busy, onTap: _mail),
+      const SizedBox(height: 6),
+      _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+    ]);
+  }
 }
 
 /// Face registration: a large square, like the one of the attendance.
@@ -771,7 +809,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
                         : null;
     setState(() => err = e);
     if (e != null) return;
-    if (shots == null && !await _face()) return;
+    if (shots == null) return setState(() => second = true);
     setState(() => busy = true);
     try {
       await cloud.register({
@@ -790,12 +828,15 @@ class _CreateIdPageState extends State<CreateIdPage> {
     }
   }
 
-  Future<bool> _face() async {
-    if (await _last() != true || !mounted) return false;
+  bool second = false;
+
+  Future<void> _face() async {
+    if (await _last() != true || !mounted) return;
     final s = await Navigator.push<FaceShots>(
         context, MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Face registration', name: name.text.trim())));
-    if (s != null && mounted) setState(() => shots = s);
-    return s != null && mounted;
+    if (s == null || !mounted) return;
+    setState(() => shots = s);
+    await _go();
   }
 
   /// The kind of work and the yes to the face photos, just before the camera opens.
@@ -855,8 +896,18 @@ class _CreateIdPageState extends State<CreateIdPage> {
   }
 
   @override
-  Widget build(BuildContext context) => _FormPage(staff: true, plain: true, title: 'Staff sign up', children: [
-        SquareScan(shots, busy ? null : _face),
+  Widget build(BuildContext context) => second
+      ? _FormPage(staff: true, plain: true, title: 'Staff sign up', children: [
+          SquareScan(shots, busy ? null : _face),
+          if (err != null) ErrLine(err!),
+          const SizedBox(height: 14),
+          if (shots != null) BigBtn('Send to owner', busy: busy, onTap: _go),
+          _word('Back to details', () => setState(() {
+                second = false;
+                err = null;
+              })),
+        ])
+      : _FormPage(staff: true, plain: true, title: 'Staff sign up', children: [
         LoginField(name, 'Name', Icons.person_outline_rounded, cap: TextCapitalization.words),
         LoginField(phone, 'Mobile number', Icons.smartphone_rounded, kb: TextInputType.phone),
         LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
@@ -864,7 +915,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
         LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _go),
         if (err != null) ErrLine(err!),
         const SizedBox(height: 18),
-        BigBtn(shots == null ? 'Sign up' : 'Send to owner', busy: busy, onTap: _go),
+        BigBtn('Next: face', busy: busy, onTap: _go),
         const SizedBox(height: 13),
         const Text('The owner checks and approves. After that, sign in with this email and password.',
             textAlign: TextAlign.center, style: _noteStyle),

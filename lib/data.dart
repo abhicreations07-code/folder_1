@@ -1057,7 +1057,10 @@ class Store extends ChangeNotifier {
     final r = l.toList();
     r.sort((a, b) {
       final c = b.billDate.compareTo(a.billDate);
-      return c != 0 ? c : b.created.compareTo(a.created);
+      if (c != 0) return c;
+      // on one day the bill numbers stand in their order
+      final n = (int.tryParse(b.billNo) ?? 0).compareTo(int.tryParse(a.billNo) ?? 0);
+      return n != 0 ? n : b.created.compareTo(a.created);
     });
     return r;
   }

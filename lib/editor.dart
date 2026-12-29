@@ -25,14 +25,15 @@ class EditorPage extends StatefulWidget {
   final bool isNew;
   final bool draft; // an unfinished bill opened again
   final String kind; // what was chosen for a new bill: one of [kinds], or 'full'
-  const EditorPage({super.key, required this.bill, required this.isNew, this.draft = false, this.kind = ''});
+  final bool view; // opens with the bill as it is printed
+  const EditorPage({super.key, required this.bill, required this.isNew, this.draft = false, this.kind = '', this.view = false});
   @override
   State<EditorPage> createState() => _EditorPageState();
 }
 
 class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _Sending<EditorPage> {
   late Bill b = widget.bill.copy();
-  int tab = 0;
+  late int tab = widget.view ? 1 : 0;
   final _scroll = ScrollController();
   final _custTop = GlobalKey();
   final _items = <(TextEditingController, TextEditingController, TextEditingController, TextEditingController)>[];
@@ -330,10 +331,11 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
     for (final k in workNames.keys) {
       if (!b.items.any((i) => i.k == k)) b.setOn(k, false);
     }
+    final old = Store.i.byId(b.id) != null;
     await Store.i.put(b);
     await Store.i.dropDraft(b.id);
     if (!mounted) return;
-    toast(context, 'Bill saved');
+    donePop(context, old ? 'Bill updated successfully' : 'Bill saved successfully');
     Navigator.pop(context, true);
   }
 
@@ -414,12 +416,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
                         : workNames[_kind]!,
             style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 19)),
         actions: [
-          if (!widget.isNew)
-            IconButton(
-              tooltip: 'Delete bill',
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-            ),
           const SizedBox(width: 6),
         ],
         bottom: PreferredSize(
@@ -519,21 +515,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Delete bill ${b.billNo}?'),
-        content: const Text('This bill will be removed from the app.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: C.red),
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok == true) {
+    final ok = await askDeleteBill(context, b.billNo);
+    if (ok) {
       _closed = true;
       await Store.i.remove(b.id);
       await Store.i.dropDraft(b.id);
@@ -874,6 +857,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           const SizedBox(height: 12),
           _f('Notes', b.notes, (v) => b.notes = v, lines: 3, hint: 'Anything to remember about this order'),
         ]),
+        // at the very end, so that no finger comes to it by mistake
+        if (!widget.isNew)
+          Padding(
+            padding: const EdgeInsets.only(top: 26),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: _delete,
+                icon: const Icon(Icons.delete_outline_rounded, size: 20, color: C.red),
+                label: const Text('Delete this bill', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.red)),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1931,7 +1926,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
         ],
         const SizedBox(height: 14),
         if (edit)
-          PrimaryBtn(_back == null ? 'Update' : 'Update, back to ${_titleOf(_back!)}', onTap: _done)
+          PrimaryBtn(_back == null ? 'Update' : 'Update, back to ${_titleOf(_back!)}', onTap: () {
+            _done();
+            donePop(context, 'Updated successfully');
+          })
         else
           Row(children: [
             Expanded(flex: 10, child: PrimaryBtn('Done', outline: true, onTap: _done)),

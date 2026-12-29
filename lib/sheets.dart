@@ -15,10 +15,10 @@ Future<void> openDraft(BuildContext context, Draft d) async {
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPage(bill: b, isNew: d.isNew, draft: true)));
 }
 
-Future<void> openEditor(BuildContext context, {Bill? bill}) async {
+Future<void> openEditor(BuildContext context, {Bill? bill, bool view = false}) async {
   final isNew = bill == null;
   await Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => isNew ? const NewBillPage() : EditorPage(bill: bill, isNew: false),
+    builder: (_) => isNew ? const NewBillPage() : EditorPage(bill: bill, isNew: false, view: view),
   ));
 }
 
@@ -49,7 +49,7 @@ class BillRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(b.cName.isEmpty ? 'No name' : b.cName,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-          Text('Bill ${b.billNo} · ${nice(b.billDate)}${b.cPhone.isNotEmpty ? ' · ${b.cPhone}' : ''}',
+          Text('Bill ${b.billNo} · ${nice(b.billDate)}',
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.mute)),
           chip,
         ]),
@@ -64,6 +64,43 @@ class BillRow extends StatelessWidget {
           (t.bal > 0 ? Chip2.due('Due ${amt(t.bal)}') : Chip2.paid('Paid')),
       ]),
     ]);
+    // the number calls, and the bill opens as it is printed; the rest of the box still shows the details
+    Widget act(IconData ic, String l, Color c, Color bg, VoidCallback f) => Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(11),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(11),
+            onTap: f,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(ic, size: 18, color: c),
+                const SizedBox(width: 7),
+                Flexible(
+                    child: Text(l,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink))),
+              ]),
+            ),
+          ),
+        );
+    final phone = b.cPhone.trim();
+    final more = Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        Expanded(
+          child: phone.isEmpty
+              ? const SizedBox()
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: act(Icons.call_rounded, phone, const Color(0xFF16A34A), const Color(0xFFECF8F0), () => openUrl('tel:$phone'))),
+        ),
+        const SizedBox(width: 8),
+        act(Icons.receipt_long_outlined, 'View bill', C.nv, const Color(0xFFEEF3FF), () => openEditor(context, bill: b, view: true)),
+      ]),
+    );
     return Material(
       color: flat ? Colors.transparent : Colors.white,
       borderRadius: BorderRadius.circular(flat ? 0 : 16),
@@ -73,7 +110,16 @@ class BillRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: flat ? null : cardDeco(16).copyWith(color: Colors.transparent),
-          child: body,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            body,
+            // a part was given: both days are seen here, and a tap changes them
+            if (t.bal > 0 && (t.paid > 0 || b.promise.isNotEmpty))
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => paySheet(context, b), child: PayDates(b, commas: commas)),
+              ),
+            more,
+          ]),
         ),
       ),
     );
@@ -121,6 +167,7 @@ Future<void> billSheet(BuildContext context, Bill b) {
             ),
           ),
         ),
+        if (payLines(b).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: PayDates(b)),
         const SizedBox(height: 6),
         actBtn('Edit bill / PDF', () {
           Navigator.pop(context);
@@ -140,21 +187,8 @@ Future<void> billSheet(BuildContext context, Bill b) {
           }
         }),
         actBtn('Delete bill', () async {
-          final ok = await showDialog<bool>(
-            context: context,
-            builder: (c) => AlertDialog(
-              title: Text('Delete bill ${b.billNo}?'),
-              content: const Text('This bill will be removed from the app.'),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: C.red),
-                    onPressed: () => Navigator.pop(c, true),
-                    child: const Text('Delete')),
-              ],
-            ),
-          );
-          if (ok == true) {
+          final ok = await askDeleteBill(context, b.billNo);
+          if (ok) {
             await st.remove(b.id);
             if (context.mounted) {
               Navigator.pop(context);
@@ -165,9 +199,52 @@ Future<void> billSheet(BuildContext context, Bill b) {
       ]);
 }
 
+Future<String?> _askBalance(BuildContext context, String now) async {
+  final d = await showDatePicker(
+      context: context,
+      helpText: 'When will the balance be paid?',
+      initialDate: now.isEmpty ? DateTime.now() : parseYmd(now),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2040));
+  return d == null ? null : ymd(d);
+}
+
+/// Every amount that came, with its day. The advance came with the bill.
+List<(String, double, String)> payLines(Bill b) => [
+      if (numOf(b.adv) > 0) ('Advance', numOf(b.adv), b.billDate),
+      for (final p in b.pays) ('Paid', p.a, p.d),
+    ];
+
+/// What was given and when, and when the rest comes.
+class PayDates extends StatelessWidget {
+  final Bill b;
+  final bool commas;
+  const PayDates(this.b, {super.key, this.commas = false});
+  @override
+  Widget build(BuildContext context) {
+    final bal = b.t.bal, late = b.promise.isNotEmpty && b.promise.compareTo(todayStr()) < 0;
+    Widget one(String l, String amount, String day, Color c) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2.5),
+          child: Row(children: [
+            Expanded(child: Text(day.isEmpty ? l : '$l · $day', style: const TextStyle(fontSize: 13.5, color: C.ink))),
+            Text(amount, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c)),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+      decoration: BoxDecoration(color: const Color(0xFFF6F8FC), borderRadius: BorderRadius.circular(12)),
+      child: Column(children: [
+        for (final (l, a, d) in payLines(b)) one(l, (commas ? inrC : inr0)(a), nice(d), C.ok),
+        if (bal > 0)
+          one('Balance', (commas ? inrC : inr0)(bal), b.promise.isEmpty ? 'date not set' : '${nice(b.promise)}${late ? ' (late)' : ''}', const Color(0xFFB91C1C)),
+      ]),
+    );
+  }
+}
+
 Future<void> paySheet(BuildContext context, Bill b) {
   final t = b.t;
-  var promise = b.promise;
+  var promise = b.promise, got = todayStr(); // when the balance comes, and when this amount came
   final note = TextEditingController(text: b.notes);
   final amt = TextEditingController();
   final ph = b.phoneDigits;
@@ -179,49 +256,49 @@ Future<void> paySheet(BuildContext context, Bill b) {
       children: [
         Trio(t.grand, t.paid, t.bal),
         const SizedBox(height: 14),
-        StatefulBuilder(
-          builder: (c, set) => InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () async {
+        StatefulBuilder(builder: (c, set) {
+          Widget date(String l, String v, String empty, VoidCallback f) => InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: f,
+                child: InputDecorator(
+                  decoration: InputDecoration(labelText: l, suffixIcon: const Icon(Icons.calendar_month_rounded, color: C.nv)),
+                  child: Text(v.isEmpty ? empty : fmtD(v), style: TextStyle(fontSize: 16, color: v.isEmpty ? C.mute : C.ink)),
+                ),
+              );
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            TextField(
+                controller: amt,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [AmountFmt()],
+                decoration: const InputDecoration(labelText: 'Amount received now (₹)', hintText: 'Leave empty if nothing')),
+            const SizedBox(height: 14),
+            date('Received on', got, '', () async {
               final d = await showDatePicker(
-                  context: c,
-                  initialDate: promise.isEmpty ? DateTime.now() : parseYmd(promise),
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime(2040));
-              if (d != null) set(() => promise = ymd(d));
-            },
-            child: InputDecorator(
-              decoration: const InputDecoration(
-                  labelText: 'When will they pay?', suffixIcon: Icon(Icons.calendar_month_rounded, color: C.nv)),
-              child: Text(promise.isEmpty ? 'Tap to choose date' : fmtD(promise),
-                  style: TextStyle(fontSize: 16, color: promise.isEmpty ? C.mute : C.ink)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+                  context: c, initialDate: parseYmd(got), firstDate: DateTime(2020), lastDate: DateTime.now());
+              if (d != null) set(() => got = ymd(d));
+            }),
+            const SizedBox(height: 14),
+            date('Balance will be paid on', promise, 'Tap to choose date', () async {
+              final d = await _askBalance(c, promise);
+              if (d != null) set(() => promise = d);
+            }),
+          ]);
+        }),
+        const SizedBox(height: 14),
         TextField(
             controller: note,
             maxLines: 2,
             decoration: const InputDecoration(labelText: 'Details / notes', hintText: 'e.g. Will send by PhonePe on Sunday')),
-        const SizedBox(height: 12),
-        TextField(
-            controller: amt,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [AmountFmt()],
-            decoration: const InputDecoration(labelText: 'Amount received now (₹)', hintText: 'Leave empty if nothing')),
-        if (b.pays.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text('Earlier payments: ${b.pays.map((p) => '${inr0(p.a)} on ${nice(p.d)}').join(', ')}',
-                style: const TextStyle(fontSize: 12.5, color: C.mute)),
-          ),
+        if (payLines(b).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: PayDates(b)),
         const SizedBox(height: 6),
         actBtn('Save', () async {
-          final nb = b.copy()
-            ..promise = promise
-            ..notes = note.text;
           final a = numOf(amt.text);
-          if (a > 0) nb.pays.add(Pay(a, todayStr()));
+          // only a part was given: the day for the rest is asked, if it was not chosen yet
+          if (a > 0 && t.bal - a > .5 && promise.isEmpty) promise = await _askBalance(context, '') ?? '';
+          final nb = b.copy()
+            ..promise = a > 0 && t.bal - a <= .5 ? '' : promise
+            ..notes = note.text;
+          if (a > 0) nb.pays.add(Pay(a, got));
           await st.put(nb);
           if (context.mounted) {
             Navigator.pop(context);
@@ -264,7 +341,10 @@ Future<void> custSheet(BuildContext context, Bill b) {
       sub: '${b.cPhone.isNotEmpty ? 'Mobile ${b.cPhone} · ' : ''}${l.length} bill${l.length > 1 ? 's' : ''}',
       children: [
         Trio(tot, paid, bal, l1: 'Business'),
-        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 18, 2, 10),
+          child: Text('All bills (${l.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
+        ),
         Container(
           decoration: cardDeco(16),
           clipBehavior: Clip.antiAlias,

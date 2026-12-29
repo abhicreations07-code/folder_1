@@ -107,12 +107,13 @@ List<(String, String)> _payLines(String text) {
 /// wider sheet and that is made smaller, so a long bill gets smaller letters but never a narrow page.
 class _FillPage extends pw.SingleChildWidget {
   _FillPage({required pw.Widget child}) : super(child: child);
-  double _k = 1;
+  static const _base = 1.14; // the letters of a normal bill; only a long one gets smaller
+  double _k = _base;
 
   @override
   void layout(pw.Context context, pw.BoxConstraints constraints, {bool parentUsesSize = false}) {
     final w = constraints.maxWidth, h = constraints.maxHeight;
-    for (_k = 1;; _k += .02) {
+    for (_k = _base;; _k += .02) {
       child!.layout(context, pw.BoxConstraints(minWidth: w * _k, maxWidth: w * _k), parentUsesSize: true);
       if (child!.box!.height <= h * _k || _k > 5) break;
     }
@@ -137,24 +138,28 @@ class _FillPage extends pw.SingleChildWidget {
 
 /// The top of a bill and of the statement: name, machine, address, and the GST number when it is wanted.
 pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
-              padding: const pw.EdgeInsets.only(top: 24, bottom: 12),
+              padding: const pw.EdgeInsets.only(top: 50, bottom: 10),
               decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _nv, width: 1.6))),
               child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                   pw.Text('WE TRUST IN JESUS', style: _t(7.6, f: _F.b, c: _ink, ls: 1.2)),
                   pw.SizedBox(height: 3),
                   pw.SizedBox(
-                    width: 172,
+                    width: 262,
                     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
                       pw.FittedBox(
                           fit: pw.BoxFit.fitWidth,
-                          child: pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4))),
-                      pw.SizedBox(height: 2),
+                          // drawn twice, a hair apart: thicker letters, which stay strong on paper
+                          child: pw.Stack(children: [
+                            pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4)),
+                            pw.Padding(
+                                padding: const pw.EdgeInsets.only(left: .7), child: pw.Text('MANIRAJ', style: _t(34, f: _F.k, c: _brand, ls: -.4))),
+                          ])),
                       pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3),
+                        padding: const pw.EdgeInsets.symmetric(vertical: 3.5),
                         decoration: pw.BoxDecoration(color: _nv, borderRadius: pw.BorderRadius.circular(2)),
                         alignment: pw.Alignment.center,
-                        child: pw.Text('FLEX PRINTING', style: _t(11, f: _F.b, c: PdfColors.white, ls: 4.2)),
+                        child: pw.Text('FLEX PRINTING', style: _t(21, f: _F.k, c: PdfColors.white, ls: 3)),
                       ),
                     ]),
                   ),
@@ -164,7 +169,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
                     pw.TextSpan(text: shop.owner, style: _t(12, f: _F.s, c: _ink)),
                   ])),
                 ]),
-                pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 112))),
+                pw.Expanded(child: pw.Center(child: pw.Image(_F.printer!, width: 104))),
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
                   if (shop.gstin.isNotEmpty && gst)
                     pw.Padding(
@@ -231,7 +236,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
 
   pw.Widget head(String s, {bool right = false, bool center = false}) => pw.Container(
         color: _nv,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        padding: pw.EdgeInsets.symmetric(horizontal: center ? 4 : 9, vertical: 8.5),
         alignment: right
             ? pw.Alignment.centerRight
             : center
@@ -239,7 +244,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                 : pw.Alignment.centerLeft,
         // shrinks rather than breaking onto a second line
         child: pw.FittedBox(
-            fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(9.2, f: _F.b, c: PdfColors.white, ls: .5))),
+            fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: _t(11.4, f: _F.k, c: PdfColors.white, ls: .3))),
       );
 
   final rows = <pw.TableRow>[
@@ -575,9 +580,9 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 12, bottom: 9),
               child: pw.Row(children: [
-                pw.Container(width: 3, height: 15, color: _v),
+                pw.Container(width: 3.5, height: 18, color: _v),
                 pw.SizedBox(width: 8),
-                pw.Text(b.estimate ? 'ESTIMATE BILL' : (b.gstOn ? 'TAX INVOICE' : joined != null ? 'FULL BILL' : 'BILL'), style: _t(13, f: _F.x, c: _nv, ls: 3)),
+                pw.Text(b.estimate ? 'ESTIMATE BILL' : (b.gstOn ? 'TAX INVOICE' : joined != null ? 'FULL BILL' : 'BILL'), style: _t(17, f: _F.k, c: _nv, ls: 2)),
                 if (!b.estimate) pw.SizedBox(width: 10),
                 if (!b.estimate) pw.Container(
                   padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -605,7 +610,6 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                     color: _soft,
-                    borderRadius: pw.BorderRadius.circular(7),
                     border: pw.Border(
                         left: pw.BorderSide(color: _v, width: 2.2),
                         top: pw.BorderSide(color: _vl, width: .8),
@@ -613,7 +617,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                         bottom: pw.BorderSide(color: _vl, width: .8)),
                   ),
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                    pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
+                    pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
                     pw.SizedBox(height: 2),
                     pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
                     if (b.occasion.trim().isNotEmpty) ...[
@@ -653,13 +657,13 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                   child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('DELIVERY DATE', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
+                      pw.Text('DELIVERY DATE', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
                       pw.SizedBox(height: 3),
                       pw.Text(fmtD(b.dDate), style: _t(12, f: _F.s)),
                     ])),
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Text('WORK STATUS', style: _t(8.2, f: _F.b, c: _ink, ls: .8)),
+                      pw.Text('WORK STATUS', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
                       pw.SizedBox(height: 3),
                       pw.Container(
                         padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
@@ -704,7 +708,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                             color: PdfColor.fromHex('#EAF0FF'),
                             border: pw.Border(top: pw.BorderSide(color: _nv, width: 1))),
                         child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-                          pw.Text(t.gst > 0 ? 'Total Amount (before GST)' : 'Total Amount', style: _t(15, f: _F.b, c: _nv)),
+                          pw.Text(t.gst > 0 ? 'Total (before GST)' : 'Total', style: _t(15, f: _F.b, c: _nv)),
                           pw.Text(_rs(t.sub), style: _t(18, f: _F.x, c: _nv)),
                         ]),
                       ),
@@ -720,9 +724,9 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                     final amt = showBal ? t.bal : t.grand;
                     return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.SizedBox(height: 6),
-                      pw.Text(showBal ? 'Balance amount' : 'Total amount', style: _t(11.5, f: _F.s, c: _ink)),
+                      pw.Text(showBal ? 'Balance' : 'Total', style: _t(12.5, f: _F.b, c: _ink)),
                       pw.SizedBox(height: 2),
-                      pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(_rs(amt), style: _t(33, f: _F.x, c: _nv))),
+                      pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(_rs(amt), style: _t(23, f: _F.x, c: _nv))),
                       pw.SizedBox(height: 4),
                       pw.Text('${words(amt)} Rupees Only', style: _t(9.5, f: _F.m).copyWith(lineSpacing: 2)),
                       pw.SizedBox(height: 9),
@@ -732,7 +736,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                   if (pay.isNotEmpty) ...[
                     pw.Container(height: .8, color: _vl),
                     pw.SizedBox(height: 7),
-                    pw.Text('PAYMENT INSTRUCTIONS', style: _t(8, f: _F.b, c: _nv, ls: .9)),
+                    pw.Text('PAYMENT INSTRUCTIONS', style: _t(9.4, f: _F.x, c: _nv, ls: .9)),
                     pw.SizedBox(height: 4),
                     for (final (l, v) in pay)
                       pw.Padding(
@@ -763,10 +767,10 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                         if (b.estimate || kind.isNotEmpty)
                           totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white, big: true)
                         else ...[
-                          totRow('Total amount', _rs(t.grand), bg: _nv, fc: PdfColors.white),
+                          totRow('Total', _rs(t.grand), bg: _nv, fc: PdfColors.white),
                           totRow(t.rec > 0 ? 'Paid' : 'Advance paid', '− ${_rs(t.paid)}', fc: _deep),
                           pw.Container(height: 1, color: _nv),
-                          totRow('Balance due', _rs(t.bal), bg: pale, fc: _nv, big: true),
+                          totRow('Balance', _rs(t.bal), bg: pale, fc: _nv, big: true),
                         ],
                       ]),
                     ),
@@ -825,7 +829,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
       ),
       // the last thing on the page: a thin line and the terms in small letters
       pw.Padding(
-        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 18),
+        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 46),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(height: .8, color: _vl),
           pw.SizedBox(height: 7),

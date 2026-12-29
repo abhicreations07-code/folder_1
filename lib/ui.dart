@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:animations/animations.dart';
@@ -97,6 +98,65 @@ void toast(BuildContext c, String m) {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
       duration: const Duration(milliseconds: 1800),
     ));
+}
+
+/// Yes or No, before a bill is deleted. A tap beside the box is a No.
+Future<bool> askDeleteBill(BuildContext context, String no) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('Delete bill $no?'),
+        content: const Text('The whole bill will be deleted.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes', style: TextStyle(color: C.red, fontWeight: FontWeight.w700))),
+          FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+        ],
+      ),
+    ) ==
+    true;
+
+/// A small box in the middle with a green tick; it goes away by itself and nothing has to be tapped.
+void donePop(BuildContext c, String m) {
+  final o = Overlay.of(c, rootOverlay: true);
+  HapticFeedback.mediumImpact();
+  late final OverlayEntry e;
+  e = OverlayEntry(
+    builder: (_) => IgnorePointer(
+      child: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutBack,
+          builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .8 + .2 * v, child: child)),
+          child: Material(
+            color: Colors.white,
+            elevation: 18,
+            shadowColor: const Color(0x660B2A6B),
+            borderRadius: BorderRadius.circular(26),
+            child: Container(
+              width: 236,
+              padding: const EdgeInsets.fromLTRB(18, 26, 18, 24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 74,
+                  height: 74,
+                  decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
+                  child: const Icon(Icons.check_rounded, size: 48, color: Colors.white),
+                ),
+                const SizedBox(height: 16),
+                Text(m,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  o.insert(e);
+  Timer(const Duration(milliseconds: 1500), e.remove);
 }
 
 Future<void> openUrl(String u) async {
@@ -222,9 +282,10 @@ Future<T?> sheet<T>(BuildContext context, {required String title, String? sub, r
     builder: (c) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .88),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .9),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+          // the phone's own keys at the bottom must not cover the last line
+          padding: EdgeInsets.fromLTRB(18, 0, 18, 34 + MediaQuery.viewPaddingOf(c).bottom),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(

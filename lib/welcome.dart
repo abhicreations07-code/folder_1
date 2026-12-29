@@ -8,6 +8,7 @@ import 'clips.dart';
 import 'data.dart';
 import 'sheets.dart';
 import 'ui.dart';
+import 'voicecall.dart';
 
 const _teDays = ['సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం', 'ఆదివారం'];
 
@@ -16,11 +17,18 @@ class _Line {
   final Color c;
   final List<InlineSpan> show;
   final String say;
-  final List<P> parts;
-  _Line(this.ic, this.c, this.show, this.say, this.parts);
+  final List<P> parts; // empty: only shown, not read aloud
+  final String phone, head; // a call button at the end; [head]: a heading over the names
+  _Line(this.ic, this.c, this.show, this.say, this.parts, {this.phone = '', this.head = ''});
 }
 
 String _rs(double v) => '${v.round()} రూపాయలు';
+
+/// Bills with a balance, the promised days first.
+List<Bill> dueBills() => st.bills.where((b) => !b.estimate && b.t.bal > 0).toList()
+  ..sort((a, b) => (a.promise.isEmpty ? '9999' : a.promise).compareTo(b.promise.isEmpty ? '9999' : b.promise));
+
+bool get voiceIsEnglish => voiceLang == 'en';
 
 List<_Line> _lines() {
   final t = todayStr();
@@ -53,7 +61,7 @@ List<_Line> _lines() {
         P(nm(b)),
         const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.'),
         if (bal > 0) P('${_rs(bal)} రావాలి.', null, '${bal.round()} rupees to collect.'),
-      ]));
+      ], phone: b.cPhone));
     }
   }
   if (lateW.isNotEmpty) {
@@ -61,6 +69,9 @@ List<_Line> _lines() {
       TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
     ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
+    for (final b in lateW.take(40)) {
+      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold), TextSpan(text: ' · ${nice(b.dDate)}')], '', const [], phone: b.cPhone));
+    }
   }
   if (pay.isEmpty) {
     l.add(_Line(Icons.currency_rupee_rounded, C.ok, [const TextSpan(text: 'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు')],
@@ -75,7 +86,25 @@ List<_Line> _lines() {
       ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [
         P(nm(b)),
         P('గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', null, 'promised to pay ${b.t.bal.round()} rupees today.'),
-      ]));
+      ], phone: b.cPhone));
+    }
+  }
+  // everybody else who still has to pay: the name, the amount and the day that was said
+  final due = dueBills().where((b) => b.promise != t).toList();
+  if (due.isNotEmpty) {
+    final sum = due.fold(0.0, (s, b) => s + b.t.bal);
+    l.add(_Line(Icons.account_balance_wallet_outlined, const Color(0xFFB91C1C), [
+      const TextSpan(text: 'Balance రావాల్సిన బిల్లులు '),
+      TextSpan(text: '${due.length}', style: bold),
+      TextSpan(text: ' · ${inr0(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
+    ], '', [P('${due.length} బిల్లుల డబ్బులు రావాలి.', null, '${due.length} bills have a balance.')]));
+    for (final b in due.take(60)) {
+      l.add(_Line(Icons.person_outline_rounded, const Color(0xFFB91C1C), [
+        TextSpan(text: nm(b), style: bold),
+        const TextSpan(text: ' · '),
+        TextSpan(text: inr0(b.t.bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
+        if (b.promise.isNotEmpty) TextSpan(text: ' · ${nice(b.promise)}'),
+      ], '', const [], phone: b.cPhone));
     }
   }
   return l;
@@ -125,6 +154,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     try {
       await playParts([const P('హాయ్ మణిరాజ్, వెల్కమ్.', 'hi', 'Hi Maniraj, welcome.')], tts, alive: () => alive);
       for (var i = 0; i < lines.length && alive; i++) {
+        if (lines[i].parts.isEmpty) continue;
         setState(() => cur = i);
         await playParts(lines[i].parts, tts, alive: () => alive);
       }
@@ -235,6 +265,15 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 ]),
               ),
             ),
+            if (dueBills().any((b) => b.cPhone.trim().isNotEmpty))
+              Listener(
+                onPointerDown: (_) {
+                  alive = false; // the reminder is quiet while a name is asked
+                  tts.stop();
+                  stopClips();
+                },
+                child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: CallBox(dueBills())),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
               child: SizedBox(
@@ -266,7 +305,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final l = lines[i];
     final now = i == cur;
     final done = i < cur;
-    final on = now || done;
+    final on = now || done || l.parts.isEmpty;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       margin: const EdgeInsets.only(bottom: 8),
@@ -296,7 +335,16 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                   fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
         ),
         if (now) Icon(Icons.volume_up_rounded, size: 18, color: l.c),
-        if (done) const Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
+        if (l.phone.trim().isNotEmpty)
+          IconButton(
+            tooltip: 'Call',
+            visualDensity: VisualDensity.compact,
+            style: IconButton.styleFrom(backgroundColor: const Color(0xFFECF8F0)),
+            onPressed: () => openUrl('tel:${l.phone.trim()}'),
+            icon: const Icon(Icons.call_rounded, size: 20, color: Color(0xFF16A34A)),
+          )
+        else if (done)
+          const Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
       ]),
     );
   }
