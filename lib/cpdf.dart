@@ -211,7 +211,7 @@ Future<Uint8List> _second(Map e) async {
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
   pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
 
-  const w = [34.0, 211.0, 56.0, 72.0, 58.0, 68.0];
+  const w = [44.0, 192.0, 48.0, 74.0, 60.0, 81.0];
   pw.Widget line(List<pw.Widget> c, {double v = 9}) => pw.Padding(
       padding: pw.EdgeInsets.symmetric(vertical: v),
       child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
@@ -287,7 +287,7 @@ Future<Uint8List> _second(Map e) async {
         pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [head, pw.SizedBox(height: 6), title])),
         pw.Container(
             padding: const pw.EdgeInsets.fromLTRB(18, 9, 18, 9),
-            decoration: pw.BoxDecoration(color: _dark, borderRadius: pw.BorderRadius.circular(20)),
+            decoration: pw.BoxDecoration(color: _dark, borderRadius: pw.BorderRadius.circular(9)),
             child: t('ESTIMATE', bold: true, c: PdfColors.white, size: 11.5)),
       ]),
       pw.SizedBox(height: 20),
