@@ -196,7 +196,7 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   /// Somebody registered or signed in on this phone before: the face is the way in.
-  bool get _known => cloud.role != null || cloud.devs.isNotEmpty;
+  bool get _known => !noOwner && (cloud.role != null || cloud.devs.isNotEmpty); // a shop without an owner: registration first
 
   Future<void> _mail() => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
 

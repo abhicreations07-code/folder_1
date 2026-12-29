@@ -8,7 +8,7 @@ class StatementPage extends StatefulWidget {
 }
 
 class _StatementPageState extends State<StatementPage> with _Sending<StatementPage> {
-  int sel = 0; // this month, last month, one year, own dates
+  int sel = 0; // this month, last month, 3 months, 6 months, one year, own dates
   late String from, to;
 
   @override
@@ -26,9 +26,12 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
   static (String, String) _range(int i) {
     final t = todayStr(), d = parseYmd(t);
     return switch (i) {
+      // always whole months: from the 1st to the last date
       1 => (ymd(DateTime(d.year, d.month - 1, 1)), ymd(DateTime(d.year, d.month, 0))),
-      2 => (ymd(DateTime(d.year - 1, d.month, d.day + 1)), t),
-      _ => ('${t.substring(0, 7)}-01', t),
+      2 => (ymd(DateTime(d.year, d.month - 2, 1)), ymd(DateTime(d.year, d.month + 1, 0))),
+      3 => (ymd(DateTime(d.year, d.month - 5, 1)), ymd(DateTime(d.year, d.month + 1, 0))),
+      4 => (ymd(DateTime(d.year, d.month - 11, 1)), ymd(DateTime(d.year, d.month + 1, 0))),
+      _ => ('${t.substring(0, 7)}-01', ymd(DateTime(d.year, d.month + 1, 0))),
     };
   }
 
@@ -57,10 +60,10 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
         context: context,
         initialDate: parseYmd(first ? from : to),
         firstDate: DateTime(2015),
-        lastDate: parseYmd(todayStr()));
+        lastDate: DateTime(DateTime.now().year, DateTime.now().month + 1, 0));
     if (v == null || !mounted) return;
     setState(() {
-      sel = 3;
+      sel = 5;
       if (first) {
         from = ymd(v);
         if (to.compareTo(from) < 0) to = from;
@@ -74,11 +77,11 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
   Widget _choice(int i, String t, String sub) => InkWell(
         onTap: () => setState(() {
           sel = i;
-          if (i < 3) _set(i);
+          if (i < 5) _set(i);
         }),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: i == 3 ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE9EEF6)))),
+          decoration: i == 5 ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE9EEF6)))),
           child: Row(children: [
             Icon(sel == i ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                 size: 25, color: sel == i ? C.v : const Color(0xFF94A3B8)),
@@ -136,12 +139,14 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
                   child: Column(children: [
                     _choice(0, 'This month', _span(_range(0))),
                     _choice(1, 'Last month', _span(_range(1))),
-                    _choice(2, 'Last 1 year', _span(_range(2))),
-                    _choice(3, 'Custom date', 'Choose from and to'),
+                    _choice(2, 'Last 3 months', _span(_range(2))),
+                    _choice(3, 'Last 6 months', _span(_range(3))),
+                    _choice(4, 'Last 1 year', _span(_range(4))),
+                    _choice(5, 'Custom date', 'Choose from and to'),
                   ]),
                 ),
               ),
-              if (sel == 3) ...[
+              if (sel == 5) ...[
                 const SizedBox(height: 22),
                 Row(children: [_date('From', from, true), const SizedBox(width: 12), _date('To', to, false)]),
               ],

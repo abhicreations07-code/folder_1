@@ -723,7 +723,7 @@ Future<void> editRecord(BuildContext context, Mod m, [Map<String, dynamic>? old]
                         Text(inr0(tot()), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: C.nv)),
                       ]),
                     ),
-                  PrimaryBtn(old == null ? 'Save' : 'Save changes', color: m.key == 'labour' ? const Color(0xFF14612F) : m.color, onTap: () async {
+                  PrimaryBtn(old == null ? 'Save' : 'Save changes', color: C.save, onTap: () async {
                     if (ctl[m.nameKey]!.text.trim().isEmpty) {
                       toast(c, 'Enter ${m.fields.first.label.toLowerCase()}');
                       return;
@@ -1230,7 +1230,7 @@ Future<void> payFlow(BuildContext context, Mod m, Map e, double bal) async {
                     style: const TextStyle(fontSize: 12)),
               ),
               const SizedBox(height: 6),
-              PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', color: m.color, onTap: () => Navigator.pop(c, true)),
+              PrimaryBtn(useUpi ? 'Pay now' : 'Save as cash', color: useUpi ? m.color : C.save, onTap: () => Navigator.pop(c, true)),
             ]),
           ),
         ),
@@ -1802,7 +1802,7 @@ Future<void> editStock(BuildContext context, [Map<String, dynamic>? old, String 
                     Expanded(child: num(low, 'Alert below')),
                   ]),
                   const SizedBox(height: 18),
-                  PrimaryBtn('Save', color: C.nv, onTap: () async {
+                  PrimaryBtn('Save', color: C.save, onTap: () async {
                     final nm = auto();
                     if (nm.isEmpty) {
                       toast(c, 'Enter item name');

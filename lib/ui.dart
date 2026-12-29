@@ -25,6 +25,7 @@ class C {
   static const nv = Color(0xFF0B2A6B);
   static const red = Color(0xFFD61F26);
   static const ok = Color(0xFF15803D);
+  static const save = Color(0xFF0B5A2A); // every Save button: deep green
   static const gold = Color(0xFFF5B400);
   static const heroGrad = LinearGradient(
     begin: Alignment.topLeft,

@@ -386,7 +386,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           ]),
         ),
         const SizedBox(width: 14),
-        Expanded(flex: 9, child: PrimaryBtn('Save bill', color: const Color(0xFF15803D), onTap: _save)),
+        Expanded(flex: 9, child: PrimaryBtn('Save bill', color: C.save, onTap: _save)),
       ]),
     ));
   }
@@ -2507,7 +2507,7 @@ class _LeaveBox extends StatelessWidget {
             height: 54,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  backgroundColor: C.save, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: () => Navigator.pop(context, 'save'),
               child: const Text('Save bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
