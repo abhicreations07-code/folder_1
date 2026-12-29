@@ -139,7 +139,7 @@ class _HomeTabState extends State<HomeTab> {
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(words,
-                                        style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600, color: dot)),
+                                        style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500, color: dot)),
                                   ),
                                 ),
                               ]),
