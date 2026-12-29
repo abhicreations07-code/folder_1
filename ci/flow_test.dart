@@ -953,7 +953,7 @@ void main() {
     expect(estTotal(est), 98175);
     await t.runAsync(() async {
       File('out/est.pdf').writeAsBytesSync(await buildEstimatePdf(est));
-      File('out/est3.pdf').writeAsBytesSync(await buildEstimatePdf(est, style: 2));
+      File('out/est3.pdf').writeAsBytesSync(await buildEstimatePdf({...est, 'from': '2026-12-01', 'to': '2026-12-28'}, style: 2));
       File('out/est2.pdf').writeAsBytesSync(await buildEstimatePdf({...est, 'from': '2026-12-01', 'to': '2026-12-28', 'name': 'కావలి పట్టణంలో రోడ్డు పనులు', 'items': [for (var i = 0; i < 30; i++) (est['items'] as List)[i % 4]]}));
     });
     debugDisableShadows = true;
