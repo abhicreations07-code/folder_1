@@ -314,7 +314,6 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final l = lines[i];
     final now = i == cur;
     final done = i < cur;
-    final on = now || done || l.parts.isEmpty;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       margin: const EdgeInsets.only(bottom: 8),
@@ -329,19 +328,19 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: on ? l.c.withValues(alpha: .12) : const Color(0xFFF1F4F8),
+            color: l.c.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(l.ic, size: 20, color: on ? l.c : const Color(0xFF94A3B8)),
+          child: Icon(l.ic, size: 20, color: l.c),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text.rich(TextSpan(children: l.show),
               style: TextStyle(
-                  fontSize: 15,
-                  height: 1.35,
-                  color: on ? const Color(0xFF111827) : const Color(0xFF94A3B8),
+                  fontSize: 14,
+                  height: 1.4,
+                  color: C.ink, // always clear, spoken or not
                   fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
             // and the call under them, with the number
             if (l.phone.trim().isNotEmpty)
