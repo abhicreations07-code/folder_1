@@ -53,11 +53,6 @@ flutter:
           weight: 800
         - asset: assets/fonts/Inter-Black.ttf
           weight: 900
-    - family: Carlito
-      fonts:
-        - asset: assets/fonts/Carlito-Regular.ttf
-        - asset: assets/fonts/Carlito-Bold.ttf
-          weight: 700
     - family: Ramabhadra
       fonts:
         - asset: assets/fonts/Ramabhadra-Regular.ttf

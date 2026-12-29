@@ -9,7 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'data.dart';
 
 /// The estimate for the municipality on A4, line by line as their own form.
-/// The letters are Carlito: every one as wide as in the form they use.
+/// The letters are Inter, as everywhere in the app, in clear black.
 
 double estAmt(Map i) => (numOf(i['a'] ?? '1') <= 0 ? 1 : numOf(i['a'] ?? '1')) * numOf(i['q'] ?? '1') * numOf(i['r'] ?? '');
 List<Map> estItems(Map e) => [for (final x in (e['items'] as List? ?? const [])) if (x is Map) x];
@@ -33,27 +33,28 @@ String _rs(double v) {
   return inrC(double.parse(p[0])).replaceFirst('₹', '') + (p.length > 1 ? '.${p[1]}' : '');
 }
 
-pw.Font? _r, _b;
+pw.Font? _r, _b, _x;
 
 const _w = 499.0; // the width of the whole table: the same margin at both sides of the A4 page
 const _cols = [36.0, 200.0, 21.0, 18.0, 25.0, 35.0, 35.0, 55.0, 74.0];
 
 // black on white, no colours: only two light greys
-final _dark = PdfColor.fromHex('#000000'), _ink = PdfColor.fromHex('#111111'), _hair = PdfColor.fromHex('#9A9A9A');
+final _dark = PdfColor.fromHex('#000000'), _ink = PdfColor.fromHex('#000000'), _hair = PdfColor.fromHex('#9A9A9A');
 final _tint = PdfColor.fromHex('#F1F1F1');
 
 Future<Uint8List> buildEstimatePdf(Map e) async {
-  _r ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Carlito-Regular.ttf'));
-  _b ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Carlito-Bold.ttf'));
+  _r ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Medium.ttf'));
+  _b ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
+  _x ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-ExtraBold.ttf')); // the heading: the strongest letters
   String v(String k, String other) => '${e[k] ?? ''}'.trim().isEmpty ? other : '${e[k]}'.trim();
 
   /// Telugu goes in as a picture that the phone draws; everything else as letters.
-  Future<pw.Widget> txt(String s, double width, {double size = 11, bool bold = false, bool mid = false, PdfColor? c, double ls = 0}) async {
+  Future<pw.Widget> txt(String s, double width, {double size = 9.7, bool bold = false, bool mid = false, PdfColor? c, double ls = 0, pw.Font? f}) async {
     final own = s.runes.any((r) => r > 0x24F && !(r >= 0x2010 && r <= 0x203A) && r != 0x20B9);
     if (!own) {
       return pw.Text(s,
           textAlign: mid ? pw.TextAlign.center : pw.TextAlign.left,
-          style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, lineSpacing: 2.2, color: c ?? _ink, letterSpacing: ls));
+          style: pw.TextStyle(font: f ?? (bold ? _b : _r), fontSize: size, lineSpacing: 3, color: c ?? _ink, letterSpacing: ls));
     }
     const k = 5.0;
     final tp = fp.TextPainter(
@@ -62,7 +63,7 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
         text: fp.TextSpan(
             text: s,
             style: fp.TextStyle(
-                fontFamily: 'Inter', fontSize: size * .9 * k, height: 1.4, fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400, color: ui.Color((c ?? _ink).toInt()))))
+                fontFamily: 'Inter', fontSize: size * k, height: 1.4, fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400, color: ui.Color((c ?? _ink).toInt()))))
       ..layout(maxWidth: width * k, minWidth: mid ? width * k : 0);
     final rec = ui.PictureRecorder();
     tp.paint(ui.Canvas(rec), ui.Offset.zero);
@@ -89,26 +90,27 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
   const dots = '..............................';
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
-  final label = await txt('Name of the Work', _w - 40, size: 10, mid: true, c: PdfColor.fromHex('#4A4A4A'), ls: .4);
-  final name = await txt('${e['name'] ?? ''}'.trim(), _w - 50, size: 12.4, bold: true, mid: true);
-  final span = await txt('from ${from.isEmpty ? dots : fmtD(from)} to ${to.isEmpty ? '$dots.........' : fmtD(to)} in $nice', _w - 40, size: 11.4, mid: true);
-  final head = await txt(town, _w - 20, size: 19, bold: true, mid: true, c: _dark, ls: 1.1);
-  final title = await txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 12.6, bold: true, mid: true, c: _dark, ls: .9);
+  // the words of the work begin right beside its name, one line under the other
+  const lw = 112.0;
+  final name = await txt('${e['name'] ?? ''}'.trim(), _w - lw - 26, size: 10.9, bold: true);
+  final span = await txt('from ${from.isEmpty ? dots : fmtD(from)} to ${to.isEmpty ? '$dots.........' : fmtD(to)} in $nice', _w - lw - 26, size: 10.2);
+  final head = await txt(town, _w - 20, size: 17.5, bold: true, mid: true, c: _dark, ls: .5, f: _x);
+  final title = await txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 11.4, bold: true, mid: true, c: _dark, ls: .5);
   final what = [for (final i in items) await txt('${i['d'] ?? ''}'.trim(), _cols[1] - 14)];
   final signs = <pw.Widget>[];
   for (final (k, d) in [('s1', 'Sanitary Inspector'), ('s2', 'Commissioner')]) {
     signs.add(pw.Column(children: [
       pw.Container(width: 146, height: .7, color: _hair),
       pw.SizedBox(height: 6),
-      await txt(v(k, d), 170, size: 11.5, bold: true, mid: true),
+      await txt(v(k, d), 170, size: 10.2, bold: true, mid: true),
       pw.SizedBox(height: 2),
-      await txt(nice, 170, size: 10.5, mid: true),
+      await txt(nice, 170, size: 9.6, mid: true),
     ]));
   }
-  pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 11}) =>
+  pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) =>
       pw.Text(s, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
-  pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 11}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
-  pw.Widget hd(String s) => fit(s, bold: true, c: _dark, size: 10.5);
+  pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
+  pw.Widget hd(String s) => fit(s, bold: true, c: _dark, size: 9.2);
 
   final [sl, de, n1, nx, n2, l, w, co, am] = _cols;
   final doc = pw.Document(title: '${e['name'] ?? 'Estimate'}');
@@ -120,7 +122,15 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
     build: (_) => [
       rows([_w], [
         [cell(head, v: 9)],
-        [cell(pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [label, pw.SizedBox(height: 3), name, pw.SizedBox(height: 4), span]), v: 9)],
+        [
+          pw.Padding(
+            padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.SizedBox(width: lw, child: pw.Text('Name of the Work :', style: pw.TextStyle(font: _b, fontSize: 10.9, color: _dark))),
+              pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [name, pw.SizedBox(height: 5), span])),
+            ]),
+          )
+        ],
         [cell(title, v: 7)],
       ], first: true, bg: (i) => i == 2 ? _tint : null),
       rows([sl, de, n1 + nx + n2, l + w, co, am], [
@@ -145,7 +155,7 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
             cell(t('${i + 1}'), h: 34),
             cell(what[i], h: 34, v: 6, left: true),
             cell(fit(pct('${x['a'] ?? 1}')), h: 34),
-            cell(t('x', c: PdfColor.fromHex('#555555')), h: 34),
+            cell(t('x', c: _ink), h: 34),
             cell(fit(pct('${x['q'] ?? 1}')), h: 34),
             cell(fit(feet('${x['l'] ?? ''}')), h: 34),
             cell(fit(feet('${x['w'] ?? ''}')), h: 34),
@@ -165,8 +175,8 @@ Future<Uint8List> buildEstimatePdf(Map e) async {
             decoration: pw.BoxDecoration(color: _tint, border: pw.Border(top: edge, left: edge, right: edge, bottom: edge)),
             padding: const pw.EdgeInsets.fromLTRB(12, 8, 9, 8),
             child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-              t('Total Amount in Rs.', bold: true, c: _dark, size: 12.5),
-              t(_rs(estTotal(e)), bold: true, c: _dark, size: 14.5),
+              t('Total Amount in Rs.', bold: true, c: _dark, size: 11),
+              t(_rs(estTotal(e)), bold: true, c: _dark, size: 13),
             ]),
           ),
           pw.SizedBox(height: 74), // signed and sealed by hand
