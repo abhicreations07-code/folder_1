@@ -451,7 +451,7 @@ class _WorkRow extends StatelessWidget {
   final CSec s;
   const _WorkRow(this.e, this.s);
 
-  void _view(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => EstimateView(e)));
+  void _view(BuildContext c, [int paper = 0]) => Navigator.push(c, MaterialPageRoute(builder: (_) => EstimateView(e, paper: paper)));
 
   Widget _btn(IconData ic, String l, Color c, bool full, VoidCallback f) => Expanded(
         child: SizedBox(
@@ -473,7 +473,8 @@ class _WorkRow extends StatelessWidget {
     final st = '${e['st'] ?? cStates[0]}', d = '${e['d'] ?? ''}';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: cardDeco(18),
+      // a clear fine line all round the added bill
+      decoration: cardDeco(18).copyWith(border: Border.all(color: const Color(0xFFB9C8E2), width: 1.1)),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
@@ -505,9 +506,32 @@ class _WorkRow extends StatelessWidget {
                   chip,
                 ]),
               const SizedBox(height: 12),
+              // the three papers of this work, each opened with one touch
               Row(children: [
-                _btn(Icons.picture_as_pdf_outlined, 'PDF View', const Color(0xFF163A9E), true, () => _view(context)),
-                const SizedBox(width: 9),
+                for (final (i, x) in ['Estimate', 'C Bill', 'Telugu'].indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFF163A9E), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 4), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                        onPressed: () => _view(context, i),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(children: [
+                            const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                            const SizedBox(width: 5),
+                            Text(x, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
                 _btn(Icons.edit_outlined, 'Edit', const Color(0xFF163A9E), false,
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, sec: s.key)))),
               ]),

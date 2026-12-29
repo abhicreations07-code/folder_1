@@ -914,6 +914,10 @@ void main() {
     expect(find.text('Type the name of the work'), findsOneWidget);
     await t.pump(const Duration(seconds: 4));
     await type(t, 'Name of the Work', 'Road work ward 5');
+    await tapT(t, 'Work (Telugu pages)');
+    await t.pump(const Duration(seconds: 1));
+    await tapT(t, 'Work detail boards');
+    await t.pump(const Duration(seconds: 1));
     await type(t, 'Description of work', 'SASA Awareness flexie boards (Flexie, frame, poles, labour and transport)');
     await type(t, 'Qty', '4');
     await type(t, 'L (ft)', '15');
