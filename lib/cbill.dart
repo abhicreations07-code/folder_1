@@ -274,7 +274,7 @@ class _CBillPageState extends State<CBillPage> {
             const SizedBox(height: 2),
             FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(inrC(all), style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: C.ink))),
+                child: Text(inrC(all), style: const TextStyle(fontSize: 21, height: 1.25, fontWeight: FontWeight.w700, color: C.ink))),
             Container(
               height: 1,
               width: 150,

@@ -926,7 +926,7 @@ void main() {
     // pulled far down: the list moves only a little, comes back in one movement, and refreshes
     t.view.physicalSize = const Size(1080, 2400);
     await t.pump();
-    final it = find.text('Works & Bills');
+    final it = find.text('Highlights');
     final y0 = t.getTopLeft(it).dy;
     final g = await t.startGesture(t.getCenter(it));
     final path = <String>[];

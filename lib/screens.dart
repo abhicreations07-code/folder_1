@@ -235,7 +235,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        const SecTitle('Works & Bills', top: 8),
+        const SecTitle('Highlights', top: 8),
         _MonthRow(
           month: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
           onPrev: () => _shift(-1),
