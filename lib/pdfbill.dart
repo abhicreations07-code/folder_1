@@ -138,7 +138,7 @@ class _FillPage extends pw.SingleChildWidget {
 
 /// The top of a bill and of the statement: name, machine, address, and the GST number when it is wanted.
 pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
-              padding: const pw.EdgeInsets.only(top: 36, bottom: 10),
+              padding: const pw.EdgeInsets.only(top: 50, bottom: 10),
               decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _nv, width: 1.6))),
               child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                 pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -829,7 +829,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
       ),
       // the last thing on the page: a thin line and the terms in small letters
       pw.Padding(
-        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 34),
+        padding: const pw.EdgeInsets.fromLTRB(25, 0, 25, 46),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(height: .8, color: _vl),
           pw.SizedBox(height: 7),
