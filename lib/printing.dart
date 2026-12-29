@@ -193,6 +193,61 @@ InputDecoration _dec(String l, [String h = '']) => InputDecoration(
 
 const _typed = TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: C.ink);
 
+/// The pass is one tap: 1 to 6. A bill that was written with another one keeps it as one more box.
+class PassPick extends StatelessWidget {
+  final String v;
+  final ValueChanged<String> onPick;
+  final String also;
+  const PassPick(this.v, this.onPick, {super.key, this.also = ''});
+  @override
+  Widget build(BuildContext context) {
+    final l = ['1', '2', '3', '4', '5', '6'];
+    if (also.isNotEmpty && !l.contains(also)) l.add(also);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 9),
+          child: Text('Pass', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
+      Row(children: [
+        for (final x in l)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: x == l.last ? 0 : 8),
+              child: Semantics(
+                button: true,
+                selected: x == v,
+                label: 'Pass $x',
+                excludeSemantics: true,
+                child: Material(
+                  color: x == v ? C.nv : Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14), side: BorderSide(color: x == v ? C.nv : const Color(0xFFCBD5E6), width: 1.3)),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onPick(x);
+                    },
+                    child: SizedBox(
+                      height: 50,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(x,
+                              key: ValueKey('pass$x'),
+                              style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, color: x == v ? Colors.white : C.nv)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    ]);
+  }
+}
+
 Widget _fact(String l, String v) => Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(l, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
@@ -331,7 +386,7 @@ class _JobPageState extends State<JobPage> {
   bool busy = false;
 
   Future<void> _go() async {
-    if (pass.trim().isEmpty) return toast(context, 'Type the pass');
+    if (pass.trim().isEmpty) return toast(context, 'Choose the pass');
     FocusScope.of(context).unfocus();
     setState(() => busy = true);
     try {
@@ -382,14 +437,7 @@ class _JobPageState extends State<JobPage> {
           ]),
         ),
         const SizedBox(height: 26),
-        TextFormField(
-          initialValue: pass,
-          onChanged: (v) => pass = v,
-          maxLength: 12,
-          style: _typed,
-          keyboardType: TextInputType.number,
-          decoration: _dec('Pass', '6').copyWith(counterText: ''),
-        ),
+        PassPick(pass, (v) => setState(() => pass = v), also: widget.j.pass),
         const Padding(
             padding: EdgeInsets.fromLTRB(4, 22, 0, 10),
             child: Text('How many printed?', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
@@ -410,6 +458,107 @@ class _JobPageState extends State<JobPage> {
   }
 }
 
+/* ---------------- TODAY PRINTING: TYPE, SIZE, QTY, PASS ---------------- */
+
+/// The same boxes for the operator and for the owner, who enters it himself when the operator did not come.
+mixin _PrintForm<W extends StatefulWidget> on State<W> {
+  String type = 'Star Flex', pass = '';
+  final sz = TextEditingController(), q = TextEditingController(text: '1'), what = TextEditingController();
+  late final _all = Listenable.merge([sz, q]);
+  void _again() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    _all.addListener(_again);
+  }
+
+  @override
+  void dispose() {
+    _all.removeListener(_again);
+    for (final c in [sz, q, what]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  double get _ft => Item(sz: sz.text, q: '1').area * numOf(q.text);
+
+  bool ready() {
+    final e = _ft <= 0 ? 'Type the size (10 x 5) and qty' : pass.isEmpty ? 'Choose the pass' : null;
+    if (e != null) toast(context, e);
+    FocusScope.of(context).unfocus();
+    return e == null;
+  }
+
+  void clear() => setState(() {
+        sz.clear();
+        what.clear();
+        q.text = '1';
+      });
+
+  Future<void> _pick() async {
+    FocusScope.of(context).unfocus();
+    final v = await pickSheet(context, 'Flex type', flexTypes, type);
+    if (v != null && mounted) setState(() => type = v);
+  }
+
+  Widget form() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+          decoration: softBox(),
+          child: Row(children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(16)),
+              child: const Icon(Icons.print_rounded, size: 29, color: C.v),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Today printing, ${nice(todayStr())}',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
+                const Text('Flex and ink come off the stock', style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 24),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: _pick,
+          child: InputDecorator(
+            decoration: _dec('Flex type').copyWith(suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28)),
+            child: Text(type, style: _typed),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(children: [
+          Expanded(
+              flex: 12,
+              child: TextField(
+                  controller: sz,
+                  style: _typed,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.visiblePassword,
+                  decoration: _dec('Size (ft)', '10 x 5'))),
+          const SizedBox(width: 10),
+          Expanded(
+              flex: 9,
+              child: TextField(controller: q, style: _typed, keyboardType: TextInputType.number, inputFormatters: [AmountFmt()], decoration: _dec('Qty', '1'))),
+        ]),
+        const SizedBox(height: 18),
+        PassPick(pass, (v) => setState(() => pass = v)),
+        const SizedBox(height: 24),
+        TextField(
+            controller: what, style: _typed, textCapitalization: TextCapitalization.sentences, decoration: _dec('For (optional)', 'Shop opening - Sai')),
+        const SizedBox(height: 18),
+        Text('Total ${trimNum(_ft)} sq.ft of $type', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
+      ]);
+}
+
 /* ---------------- THE OPERATOR'S PAGE ---------------- */
 
 class OperatorPage extends StatefulWidget {
@@ -418,8 +567,10 @@ class OperatorPage extends StatefulWidget {
   State<OperatorPage> createState() => _OperatorPageState();
 }
 
-class _OperatorPageState extends State<OperatorPage> {
+class _OperatorPageState extends State<OperatorPage> with _PrintForm {
   int tab = 0;
+  bool busy = false;
+  String? _id; // the same for a second try, so it is written once
   List<PrintJob>? jobs;
   List<Map> mine = [];
   String? err;
@@ -462,6 +613,33 @@ class _OperatorPageState extends State<OperatorPage> {
     }
   }
 
+  /// Printed without choosing it from the list: a waiting flex of the same type and size is meant, if there is one.
+  Future<void> _submit() async {
+    if (busy || !ready()) return;
+    setState(() => busy = true);
+    _id ??= 's${DateTime.now().microsecondsSinceEpoch}';
+    final j = (jobs ?? [])
+        .where((j) => sizeKey(j.sz) == sizeKey(sz.text) && stockTypeOf(Item(d: j.t)) == stockTypeOf(Item(d: type)))
+        .firstOrNull;
+    try {
+      await cloud.api('POST', '/print', {
+        'id': _id, 'pass': pass, 'q': numOf(q.text).round(), 't': type, 'sz': sz.text.trim(), 'for': what.text.trim(), //
+        if (j != null) 'k': j.k,
+      });
+      _id = null;
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      toast(context, j == null ? 'Submitted' : 'Submitted, taken for Bill ${j.no}');
+      clear();
+      setState(() => tab = 2);
+      _load();
+    } on CloudErr catch (e) {
+      if (mounted) toast(context, e.msg);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> _open(PrintJob j) async {
     final id = 's${DateTime.now().microsecondsSinceEpoch}'; // the same for a second try, so it is written once
     final ok = await Navigator.push(
@@ -477,20 +655,22 @@ class _OperatorPageState extends State<OperatorPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FD),
-        appBar: blueBar('Print work'),
+        appBar: blueBar('Printing'),
         body: RefreshIndicator(
           color: C.nv,
           onRefresh: _load,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 30), physics: const AlwaysScrollableScrollPhysics(), children: [
-            Segments(['To print (${jobs?.length ?? 0})', 'Printed (${mine.length})'], tab, (i) => setState(() => tab = i)),
+            Segments(['Today printing', 'To print (${jobs?.length ?? 0})', 'Printed'], tab, (i) => setState(() => tab = i)),
             const SizedBox(height: 16),
             if (err != null)
               Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(err!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.red))),
-            if (jobs == null && err == null)
+            if (tab == 0)
+              form()
+            else if (jobs == null && err == null)
               const Padding(padding: EdgeInsets.all(50), child: Center(child: CircularProgressIndicator(color: C.nv)))
-            else if (tab == 1)
+            else if (tab == 2)
               PrintedList(mine)
             else if ((jobs ?? []).isEmpty)
               _none('No flex is waiting to be printed')
@@ -498,6 +678,7 @@ class _OperatorPageState extends State<OperatorPage> {
               for (final j in jobs!) _JobCard(j, () => _open(j)),
           ]),
         ),
+        bottomNavigationBar: tab == 0 ? Builder(builder: (c) => submitBar(c, BigSubmit(busy: busy, onTap: _submit))) : null,
       );
 }
 
@@ -509,45 +690,24 @@ class PrintingPage extends StatefulWidget {
   State<PrintingPage> createState() => _PrintingPageState();
 }
 
-class _PrintingPageState extends State<PrintingPage> {
+class _PrintingPageState extends State<PrintingPage> with _PrintForm {
   int tab = 0;
-  String type = 'Star Flex';
-  final sz = TextEditingController(), pass = TextEditingController(), q = TextEditingController(text: '1'), what = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     bz.load();
     cloud.sync();
-    for (final c in [sz, q]) {
-      c.addListener(() => setState(() {}));
-    }
   }
-
-  @override
-  void dispose() {
-    for (final c in [sz, pass, q, what]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  double get _ft => Item(sz: sz.text, q: '1').area * numOf(q.text);
 
   Future<void> _submit() async {
-    if (_ft <= 0) return toast(context, 'Type the size (10 x 5) and qty');
-    if (pass.text.trim().isEmpty) return toast(context, 'Type the pass');
-    FocusScope.of(context).unfocus();
-    final j = await ownerPrinted(t: type, sz: sz.text, pass: pass.text, q: numOf(q.text), what: what.text);
+    if (!ready()) return;
+    final j = await ownerPrinted(t: type, sz: sz.text, pass: pass, q: numOf(q.text), what: what.text);
     HapticFeedback.mediumImpact();
     if (!mounted) return;
     toast(context, j == null ? 'Submitted' : 'Submitted, taken for Bill ${j.no}');
-    setState(() {
-      sz.clear();
-      what.clear();
-      q.text = '1';
-      tab = 2;
-    });
+    clear();
+    setState(() => tab = 2);
   }
 
   Future<void> _open(PrintJob j) async {
@@ -574,70 +734,6 @@ class _PrintingPageState extends State<PrintingPage> {
     if (ok == true) await bz.unprint('${e['id']}');
   }
 
-  Future<void> _pick() async {
-    FocusScope.of(context).unfocus();
-    final v = await pickSheet(context, 'Flex type', flexTypes, type);
-    if (v != null && mounted) setState(() => type = v);
-  }
-
-  Widget _form() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-          decoration: softBox(),
-          child: Row(children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.print_rounded, size: 29, color: C.v),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Today, ${nice(todayStr())} ${DateTime.now().year}',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.nv)),
-                const Text('Date and time are added automatically', style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
-              ]),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 24),
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: _pick,
-          child: InputDecorator(
-            decoration: _dec('Flex type').copyWith(suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28)),
-            child: Text(type, style: _typed),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Row(children: [
-          Expanded(
-              flex: 12,
-              child: TextField(
-                  controller: sz,
-                  style: _typed,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  keyboardType: TextInputType.visiblePassword,
-                  decoration: _dec('Size (ft)', '10 x 5'))),
-          const SizedBox(width: 10),
-          Expanded(
-              flex: 9,
-              child: TextField(
-                  controller: pass, style: _typed, maxLength: 12, keyboardType: TextInputType.number, decoration: _dec('Pass', '6').copyWith(counterText: ''))),
-          const SizedBox(width: 10),
-          Expanded(
-              flex: 9,
-              child: TextField(controller: q, style: _typed, keyboardType: TextInputType.number, inputFormatters: [AmountFmt()], decoration: _dec('Qty', '1'))),
-        ]),
-        const SizedBox(height: 20),
-        TextField(
-            controller: what, style: _typed, textCapitalization: TextCapitalization.sentences, decoration: _dec('For (optional)', 'Shop opening - Sai')),
-        const SizedBox(height: 18),
-        Text('Total ${trimNum(_ft)} sq.ft of $type', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
-      ]);
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([bz, Store.i]),
@@ -647,10 +743,10 @@ class _PrintingPageState extends State<PrintingPage> {
             backgroundColor: const Color(0xFFF6F8FD),
             appBar: blueBar('Printing'),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 30), children: [
-              Segments(['New print', 'To print (${jobs.length})', 'Printed'], tab, (i) => setState(() => tab = i)),
+              Segments(['Today printing', 'To print (${jobs.length})', 'Printed'], tab, (i) => setState(() => tab = i)),
               const SizedBox(height: 16),
               if (tab == 0)
-                _form()
+                form()
               else if (tab == 2) ...[
                 PrintedList(allPrints.toList(), onHold: _remove),
                 if (allPrints.isNotEmpty)

@@ -7,6 +7,7 @@
 //   db/trip/YYYY-MM-DD/<id>.json  one staff member's work outside that day: the trips and, only between Start and Back, the way
 //   db/trip/shop.json         where the shop is, and the places used before
 //   db/owner/<key>.json       the owner's own backup (salary, advances, borrows)
+//   doc/<worker>/f.jpg, b.jpg  ID card of a staff member, only for the owner
 //   photo/<id>/<set>/<n>.jpg  face photos; set = "now" (approved or first) or "new" (waiting after registering again)
 // The bucket is private: nothing in it can be opened without a login.
 
@@ -376,7 +377,13 @@ const R = {
     const no = str(b.id, 40, 'Print?'), pass = str(b.pass, 12, 'Type the pass.'), q = Math.floor(+b.q);
     if (!/^[A-Za-z0-9-]+$/.test(no)) throw new Err(400, 'Print?');
     if (!(q >= 1 && q <= 999)) throw new Err(400, 'How many printed?');
-    const j = (await read(env, 'db/jobs.json', JOBS)).v.jobs.find((x) => x.k === b.k);
+    let j = b.k ? (await read(env, 'db/jobs.json', JOBS)).v.jobs.find((x) => x.k === b.k) : null;
+    // printed without a bill, or the bill was finished in between: the type and the size come from the operator
+    if (!j && b.t && b.sz) {
+      const sz = str(b.sz, 24, 'Type the size.');
+      if (!/^\s*\d+(\.\d+)?\s*\D{1,4}\s*\d+(\.\d+)?\D*$/.test(sz)) throw new Err(400, 'Type the size like 10 x 5.');
+      j = { k: '', no: '', t: str(b.t, 40, 'Choose the flex type.'), sz, for: String(b.for || '').trim().slice(0, 80) };
+    }
     if (!j) throw new Err(404, 'This work is not in the list now.');
     const at = Date.now(), e = { id: no, k: j.k, no: j.no, t: j.t, sz: j.sz, for: j.for || '', pass, q, by: id, name: me.name, at };
     // the same Submit sent twice (weak internet) is written once
@@ -559,6 +566,27 @@ const R = {
     const id = q.get('id'), set = q.get('set') === 'new' ? 'new' : 'now', n = q.get('n');
     if (!/^\d{1,6}$/.test(id || '') || !/^[0-2]$/.test(n || '')) throw new Err(400, 'Photo?');
     const o = await env.BUCKET.get(`photo/${id}/${set}/${n}.jpg`);
+    if (!o) throw new Err(404, 'No photo');
+    return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store' } });
+  },
+  // ---- ID card of a staff member (two sides): only the owner can put, see or remove it ----
+  'POST /owner/doc': async (req, env, b) => {
+    await who(req, env, 'owner');
+    if (!/^[\w-]{1,40}$/.test(b.id || '')) throw new Err(400, 'Card?');
+    if (b.side === 'all' && b.data == null) { await dropPhotos(env, `doc/${b.id}/`); return json({ ok: true }); }
+    if (b.side !== 'f' && b.side !== 'b') throw new Err(400, 'Card?');
+    const key = `doc/${b.id}/${b.side}.jpg`;
+    if (b.data == null) { await env.BUCKET.delete(key); return json({ ok: true }); }
+    let raw; try { raw = atob(String(b.data)); } catch { throw new Err(400, 'Photo is not correct.'); }
+    const u = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    if (u.length < 500 || u.length > 2_000_000 || u[0] !== 0xff || u[1] !== 0xd8) throw new Err(400, 'Photo is not correct.');
+    await env.BUCKET.put(key, u, { httpMetadata: { contentType: 'image/jpeg' } });
+    return json({ ok: true });
+  },
+  'GET /owner/doc': async (req, env, b, q) => {
+    await who(req, env, 'owner');
+    if (!/^[\w-]{1,40}$/.test(q.get('id') || '') || !/^[fb]$/.test(q.get('side') || '')) throw new Err(400, 'Card?');
+    const o = await env.BUCKET.get(`doc/${q.get('id')}/${q.get('side')}.jpg`);
     if (!o) throw new Err(404, 'No photo');
     return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store' } });
   },
