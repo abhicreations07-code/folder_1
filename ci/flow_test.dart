@@ -952,11 +952,11 @@ void main() {
     cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'printer': true, 'days': {}, 'money': {'id': 'w', 'name': 'Mani', 'role': 'Operator', 'salary': 15500, 'att': {}, 'times': {}, 'tx': []}} : {'now': now};
     await show(const StaffHome(), 'q2_att');
     if (!isSunday(td)) expect(find.text('Attendance'), findsWidgets);
-    final sent = <Map>[];
+    final out4 = <Map>[];
     cloud.fake = (p, b) async {
-      if (p == '/print' && b != null) sent.add(b as Map);
+      if (p == '/print' && b != null) out4.add(b as Map);
       return {'me': '101', 'today': td, 'jobs': [{'k': 'b1|Star Flex|10x5|0', 'no': '104', 't': 'Star Flex', 'sz': '10 x 5', 'q': 2, 'p': 0, 'pass': '6'}], 'drop': [],
-        'prints': [for (final e in sent) {...e, 'by': '101', 'name': 'Mani', 'at': now}]};
+        'prints': [for (final e in out4) {...e, 'by': '101', 'name': 'Mani', 'at': now}]};
     };
     await show(const OperatorPage(), 'g8_op');
     await type(t, 'Size (ft)', '10x5');
@@ -966,9 +966,9 @@ void main() {
     await shot(t, 'g8_op2');
     await tapT(t, 'Submit');
     await t.pump(const Duration(seconds: 5));
-    expect(sent.single['k'], 'b1|Star Flex|10x5|0');
-    expect(sent.single['pass'], '4');
-    expect(sent.single['q'], 2);
+    expect(out4.single['k'], 'b1|Star Flex|10x5|0');
+    expect(out4.single['pass'], '4');
+    expect(out4.single['q'], 2);
     await shot(t, 'g8_op3');
     cloud.role = 'owner';
     await show(FaceScanPage(key: UniqueKey(), register: false, title: 'Face Attendance', shown: jpg, looking: true), 'n3_look');
