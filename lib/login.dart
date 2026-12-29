@@ -234,9 +234,9 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   /// One of the two square boxes that stand half on the blue.
-  Widget _big(String t, String sub, Widget sign, Color tint, VoidCallback f) => Expanded(
+  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f) => Expanded(
         child: Container(
-          height: 186,
+          height: h,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(28),
@@ -303,14 +303,17 @@ class _HelloPageState extends State<HelloPage> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F9FD),
         body: LayoutBuilder(
-          builder: (_, box) => SingleChildScrollView(
+          builder: (_, box) {
+            // a tall phone: the space left over is shared out between the parts
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - 634) / 6.5).clamp(0.0, 34.0);
+            return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: Stack(children: [
-                Positioned(left: 0, right: 0, top: 0, height: top + 318, child: const CustomPaint(painter: _HelloTop())),
+                Positioned(left: 0, right: 0, top: 0, height: top + 318 + x * 3.3, child: const CustomPaint(painter: _HelloTop())),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(20, top + 22, 20, MediaQuery.of(context).padding.bottom + 14),
+                  padding: EdgeInsets.fromLTRB(20, top + 22 + x * .8, 20, MediaQuery.of(context).padding.bottom + 14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const Center(
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -324,21 +327,21 @@ class _HelloPageState extends State<HelloPage> {
                         ]),
                       ]),
                     ),
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26 + x),
                     Text(hello(),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 29, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.6)),
                     const SizedBox(height: 4),
                     Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28 + x * .9),
                     Row(children: [
-                      _big('Login', 'Owner, staff', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
+                      _big(186 + x * 1.2, 'Login', 'Owner, staff', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
                       const SizedBox(width: 14),
-                      _big('Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                      _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
                     ]),
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26 + x * .7),
                     SizedBox(
-                      height: 56,
+                      height: 58,
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
@@ -348,13 +351,13 @@ class _HelloPageState extends State<HelloPage> {
                         ),
                         onPressed: busy ? null : _google,
                         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          SizedBox(width: 24, height: 24, child: _googleSign),
+                          SizedBox(width: 27, height: 27, child: ClipOval(child: Transform.scale(scale: 1.5, child: _googleSign))),
                           const SizedBox(width: 12),
                           const Text('Continue with Google', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
                         ]),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22 + x * .7),
                     Container(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
                       decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
@@ -370,7 +373,7 @@ class _HelloPageState extends State<HelloPage> {
                         ]),
                       ]),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8 + x * .4),
                     ListenableBuilder(
                       listenable: Store.i,
                       builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
@@ -384,7 +387,8 @@ class _HelloPageState extends State<HelloPage> {
                 ),
               ]),
             ),
-          ),
+            );
+          },
         ),
       ),
     );
