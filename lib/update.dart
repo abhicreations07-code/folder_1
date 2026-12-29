@@ -182,6 +182,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
                   SizedBox(width: 14),
                   Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('మణిరాజ్', style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 38, height: 1, color: Colors.white)),
+                    SizedBox(height: 4),
                     Text('FLEX & OFFSET',
                         style: TextStyle(fontSize: 11.5, height: 1.1, letterSpacing: 2.3, fontWeight: FontWeight.w600, color: Color(0xFFDCE6FF))),
                   ]),
