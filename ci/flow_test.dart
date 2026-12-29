@@ -941,13 +941,14 @@ void main() {
     await tapT(t, 'Owner');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Shop code'), findsOneWidget); // without it nobody becomes the owner
+    expect(find.text('Shop code'), findsNothing);
+    expect(find.text('Owner sign up'), findsOneWidget);
     await shot(t, 'n0_owner');
     await t.tap(find.byIcon(Icons.arrow_back_rounded).hitTestable().last);
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Shop code'), findsNothing); // the arrow is not covered by the box
-    await show(const ShopCodePage(register: true, known: true), 'n0_known');
+    expect(find.text('Owner sign up'), findsNothing); // the arrow is not covered by the box
+    await show(const OwnerPage(), 'n0_known');
     await show(const CreateIdPage(), 'n0_staff');
     expect(find.text('Scan face'), findsOneWidget);
     expect(find.text('Shop code'), findsNothing);

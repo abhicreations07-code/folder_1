@@ -210,24 +210,13 @@ class _HelloPageState extends State<HelloPage> {
       );
       if (ok != true || !mounted) return;
     }
-    var first = false, known = false; // a new shop without an owner; the owner himself on his own phone
-    if (owner && cloud.owner && await AutoLock.i.face() != null) {
-      if (!mounted) return;
-      known = await sameFace(context);
-      if (!mounted) return;
-    }
-    if (owner && !known) {
-      setState(() => busy = true);
-      try {
-        first = (await cloud.api('GET', '/open'))['owner'] == false;
-      } catch (_) {}
-      if (!mounted) return;
-      setState(() => busy = false);
-    }
+    // the owner is signed in here: his face first, so that nobody who only holds his phone takes the shop
+    if (owner && cloud.owner && await AutoLock.i.face() != null && (!mounted || !await sameFace(context))) return;
+    if (!mounted) return;
     await Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => owner ? ShopCodePage(signUp: first, register: !first, known: known) : const CreateIdPage()));
+            builder: (_) => owner ? const OwnerPage() : const CreateIdPage()));
   }
 
   Widget _reg(String t, IconData ic, VoidCallback f) => Expanded(
@@ -390,7 +379,7 @@ class _LoginPageState extends State<LoginPage> {
     if (e == null) goStart(context);
   }
 
-  /// The owner's password comes back with the shop code, the one of a staff member with the face.
+  /// The owner's password comes back with his face on a phone he used before, the one of a staff member with the face.
   void _forgot() => showModalBottomSheet<void>(
         context: context,
         backgroundColor: Colors.white,
@@ -405,7 +394,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               for (final (t, ic, p) in [
                 ('Staff: with my face', Icons.face_outlined, ForgotPage(email: email.text.trim()) as Widget),
-                ('Owner: with the shop code', Icons.vpn_key_outlined, const ShopCodePage()),
+                ('Owner: with my face', Icons.workspace_premium_outlined, const OwnerPage(forgot: true)),
               ])
                 ListTile(
                   leading: Icon(ic, color: C.nv),
@@ -474,7 +463,7 @@ class _LoginPageState extends State<LoginPage> {
                       ]),
                       const SizedBox(height: 18),
                       _link('New here? ', 'Sign up', () => open(const CreateIdPage())),
-                      if (noOwner) _link('New shop? ', 'Register the owner', () => open(const ShopCodePage(signUp: true))),
+                      if (noOwner) _link('New shop? ', 'Register the owner', () => open(const OwnerPage())),
                       const Spacer(flex: 5),
                     ]),
                   ),
@@ -593,26 +582,21 @@ class BigBtn extends StatelessWidget {
       );
 }
 
-/* ---------------- OWNER: SHOP CODE ---------------- */
+/* ---------------- OWNER: SIGN UP, NEW PASSWORD ---------------- */
 
-class ShopCodePage extends StatefulWidget {
-  final bool signUp; // the first owner of a new shop; no code is there yet
-  final bool register; // the owner registers again: only with the shop code, so nobody else can
-  final bool known; // the owner is signed in here and showed his face: no code
-  const ShopCodePage({super.key, this.signUp = false, this.register = false, this.known = false});
+/// The face, email and password together, like the staff. Nobody else becomes the owner: the server checks it.
+class OwnerPage extends StatefulWidget {
+  final bool forgot; // the same page for a forgotten password
+  const OwnerPage({super.key, this.forgot = false});
   @override
-  State<ShopCodePage> createState() => _ShopCodePageState();
+  State<OwnerPage> createState() => _OwnerPageState();
 }
 
-class _ShopCodePageState extends State<ShopCodePage> {
-  final code = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
+class _OwnerPageState extends State<OwnerPage> {
+  final email = TextEditingController(), pw = TextEditingController(), pw2 = TextEditingController();
   bool busy = false;
   String? err;
-
-  final pw2 = TextEditingController();
   FaceShots? shots;
-  bool get _reg => widget.signUp || widget.register;
-  bool get _code => !widget.signUp && !widget.known;
 
   Future<bool> _face() async {
     final s = await Navigator.push<FaceShots>(context,
@@ -621,7 +605,6 @@ class _ShopCodePageState extends State<ShopCodePage> {
     return s != null && mounted;
   }
 
-  /// Owner registration: the face, email and password together, like the staff.
   Future<void> _register() async {
     FocusScope.of(context).unfocus();
     final e = !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.text.trim())
@@ -630,18 +613,16 @@ class _ShopCodePageState extends State<ShopCodePage> {
             ? 'Password must have 6 letters or more.'
             : pw.text != pw2.text
                 ? 'The two passwords are not the same.'
-                : _code && code.text.trim().isEmpty
-                    ? 'Enter the shop code.'
-                    : null;
+                : null;
     setState(() => err = e);
     if (e != null || (shots == null && !await _face())) return;
     setState(() => busy = true);
     try {
-      await cloud.ownerSetup(_code ? code.text : '', email.text.trim(), pw.text);
+      await cloud.ownerSetup(email.text.trim(), pw.text, shots!.emb.first);
       await cloud.api('POST', '/owner/face', {'emb': shots!.emb});
       await AutoLock.i.keep(shots!.emb.first);
       if (!mounted) return;
-      toast(context, 'Registered');
+      toast(context, 'Saved');
       goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -650,55 +631,27 @@ class _ShopCodePageState extends State<ShopCodePage> {
     }
   }
 
-  Future<void> _go() async {
-    FocusScope.of(context).unfocus();
-    setState(() {
-      busy = true;
-      err = null;
-    });
-    try {
-      if (code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
-      await cloud.ownerSetup(code.text, email.text.trim(), pw.text);
-      if (mounted) goStart(context);
-    } on CloudErr catch (e) {
-      if (mounted) setState(() => err = e.msg);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   @override
-  Widget build(BuildContext context) => _reg
-      ? _FormPage(staff: false, plain: true, title: 'Owner sign up', children: [
-          SquareScan(shots, busy ? null : _face),
-          LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
-          LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true),
-          if (_code) LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
-          if (err != null) ErrLine(err!),
-          const SizedBox(height: 18),
-          BigBtn('Sign up', busy: busy, onTap: _register),
-          const SizedBox(height: 6),
-          _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
-        ])
-      : _FormPage(staff: false, title: 'New password', children: [
-          const Text('Type the shop code that you kept safe, then choose a new password.', textAlign: TextAlign.center, style: _noteStyle),
-          LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
-          LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
-          LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
-          if (err != null) ErrLine(err!),
-          const SizedBox(height: 18),
-          BigBtn('Save and open', busy: busy, onTap: _go),
-          const SizedBox(height: 6),
-          _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
-        ]);
+  Widget build(BuildContext context) =>
+      _FormPage(staff: false, plain: true, title: widget.forgot ? 'New password' : 'Owner sign up', children: [
+        SquareScan(shots, busy ? null : _face, title: widget.forgot ? 'Owner face' : 'Face registration'),
+        LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
+        LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
+        LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true, onDone: _register),
+        if (err != null) ErrLine(err!),
+        const SizedBox(height: 18),
+        BigBtn(widget.forgot ? 'Save' : 'Sign up', busy: busy, onTap: _register),
+        const SizedBox(height: 6),
+        _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+      ]);
 }
 
 /// Face registration: a large square, like the one of the attendance.
 class SquareScan extends StatelessWidget {
   final FaceShots? shots;
   final VoidCallback? onTap;
-  const SquareScan(this.shots, this.onTap, {super.key});
+  final String title;
+  const SquareScan(this.shots, this.onTap, {super.key, this.title = 'Face registration'});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 6),
@@ -725,7 +678,7 @@ class SquareScan extends StatelessWidget {
                         child: Center(
                             child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122)))),
                     const SizedBox(height: 12),
-                    Text(shots == null ? 'Face registration' : 'Face taken',
+                    Text(shots == null ? title : 'Face taken',
                         style: const TextStyle(fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.5)),
                     const SizedBox(height: 16),
                     BigBtn(shots == null ? 'Scan face' : 'Scan again', onTap: onTap),
