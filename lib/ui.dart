@@ -282,9 +282,10 @@ Future<T?> sheet<T>(BuildContext context, {required String title, String? sub, r
     builder: (c) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .88),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .9),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+          // the phone's own keys at the bottom must not cover the last line
+          padding: EdgeInsets.fromLTRB(18, 0, 18, 34 + MediaQuery.viewPaddingOf(c).bottom),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(

@@ -21,6 +21,7 @@ import 'editor.dart';
 import 'sheets.dart';
 import 'staff.dart';
 import 'ui.dart';
+import 'voicecall.dart';
 import 'update.dart';
 import 'welcome.dart';
 import 'clips.dart';

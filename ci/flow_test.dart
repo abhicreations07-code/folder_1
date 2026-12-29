@@ -634,6 +634,25 @@ void main() {
     expect(find.text('9000000000'), findsNWidgets(2));
     expect(find.text('View bill'), findsNWidgets(2));
     await shot(t, 'x0_rows');
+    // a customer with many bills: the last one can be reached
+    await t.runAsync(() async {
+      for (var n = 1; n <= 9; n++) {
+        await Store.i.put(Bill(id: 'm$n', billNo: '${200 + n}', billDate: d, cName: 'Kiran', cPhone: '9000000077', created: 200 + n, items: [Item(d: 'Star Flex', sz: '10 x 5', q: '1', r: '500')]));
+      }
+    });
+    await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => custSheet(c, Store.i.byId('m1')!), child: const Text('hello')))));
+    await tapT(t, 'hello');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('All bills (9)'), findsOneWidget);
+    await t.drag(find.text('All bills (9)'), const Offset(0, -3000));
+    await t.pump(const Duration(seconds: 2));
+    await shot(t, 'x7_cust');
+    expect(find.textContaining('Bill 201 ·').hitTestable(), findsOneWidget);
+    await t.runAsync(() async {
+      for (var n = 1; n <= 9; n++) {
+        await Store.i.remove('m$n');
+      }
+    });
     await page(const Scaffold(body: DueTab()));
     await shot(t, 'x5_due');
     await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => welcomePopup(c), child: const Text('hello')))));

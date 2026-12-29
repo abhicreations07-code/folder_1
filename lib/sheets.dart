@@ -340,7 +340,10 @@ Future<void> custSheet(BuildContext context, Bill b) {
       sub: '${b.cPhone.isNotEmpty ? 'Mobile ${b.cPhone} · ' : ''}${l.length} bill${l.length > 1 ? 's' : ''}',
       children: [
         Trio(tot, paid, bal, l1: 'Business'),
-        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 18, 2, 10),
+          child: Text('All bills (${l.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
+        ),
         Container(
           decoration: cardDeco(16),
           clipBehavior: Clip.antiAlias,
