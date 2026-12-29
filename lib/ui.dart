@@ -527,12 +527,11 @@ class MonthPick extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         height: 38,
-        // round ends and a clear edge
+        // round ends, no line round it: the soft shadow sets it off
         decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: const Color(0xFF9DB6E8), width: 1.3),
-            boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 8, offset: Offset(0, 3))]),
+            boxShadow: const [BoxShadow(color: Color(0x290B2A6B), blurRadius: 12, offset: Offset(0, 4))]),
         child: Material(
           color: Colors.transparent,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
