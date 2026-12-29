@@ -271,7 +271,7 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+  Widget build(BuildContext context) => kIsWeb ? const LoginPage() : AnnotatedRegion<SystemUiOverlayStyle>(
         value: darkIcons,
         child: Scaffold(
           backgroundColor: Colors.white,
@@ -427,7 +427,7 @@ class _LoginPageState extends State<LoginPage> {
                 constraints: BoxConstraints(minHeight: box.maxHeight),
                 child: IntrinsicHeight(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 26),
+                    padding: EdgeInsets.symmetric(horizontal: box.maxWidth > 600 ? (box.maxWidth - 420) / 2 : 26),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       SizedBox(
                           height: 48,

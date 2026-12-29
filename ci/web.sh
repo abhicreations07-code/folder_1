@@ -20,8 +20,8 @@ import re
 p='web/index.html'; s=open(p).read()
 s=re.sub(r'<title>.*?</title>','<title>Maniraj Flex</title>',s)
 s=re.sub(r'content="A new Flutter project\."','content="Maniraj Flex Printing"',s)
-s=s.replace('</head>','  <meta name="robots" content="noindex">\n  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@^4.3/dist/maplibre-gl.css">\n  <script src="https://unpkg.com/maplibre-gl@^4.3/dist/maplibre-gl.js"></script>\n</head>')
+s=s.replace('</head>','  <meta name="robots" content="noindex">\n  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">\n  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>\n</head>')
 open(p,'w').write(s)
 P
 flutter pub get
-flutter build web --release --no-tree-shake-icons
+flutter build web --release --no-tree-shake-icons --no-web-resources-cdn --no-wasm-dry-run
