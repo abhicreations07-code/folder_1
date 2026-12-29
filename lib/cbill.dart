@@ -79,10 +79,10 @@ class CBillHome extends StatelessWidget {
                 const SizedBox(height: 7),
                 const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('C BILL-Work', style: TextStyle(fontSize: 18.5, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
+                    child: Text('C BILL-Work', style: TextStyle(fontSize: 18.5, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFFC40000)))),
                 const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(_town, style: TextStyle(fontSize: 11.8, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
+                    child: Text(_town, style: TextStyle(fontSize: 10.6, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
                 const Spacer(),
                 // a line that fades away towards its end
                 Container(
@@ -433,11 +433,15 @@ class _WorkRow extends StatelessWidget {
                     Expanded(child: Text(v, style: TextStyle(fontSize: big ? 15 : 14, height: 1.3, fontWeight: big ? FontWeight.w700 : FontWeight.w500, color: c))),
                   ]),
                 ),
-              Row(children: [
-                const SizedBox(width: 84, child: Text('Status', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
-                const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
-                st == cStates[2] ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
-              ]),
+              for (final (k, chip) in [
+                ('Work Status', e['ws'] == 'Completed' ? Chip2.paid('Completed') : Chip2.pend('Pending')),
+                ('Bill Status', st == cStates[2] ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st)),
+              ])
+                Row(children: [
+                  SizedBox(width: 84, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
+                  const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
+                  chip,
+                ]),
               const SizedBox(height: 12),
               Row(children: [
                 _btn(Icons.picture_as_pdf_outlined, 'PDF View', const Color(0xFF163A9E), true, () => _view(context)),

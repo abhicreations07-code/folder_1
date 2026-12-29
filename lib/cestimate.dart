@@ -304,10 +304,15 @@ class _EstimatePageState extends State<EstimatePage> {
             Row(children: [
               Expanded(child: _date('Bill date', 'd', clear: false)),
               const SizedBox(width: 10),
-              Expanded(child: _drop('Status', '${e['st']}', cStates, (x) => e['st'] = x)),
+              Expanded(child: _drop('Work status', '${e['ws'] ?? 'Pending'}', const ['Pending', 'Completed'], (x) => e['ws'] = x)),
             ]),
             const SizedBox(height: 12),
-            _f(_c['note']!, 'Notes · not printed', words: true, lines: 3),
+            _drop('Bill status', '${e['st']}', cStates, (x) => e['st'] = x),
+            // these are for the shop only, never on the paper
+            const Padding(
+                padding: EdgeInsets.fromLTRB(2, 7, 2, 0), child: Text('Shown only in the app, not on the PDF', style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)))),
+            const SizedBox(height: 12),
+            _f(_c['note']!, 'Notes', words: true, lines: 3),
           ]),
           // the words of the form itself
           _box([
