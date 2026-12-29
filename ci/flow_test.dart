@@ -943,6 +943,8 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Shop code'), findsOneWidget); // without it nobody becomes the owner
     await shot(t, 'n0_owner');
+    await show(const ShopCodePage(register: true, known: true), 'n0_known');
+    expect(find.text('Shop code'), findsNothing);
     await show(const LoginPage(), 'n1_login');
     await tapT(t, 'Forgot password?');
     await t.pump(const Duration(seconds: 1));
