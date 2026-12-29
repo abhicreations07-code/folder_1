@@ -600,7 +600,7 @@ void main() {
     t.view.physicalSize = const Size(1080, 2400);
     t.view.devicePixelRatio = 2.75;
     Future<void> page(Widget w) async {
-      await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, home: w)));
+      await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme().copyWith(textTheme: appTheme().textTheme.apply(fontFamilyFallback: ['TeluguTest'])), debugShowCheckedModeBanner: false, home: w)));
       await t.pump(const Duration(milliseconds: 600));
     }
 
@@ -805,7 +805,8 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       await shot(t, 'c1_m$n');
     }
-    debugDisableShadows = true;
+    bz.data['cbill'] = [{'id': 'cx1', 'sec': 'town', 'name': 'Test', 'amt': '45000', 'st': 'Money received'}, {'id': 'cx2', 'sec': 'revenue', 'name': 'Test', 'amt': '30000', 'st': 'Pending'}];
+    t.view.padding = const FakeViewPadding(top: 104);
     await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [SizedBox(height: 260, child: CBillHome())])));
     await tapT(t, 'C BILL-Work');
     await t.pump(const Duration(seconds: 1));
@@ -813,6 +814,12 @@ void main() {
     for (final x in ['Town Planning', 'Revenue', 'Sanitary', 'Administration', 'Engineering', 'M Book']) {
       expect(find.text(x), findsOneWidget);
     }
+    await t.runAsync(() async {
+      for (final k in ['town', 'revenue', 'sanitary', 'admin', 'engg', 'mbook']) {
+        await precacheImage(AssetImage('assets/img/cb_$k.png'), t.element(find.byType(MaterialApp)));
+      }
+    });
+    await t.pump(const Duration(milliseconds: 300));
     await shot(t, 'c2_page');
     await tapT(t, 'Engineering');
     await t.pump(const Duration(seconds: 1));
@@ -826,7 +833,9 @@ void main() {
     await tapT(t, 'Save');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 3));
-    expect(bz.of('cbill').length, 1);
+    expect(bz.of('cbill').length, 3);
+    debugDisableShadows = true;
+    t.view.padding = FakeViewPadding.zero;
     expect(find.text('Road Work Ward 5'), findsOneWidget);
     await shot(t, 'c4_list');
     Navigator.of(t.element(find.byType(CWorksPage))).popUntil((r) => r.isFirst);

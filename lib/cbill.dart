@@ -10,6 +10,9 @@ class CSec {
   final String key, name, short, sub;
   final IconData icon;
   final Color a, b; // the colours of its sign, from light to deep
+  /// Its flat colour picture.
+  Widget pic([double? size]) =>
+      Image(image: AssetImage('assets/img/cb_$key.png'), width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
   const CSec(this.key, this.name, this.short, this.sub, this.icon, this.a, this.b);
 }
 
@@ -74,13 +77,41 @@ class CBillHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(26),
+        // white, with a fine light-gold rim and a deep, soft shadow
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: const Color(0xFFF1E3BC), width: 1.3),
+          boxShadow: const [
+            BoxShadow(color: Color(0x240B2A6B), blurRadius: 20, offset: Offset(0, 7)),
+            BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(26),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CBillPage())),
-            child: Padding(
+            child: Stack(fit: StackFit.expand, children: [
+              // the emblem once more, large and very light, in the corner
+              const Positioned(
+                  right: -46,
+                  bottom: -40,
+                  width: 170,
+                  height: 170,
+                  child: Opacity(opacity: .07, child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain))),
+              Positioned(
+                right: 15,
+                top: 17,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0B6B3A)),
+                  child: const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+                ),
+              ),
+              Padding(
               padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
@@ -132,19 +163,20 @@ class CBillHome extends StatelessWidget {
                 ),
               ]),
             ),
+            ]),
           ),
         ),
       );
 }
 
-/// The green top of its pages.
+/// The blue top of its pages.
 class _Top extends StatelessWidget {
   final Widget child;
   const _Top({required this.child});
   @override
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_g1, _g2, _g3]),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3FA8), Color(0xFF0F2A78), Color(0xFF051238)]),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -176,52 +208,120 @@ class _CBillPageState extends State<CBillPage> {
     bz.load();
   }
 
-  Widget _card(CSec s, int i) {
-    final n = cWorks(s.key).length;
+  Widget _card(CSec s) {
+    final l = cWorks(s.key), n = l.length;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Color(0x1A07341E), blurRadius: 16, offset: Offset(0, 6))],
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, 5)),
+          BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(s))),
-          child: Stack(children: [
-            // the same sign once more, very light, in the corner
-            Positioned(right: -20, bottom: -20, child: Icon(s.icon, size: 104, color: s.a.withAlpha(24))),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 14, 15),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [s.a, s.b]),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [BoxShadow(color: s.b.withAlpha(70), blurRadius: 10, offset: const Offset(0, 5))],
-                    ),
-                    child: Icon(s.icon, size: 28, color: Colors.white),
-                  ),
-                  const Spacer(),
-                  Text('0${i + 1}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: s.b.withAlpha(120))),
-                ]),
-                const Spacer(),
-                FittedBox(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(15, 13, 13, 13),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 66), child: s.pic()),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s.name, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+              const SizedBox(height: 4),
+              Row(children: [
+                Text(n == 1 ? '1 work' : '$n works', style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(s.name, style: const TextStyle(fontSize: 16.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
-                const SizedBox(height: 3),
-                Text(s.sub, style: const TextStyle(fontSize: 12.5, height: 1.3, color: C.ink)),
-                const SizedBox(height: 9),
-                Text(n == 1 ? '1 work' : '$n works', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.b)),
+                    alignment: Alignment.centerRight,
+                    child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w700, color: s.b)),
+                  ),
+                ),
               ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Total, received and due, with the ring beside them, as on the home page.
+  Widget _money() {
+    final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
+    final pc = all > 0 ? (got / all).clamp(0.0, 1.0) : 0.0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [BoxShadow(color: Color(0x260B2A6B), blurRadius: 20, offset: Offset(0, 8))],
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Total Billed', style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+            const SizedBox(height: 2),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(inrC(all), style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, color: C.ink))),
+            Container(
+              height: 1,
+              width: 150,
+              margin: const EdgeInsets.symmetric(vertical: 9),
+              decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFC3D0E6), Color(0x00C3D0E6)])),
+            ),
+            for (final (c, words) in [
+              (const Color(0xFF116631), 'Received: ${inrC(got)}'),
+              (const Color(0xFFC81E1E), 'Due: ${inrC(all - got)}'),
+            ])
+              Row(children: [
+                Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(words, style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500, color: c))),
+                ),
+              ]),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 104,
+          height: 104,
+          child: Stack(fit: StackFit.expand, children: [
+            CircularProgressIndicator(
+              value: pc,
+              strokeWidth: 9,
+              strokeAlign: BorderSide.strokeAlignInside,
+              strokeCap: StrokeCap.round,
+              backgroundColor: const Color(0xFFE6ECF7),
+              valueColor: const AlwaysStoppedAnimation(Color(0xFF1FA855)),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('${(pc * 100).round()}%', style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF116631))),
+                  const Text('Received', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                ]),
+              ),
             ),
           ]),
         ),
-      ),
+      ]),
     );
   }
 
@@ -229,37 +329,63 @@ class _CBillPageState extends State<CBillPage> {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: _light,
         child: Scaffold(
-          backgroundColor: const Color(0xFFF4F8F5),
+          backgroundColor: C.bg,
           body: ListenableBuilder(
             listenable: bz,
-            builder: (_, __) => ListView(padding: EdgeInsets.zero, children: [
-              _Top(
-                child: Column(children: [
-                  Align(alignment: Alignment.centerLeft, child: _back(context)),
-                  const Padding(
-                    padding: EdgeInsets.only(left: 10),
+            builder: (_, __) => LayoutBuilder(builder: (context, box) {
+              final up = MediaQuery.viewPaddingOf(context).top, down = MediaQuery.viewPaddingOf(context).bottom;
+              // everything stands on one screen: the six boxes share the height that is left
+              const gap = 10.0, moneyH = 146.0;
+              final head = up + 72 + moneyH + 14 + 42;
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(112.0, 168.0);
+              return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
+                Stack(children: [
+                  Container(
+                    height: up + 72 + moneyH / 2,
+                    decoration: const BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3FA8), Color(0xFF0F2A78), Color(0xFF051238)])),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(top: up + 6),
                     child: Column(children: [
-                      _Logo(122),
-                      SizedBox(height: 14),
-                      Text('C BILL-Work',
-                          style: TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: .6, color: Colors.white)),
-                      SizedBox(height: 3),
-                      Text(_town, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: _gold)),
+                      SizedBox(
+                        height: 60,
+                        child: Row(children: [
+                          const SizedBox(width: 6),
+                          _back(context),
+                          const _Logo(46),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
+                              Text(_town, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w500, color: _gold)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                      const SizedBox(height: 6),
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _money()),
                     ]),
                   ),
                 ]),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 20, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
-                child: GridView(
-                  padding: EdgeInsets.zero,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 260, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 172),
-                  children: [for (var i = 0; i < cSecs.length; i++) _card(cSecs[i], i)],
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(18, 16, 16, 10),
+                  child: Text('Categories', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink)),
                 ),
-              ),
-            ]),
+                for (var i = 0; i < cSecs.length; i += 2)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, i < 4 ? gap : 0),
+                    child: SizedBox(
+                      height: h,
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(child: _card(cSecs[i])),
+                        const SizedBox(width: gap),
+                        Expanded(child: _card(cSecs[i + 1])),
+                      ]),
+                    ),
+                  ),
+              ]);
+            }),
           ),
         ),
       );
@@ -274,7 +400,7 @@ class CWorksPage extends StatelessWidget {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: _light,
         child: Scaffold(
-          backgroundColor: const Color(0xFFF4F8F5),
+          backgroundColor: C.bg,
           body: ListenableBuilder(
             listenable: bz,
             builder: (_, __) {
@@ -287,9 +413,9 @@ class CWorksPage extends StatelessWidget {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: BoxDecoration(
-                          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [s.a, s.b]), borderRadius: BorderRadius.circular(16)),
-                      child: Icon(s.icon, size: 26, color: Colors.white),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      child: s.pic(),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
@@ -309,7 +435,7 @@ class CWorksPage extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 70),
                         child: Column(children: [
-                          Icon(s.icon, size: 74, color: s.a.withAlpha(110)),
+                          s.pic(84),
                           const SizedBox(height: 14),
                           const Text('No works yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                           const SizedBox(height: 4),
