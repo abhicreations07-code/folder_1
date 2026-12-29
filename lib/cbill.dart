@@ -142,72 +142,9 @@ const _light = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBa
 Widget _back(BuildContext c) =>
     IconButton(tooltip: 'Back', onPressed: () => Navigator.maybePop(c), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white));
 
-/// The six sections.
-class CBillPage extends StatefulWidget {
-  const CBillPage({super.key});
-  @override
-  State<CBillPage> createState() => _CBillPageState();
-}
-
-class _CBillPageState extends State<CBillPage> {
-  @override
-  void initState() {
-    super.initState();
-    bz.load();
-  }
-
-  Widget _card(CSec s) {
-    final l = cWorks(s.key);
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, 5)),
-          BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(s))),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(15, 13, 13, 13),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  // the picture in a small light box of its own colour
-                  child: Container(
-                    width: 50,
-                    height: 50,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(14)),
-                    child: s.pic(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(s.name, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
-              const SizedBox(height: 3),
-              Text(s.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
-              const SizedBox(height: 7),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Total, received and due, with the ring beside them, as on the home page.
-  Widget _money() {
-    final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
+/// Total, received and due, with the ring beside them, as on the home page.
+Widget _money(List<Map<String, dynamic>> l) {
+    final all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
     final pc = all > 0 ? (got / all).clamp(0.0, 1.0) : 0.0;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -274,6 +211,98 @@ class _CBillPageState extends State<CBillPage> {
     );
   }
 
+/// The blue bar with the name, and the white money box half over it.
+Widget _head(BuildContext context, String title, List<Map<String, dynamic>> l) {
+  final up = MediaQuery.viewPaddingOf(context).top;
+  return Stack(children: [
+    Container(height: up + 68 + 46, color: const Color(0xFF0F2A78)),
+    Padding(
+      padding: EdgeInsets.only(top: up + 6),
+      child: Column(children: [
+        SizedBox(
+          height: 60,
+          child: Row(children: [
+            const SizedBox(width: 6),
+            _back(context),
+            const SizedBox(width: 4),
+            Text(title, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _money(l)),
+      ]),
+    ),
+  ]);
+}
+
+Widget _title(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(18, 28, 16, 12),
+      child: Text(t, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink)),
+    );
+
+/// The six sections.
+class CBillPage extends StatefulWidget {
+  const CBillPage({super.key});
+  @override
+  State<CBillPage> createState() => _CBillPageState();
+}
+
+class _CBillPageState extends State<CBillPage> {
+  @override
+  void initState() {
+    super.initState();
+    bz.load();
+  }
+
+  Widget _card(CSec s) {
+    final l = cWorks(s.key);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, 5)),
+          BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(s))),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(15, 13, 13, 13),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  // the picture in a small light box of its own colour
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: s.a.withAlpha(30), borderRadius: BorderRadius.circular(14)),
+                    child: s.pic(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s.name, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+              const SizedBox(height: 3),
+              Text(s.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.25, color: C.ink)),
+              const SizedBox(height: 7),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: _light,
@@ -288,32 +317,8 @@ class _CBillPageState extends State<CBillPage> {
               final head = up + 72 + moneyH + 63;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 162.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
-                Stack(children: [
-                  Container(
-                    height: up + 68 + 46,
-                    color: const Color(0xFF0F2A78),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.only(top: up + 6),
-                    child: Column(children: [
-                      SizedBox(
-                        height: 60,
-                        child: Row(children: [
-                          const SizedBox(width: 6),
-                          _back(context),
-                          const SizedBox(width: 4),
-                          const Text('C BILL-Work', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
-                        ]),
-                      ),
-                      const SizedBox(height: 6),
-                      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _money()),
-                    ]),
-                  ),
-                ]),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(18, 28, 16, 12),
-                  child: Text('Categories', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink)),
-                ),
+                _head(context, 'C BILL-Work', cWorks()),
+                _title('Categories'),
                 for (var i = 0; i < cSecs.length; i += 2)
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, i < 4 ? gap : 0),
@@ -346,55 +351,23 @@ class CWorksPage extends StatelessWidget {
           body: ListenableBuilder(
             listenable: bz,
             builder: (_, __) {
-              final l = cWorks(s.key), got = _amt(l.where((e) => e['st'] == cStates[2]));
-              return ListView(padding: EdgeInsets.zero, children: [
-                Container(
-                  color: const Color(0xFF0F2A78),
-                  padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top),
-                  child: SizedBox(
-                    height: 60,
-                    child: Row(children: [
-                      const SizedBox(width: 6),
-                      _back(context),
-                      const SizedBox(width: 4),
-                      Text(s.name, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
+              final l = cWorks(s.key);
+              return ListView(padding: const EdgeInsets.only(bottom: 110), children: [
+                _head(context, s.name, l),
+                _title('Bill History'),
+                if (l.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 36),
+                    child: Column(children: [
+                      s.pic(84),
+                      const SizedBox(height: 14),
+                      const Text('No works yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
+                      const SizedBox(height: 4),
+                      const Text('Tap Add work to begin', style: TextStyle(fontSize: 14, color: C.ink)),
                     ]),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 110),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (l.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 70),
-                        child: Column(children: [
-                          s.pic(84),
-                          const SizedBox(height: 14),
-                          const Text('No works yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
-                          const SizedBox(height: 4),
-                          const Text('Tap Add work to begin', style: TextStyle(fontSize: 14, color: C.ink)),
-                        ]),
-                      )
-                    else ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: cardDeco(20),
-                        child: Row(children: [
-                          for (final (t, v, c) in [('Total', _amt(l), C.ink), ('Received', got, C.ok), ('Balance', _amt(l) - got, const Color(0xFFB91C1C))])
-                            Expanded(
-                              child: Column(children: [
-                                Text(t, style: const TextStyle(fontSize: 12.5, color: C.ink)),
-                                const SizedBox(height: 3),
-                                FittedBox(fit: BoxFit.scaleDown, child: Text(inrC(v), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c))),
-                              ]),
-                            ),
-                        ]),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final e in l) _WorkRow(e, s),
-                    ],
-                  ]),
-                ),
+                  )
+                else
+                  for (final e in l) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _WorkRow(e, s)),
               ]);
             },
           ),
@@ -426,24 +399,24 @@ class _WorkRow extends StatelessWidget {
           onTap: () => editCWork(context, s, e),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${e['name']}', style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w600, color: C.ink)),
-                  if (no.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text('Work No : $no', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.v)),
-                  ],
-                  if (d.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text('Date : ${longDate(d)}', style: const TextStyle(fontSize: 12.5, color: C.ink)),
-                  ],
-                ]),
-              ),
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(inrC(numOf('${e['amt'] ?? ''}')), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink)),
-                const SizedBox(height: 3),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (k, v, c, big) in [
+                ('Work Name', '${e['name']}', C.ink, true),
+                if (no.isNotEmpty) ('Work No', no, C.v, false),
+                ('Bill Amount', inrC(numOf('${e['amt'] ?? ''}')), const Color(0xFF0F2A78), true),
+                if (d.isNotEmpty) ('Date', longDate(d), C.ink, false),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(width: 84, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
+                    const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
+                    Expanded(child: Text(v, style: TextStyle(fontSize: big ? 15 : 14, height: 1.3, fontWeight: big ? FontWeight.w700 : FontWeight.w500, color: c))),
+                  ]),
+                ),
+              Row(children: [
+                const SizedBox(width: 84, child: Text('Status', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
+                const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
                 st == cStates[2] ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
               ]),
             ]),
