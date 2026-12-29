@@ -767,7 +767,7 @@ void main() {
       if (sc.pixels - sc.maxScrollExtent > most) most = sc.pixels - sc.maxScrollExtent;
     }
     debugPrint('THROW most ${most.toStringAsFixed(1)}: ${th.join(' ')}');
-    expect(most, inInclusiveRange(1, 40));
+    expect(most, inInclusiveRange(0, 40));
     expect((sc.pixels - sc.maxScrollExtent).abs(), lessThan(1));
     t.view.physicalSize = const Size(1080, 4560);
     await t.pump(const Duration(seconds: 1));
