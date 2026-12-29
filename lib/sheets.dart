@@ -32,6 +32,8 @@ class BillRow extends StatefulWidget {
   State<BillRow> createState() => _BillRowState();
 }
 
+const _thin = BorderSide(color: Color(0xFFCBD5E6)); // the line between the parts of a bill
+
 class _BillRowState extends State<BillRow> {
   bool open = false; // the arrow shows the work and the money
 
@@ -51,17 +53,17 @@ class _BillRowState extends State<BillRow> {
               : Chip2.prom('Will pay ${nice(b.promise)}');
     }
     final body = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        width: 42,
-        height: 42,
-        decoration: const BoxDecoration(color: Color(0xFFE8EEFC), shape: BoxShape.circle),
-        child: const Icon(Icons.person_rounded, size: 25, color: C.nv),
-      ),
-      const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(b.cName.isEmpty ? 'No name' : b.cName,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+          // a small person before the name; the lines below begin right under it
+          Row(children: [
+            Image.asset('assets/img/nav_user.png', width: 16, height: 16, color: C.nv, filterQuality: FilterQuality.medium),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(b.cName.isEmpty ? 'No name' : b.cName,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, color: C.ink)),
+            ),
+          ]),
           const SizedBox(height: 3),
           Text('Bill No : ${b.billNo}',
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: C.ink)),
@@ -114,7 +116,7 @@ class _BillRowState extends State<BillRow> {
                 style: const TextStyle(fontSize: 14, color: C.ink),
               ),
             ),
-            if (day.isNotEmpty) Text(day, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+            if (day.isNotEmpty) Text(day, style: const TextStyle(fontSize: 13, color: C.ink)),
           ]),
         );
     Widget btn(IconData ic, String l, Color c, bool full, VoidCallback f) => Expanded(
@@ -137,8 +139,8 @@ class _BillRowState extends State<BillRow> {
     final isLate = b.promise.isNotEmpty && b.promise.compareTo(today) < 0;
     final inside = Container(
       margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(13, 8, 13, 13),
-      decoration: BoxDecoration(color: const Color(0xFFF4F7FC), borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.only(top: 8, bottom: 3),
+      decoration: const BoxDecoration(border: Border(top: _thin)),
       child: Column(children: [
         line('Work', b.done ? 'Completed' : 'Pending', b.done ? C.ok : const Color(0xFF8A5A00)),
         line('Total', amt(t.grand), C.ink),
@@ -180,8 +182,10 @@ class _BillRowState extends State<BillRow> {
           ),
         );
     final phone = b.cPhone.trim();
-    final more = Padding(
-      padding: const EdgeInsets.only(top: 10),
+    final more = Container(
+      margin: const EdgeInsets.only(top: 11),
+      padding: const EdgeInsets.only(top: 11),
+      decoration: const BoxDecoration(border: Border(top: _thin)),
       child: Row(children: [
         Expanded(
           child: phone.isEmpty
@@ -211,7 +215,7 @@ class _BillRowState extends State<BillRow> {
                   )),
         ),
         const SizedBox(width: 8),
-        act(Icons.receipt_long_outlined, 'View bill', C.nv, const Color(0xFFEEF3FF), () => openEditor(context, bill: b, view: true)),
+        act(Icons.receipt_long_outlined, 'View bill', C.nv, const Color(0xFFE6EEFF), () => openEditor(context, bill: b, view: true)),
       ]),
     );
     return Material(

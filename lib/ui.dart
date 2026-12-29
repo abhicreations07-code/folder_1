@@ -521,13 +521,18 @@ class MonthPick extends StatelessWidget {
         onTap: f,
         radius: 20,
         child: SizedBox(
-            width: 34, height: 34, child: Icon(ic, size: 22, color: f == null ? const Color(0xFFC3CCDA) : C.nv)),
+            width: 34, height: 34, child: Icon(ic, size: 22, color: f == null ? const Color(0xFFA9B6CA) : C.nv)),
       );
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 36,
-        decoration: cardDeco(11),
+        height: 38,
+        // round ends and a clear edge
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: const Color(0xFF9DB6E8), width: 1.3),
+            boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 8, offset: Offset(0, 3))]),
         child: Material(
           color: Colors.transparent,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -537,7 +542,7 @@ class MonthPick extends StatelessWidget {
               child: Text(label,
                   maxLines: 1,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.ink)),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
             ),
             _arrow(Icons.chevron_right_rounded, onNext),
           ]),

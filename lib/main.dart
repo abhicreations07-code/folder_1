@@ -456,7 +456,7 @@ class _ShellState extends State<Shell> {
             child: SizedBox(
               height: 71,
               child: Row(children: [
-                _nav('', 'Home', 0),
+                _nav('nav_home', 'Home', 0),
                 _nav('nav_bill', 'Bills', 1),
                 Expanded(
                   child: GestureDetector(
@@ -519,9 +519,7 @@ class _ShellState extends State<Shell> {
           // the owner's own pictures
           SizedBox(
             height: 26,
-            child: pic.isEmpty
-                ? Icon(sel ? Icons.home_rounded : Icons.home_outlined, size: 27, color: c)
-                : Image.asset('assets/img/$pic.png', width: 23, height: 23, color: c, filterQuality: FilterQuality.medium),
+            child: Image.asset('assets/img/$pic.png', width: 24, height: 24, color: c, filterQuality: FilterQuality.medium),
           ),
           const SizedBox(height: 4),
           Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w500, color: C.nv) : _navName),

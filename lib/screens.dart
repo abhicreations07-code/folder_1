@@ -260,7 +260,7 @@ class _HomeTabState extends State<HomeTab> {
                 dot: broken,
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
         ]),
-        const SecTitle('Shop Manage'),
+        const SecTitle('Shop Manage', top: 12),
         const ManageBoxes(),
         SecTitle('Recent Bills',
             trailing: TextButton(
