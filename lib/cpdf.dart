@@ -27,10 +27,10 @@ String feet(String s) {
   return t.isEmpty ? '-' : RegExp(r'^\d+(\.\d+)?$').hasMatch(t) ? '${t}ft' : t;
 }
 
-/// 54,000 with Indian commas; paise only when there are any.
+/// ₹54,000 with Indian commas; paise only when there are any.
 String _rs(double v) {
   final p = plain(v).split('.');
-  return inrC(double.parse(p[0])).replaceFirst('₹', '') + (p.length > 1 ? '.${p[1]}' : '');
+  return inrC(double.parse(p[0])) + (p.length > 1 ? '.${p[1]}' : '');
 }
 
 pw.Font? _r, _b, _x;
@@ -105,7 +105,7 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
       height: 15,
       margin: const pw.EdgeInsets.symmetric(horizontal: 7),
       alignment: pw.Alignment.center,
-      decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .55, color: _dark))),
+      decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .45, color: _dark))),
       child: d.isEmpty ? null : pw.Text(fmtD(d), style: pw.TextStyle(font: _b, fontSize: 10.2, color: _ink)));
   pw.Widget w1(String x) => pw.Text(x, style: pw.TextStyle(font: _r, fontSize: 10.2, color: _ink));
   final span = pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [w1('from'), on(from), w1('to'), on(to), place]);
@@ -276,7 +276,7 @@ Future<Uint8List> _second(Map e) async {
               child: pw.Container(
                   height: 17,
                   alignment: pw.Alignment.center,
-                  decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .55, color: _dark))),
+                  decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .45, color: _dark))),
                   child: d.isEmpty ? null : t(fmtD(d), bold: true, size: 10.2))),
           pw.SizedBox(width: 18),
         ]),
