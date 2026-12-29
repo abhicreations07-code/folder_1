@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'biz.dart';
 import 'data.dart';
+import 'editor.dart';
 import 'ui.dart';
 
 /// C Bill Work: the shop's works for Kavali Municipality, kept apart from the ordinary bills.
@@ -82,7 +83,7 @@ class CBillHome extends StatelessWidget {
                     child: Text('C BILL-Work', style: TextStyle(fontSize: 18.5, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
                 const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(_town, style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
+                    child: Text(_town, style: TextStyle(fontSize: 11.8, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
                 const Spacer(),
                 // a line that fades away towards its end
                 Container(
@@ -107,10 +108,10 @@ class CBillHome extends StatelessWidget {
                       // the same small lines as on the box at the top of the page
                       for (final (c, words) in [
                         (const Color(0xFF116631), 'Received: ${inrC(got)}'),
-                        (const Color(0xFFC81E1E), 'Balance: ${inrC(all - got)}'),
+                        (const Color(0xFFC81E1E), 'Due: ${inrC(all - got)}'),
                       ])
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 1.5),
+                          padding: EdgeInsets.zero,
                           child: Row(children: [
                             Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
                             const SizedBox(width: 7),
@@ -118,7 +119,7 @@ class CBillHome extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: Text(words, style: TextStyle(fontSize: 12.8, height: 1.35, fontWeight: FontWeight.w500, color: c)),
+                                child: Text(words, style: TextStyle(fontSize: 11.8, height: 1.35, fontWeight: FontWeight.w500, color: c)),
                               ),
                             ),
                           ]),
@@ -231,9 +232,12 @@ Widget _head(BuildContext context, String title, List<Map<String, dynamic>> l) {
   ]);
 }
 
-Widget _title(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(18, 28, 16, 12),
-      child: Text(t, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink)),
+Widget _title(String t, [Widget? end]) => Padding(
+      padding: EdgeInsets.fromLTRB(18, end == null ? 28 : 21, 16, end == null ? 12 : 9),
+      child: Row(children: [
+        Expanded(child: Text(t, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+        if (end != null) end,
+      ]),
     );
 
 /// The six sections.
@@ -314,7 +318,18 @@ class _CBillPageState extends State<CBillPage> {
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(152.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, 'C BILL-Work', cWorks()),
-                _title('Categories'),
+                _title(
+                    'Categories',
+                    SizedBox(
+                      height: 36,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF163A9E), foregroundColor: Colors.white, padding: const EdgeInsets.fromLTRB(11, 0, 15, 0), shape: const StadiumBorder()),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
+                        icon: const Icon(Icons.add_rounded, size: 19),
+                        label: const Text('New Estimate', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      ),
+                    )),
                 for (var i = 0; i < cSecs.length; i += 2)
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, i < 4 ? gap : 0),
@@ -357,9 +372,9 @@ class CWorksPage extends StatelessWidget {
                     child: Column(children: [
                       s.pic(84),
                       const SizedBox(height: 14),
-                      const Text('No works yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
+                      const Text('No bills yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                       const SizedBox(height: 4),
-                      const Text('Tap Add work to begin', style: TextStyle(fontSize: 14, color: C.ink)),
+                      const Text('Tap New Estimate to begin', style: TextStyle(fontSize: 14, color: C.ink)),
                     ]),
                   )
                 else
@@ -370,9 +385,9 @@ class CWorksPage extends StatelessWidget {
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: const Color(0xFF163A9E),
             foregroundColor: Colors.white,
-            onPressed: () => editCWork(context, s),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(sec: s.key))),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Add work', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+            label: const Text('New Estimate', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
         ),
       );
@@ -382,6 +397,24 @@ class _WorkRow extends StatelessWidget {
   final Map<String, dynamic> e;
   final CSec s;
   const _WorkRow(this.e, this.s);
+
+  void _view(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => EstimateView(e)));
+
+  Widget _btn(IconData ic, String l, Color c, bool full, VoidCallback f) => Expanded(
+        child: SizedBox(
+          height: 42,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+                backgroundColor: full ? c : Colors.white,
+                foregroundColor: full ? Colors.white : c,
+                side: BorderSide(color: full ? c : const Color(0xFFCBD5E6)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            onPressed: f,
+            icon: Icon(ic, size: 18),
+            label: Text(l, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      );
   @override
   Widget build(BuildContext context) {
     final st = '${e['st'] ?? cStates[0]}', no = '${e['no'] ?? ''}'.trim(), d = '${e['d'] ?? ''}';
@@ -392,7 +425,7 @@ class _WorkRow extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => editCWork(context, s, e),
+          onTap: () => _view(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -415,109 +448,17 @@ class _WorkRow extends StatelessWidget {
                 const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.4, color: C.ink))),
                 st == cStates[2] ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
               ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                _btn(Icons.picture_as_pdf_outlined, 'PDF View', const Color(0xFF163A9E), true, () => _view(context)),
+                const SizedBox(width: 9),
+                _btn(Icons.edit_outlined, 'Edit', const Color(0xFF163A9E), false,
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, sec: s.key)))),
+              ]),
             ]),
           ),
         ),
       ),
     );
   }
-}
-
-/// A new work of a section, or changing one.
-Future<void> editCWork(BuildContext context, CSec s, [Map<String, dynamic>? old]) async {
-  final name = TextEditingController(text: '${old?['name'] ?? ''}'),
-      no = TextEditingController(text: '${old?['no'] ?? ''}'),
-      amt = TextEditingController(text: '${old?['amt'] ?? ''}'),
-      note = TextEditingController(text: '${old?['note'] ?? ''}');
-  var d = '${old?['d'] ?? todayStr()}', st = '${old?['st'] ?? cStates[0]}';
-  Widget box(TextEditingController c, String l, {bool words = false, bool money = false, int lines = 1}) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: TextField(
-          controller: c,
-          maxLines: lines,
-          keyboardType: money ? const TextInputType.numberWithOptions(decimal: true) : null,
-          textCapitalization: words ? TextCapitalization.words : TextCapitalization.none,
-          inputFormatters: money ? [AmountFmt()] : words ? [NameFmt()] : null,
-          decoration: InputDecoration(labelText: l),
-        ),
-      );
-  await sheet<void>(context, title: old == null ? 'Add work' : 'Change work', sub: s.name, children: [
-    const SizedBox(height: 6),
-    box(name, 'Work name', words: true),
-    box(no, 'Work No · optional'),
-    box(amt, 'Amount (₹)', money: true),
-    StatefulBuilder(
-      builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () async {
-            final v = await showDatePicker(context: c, initialDate: parseYmd(d), firstDate: DateTime(2015), lastDate: DateTime(2040));
-            if (v != null && c.mounted) set(() => d = ymd(v));
-          },
-          child: InputDecorator(
-            decoration: const InputDecoration(labelText: 'Date', suffixIcon: Icon(Icons.calendar_month_rounded, color: C.nv, size: 21)),
-            child: Text(fmtD(d), style: const TextStyle(fontSize: 16, color: C.ink)),
-          ),
-        ),
-        const SizedBox(height: 14),
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () async {
-            FocusScope.of(c).unfocus();
-            final v = await pickSheet(c, 'Status', cStates, st);
-            if (v != null && c.mounted) set(() => st = v);
-          },
-          child: InputDecorator(
-            decoration: const InputDecoration(labelText: 'Status', suffixIcon: Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 28)),
-            child: Text(st, style: const TextStyle(fontSize: 16, color: C.ink)),
-          ),
-        ),
-      ]),
-    ),
-    const SizedBox(height: 14),
-    box(note, 'Notes · optional', lines: 2),
-    Builder(
-      builder: (c) => PrimaryBtn('Save', color: C.save, onTap: () async {
-        if (name.text.trim().isEmpty) return toast(c, 'Type the work name');
-        await bz.put('cbill', {
-          ...?old,
-          'id': old?['id'] ?? 'c${DateTime.now().microsecondsSinceEpoch}',
-          'sec': s.key,
-          'name': name.text.trim(),
-          'no': no.text.trim(),
-          'amt': amt.text.trim(),
-          'd': d,
-          'st': st,
-          'note': note.text.trim(),
-        });
-        if (c.mounted) {
-          Navigator.pop(c);
-          donePop(context, 'Work saved');
-        }
-      }),
-    ),
-    if (old != null)
-      Builder(
-        builder: (c) => TextButton.icon(
-          style: TextButton.styleFrom(foregroundColor: C.red, minimumSize: const Size(double.infinity, 48)),
-          icon: const Icon(Icons.delete_outline_rounded, size: 20),
-          label: const Text('Delete this work'),
-          onPressed: () async {
-            final ok = await showDialog<bool>(
-              context: c,
-              builder: (x) => AlertDialog(
-                title: const Text('Delete this work?'),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(x, false), child: const Text('No')),
-                  FilledButton(style: FilledButton.styleFrom(backgroundColor: C.red), onPressed: () => Navigator.pop(x, true), child: const Text('Yes')),
-                ],
-              ),
-            );
-            if (ok != true) return;
-            await bz.remove('cbill', old);
-            if (c.mounted) Navigator.pop(c);
-          },
-        ),
-      ),
-  ]);
 }

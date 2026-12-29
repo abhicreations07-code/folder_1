@@ -12,6 +12,7 @@ import 'package:maniraj/data.dart';
 import 'package:maniraj/screens.dart';
 import 'package:maniraj/sheets.dart';
 import 'package:maniraj/ui.dart';
+import 'package:maniraj/cpdf.dart';
 import 'package:maniraj/pc.dart';
 import 'package:maniraj/update.dart';
 import 'package:maniraj/main.dart' as app0;
@@ -905,16 +906,55 @@ void main() {
     await tapT(t, 'Engineering');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('No works yet'), findsOneWidget);
-    await tapT(t, 'Add work');
+    expect(find.text('No bills yet'), findsOneWidget);
+    await tapT(t, 'New Estimate');
     await t.pump(const Duration(seconds: 1));
-    await type(t, 'Work name', 'road work ward 5');
-    await type(t, 'Amount (₹)', '25000');
-    await shot(t, 'c3_add');
+    await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Save');
+    expect(find.text('Type the name of the work'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    await type(t, 'Name of the Work', 'Road work ward 5');
+    await type(t, 'Description of work', 'SASA Awareness flexie boards (Flexie, frame, poles, labour and transport)');
+    await type(t, 'Qty', '4');
+    await type(t, 'L (ft)', '15');
+    await type(t, 'W (ft)', '10');
+    await type(t, 'Est. Cost of one (₹)', '13500');
+    expect(find.text('₹54,000'), findsWidgets);
+    await shot(t, 'c3_add');
+    t.view.physicalSize = const Size(1080, 4200);
+    await t.pump();
+    await shot(t, 'c5_form');
+    expect(find.text('₹56700'), findsOneWidget);
+    t.view.physicalSize = const Size(1080, 2400);
+    await t.pump();
+    await tapT(t, 'Save');
+    await t.pump(const Duration(milliseconds: 300));
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 3));
     expect(bz.of('cbill').length, 3);
+    expect(bz.of('cbill').first['amt'], '56700');
+    await shot(t, 'c6_view');
+    await t.tap(find.byType(BackButton).last);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Road work ward 5'), findsOneWidget);
+    final est = <String, dynamic>{
+      'id': 'e9', 'sec': 'sanitary', 'gst': '5', 'st': 'Pending', 'd': d,
+      'name': 'To creating Awareness SWARNAANDHRA - SWACHANDHRA Programme Flexies, Stickers, Etc., Promote material supplied',
+      'items': [
+        {'d': 'SASA Jalaharathi flexie banners', 'a': '1', 'q': '2', 'l': '6', 'w': '4', 'r': '750'},
+        {'d': 'SASA Awareness flexie boards (Flexie, frame, poles, labour and transport)', 'a': '1', 'q': '4', 'l': '15', 'w': '10', 'r': '13500'},
+        {'d': 'Juvvaladinne SASA flexie boards (Flexie, frame, poles, labour)', 'a': '1', 'q': '2', 'l': '20', 'w': '10', 'r': '15000'},
+        {'d': 'Auto up and down tranport charges for Juvvaladinne', 'a': '1', 'q': '2', 'l': '', 'w': '', 'r': '4000'},
+      ],
+    };
+    expect(estSub(est), 93500);
+    expect(estGst(est), 4675);
+    expect(estTotal(est), 98175);
+    await t.runAsync(() async {
+      File('out/est.pdf').writeAsBytesSync(await buildEstimatePdf(est));
+      File('out/est2.pdf').writeAsBytesSync(await buildEstimatePdf({...est, 'from': '2026-12-01', 'to': '2026-12-28', 'name': 'కావలి పట్టణంలో రోడ్డు పనులు', 'items': [for (var i = 0; i < 30; i++) (est['items'] as List)[i % 4]]}));
+    });
     debugDisableShadows = true;
     t.view.padding = FakeViewPadding.zero;
     expect(find.text('Road Work Ward 5'), findsOneWidget);
