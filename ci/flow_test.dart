@@ -798,9 +798,18 @@ void main() {
     expect(neat('KALAM GREETINGS shop'), 'Kalam Greetings Shop');
     expect(neat('SVS printers మణి a@b.in'), 'SVS Printers మణి a@b.in');
     expect(neat(''), '');
-    await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [CBillCard()])));
-    await shot(t, 'c1_card');
-    await tapT(t, 'C BILL WORK');
+    debugDisableShadows = false;
+    for (final n in [1, 2, 3]) {
+      cModel = n;
+      await page(Scaffold(backgroundColor: C.bg, body: ListView(key: ValueKey(n), padding: const EdgeInsets.all(16), children: const [CBillHome()])));
+      await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(CBillHome))));
+      await t.pump(const Duration(milliseconds: 400));
+      await shot(t, 'c1_m$n');
+    }
+    cModel = 1;
+    debugDisableShadows = true;
+    await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [CBillHome()])));
+    await tapT(t, 'C Bill Work');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     for (final x in ['Town Planning', 'Revenue', 'Sanitary', 'Administration', 'Engineering', 'M Book']) {
@@ -874,16 +883,6 @@ void main() {
     t.view.physicalSize = const Size(1080, 2400);
     t.view.padding = const FakeViewPadding(top: 104);
     await t.pump();
-    await shot(t, 'h7_top');
-    cPlace = 1;
-    Store.i.notifyListeners();
-    await t.pump(const Duration(milliseconds: 300));
-    await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(HomeTab))));
-    await t.pump(const Duration(milliseconds: 300));
-    await shot(t, 'h7_b');
-    cPlace = 0;
-    Store.i.notifyListeners();
-    await t.pump(const Duration(milliseconds: 300));
     await shot(t, 'h7_top');
     print('RECT view ${t.view.devicePixelRatio} shell ${t.getRect(find.byType(app0.Shell))} home ${t.getRect(find.byType(HomeTab))} scroll ${t.getRect(find.byType(CustomScrollView))} head ${t.getRect(find.byType(OwnerAvatar))}');
     for (final e in find.ancestor(of: find.byType(HomeTab), matching: find.byWidgetPredicate((w) => w is Column || w is Material || w is Container || w is Stack || w is Transform)).evaluate()) {

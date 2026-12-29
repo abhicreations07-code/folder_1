@@ -235,7 +235,7 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        if (cPlace == 0) ...[const SizedBox(height: 4), const CBillStrip(), const SizedBox(height: 14)],
+        if (cPlace == 0) ...[const SizedBox(height: 4), const CBillHome(), const SizedBox(height: 14)],
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(

@@ -177,7 +177,20 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     }
   }
 
+  Future<void> _quiet() async {
+    alive = false;
+    await tts.stop();
+    await stopClips();
+    if (mounted) {
+      setState(() {
+        talking = false;
+        cur = lines.length;
+      });
+    }
+  }
+
   Future<void> _replay() async {
+    alive = true;
     await tts.stop();
     await stopClips();
     _run();
@@ -224,35 +237,24 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     const Text('Welcome',
                         style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
                     const SizedBox(height: 5),
-                    const Text('FLEX & OFFSET',
-                        style: TextStyle(
-                            fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: 3)),
-                    const SizedBox(height: 4),
                     Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
                         style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
                   ]),
                 ),
                 GestureDetector(
-                  onTap: talking ? null : _replay,
+                  // the loudspeaker: a tap says everything once more, or makes it quiet
+                  onTap: talking ? _quiet : _replay,
                   child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), shape: BoxShape.circle),
-                    child: talking
-                        ? AnimatedBuilder(
-                            animation: wave,
-                            builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              for (var i = 0; i < 4; i++)
-                                Container(
-                                  width: 3,
-                                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                                  height: 6 + 14 * (.5 + .5 * sin(wave.value * 2 * pi + i * 1.3)).abs(),
-                                  decoration:
-                                      BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)),
-                                ),
-                            ]),
-                          )
-                        : const Icon(Icons.replay_rounded, color: Colors.white, size: 22),
+                    width: 46,
+                    height: 46,
+                    decoration: const BoxDecoration(color: Color(0x2EFFFFFF), shape: BoxShape.circle),
+                    child: AnimatedBuilder(
+                      animation: wave,
+                      builder: (_, __) => Icon(
+                          talking && wave.value > .5 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
+                          color: Colors.white,
+                          size: 25),
+                    ),
                   ),
                 ),
               ]),
@@ -287,7 +289,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
               child: SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 56,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),

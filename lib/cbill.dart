@@ -7,19 +7,19 @@ import 'ui.dart';
 
 /// C Bill Work: the shop's works for Kavali Municipality, kept apart from the ordinary bills.
 class CSec {
-  final String key, name, sub;
+  final String key, name, short, sub;
   final IconData icon;
   final Color a, b; // the colours of its sign, from light to deep
-  const CSec(this.key, this.name, this.sub, this.icon, this.a, this.b);
+  const CSec(this.key, this.name, this.short, this.sub, this.icon, this.a, this.b);
 }
 
 const cSecs = [
-  CSec('town', 'Town Planning', 'Plans, layouts', Icons.map_outlined, Color(0xFF3B82F6), Color(0xFF1E3FAE)),
-  CSec('revenue', 'Revenue', 'Tax, receipts', Icons.account_balance_outlined, Color(0xFFF59E0B), Color(0xFFB45309)),
-  CSec('sanitary', 'Sanitary', 'Cleaning works', Icons.cleaning_services_outlined, Color(0xFF22B455), Color(0xFF0B7A3B)),
-  CSec('admin', 'Administration', 'Office works', Icons.badge_outlined, Color(0xFF8B5CF6), Color(0xFF5B21B6)),
-  CSec('engg', 'Engineering', 'Roads, buildings', Icons.engineering_outlined, Color(0xFFEF4444), Color(0xFFA11616)),
-  CSec('mbook', 'M Book', 'Measurements', Icons.menu_book_outlined, Color(0xFF14B8A6), Color(0xFF0F6B63)),
+  CSec('town', 'Town Planning', 'Town', 'Plans, layouts', Icons.map_outlined, Color(0xFF3B82F6), Color(0xFF1E3FAE)),
+  CSec('revenue', 'Revenue', 'Revenue', 'Tax, receipts', Icons.account_balance_outlined, Color(0xFFF59E0B), Color(0xFFB45309)),
+  CSec('sanitary', 'Sanitary', 'Sanitary', 'Cleaning works', Icons.cleaning_services_outlined, Color(0xFF22B455), Color(0xFF0B7A3B)),
+  CSec('admin', 'Administration', 'Admin', 'Office works', Icons.badge_outlined, Color(0xFF8B5CF6), Color(0xFF5B21B6)),
+  CSec('engg', 'Engineering', 'Engg', 'Roads, buildings', Icons.engineering_outlined, Color(0xFFEF4444), Color(0xFFA11616)),
+  CSec('mbook', 'M Book', 'M Book', 'Measurements', Icons.menu_book_outlined, Color(0xFF14B8A6), Color(0xFF0F6B63)),
 ];
 
 const _g1 = Color(0xFF11824A), _g2 = Color(0xFF075C33), _g3 = Color(0xFF032A18), _gold = Color(0xFFFFD978);
@@ -110,6 +110,117 @@ class CBillStrip extends StatelessWidget {
           ),
         ),
       );
+}
+
+int cModel = 1; // which look the box has
+
+Widget _go(Color bg, Color fg) => Container(
+    width: 36, height: 36, decoration: BoxDecoration(shape: BoxShape.circle, color: bg), child: Icon(Icons.arrow_forward_rounded, size: 19, color: fg));
+
+/// The box on the home page, in three looks to choose from.
+class CBillHome extends StatelessWidget {
+  const CBillHome({super.key});
+
+  Widget _shell(BuildContext context, Color c, Widget child) => Container(
+        decoration: BoxDecoration(
+          color: c,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(color: Color(0x240B2A6B), blurRadius: 20, offset: Offset(0, 7)),
+            BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(color: Colors.transparent, child: InkWell(onTap: () => _open(context), child: child)),
+      );
+
+  static const _pic = Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium);
+
+  Widget _names(Color a, Color b, {CrossAxisAlignment at = CrossAxisAlignment.start}) => Column(crossAxisAlignment: at, children: [
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('C Bill Work', style: TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: a))),
+        const SizedBox(height: 3),
+        FittedBox(fit: BoxFit.scaleDown, child: Text('Kavali Municipality', style: TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: b))),
+      ]);
+
+  @override
+  Widget build(BuildContext context) => switch (cModel) {
+        // 1: white, and the six works stand in it already: a tap opens that one at once
+        1 => _shell(
+            context,
+            Colors.white,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+              child: Column(children: [
+                Row(children: [
+                  const SizedBox(width: 76, height: 76, child: _pic),
+                  const SizedBox(width: 13),
+                  Expanded(child: _names(C.ink, const Color(0xFF0B6B3A))),
+                  const SizedBox(width: 8),
+                  _go(const Color(0xFF0B6B3A), Colors.white),
+                ]),
+                const SizedBox(height: 13),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  for (final x in cSecs)
+                    Expanded(
+                      child: InkResponse(
+                        radius: 30,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CWorksPage(x))),
+                        child: Column(children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(color: x.a.withAlpha(34), borderRadius: BorderRadius.circular(14)),
+                            child: Icon(x.icon, size: 22, color: x.b),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(x.short, maxLines: 1, style: const TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w500, color: C.ink)),
+                        ]),
+                      ),
+                    ),
+                ]),
+              ]),
+            )),
+        // 2: the emblem large on the right, partly out of the box
+        2 => _shell(
+            context,
+            const Color(0xFF0B6B3A),
+            SizedBox(
+              height: 108,
+              child: Stack(children: [
+                const Positioned(right: -14, top: -16, width: 140, height: 140, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white))),
+                const Positioned(right: 6, top: 5, width: 98, height: 98, child: _pic),
+                Positioned(left: 18, top: 0, bottom: 0, right: 134, child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _names(Colors.white, _gold),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                    decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(99)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('Open', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _g3)),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_rounded, size: 16, color: _g3),
+                    ]),
+                  ),
+                ])),
+              ]),
+            )),
+        // 3: the light yellow and the red of the emblem
+        _ => _shell(
+            context,
+            const Color(0xFFFFF4CC),
+            Row(children: [
+              Container(width: 7, height: 104, color: const Color(0xFFB5121B)),
+              const SizedBox(width: 11),
+              const SizedBox(width: 86, height: 86, child: _pic),
+              const SizedBox(width: 14),
+              Expanded(child: _names(const Color(0xFF9B0F17), C.ink)),
+              const SizedBox(width: 8),
+              _go(const Color(0xFFB5121B), Colors.white),
+              const SizedBox(width: 14),
+            ])),
+      };
 }
 
 /// The same as one of the Shop Manage boxes.

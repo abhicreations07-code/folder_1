@@ -123,29 +123,36 @@ class CallBox extends StatelessWidget {
   const CallBox(this.from, {super.key, this.te = false});
   @override
   Widget build(BuildContext context) => Container(
+        height: 56, // as high as the blue button of the reminder
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           color: const Color(0xFF11824A), // one plain green
           boxShadow: const [BoxShadow(color: Color(0x33075E31), blurRadius: 12, offset: Offset(0, 5))],
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             onTap: () => askWhoToCall(context, from),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
+              padding: const EdgeInsets.fromLTRB(16, 0, 11, 0),
               child: Row(children: [
-                const Icon(Icons.mic_rounded, size: 32, color: Colors.white),
+                const Icon(Icons.mic_rounded, size: 26, color: Colors.white),
                 const SizedBox(width: 13),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(te ? 'ఎవరికి కాల్ చేయాలి?' : 'Who should I call?',
-                        style: const TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w600, color: Colors.white)),
-                    Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF))),
+                        style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: Colors.white)),
+                    Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 12.5, height: 1.3, color: Colors.white)),
                   ]),
                 ),
-                const Icon(Icons.call_rounded, size: 24, color: Colors.white),
+                // the round call button
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  child: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF11824A)),
+                ),
               ]),
             ),
           ),
