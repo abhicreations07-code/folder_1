@@ -93,7 +93,8 @@ Future<bool> sameFace(BuildContext context) async {
   if (s == null || !context.mounted) return false;
   if (s.found != null) return true;
   final again = await failSheet(context, s.err is CloudErr ? s.err as CloudErr : CloudErr(422, ''), true);
-  return again && context.mounted ? sameFace(context) : false;
+  if (!again || !context.mounted) return false;
+  return sameFace(context);
 }
 
 class LockPage extends StatefulWidget {
