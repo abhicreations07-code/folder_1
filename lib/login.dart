@@ -702,6 +702,7 @@ class _LoginFieldState extends State<LoginField> {
         autocorrect: false,
         enableSuggestions: !widget.secret,
         textCapitalization: widget.cap,
+        inputFormatters: widget.cap == TextCapitalization.words ? [NameFmt()] : null,
         textInputAction: widget.onDone == null ? TextInputAction.next : TextInputAction.done,
         onSubmitted: widget.onDone == null ? null : (_) => widget.onDone!(),
         style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w400, color: C.ink),

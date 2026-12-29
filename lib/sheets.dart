@@ -324,7 +324,7 @@ Future<void> paySheet(BuildContext context, Bill b) {
             Navigator.pop(context);
             toast(context, a > 0 ? 'Payment saved' : 'Saved');
           }
-        }, outline: false),
+        }, bg: C.save, outline: false),
         if (ph.isNotEmpty)
           Row(children: [
             Expanded(

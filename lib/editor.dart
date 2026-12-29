@@ -386,7 +386,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           ]),
         ),
         const SizedBox(width: 14),
-        Expanded(flex: 9, child: PrimaryBtn('Save bill', color: const Color(0xFF15803D), onTap: _save)),
+        Expanded(flex: 9, child: PrimaryBtn('Save bill', color: C.save, onTap: _save)),
       ]),
     ));
   }
@@ -568,7 +568,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
         initialValue: value,
         onChanged: (v) => setState(() => on(v)),
         keyboardType: kb,
-        inputFormatters: amt ? [AmountFmt()] : null,
+        inputFormatters: amt ? [AmountFmt()] : cap == TextCapitalization.words ? [NameFmt()] : null,
         textCapitalization: cap,
         autocorrect: false,
         enableSuggestions: false,
@@ -1286,7 +1286,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
             key: const ValueKey('what'),
             initialValue: c.m,
             onChanged: (v) => setState(() => c.m = v),
-            textCapitalization: TextCapitalization.sentences,
+            textCapitalization: TextCapitalization.words,
+          inputFormatters: [NameFmt()],
             autocorrect: false,
             enableSuggestions: false,
             decoration: _cellDec(
@@ -1786,7 +1787,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           controller: c.$1,
           focusNode: it == _cur && (!it.offset || typed) ? _firstField : null,
           onChanged: (v) => setState(() => it.d = v),
-          textCapitalization: TextCapitalization.sentences,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: [NameFmt()],
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
@@ -1815,7 +1817,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
           initialValue: it.m,
           focusNode: it == _cur && it.offset && !typed ? _firstField : null,
           onChanged: (v) => setState(() => it.m = v),
-          textCapitalization: TextCapitalization.sentences,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: [NameFmt()],
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
@@ -2507,7 +2510,7 @@ class _LeaveBox extends StatelessWidget {
             height: 54,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  backgroundColor: C.save, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: () => Navigator.pop(context, 'save'),
               child: const Text('Save bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),

@@ -957,7 +957,8 @@ Future<void> _newPassword(BuildContext context, Worker w) async {
       content: TextField(controller: pw, decoration: const InputDecoration(labelText: '6 letters or more')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+        FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.save), onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
       ],
     ),
   );
@@ -1454,7 +1455,7 @@ Future<void> editWorker(BuildContext context, [Worker? old]) async {
                 ],
               ]),
               const SizedBox(height: 18),
-              PrimaryBtn(busy ? 'Saving...' : isNew ? 'Add staff' : 'Save', onTap: () async {
+              PrimaryBtn(busy ? 'Saving...' : isNew ? 'Add staff' : 'Save', color: C.save, onTap: () async {
                 if (busy) return;
                 if (name.text.trim().isEmpty) {
                   toast(c, 'Enter worker name');
@@ -1644,7 +1645,7 @@ Widget _tf(TextEditingController c, String l, {TextInputType? kb, bool num = fal
         controller: c,
         keyboardType: kb,
         textCapitalization: cap,
-        inputFormatters: num ? [AmountFmt()] : null,
+        inputFormatters: num ? [AmountFmt()] : cap == TextCapitalization.words ? [NameFmt()] : null,
         decoration: InputDecoration(labelText: l),
       ),
     );
@@ -2020,7 +2021,7 @@ class _GivePageState extends State<GivePage> {
               ]),
             ),
             const SizedBox(height: 16),
-            BigBtn(upi ? 'Pay now' : 'Save', busy: busy, color: col, onTap: _save),
+            BigBtn(upi ? 'Pay now' : 'Save', busy: busy, color: upi ? col : C.save, onTap: _save),
           ]),
         ),
         if (cloud.owner && w.code.isNotEmpty)

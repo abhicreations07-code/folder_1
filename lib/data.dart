@@ -349,6 +349,17 @@ class OffsetSpec {
   List<String> get money => ['Transport', 'UV coating', if (bind) 'Binding'];
 }
 
+/// Names always look neat, however they were typed: kalam greetings SHOP becomes Kalam Greetings Shop.
+/// Short words in capitals stay (SVS, LED), and so does anything with a digit, a dot or an @ in it.
+String neat(String s) => s.replaceAllMapped(RegExp(r'\S+'), (m) {
+      final w = m[0]!;
+      if (RegExp(r'[@\d/]|\.\w').hasMatch(w)) return w;
+      final i = w.indexOf(RegExp(r'[A-Za-z]'));
+      if (i < 0) return w;
+      final rest = w.substring(i + 1);
+      return w.substring(0, i) + w[i].toUpperCase() + (w.length - i > 4 ? rest.toLowerCase() : rest);
+    });
+
 const micName = 'Mic announcement';
 const autoName = 'Auto Publicity';
 
@@ -820,7 +831,7 @@ class Bill {
         id: (m['id'] ?? '').toString(),
         billNo: (m['billNo'] ?? '').toString(),
         billDate: (m['billDate'] ?? '').toString(),
-        cName: (m['cName'] ?? '').toString(),
+        cName: neat((m['cName'] ?? '').toString()),
         cPhone: (m['cPhone'] ?? '').toString(),
         dDate: (m['dDate'] ?? '').toString(),
         dTime: (m['dTime'] ?? '').toString(),
@@ -838,7 +849,7 @@ class Bill {
         pMode: (m['pMode'] ?? 'Cash').toString(),
         notes: (m['notes'] ?? '').toString(),
         promise: (m['promise'] ?? '').toString(),
-        occasion: (m['occasion'] ?? '').toString(),
+        occasion: neat((m['occasion'] ?? '').toString()),
         gstOn: m['gstOn'] == true,
         sigOn: m['sigOn'] != false,
         estimate: m['estimate'] == true,

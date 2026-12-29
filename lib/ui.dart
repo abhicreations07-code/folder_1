@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'data.dart' show neat;
+
 const darkIcons = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarIconBrightness: Brightness.dark,
@@ -25,6 +27,7 @@ class C {
   static const nv = Color(0xFF0B2A6B);
   static const red = Color(0xFFD61F26);
   static const ok = Color(0xFF15803D);
+  static const save = Color(0xFF0B5A2A); // every Save button: deep green
   static const gold = Color(0xFFF5B400);
   static const heroGrad = LinearGradient(
     begin: Alignment.topLeft,
@@ -471,6 +474,15 @@ Widget pickField(BuildContext context, String label, String shown, VoidCallback 
       ),
     );
 
+
+/// A name while it is typed: every word begins with a capital. See neat().
+class NameFmt extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue o, TextEditingValue n) {
+    final t = neat(n.text);
+    return t == n.text || t.length != n.text.length ? n : n.copyWith(text: t);
+  }
+}
 
 /// Amount typing: digits and one dot only (no commas)
 class AmountFmt extends TextInputFormatter {

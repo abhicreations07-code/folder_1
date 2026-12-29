@@ -241,13 +241,7 @@ class _HomeTabState extends State<HomeTab> {
               onPrev: () => _shift(-1),
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
-        GridView(
-          padding: EdgeInsets.zero,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 128),
-          children: [
+        MonthBoxes([
             _Tile(Icons.receipt_long_outlined, 'All bills', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All bills', monthName, ms)),
             _Tile(Icons.local_shipping_outlined, 'Delivered', '${mDone.length}', const Color(0xFFFFF4D6),
@@ -265,8 +259,7 @@ class _HomeTabState extends State<HomeTab> {
                 valColor: const Color(0xFFB91C1C),
                 dot: broken,
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
-          ],
-        ),
+        ]),
         const SecTitle('Shop Manage'),
         const ManageBoxes(),
         SecTitle('Recent bills',
@@ -655,33 +648,35 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(15),
+        decoration: cardDeco(16),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(16),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 13, 11, 19),
+              padding: const EdgeInsets.fromLTRB(16, 16, 14, 20),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-                    child: Icon(ic, color: fg, size: 20),
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
+                    child: Icon(ic, color: fg, size: 33),
                   ),
+                  const SizedBox(height: 15),
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          style: const TextStyle(fontSize: 19, height: 1.2, letterSpacing: -.3, color: C.ink, fontWeight: FontWeight.w600))),
                   const Spacer(),
-                  Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
+                  Container(height: 2, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2))),
+                  const SizedBox(height: 13),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(value,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: valColor ?? fg)),
+                        style: TextStyle(fontSize: 25, height: 1.15, letterSpacing: -.4, fontWeight: FontWeight.w600, color: valColor ?? fg)),
                   ),
                 ]),
                 if (dot)
@@ -689,7 +684,7 @@ class _Tile extends StatelessWidget {
                       right: 0,
                       top: 0,
                       child: Container(
-                          width: 8, height: 8, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
+                          width: 10, height: 10, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
               ]),
             ),
           ),
@@ -1382,7 +1377,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 labelText: 'Payment details', alignLabelWithHint: true, hintText: 'Name\nA/c No.\nIFSC code\nBank\nBranch'),
           ),
           const SizedBox(height: 14),
-          Builder(builder: (c) => PrimaryBtn('Save', onTap: () => Navigator.pop(c, true))),
+          Builder(builder: (c) => PrimaryBtn('Save', color: C.save, onTap: () => Navigator.pop(c, true))),
         ]);
     if (ok != true || !mounted) return;
     Store.i.shop.pay = v.trim();
@@ -1624,7 +1619,7 @@ class _ProfileTabState extends State<ProfileTab> {
           _f('GSTIN', gs, ic: Icons.receipt_long_outlined),
           _f('Email', ml, kb: TextInputType.emailAddress, ic: Icons.mail_outline_rounded),
           const SizedBox(height: 4),
-          PrimaryBtn('Save details', onTap: _save, color: dirty ? C.v : C.nv),
+          PrimaryBtn('Save details', onTap: _save, color: C.save),
           const SizedBox(height: 6),
           const Text('Printed at the top of every bill PDF.', style: TextStyle(fontSize: 11.5, color: C.mute)),
         ]),
@@ -2083,6 +2078,35 @@ class _WorkersCardState extends State<_WorkersCard> {
 
 
 /* ---------------- MANAGE: STAFF + BUSINESS ---------------- */
+/// The boxes of the month: as big as the ones of Shop Manage, in one row to swipe.
+class MonthBoxes extends StatelessWidget {
+  final List<Widget> l;
+  const MonthBoxes(this.l, {super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        const gap = 7.0, side = 16.0;
+        final full = c.maxWidth + side * 2, w = min(230.0, (full - side - gap * 2 - 33) / 2);
+        return SizedBox(
+          height: w / .7 + 18,
+          child: OverflowBox(
+            minWidth: full,
+            maxWidth: full,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
+                itemCount: l.length,
+                separatorBuilder: (_, __) => const SizedBox(width: gap),
+                itemBuilder: (_, i) => SizedBox(width: w, child: l[i]),
+              ),
+            ),
+          ),
+        );
+      });
+}
+
 class ManageBoxes extends StatefulWidget {
   const ManageBoxes({super.key});
   @override
