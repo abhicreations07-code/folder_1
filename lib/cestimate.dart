@@ -198,6 +198,28 @@ class _EstimatePageState extends State<EstimatePage> {
           for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
       ]);
 
+  /// What the office itself writes: out of the way, and never needed.
+  Widget _office(String k, List<Widget> l) => Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        decoration: BoxDecoration(color: const Color(0xFFF3F6FC), borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            onTap: () => setState(() => open.contains(k) ? open.remove(k) : open.add(k)),
+            child: Row(children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Filled by the office (optional)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
+                  Text('Leave empty: a line is printed for the pen', style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569))),
+                ]),
+              ),
+              AnimatedRotation(turns: open.contains(k) ? .5 : 0, duration: const Duration(milliseconds: 200), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 25, color: C.nv)),
+            ]),
+          ),
+          if (open.contains(k))
+            for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
+        ]),
+      );
+
   Widget _two(Widget a, Widget b) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
 
   /// The Telugu words of the work: chosen from the list of its category, or typed.
@@ -374,23 +396,25 @@ class _EstimatePageState extends State<EstimatePage> {
             _sum('Net amount', _money(cNet(v)), big: true),
             _f(_c['who']!, 'Payable to', words: true, lines: 2),
             _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
-            _two(_f(_c['vn']!, 'Voucher No.'), _f(_c['nv']!, 'No. of Voucher')),
-            _two(_f(_c['mo']!, 'Month', words: true), _f(_c['hs']!, 'Head of Service', words: true)),
-            _two(_f(_c['al']!, 'Amount allotted', num: true), _f(_c['ex']!, 'Expenditure', num: true)),
-            _two(_f(_c['rn']!, 'Resolution No.'), _date('Resolution date', 'rd')),
           ]),
-          _more('te', 'Office File (Telugu, 4 pages)', 'An empty place becomes a line to write on', [
+          _more('te', 'Office File (Telugu, 4 pages)', 'The work, dates and amount come by themselves', [
             _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
-            _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['roc']!, 'Roc No. page 2-4', hint: '324/2026/F1')),
+            _two(_date('Our quotation', 'qd'), _f(_c['bn']!, 'Bill No.')),
+          ]),
+          // the shop does not know these: they stay lines on the paper
+          _more('of', 'Office fills these', 'Leave empty: a line stays on the paper to write by hand', [
+            _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['fund']!, 'Fund (Telugu)', hint: 'సాధారణ')),
             _f(_c['ref']!, 'References (one on each line)', lines: 6),
-            _f(_c['fund']!, 'Fund name (Telugu)', hint: 'సాధారణ'),
             _two(_date('Quotation notice', 'nd'), _date('Last date', 'ld')),
-            _two(_date('Our quotation', 'qd'), _date('Commissioner note', 'cd')),
-            _two(_date('Work order', 'wd'), _f(_c['bn']!, 'Bill No.')),
+            _two(_date('Work order', 'wd'), _date('Commissioner note', 'cd')),
             _f(_c['f2']!, 'Second firm that quoted', lines: 2),
             _two(_date('Its date', 'f2d'), _f(_c['f2a']!, 'Its amount', num: true)),
             if (cNotLowest(v))
               const Text('The second quotation is not higher than yours, but page 2 says yours is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red)),
+            _two(_f(_c['vn']!, 'Voucher No.'), _f(_c['nv']!, 'No. of Voucher')),
+            _two(_f(_c['mo']!, 'Month', words: true), _f(_c['hs']!, 'Head of Service', words: true)),
+            _two(_f(_c['al']!, 'Amount allotted', num: true), _f(_c['ex']!, 'Expenditure', num: true)),
+            _two(_f(_c['rn']!, 'Resolution No.'), _date('Resolution date', 'rd')),
           ]),
           // the words of the form itself
           _more('hd', 'Heading and signatures', '', [

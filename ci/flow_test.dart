@@ -926,10 +926,17 @@ void main() {
     await shot(t, 'c5_form');
     await tapT(t, 'C Bill (Form 72)');
     await tapT(t, 'Office File (Telugu, 4 pages)');
+    await tapT(t, 'Office fills these');
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'c8_all');
+    for (final i in [0, 1]) {
+      await t.tap(find.text('Filled by the office (optional)').at(i), warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 400));
+    }
+    await shot(t, 'c9_office');
     await tapT(t, 'C Bill (Form 72)');
     await tapT(t, 'Office File (Telugu, 4 pages)');
+    await tapT(t, 'Office fills these');
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('₹56,700'), findsOneWidget);
     t.view.physicalSize = const Size(1080, 2400);
