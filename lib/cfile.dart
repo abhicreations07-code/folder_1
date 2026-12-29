@@ -214,7 +214,7 @@ class _F {
 const _flowers =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 471 10"><g fill="#000000"><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(0 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(72 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(144 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(216 235.5 5)"/><ellipse cx="235.5" cy="2.9" rx="1.05" ry="1.7" transform="rotate(288 235.5 5)"/><path d="M0 5 L226.5 4.75 L226.5 5.25 Z"/><path d="M471 5 L244.5 4.75 L244.5 5.25 Z"/></g><circle cx="235.5" cy="5" r="0.8" fill="#FFFFFF"/></svg>';
 
-const _teSize = 13.0, _teHeight = 1.74;
+const _teSize = 13.0, _teHeight = 1.5;
 
 /// One paragraph in Telugu, drawn by the phone, both edges straight.
 Future<pw.Widget> _te(List<Object> parts, double width,
@@ -312,8 +312,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final refs = [for (final x in v('ref').split('\n')) if (x.trim().isNotEmpty) x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')];
 
   const full = _w;
-  // every page fills its sheet: first only the heights are added up, then the lines and
-  // the gaps are opened, or drawn together when the words are many
+  // every page fills its sheet: first only the heights are added up, then the gaps
+  // between the parts are opened. The lines stand equally close on all four pages
   var dry = true, text = 0.0, gaps = 0.0, lineBy = 1.0, gapBy = 1.0;
   Future<pw.Widget> te(List<Object> parts, double width,
       {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool count = true}) async {
@@ -334,7 +334,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     const tw = full - lw - inX;
     final row = pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Container(width: lw, alignment: pw.Alignment.topLeft, child: await te([l], lw + 20, count: false, size: 14.2, head: true, just: false, c: strong, height: 1.5)),
-      pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [for (final x in p) await te(x, tw, just: false, height: 1.68)]),
+      pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [for (final x in p) await te(x, tw, just: false)]),
     ]);
     return pw.Padding(padding: const pw.EdgeInsets.only(left: inX), child: row);
   }
@@ -364,7 +364,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   Future<pw.Widget> middle(String s) async => pw.Center(child: await te([s], full, size: 27, head: true, mid: true, just: false, under: true, c: strong, height: 1.5));
   Future<pw.Widget> signed() async => pw.Align(
       alignment: pw.Alignment.centerRight,
-      child: pw.SizedBox(width: 190, child: pw.Column(children: [await te(['కమీషనరు'], 190, mid: true, just: false, height: 1.6), await te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.6)])));
+      child: pw.SizedBox(width: 190, child: pw.Column(children: [await te(['కమీషనరు'], 190, mid: true, just: false, height: 1.5), await te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.5)])));
 
   final pages = <Future<List<pw.Widget>> Function()>[
     // 1: the note asking for permission
@@ -372,7 +372,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await top('roc1', 'ఎ1'),
       await gap(6),
       await title('సమర్పితముః-'),
-      await gap(12),
+      await gap(6),
       await subject('చేయుట'),
       await gap(11),
       if (refs.isNotEmpty) ...[
@@ -390,7 +390,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       ]),
       await gap(40),
       await title('సమర్పితముః-'),
-      await gap(4),
+      await gap(6),
       await body(['పై ఉత్తర్వుల మేరకు సదరు పనిని కొటేషన్ పద్ధతి ద్వారా చేయించుటకు ఇ.ఎ. వారి ఉత్తర్వులు కోరుచూ వ్రాసిన కొటేషన్ నోటీసు ఇ.ఎ. వారి ఆమోదము కొరకు ఉంచడమైనది.']),
     ],
     // 2: the quotations, the order and the payment
@@ -398,7 +398,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await top('roc', 'ఎఫ్1'),
       await gap(4),
       await title('సమర్పితముః-'),
-      await gap(5),
+      await gap(6),
       await body(['తేది. ', day('nd'), ' నాటి కొటేషన్ నోటీసునకు గాను ఈ దిగువ తెలిపిన కొటేషన్లు రాబడినవి.']),
       pw.Padding(
         padding: const pw.EdgeInsets.only(left: 36),
@@ -409,11 +409,11 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       ),
       await gap(24),
       await title('సమర్పితముః-'),
-      await gap(3),
+      await gap(6),
       await body(['శ్రీయుత కమీషనరు గారి ఆదేశముల కొరకు పై తక్కువ కొటేషన్ దారుడైన “మణిరాజ్ ఫ్లెక్సీ ప్రింటింగ్” కావలి వారి పేరు మీద వ్రాయబడిన పని ఉత్తర్వులు ఇ.ఎ. వారి ఆమోదము కోరడమైనది.']),
       await gap(24),
       await title('సమర్పితముః-'),
-      await gap(3),
+      await gap(6),
       await body([
         'తేది. ', day('wd'), ' నాటి పని ఉత్తర్వుల మేరకు మెస్సర్స్ $us వారు తేది. ', from, ' నుండి ', to, ' వరకు ',
         ...doing('చేయుట మరియు వివిధ మెటీరియల్స్ సప్లై చేసినారు మరియు సదరు పనికి సంబంధించి మొత్తమును చెల్లించవలసినదిగా '),
@@ -483,8 +483,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     lineBy = gapBy = 1;
     await make();
     final free = room - (i == 1 ? 6 : 26); // the stars or flowers, and a little to spare
-    lineBy = ((free - gaps) / text).clamp(.8, 1.14);
-    gapBy = ((free - text * lineBy) / gaps).clamp(.4, 1.5);
+    lineBy = ((free - gaps) / text).clamp(.85, 1.0);
+    gapBy = ((free - text * lineBy) / gaps).clamp(.4, 1.9);
     dry = false;
     final p = await make();
     doc.addPage(pw.MultiPage(
