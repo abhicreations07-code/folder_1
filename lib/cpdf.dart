@@ -38,8 +38,8 @@ pw.Font? _r, _b, _x;
 const _w = 471.0; // the width of the whole table: the same margin at both sides of the A4 page
 const _cols = [34.0, 178.0, 20.0, 18.0, 24.0, 35.0, 35.0, 53.0, 74.0];
 
-// black on white, no colours: only two light greys
-final _dark = PdfColor.fromHex('#000000'), _ink = PdfColor.fromHex('#000000'), _hair = PdfColor.fromHex('#9A9A9A');
+// black on white, no colours: only a light grey behind two rows
+final _dark = PdfColor.fromHex('#000000'), _ink = PdfColor.fromHex('#000000'), _hair = PdfColor.fromHex('#000000');
 final _tint = PdfColor.fromHex('#F1F1F1');
 
 Future<void> _fonts() async {
@@ -79,7 +79,7 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
   String v(String k, String other) => '${e[k] ?? ''}'.trim().isEmpty ? other : '${e[k]}'.trim();
 
   // fine light lines inside, the strong one only round the whole
-  final hair = pw.BorderSide(width: .6, color: _hair), edge = pw.BorderSide(width: 1.1, color: _dark);
+  final hair = pw.BorderSide(width: .55, color: _hair), edge = pw.BorderSide(width: 1.1, color: _dark);
   pw.Widget cell(pw.Widget c, {double h = 0, double v = 3, bool left = false, bool right = false}) => pw.Container(
       constraints: pw.BoxConstraints(minHeight: h),
       padding: pw.EdgeInsets.fromLTRB(left ? 8 : 2, v, left ? 5 : right ? 9 : 2, v),
@@ -115,7 +115,7 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
   final signs = <pw.Widget>[];
   for (final (k, d) in [('s1', 'Sanitary Inspector'), ('s2', 'Commissioner')]) {
     signs.add(pw.Column(children: [
-      pw.Container(width: 146, height: .7, color: _hair),
+      pw.Container(width: 146, height: .55, color: _hair),
       pw.SizedBox(height: 6),
       await _txt(v(k, d), 170, size: 10.2, bold: true, mid: true),
       pw.SizedBox(height: 2),
@@ -217,7 +217,7 @@ Future<Uint8List> _second(Map e) async {
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
   final navy = PdfColor.fromHex('#0B2A6B');
-  final hair = pw.BorderSide(width: .6, color: PdfColor.fromHex('#A9B8D6'));
+  final hair = pw.BorderSide(width: .5, color: _dark); // black and fine
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
   pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
 
