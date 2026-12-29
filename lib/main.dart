@@ -324,6 +324,12 @@ class _ShellState extends State<Shell> {
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
+      // Back goes to the home page first; from there the app only steps aside, and nobody has to show the face again
+      child: PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) go(0);
+      },
       child: Scaffold(
       backgroundColor: C.bg,
       appBar: tab == 3 || tab == 0 ? null : PreferredSize(
@@ -435,7 +441,7 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ]),
-    ));
+    )));
   }
 
   Widget _headRow() => SizedBox(

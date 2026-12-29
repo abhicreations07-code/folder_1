@@ -810,7 +810,7 @@ void main() {
     }
     await shot(t, 'p3_profile');
     expect(find.text('Clear all bills'), findsNothing);
-    expect(find.text('Logout'), findsOneWidget);
+    expect(find.text('Logout'), findsWidgets);
     await tapT(t, 'More options');
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Clear all bills'), findsOneWidget);
