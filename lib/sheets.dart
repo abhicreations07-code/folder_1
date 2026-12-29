@@ -61,16 +61,17 @@ class _BillRowState extends State<BillRow> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(b.cName.isEmpty ? 'No name' : b.cName,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, color: C.ink)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5, letterSpacing: -.2, color: C.ink)),
             ),
           ]),
-          const SizedBox(height: 3),
+          // each line has a look of its own: the name strong, the number blue, the date light
+          const SizedBox(height: 5),
           Text('Bill No : ${b.billNo}',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: C.ink)),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.v)),
           if (b.billDate.isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text('Date : ${longDate(b.billDate)}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: C.ink)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: C.ink)),
           ],
           if (chip != null) ...[const SizedBox(height: 2), chip],
         ]),
