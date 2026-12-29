@@ -664,12 +664,12 @@ class _Tile extends StatelessWidget {
                     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
                     child: Icon(ic, color: fg, size: 33),
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 15),
                   FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           style: const TextStyle(fontSize: 19, height: 1.2, letterSpacing: -.3, color: C.ink, fontWeight: FontWeight.w600))),
-                  const SizedBox(height: 13),
+                  const Spacer(),
                   Container(height: 2, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2))),
                   const SizedBox(height: 13),
                   FittedBox(
