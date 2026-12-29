@@ -174,11 +174,19 @@ class HelloPage extends StatefulWidget {
 
 class _HelloPageState extends State<HelloPage> {
   bool busy = false;
+  bool noOwner = false;
+  String? as; // who registers: Owner or Staff
 
   @override
   void initState() {
     super.initState();
     AutoLock.i.shut = true; // nothing is open yet, so there is nothing to lock
+    // the owner's registration shows only while the shop has no owner, and never on a staff member's phone
+    if (!kIsWeb && cloud.role != 'staff') {
+      cloud.api('GET', '/open').then((r) {
+        if (mounted) setState(() => noOwner = r['owner'] == false);
+      }, onError: (_) {});
+    }
   }
 
   @override
@@ -187,16 +195,22 @@ class _HelloPageState extends State<HelloPage> {
     super.dispose();
   }
 
-  Future<void> _login() async {
+  /// Somebody registered or signed in on this phone before: the face is the way in.
+  bool get _known => !noOwner && (cloud.role != null || cloud.devs.isNotEmpty); // a shop without an owner: registration first
+
+  Future<void> _mail() => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+
+  Future<void> _faceIn() async {
     if (cloud.role == null) {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage()));
+      await faceAttendance(context, open: true);
       return;
     }
-    // signed in on this phone: the face opens it, also without internet. Nobody's face is kept here yet: it opens as before.
-    final ok = await AutoLock.i.face() == null || (mounted && await sameFace(context));
+    if (await AutoLock.i.face() == null) return _mail(); // no face kept on this phone yet: email and password
+    // signed in on this phone: the face opens it, also without internet
+    final ok = mounted && await sameFace(context);
     if (!mounted) return;
     if (ok) return goStart(context);
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginPage())); // the email is the other way in
+    await _mail(); // the other way in
   }
 
   Future<void> _google() async {
@@ -234,7 +248,7 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   /// One of the two square boxes that stand half on the blue.
-  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f) => Expanded(
+  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f, [double tile = 88]) => Expanded(
         child: Container(
           height: h,
           decoration: BoxDecoration(
@@ -252,15 +266,15 @@ class _HelloPageState extends State<HelloPage> {
               onTap: busy ? null : f,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(
-                  width: 88,
-                  height: 88,
+                  width: tile,
+                  height: tile,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(26)),
                   child: sign,
                 ),
                 const SizedBox(height: 14),
                 FittedBox(
-                    child: Text(t, style: const TextStyle(fontSize: 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+                    child: Text(t, style: TextStyle(fontSize: tile > 88 ? 23 : 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
                 const SizedBox(height: 3),
                 Text(sub, style: const TextStyle(fontSize: 13, height: 1.2, color: Color(0xFF526077))),
               ]),
@@ -273,6 +287,8 @@ class _HelloPageState extends State<HelloPage> {
         child: Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
+          elevation: 5,
+          shadowColor: const Color(0x330B2A6B),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
             onTap: busy ? null : f,
@@ -285,14 +301,75 @@ class _HelloPageState extends State<HelloPage> {
                   decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)),
                   child: Icon(ic, size: 22, color: c),
                 ),
-                const SizedBox(width: 11),
-                Expanded(child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink))),
-                const Icon(Icons.chevron_right_rounded, size: 21, color: Color(0xFF8896AB)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)))),
               ]),
             ),
           ),
         ),
       );
+
+  static const _line = OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DEEC), width: 1.2));
+
+  /// Registration: who it is from the list, then Register. The owner is in the list only while the shop has none.
+  Widget _panel() {
+    final all = [if (noOwner || cloud.owner) 'Owner', 'Staff'];
+    if (!all.contains(as)) as = null;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 11),
+          child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
+        ),
+        Row(children: [
+          Expanded(
+            child: SizedBox(
+              height: 54,
+              child: DropdownButtonFormField<String>(
+                key: ValueKey(all.length),
+                value: as,
+                isExpanded: true,
+                hint: const Text('Who are you?', style: TextStyle(fontSize: 15, color: Color(0xFF526077))),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
+                borderRadius: BorderRadius.circular(16),
+                dropdownColor: Colors.white,
+                decoration: const InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    border: _line,
+                    enabledBorder: _line,
+                    focusedBorder: _line),
+                items: [
+                  for (final t in all)
+                    DropdownMenuItem(value: t, child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
+                ],
+                onChanged: busy ? null : (v) => setState(() => as = v),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            height: 54,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: C.nv,
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: busy ? null : () => as == null ? toast(context, 'Choose owner or staff') : _signUp(as == 'Owner'),
+              child: const Text('Register', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +382,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - 634) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 752 : 654)) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -334,12 +411,25 @@ class _HelloPageState extends State<HelloPage> {
                     const SizedBox(height: 4),
                     Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
                     SizedBox(height: 28 + x * .9),
-                    Row(children: [
-                      _big(186 + x * 1.2, 'Login', 'Owner, staff', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
-                      const SizedBox(width: 14),
-                      _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
-                    ]),
-                    SizedBox(height: 26 + x * .7),
+                    if (_known) ...[
+                      Row(children: [
+                        _big(214 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
+                      ]),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
+                        const SizedBox(width: 12),
+                        _reg('Attendance', Icons.how_to_reg_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                      ]),
+                    ] else
+                      Row(children: [
+                        _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
+                        const SizedBox(width: 14),
+                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                      ]),
+                    SizedBox(height: 24 + x * .6),
+                    // nobody is registered on this phone: that comes first
+                    if (!_known) ...[_panel(), SizedBox(height: 18 + x * .6)],
                     SizedBox(
                       height: 58,
                       child: OutlinedButton(
@@ -357,22 +447,7 @@ class _HelloPageState extends State<HelloPage> {
                         ]),
                       ),
                     ),
-                    SizedBox(height: 22 + x * .7),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                      decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(4, 0, 4, 11),
-                          child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
-                        ),
-                        Row(children: [
-                          _reg('Owner', Icons.workspace_premium_outlined, const Color(0xFF6D28D9), const Color(0xFFF0E9FD), () => _signUp(true)),
-                          const SizedBox(width: 10),
-                          _reg('Staff', Icons.badge_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => _signUp(false)),
-                        ]),
-                      ]),
-                    ),
+                    if (_known) ...[SizedBox(height: 18 + x * .6), _panel()],
                     SizedBox(height: 8 + x * .4),
                     ListenableBuilder(
                       listenable: Store.i,
@@ -494,7 +569,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               for (final (t, ic, p) in [
                 ('Staff: with my face', Icons.face_outlined, ForgotPage(email: email.text.trim()) as Widget),
-                ('Owner: with my face', Icons.workspace_premium_outlined, const OwnerPage(forgot: true)),
+                if (cloud.role != 'staff') ('Owner: with my face', Icons.workspace_premium_outlined, const OwnerPage(forgot: true)),
               ])
                 ListTile(
                   leading: Icon(ic, color: C.nv),

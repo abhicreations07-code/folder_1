@@ -13,9 +13,9 @@
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const ID = /^(?!__proto__$)[^\u0000-\u001f]{1,80}$/;
-const FACE_OK = 0.55; // likeness needed between today's face and the registered one
-const FACE_ANY = 0.62; // to be picked out of everybody, without an ID
-const FACE_RESET = 0.6; // a little stricter for choosing a new password
+const FACE_OK = 0.6; // likeness needed between today's face and the registered one
+const FACE_ANY = 0.66; // to be picked out of everybody, without an ID
+const FACE_RESET = 0.64; // a little stricter for choosing a new password
 const MAX_BODY = 3_500_000;
 
 class Err extends Error { constructor(status, msg) { super(msg); this.status = status; } }
