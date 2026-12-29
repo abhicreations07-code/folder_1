@@ -949,8 +949,19 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Owner sign up'), findsNothing); // the arrow is not covered by the box
     await show(const OwnerPage(), 'n0_known');
-    await show(const CreateIdPage(), 'n0_staff');
+    await type(t, 'Email', 'a@example.com');
+    await type(t, 'Password', 'example1');
+    await type(t, 'Password again', 'example1');
+    cloud.fake = (p, b) async => p == '/owner/setup' ? {'role': 'owner', 'token': 'x'} : {};
+    await tapT(t, 'Next: face');
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
     expect(find.text('Scan face'), findsOneWidget);
+    expect(cloud.role, 'owner');
+    await shot(t, 'n0_face');
+    cloud.role = null;
+    await show(const CreateIdPage(), 'n0_staff');
+    expect(find.text('Next: face'), findsOneWidget);
     expect(find.text('Shop code'), findsNothing);
     await show(const LoginPage(), 'n1_login');
     await tapT(t, 'Forgot password?');
