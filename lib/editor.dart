@@ -2077,7 +2077,9 @@ mixin _Sending<T extends StatefulWidget> on State<T> {
                           const Color(0xFF15803D), _whatsApp)),
                   const SizedBox(width: 10),
                   Expanded(
-                      child: _pdfBtn(const Icon(Icons.share_outlined, size: 20), 'Share', const Color(0xFF0E7490), _share)),
+                      child: kIsWeb
+                          ? _pdfBtn(const Icon(Icons.print_outlined, size: 21), 'Print', const Color(0xFF0E7490), _printIt)
+                          : _pdfBtn(const Icon(Icons.share_outlined, size: 20), 'Share', const Color(0xFF0E7490), _share)),
                 ]),
               ]),
       );
@@ -2212,8 +2214,24 @@ mixin _Sending<T extends StatefulWidget> on State<T> {
   Future<void> _shareFile(BillFile f) =>
       Share.shareXFiles([XFile.fromData(f.bytes, name: f.name, mimeType: f.mime)]);
 
+  /// The computer's own print page, with the printer to choose.
+  Future<void> _printIt() async {
+    final kind = await _askKind('Print');
+    if (kind == null || !mounted) return;
+    await _run('Print', () async {
+      final f = await _file(false, kind);
+      await Printing.layoutPdf(onLayout: (_) async => f.bytes, name: f.name);
+    });
+  }
+
   /// Straight into WhatsApp, where the customer is picked. Without WhatsApp: the usual share list.
   Future<void> _toWhatsApp(BillFile f) async {
+    if (kIsWeb) {
+      // a browser cannot put a file into WhatsApp by itself: it is downloaded, and WhatsApp Web opens to drop it in
+      await XFile.fromData(f.bytes, mimeType: f.mime, name: f.name).saveTo(f.name);
+      if (mounted) toast(context, 'Downloaded. Drop it into the WhatsApp chat.');
+      return openUrl('https://web.whatsapp.com/');
+    }
     final apps = await BillFile.whatsApps();
     if (!mounted) return;
     var app = apps.firstOrNull;
