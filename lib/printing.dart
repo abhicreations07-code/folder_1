@@ -236,7 +236,7 @@ class Segments extends StatelessWidget {
                   child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(t,
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: i == at ? C.nv : const Color(0xFF475569)))),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink))),
                 ),
               ),
             ),
@@ -293,7 +293,7 @@ class PassPick extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: Text(x,
                               key: ValueKey('pass$x'),
-                              style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, color: x == v ? C.nv : const Color(0xFF475569))),
+                              style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, color: C.ink)),
                         ),
                       ),
                     ),

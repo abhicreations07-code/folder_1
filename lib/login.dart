@@ -218,7 +218,7 @@ class _HelloPageState extends State<HelloPage> {
               const SizedBox(height: 14),
               Text(t,
                   style: TextStyle(
-                      fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: light ? C.nv : Colors.white)),
+                      fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: light ? C.ink : Colors.white)),
             ]),
           ),
         ),
