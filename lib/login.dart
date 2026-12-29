@@ -175,6 +175,7 @@ class HelloPage extends StatefulWidget {
 class _HelloPageState extends State<HelloPage> {
   bool busy = false;
   bool noOwner = false;
+  String? as; // who registers: Owner or Staff
 
   @override
   void initState() {
@@ -276,30 +277,63 @@ class _HelloPageState extends State<HelloPage> {
         ),
       );
 
-  Widget _reg(String t, IconData ic, Color c, Color tint, VoidCallback f) => Expanded(
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: busy ? null : f,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)),
-                  child: Icon(ic, size: 22, color: c),
-                ),
-                const SizedBox(width: 11),
-                Expanded(child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink))),
-                const Icon(Icons.chevron_right_rounded, size: 21, color: Color(0xFF8896AB)),
-              ]),
+  static const _line = OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DEEC), width: 1.2));
+
+  /// Registration: who it is from the list, then Register. The owner is in the list only while the shop has none.
+  Widget _panel() {
+    final all = [if (noOwner || cloud.owner) 'Owner', 'Staff'];
+    if (!all.contains(as)) as = null;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 11),
+          child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
+        ),
+        Row(children: [
+          Expanded(
+            child: SizedBox(
+              height: 54,
+              child: DropdownButtonFormField<String>(
+                key: ValueKey(all.length),
+                value: as,
+                isExpanded: true,
+                hint: const Text('Who are you?', style: TextStyle(fontSize: 15, color: Color(0xFF526077))),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
+                borderRadius: BorderRadius.circular(16),
+                dropdownColor: Colors.white,
+                decoration: const InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    border: _line,
+                    enabledBorder: _line,
+                    focusedBorder: _line),
+                items: [
+                  for (final t in all)
+                    DropdownMenuItem(value: t, child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
+                ],
+                onChanged: busy ? null : (v) => setState(() => as = v),
+              ),
             ),
           ),
-        ),
-      );
+          const SizedBox(width: 10),
+          SizedBox(
+            height: 54,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: C.nv,
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: busy ? null : () => as == null ? toast(context, 'Choose owner or staff') : _signUp(as == 'Owner'),
+              child: const Text('Register', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +346,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - 634) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - 654) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -346,7 +380,9 @@ class _HelloPageState extends State<HelloPage> {
                       const SizedBox(width: 14),
                       _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
                     ]),
-                    SizedBox(height: 26 + x * .7),
+                    SizedBox(height: 24 + x * .6),
+                    // nobody is registered on this phone: that comes first
+                    if (cloud.role == null) ...[_panel(), SizedBox(height: 18 + x * .6)],
                     SizedBox(
                       height: 58,
                       child: OutlinedButton(
@@ -364,24 +400,7 @@ class _HelloPageState extends State<HelloPage> {
                         ]),
                       ),
                     ),
-                    SizedBox(height: 22 + x * .7),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                      decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(4, 0, 4, 11),
-                          child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
-                        ),
-                        Row(children: [
-                          if (noOwner || cloud.owner) ...[
-                            _reg('Owner', Icons.workspace_premium_outlined, const Color(0xFF6D28D9), const Color(0xFFF0E9FD), () => _signUp(true)),
-                            const SizedBox(width: 10),
-                          ],
-                          _reg('Staff', Icons.badge_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => _signUp(false)),
-                        ]),
-                      ]),
-                    ),
+                    if (cloud.role != null) ...[SizedBox(height: 18 + x * .6), _panel()],
                     SizedBox(height: 8 + x * .4),
                     ListenableBuilder(
                       listenable: Store.i,

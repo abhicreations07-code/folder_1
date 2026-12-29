@@ -89,7 +89,7 @@ Future<bool> sameFace(BuildContext context) async {
               register: false,
               title: 'Login',
               find: (e) async =>
-                  FaceNet.like(FaceNet.unit(mine), FaceNet.unit(e)) >= .55 ? {'name': who} : throw CloudErr(422, 'Face did not match'))));
+                  FaceNet.like(FaceNet.unit(mine), FaceNet.unit(e)) >= .62 ? {'name': who} : throw CloudErr(422, 'Face did not match'))));
   if (s == null || !context.mounted) return false;
   if (s.found != null) return true;
   final again = await failSheet(context, s.err is CloudErr ? s.err as CloudErr : CloudErr(422, ''), true);

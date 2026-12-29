@@ -1033,7 +1033,20 @@ void main() {
     await show(const HelloPage(), 'n0_hello');
     expect(find.text('Face Attendance'), findsOneWidget);
     expect(find.text('Registration'), findsOneWidget);
-    await tapT(t, 'Owner');
+    await tapT(t, 'Who are you?');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Owner'), findsNothing); // the shop has an owner: nobody else sees that choice
+    await shot(t, 'n0_list');
+    await t.tap(find.text('Staff').last);
+    await t.pump(const Duration(seconds: 1));
+    cloud.fake = (p, b) async => p == '/open' ? {'owner': false} : {};
+    await show(HelloPage(key: UniqueKey()), 'n0_hello2');
+    await tapT(t, 'Who are you?');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'n0_list2');
+    await t.tap(find.text('Owner').last);
+    await t.pump(const Duration(seconds: 1));
+    await tapT(t, 'Register');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Shop code'), findsNothing);

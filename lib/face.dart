@@ -429,7 +429,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     final e = _bestEmb!, photo = _bestPhoto!;
     _score.add(_bestScore);
     _bestDone();
-    if (step > 0 && FaceNet.like(emb[0], e) < .5) {
+    if (step > 0 && FaceNet.like(emb[0], e) < .6) {
       // the first one was not clear, or somebody else came in: begin again
       emb.clear();
       photos.clear();
@@ -482,7 +482,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     // Read again every two seconds: many readings together know a person far better than one.
     if (read < 5 && held.elapsedMilliseconds > read * 1100 && yaw.abs() < 16 && !(eyes < .5 && openMost > .55)) {
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) {
+      if (FaceNet.like(sum!, e) < .5) {
         // one poor picture is only left out; three in a row are another person
         return ++odd > 2 ? _lost('Look at the camera', 0, true) : _tell('Scanning', p);
       }
@@ -491,7 +491,8 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       read++;
       if (read == 5 && widget.find != null) asked = _ask(sum!); // the name is there when the ten seconds are over
     }
-    if (!moved && (openMost - openLeast > .4 || yawMax - yawMin > 6)) {
+    // a real blink, or a real turn of the head when it was asked for: a picture held in front of the camera has neither
+    if (!moved && (openMost > .6 && openMost - openLeast > .5 || turnNow && yawMax - yawMin > 15)) {
       moved = true;
       _late?.cancel();
     }
@@ -503,7 +504,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       if (held.elapsedMilliseconds < _long + 2500 && ((eyes < .5 && openMost > .55) || yaw.abs() > 14)) return _tell('Look at the camera', p);
       if (yaw.abs() > 25) return;
       final e = FaceNet.of(f, mk);
-      if (FaceNet.like(sum!, e) < .45) return ++odd > 2 ? _lost('Look at the camera', 0, true) : null;
+      if (FaceNet.like(sum!, e) < .5) return ++odd > 2 ? _lost('Look at the camera', 0, true) : null;
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] * read + e[i]]));
       photos.add(_bestPhoto ?? _photo(f, face.boundingBox)); // only shown on this page
       _finish();
@@ -534,6 +535,11 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
     if (done) return;
     done = true;
     _late?.cancel();
+    if (!widget.register && widget.find == null) {
+      // whose face it is gets checked after this page: no tick before that
+      cam?.stopImageStream().catchError((_) {});
+      return Navigator.pop(context, FaceShots(emb, photos));
+    }
     try {
       cam?.stopImageStream().catchError((_) {});
     } catch (_) {}
