@@ -235,7 +235,6 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        if (cPlace == 0) ...[const SizedBox(height: 4), const CBillHome(), const SizedBox(height: 14)],
         SecTitle('${monFull[m - 1]} Month',
             top: 8,
             trailing: MonthPick(
@@ -271,6 +270,8 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SecTitle('Shop Manage', top: 20),
         const ManageBoxes(),
+        const SizedBox(height: 14),
+        const CBillHome(),
         SecTitle('Recent Bills',
             trailing: TextButton(
                 // no taller than the heading, so that the box below stands as near as under Shop Manage

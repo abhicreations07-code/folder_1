@@ -889,7 +889,7 @@ void main() {
       final b = e.renderObject as RenderBox;
       print('RECT ${e.widget.runtimeType} ${b.localToGlobal(Offset.zero)} ${b.size}');
     }
-    for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 330.0)]) {
+    for (final (n, d) in [('h7_scrolled', 78.0), ('h8_scrolled', 420.0)]) {
     await t.drag(find.text('Business').first, const Offset(-600, 0));
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'h9_boxes');
