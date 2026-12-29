@@ -99,7 +99,7 @@ List<_Line> _lines() {
     l.add(_Line(Icons.account_balance_wallet_rounded, const Color(0xFFB91C1C), [
       const TextSpan(text: 'డబ్బులు రావాల్సిన బిల్లులు '),
       TextSpan(text: '${due.length}', style: bold),
-      TextSpan(text: ' · ${inr0(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
+      TextSpan(text: ' · ${inrC(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
     ], '', [P('${due.length} బిల్లుల డబ్బులు రావాలి.', null, '${due.length} bills have a balance.')]));
     for (final b in due.take(60)) {
       l.add(_Line(Icons.person_outline_rounded, const Color(0xFFB91C1C), [

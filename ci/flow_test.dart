@@ -800,16 +800,14 @@ void main() {
     expect(neat(''), '');
     debugDisableShadows = false;
     for (final n in [1, 2, 3]) {
-      cModel = n;
       await page(Scaffold(backgroundColor: C.bg, body: ListView(key: ValueKey(n), padding: const EdgeInsets.all(16), children: const [CBillHome()])));
       await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(CBillHome))));
       await t.pump(const Duration(milliseconds: 400));
       await shot(t, 'c1_m$n');
     }
-    cModel = 1;
     debugDisableShadows = true;
     await page(Scaffold(backgroundColor: C.bg, body: ListView(padding: const EdgeInsets.all(16), children: const [CBillHome()])));
-    await tapT(t, 'C Bill Work');
+    await tapT(t, 'C BILL-Work');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     for (final x in ['Town Planning', 'Revenue', 'Sanitary', 'Administration', 'Engineering', 'M Book']) {
@@ -871,7 +869,7 @@ void main() {
             items: [Item(d: 'Star Flex', sz: sz, q: '1', r: r, m: c)]));
       }
     });
-    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme(), debugShowCheckedModeBanner: false, navigatorKey: updNav, home: const app0.Shell())));
+    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: appTheme().copyWith(textTheme: appTheme().textTheme.apply(fontFamilyFallback: ['TeluguTest'])), debugShowCheckedModeBanner: false, navigatorKey: updNav, home: const app0.Shell())));
     await t.pump(const Duration(milliseconds: 100));
     await t.runAsync(() async {
       for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
