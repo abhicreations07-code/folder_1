@@ -14,20 +14,15 @@ const _teDays = ['సోమవారం', 'మంగళవారం', 'బుధ
 
 const _teMonths = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
 
-/// 3 జనవరి
-String _teDay(String s) {
-  final d = parseYmd(s);
-  return '${d.day} ${_teMonths[d.month - 1]}';
-}
-
 class _Line {
   final IconData ic;
   final Color c;
   final List<InlineSpan> show;
   final String say;
   final List<P> parts; // empty: only shown, not read aloud
+  final List<(String, String, Color)> under; // a person: what stands under the name, as on the bills
   final String phone, head; // a call button at the end; [head]: a heading over the names
-  _Line(this.ic, this.c, this.show, this.say, this.parts, {this.phone = '', this.head = ''});
+  _Line(this.ic, this.c, this.show, this.say, this.parts, {this.phone = '', this.head = '', this.under = const []});
 }
 
 String _rs(double v) => '${v.round()} రూపాయలు';
@@ -78,7 +73,7 @@ List<_Line> _lines() {
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
     ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
     for (final b in lateW.take(40)) {
-      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold), TextSpan(text: '\nతేదీ : ${_teDay(b.dDate)}')], '', const [], phone: b.cPhone));
+      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold)], '', const [], phone: b.cPhone, under: [('Date', longDate(b.dDate), C.red)]));
     }
   }
   if (pay.isEmpty) {
@@ -109,11 +104,10 @@ List<_Line> _lines() {
     for (final b in due.take(60)) {
       l.add(_Line(Icons.person_outline_rounded, const Color(0xFFB91C1C), [
         TextSpan(text: nm(b), style: bold),
-        // the amount and the day stand under the name, not beside it
-        const TextSpan(text: '\nరావాల్సింది : '),
-        TextSpan(text: inrC(b.t.bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
-        if (b.promise.isNotEmpty) TextSpan(text: '\nతేదీ : ${_teDay(b.promise)}'),
-      ], '', const [], phone: b.cPhone));
+      ], '', const [], phone: b.cPhone, under: [
+        ('Balance', inrC(b.t.bal), const Color(0xFFB91C1C)),
+        if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink),
+      ]));
     }
   }
   return l;
@@ -330,6 +324,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         ],
       ),
       child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+        if (l.under.isEmpty) ...[
         Container(
           width: 34,
           height: 34,
@@ -340,8 +335,28 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: Icon(l.ic, size: 20, color: l.c),
         ),
         const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (l.under.isNotEmpty) ...[
+              Row(children: [
+                Image.asset('assets/img/nav_user.png', width: 15, height: 15, color: C.nv, filterQuality: FilterQuality.medium),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text.rich(TextSpan(children: l.show),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.25, color: C.ink))),
+              ]),
+              const SizedBox(height: 3),
+              for (final (k, v, c) in l.under)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(children: [
+                    SizedBox(width: 58, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.25, color: C.ink))),
+                    const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.25, color: C.ink))),
+                    Expanded(child: Text(v, style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w600, color: c))),
+                  ]),
+                ),
+            ] else
             Text.rich(TextSpan(children: l.show),
               style: TextStyle(
                   fontSize: 14,

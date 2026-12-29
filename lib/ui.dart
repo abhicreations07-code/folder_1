@@ -51,6 +51,10 @@ ThemeData appTheme() {
     fontFamily: 'Inter',
     colorScheme: ColorScheme.fromSeed(seedColor: C.nv, primary: C.nv, surface: Colors.white),
     scaffoldBackgroundColor: C.bg,
+    // no colour runs over a box when it is tapped: the page simply opens
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    highlightColor: Colors.transparent,
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
