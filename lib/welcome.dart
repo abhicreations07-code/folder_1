@@ -12,6 +12,14 @@ import 'voicecall.dart';
 
 const _teDays = ['సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం', 'ఆదివారం'];
 
+const _teMonths = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
+
+/// 3 జనవరి
+String _teDay(String s) {
+  final d = parseYmd(s);
+  return '${d.day} ${_teMonths[d.month - 1]}';
+}
+
 class _Line {
   final IconData ic;
   final Color c;
@@ -36,7 +44,7 @@ List<_Line> _lines() {
   final lateW = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
   final pay = st.bills.where((b) => b.t.bal > 0 && b.promise == t).toList();
   const bold = TextStyle(fontWeight: FontWeight.w700);
-  String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
+  String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
   final l = <_Line>[];
   if (work.isEmpty) {
     l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
@@ -51,9 +59,9 @@ List<_Line> _lines() {
       final bal = b.t.bal;
       l.add(_Line(Icons.flag_outlined, C.v, [
         TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' గారికి board ఇవ్వాలి'),
+        const TextSpan(text: ' గారికి బోర్డు ఇవ్వాలి'),
         if (bal > 0) ...[
-          const TextSpan(text: ' · '),
+          const TextSpan(text: '\n'),
           TextSpan(text: inr0(bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
           const TextSpan(text: ' రావాలి'),
         ],
@@ -70,7 +78,7 @@ List<_Line> _lines() {
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
     ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
     for (final b in lateW.take(40)) {
-      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold), TextSpan(text: ' · ${nice(b.dDate)}')], '', const [], phone: b.cPhone));
+      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold), TextSpan(text: '\nతేదీ : ${_teDay(b.dDate)}')], '', const [], phone: b.cPhone));
     }
   }
   if (pay.isEmpty) {
@@ -94,16 +102,17 @@ List<_Line> _lines() {
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
     l.add(_Line(Icons.account_balance_wallet_outlined, const Color(0xFFB91C1C), [
-      const TextSpan(text: 'Balance రావాల్సిన బిల్లులు '),
+      const TextSpan(text: 'డబ్బులు రావాల్సిన బిల్లులు '),
       TextSpan(text: '${due.length}', style: bold),
       TextSpan(text: ' · ${inr0(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
     ], '', [P('${due.length} బిల్లుల డబ్బులు రావాలి.', null, '${due.length} bills have a balance.')]));
     for (final b in due.take(60)) {
       l.add(_Line(Icons.person_outline_rounded, const Color(0xFFB91C1C), [
         TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' · '),
-        TextSpan(text: inr0(b.t.bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
-        if (b.promise.isNotEmpty) TextSpan(text: ' · ${nice(b.promise)}'),
+        // the amount and the day stand under the name, not beside it
+        const TextSpan(text: '\nరావాల్సింది : '),
+        TextSpan(text: inrC(b.t.bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
+        if (b.promise.isNotEmpty) TextSpan(text: '\nతేదీ : ${_teDay(b.promise)}'),
       ], '', const [], phone: b.cPhone));
     }
   }
@@ -222,7 +231,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                         style: TextStyle(
                             fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: 3)),
                     const SizedBox(height: 4),
-                    Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
+                    Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
                         style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
                   ]),
                 ),
@@ -275,7 +284,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                   tts.stop();
                   stopClips();
                 },
-                child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: CallBox(dueBills())),
+                child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: CallBox(dueBills(), te: true)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -293,7 +302,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('OK, go to home', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    child: const Text('సరే, హోమ్ పేజీకి', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
@@ -318,7 +327,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: now ? l.c.withValues(alpha: .45) : const Color(0xFFE6EBF3)),
       ),
-      child: Row(children: [
+      child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
         Container(
           width: 38,
           height: 38,
@@ -330,23 +339,36 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text.rich(TextSpan(children: l.show),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text.rich(TextSpan(children: l.show),
               style: TextStyle(
                   fontSize: 15,
                   height: 1.35,
                   color: on ? const Color(0xFF111827) : const Color(0xFF94A3B8),
                   fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
+            // and the call under them, with the number
+            if (l.phone.trim().isNotEmpty)
+              InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: () => openUrl('tel:${l.phone.trim()}'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 7, right: 10),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
+                      child: const Icon(Icons.call_outlined, size: 16, color: Colors.white),
+                    ),
+                    const SizedBox(width: 9),
+                    Text(l.phone.trim(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
+                  ]),
+                ),
+              ),
+          ]),
         ),
         if (now) Icon(Icons.volume_up_rounded, size: 18, color: l.c),
-        if (l.phone.trim().isNotEmpty)
-          IconButton(
-            tooltip: 'Call',
-            visualDensity: VisualDensity.compact,
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFFECF8F0)),
-            onPressed: () => openUrl('tel:${l.phone.trim()}'),
-            icon: const Icon(Icons.call_rounded, size: 20, color: Color(0xFF16A34A)),
-          )
-        else if (done)
+        if (l.phone.trim().isEmpty && done)
           const Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
       ]),
     );

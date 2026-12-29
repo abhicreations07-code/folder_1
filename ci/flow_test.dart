@@ -662,12 +662,22 @@ void main() {
     });
     await page(const Scaffold(body: DueTab()));
     await shot(t, 'x5_due');
-    await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => welcomePopup(c), child: const Text('hello')))));
+    {
+      // the test machine has no Telugu letters of its own: the ones of the title are used for the picture
+      final th = appTheme();
+      await t.pumpWidget(RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+              theme: th.copyWith(textTheme: th.textTheme.apply(fontFamilyFallback: ['Ramabhadra'])),
+              debugShowCheckedModeBanner: false,
+              home: Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => welcomePopup(c), child: const Text('hello')))))));
+      await t.pump(const Duration(milliseconds: 600));
+    }
     await tapT(t, 'hello');
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'x6_reminder');
     t.takeException(); // no sound on a test machine
-    await tapT(t, 'OK, go to home');
+    await tapT(t, 'సరే, హోమ్ పేజీకి');
     await t.pump(const Duration(seconds: 1));
     t.takeException();
     await t.pump(const Duration(seconds: 1));
@@ -803,6 +813,9 @@ void main() {
     expect(bz.of('cbill').length, 1);
     expect(find.text('Road Work Ward 5'), findsOneWidget);
     await shot(t, 'c4_list');
+    Navigator.of(t.element(find.byType(CWorksPage))).popUntil((r) => r.isFirst);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
     await page(const StatementPage());
     await shot(t, 'g5_statement');
     await tapT(t, 'Custom date');

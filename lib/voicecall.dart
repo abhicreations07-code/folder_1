@@ -119,7 +119,8 @@ void _choose(BuildContext context, String title, List<Bill> l) {
 /// The box that asks. On the due bills and in the morning reminder.
 class CallBox extends StatelessWidget {
   final List<Bill> from;
-  const CallBox(this.from, {super.key});
+  final bool te; // in Telugu, as everything in the reminder
+  const CallBox(this.from, {super.key, this.te = false});
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
@@ -132,18 +133,19 @@ class CallBox extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
             onTap: () => askWhoToCall(context, from),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(16, 15, 14, 15),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
               child: Row(children: [
-                Icon(Icons.mic_rounded, size: 32, color: Colors.white),
-                SizedBox(width: 13),
+                const Icon(Icons.mic_rounded, size: 32, color: Colors.white),
+                const SizedBox(width: 13),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Who should I call?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.3)),
-                    Text('Say the name', style: TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF))),
+                    Text(te ? 'ఎవరికి కాల్ చేయాలి?' : 'Who should I call?',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.3)),
+                    Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF))),
                   ]),
                 ),
-                Icon(Icons.call_rounded, size: 24, color: Colors.white),
+                const Icon(Icons.call_rounded, size: 24, color: Colors.white),
               ]),
             ),
           ),
