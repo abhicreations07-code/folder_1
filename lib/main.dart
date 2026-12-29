@@ -23,6 +23,7 @@ import 'ui.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
+import 'pc.dart';
 import 'update.dart';
 import 'editor.dart';
 import 'printing.dart';
@@ -332,7 +333,7 @@ class _ShellState extends State<Shell> {
         if (ModalRoute.of(context)?.isCurrent != true) continue; // the morning greeting is still open
         free++;
         if (cloud.knowsDays && TodayPage.any) {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const TodayPage()));
+          await (pcNav.currentState ?? Navigator.of(context)).push(MaterialPageRoute(builder: (_) => const TodayPage()));
           return;
         }
       }
@@ -349,6 +350,7 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
+    if (pcWide(context)) return const PcShell(); // on a computer: a website with a menu
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         // blue up to the clock on every page, with white letters

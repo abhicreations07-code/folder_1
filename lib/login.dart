@@ -31,12 +31,12 @@ Future<FaceShots?> scanFace(BuildContext context, {bool register = false, requir
 
 void goStart(BuildContext context) {
   cloud.start();
-  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => startPage()), (_) => false);
+  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => startPage()), (_) => false);
 }
 
 /// The green tick, and then the login page: the person logs in with the new face or email.
 void registered(BuildContext context, String m) {
-  final nav = Navigator.of(context);
+  final nav = Navigator.of(context, rootNavigator: true);
   cloud.start();
   nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HelloPage()), (_) => false);
   // over the new page, not under it

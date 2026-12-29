@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'data.dart' show neat;
+import 'pc.dart';
 
 const darkIcons = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
@@ -110,7 +111,8 @@ void toast(BuildContext c, String m) {
       behavior: SnackBarBehavior.floating,
       backgroundColor: C.nv,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+      margin: pcOpen.value ? null : const EdgeInsets.fromLTRB(16, 0, 16, 90),
+      width: pcOpen.value ? 440 : null,
       duration: const Duration(milliseconds: 1800),
     ));
 }
@@ -122,7 +124,12 @@ class PcFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = MediaQuery.of(context);
-    if (!kIsWeb || q.size.width <= 700) return child;
+    if (!(kIsWeb || pcTest) || q.size.width <= 700) return child;
+    if (q.size.width >= 1000) {
+      // the same place in the tree for both, so nothing is lost when the login becomes the shop
+      return ValueListenableBuilder(
+          valueListenable: pcOpen, child: child, builder: (_, open, c) => PcFront(c!, open: open));
+    }
     final w = min(860.0, q.size.width);
     return ColoredBox(
       color: const Color(0xFFDDE5F3),

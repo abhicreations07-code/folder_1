@@ -12,6 +12,7 @@ import 'package:maniraj/data.dart';
 import 'package:maniraj/screens.dart';
 import 'package:maniraj/sheets.dart';
 import 'package:maniraj/ui.dart';
+import 'package:maniraj/pc.dart';
 import 'package:maniraj/update.dart';
 import 'package:maniraj/main.dart' as app0;
 import 'package:maniraj/biz.dart';
@@ -594,6 +595,79 @@ void main() {
     await t.pump(const Duration(seconds: 4));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('website', (t) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    pcTest = true;
+    app0.welcomeOn = false;
+    debugDisableShadows = false;
+    final d = todayStr(), y = d.substring(0, 4);
+    bz.data['cbill'] = [{'id': 'cx1', 'sec': 'town', 'name': 'Test', 'amt': '45000', 'st': 'Money received'}, {'id': 'cx2', 'sec': 'engg', 'name': 'Test', 'amt': '30000', 'st': 'Pending'}];
+    await t.runAsync(() async {
+      await Store.i.clearAll();
+      var n = 90;
+      for (final (c, sz, r, adv, done, on) in [
+        ('Anand Stores', '10 x 5', '14200', '14200', true, '$y-08-11'), ('City Hospital', '10 x 5', '22600', '22600', true, '$y-09-14'), ('Green Park', '10 x 5', '18400', '16400', true, '$y-10-05'),
+        ('Lucky Mobiles', '10 x 5', '27800', '27800', true, '$y-11-21'), ('Lakshmi Textiles', '10 x 5', '9200', '9200', true, d), ('Vidya School', '6 x 3', '3800', '3800', true, d), ('Sita Devi', '10 x 3', '13000', '8000', false, d),
+        ('Sri Sai Medicals', '4 x 3', '1800', '1800', false, d), ('Ravi Kumar', '10 x 5', '4580', '1000', false, d)]) {
+        n++;
+        await Store.i.put(Bill(id: 'w$n', billNo: '$n', billDate: on, dDate: on, cName: c, cPhone: '90000000$n', created: n, adv: adv, status: done ? 'Completed' : 'Pending', promise: c == 'Sita Devi' ? '${int.parse(y) + 1}-01-03' : '',
+            items: [Item(d: 'Star Flex', sz: sz, q: '1', r: r, m: c)]));
+      }
+    });
+    final th = appTheme();
+    Widget app(Widget home) => RepaintBoundary(
+        key: key,
+        child: MaterialApp(
+            theme: th.copyWith(textTheme: th.textTheme.apply(fontFamilyFallback: ['TeluguTest'])),
+            debugShowCheckedModeBanner: false,
+            navigatorKey: updNav,
+            builder: (c, child) => PcFrame(child!),
+            home: home));
+    Future<void> pics() async {
+      await t.pump(const Duration(milliseconds: 700));
+      await t.runAsync(() async {
+        for (final x in t.widgetList<Image>(find.byType(Image)).toList()) {
+          await precacheImage(x.image, t.element(find.byType(MaterialApp)), onError: (_, __) {});
+        }
+      });
+      await t.pump(const Duration(milliseconds: 700));
+    }
+
+    await t.pumpWidget(app(const HelloPage()));
+    await pics();
+    await shot(t, 'v0_login');
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(app(const app0.Shell()));
+    await pics();
+    await shot(t, 'v1_home');
+    for (final (l, n) in [('Bills', 'v2_bills'), ('Due', 'v3_due'), ('C BILL-Work', 'v4_cbill'), ('Office Staff', 'v5_staff'), ('Business', 'v6_business'), ('Printing', 'v7_print'), ('Statement', 'v8_statement'), ('Profile', 'v9_profile')]) {
+      await t.tap(find.text(l).first);
+      await pics();
+      await shot(t, n);
+    }
+    await t.tap(find.text('New Bill').first);
+    await pics();
+    await shot(t, 'va_new');
+    await t.tap(find.text('Bills').first);
+    await pics();
+    await t.tap(find.text('Ravi Kumar').first);
+    await pics();
+    await shot(t, 'vb_view');
+    await t.tap(find.text('Dashboard').first);
+    await pics();
+    expect(find.text('Recent Bills'), findsOneWidget);
+    await t.tap(find.text('Pending').first);
+    await pics();
+    await shot(t, 'vc_sheet');
+    pcTest = false;
+    pcOpen.value = false;
+    debugDisableShadows = true;
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
   });
 
   testWidgets('printing and statement', (t) async {
