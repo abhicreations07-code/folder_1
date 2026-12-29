@@ -111,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${monFull[m - 1]} · total billed',
+                          Text('${monFull[m - 1]} · Total Billed',
                               style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                           const SizedBox(height: 2),
                           FittedBox(
@@ -165,7 +165,7 @@ class _HomeTabState extends State<HomeTab> {
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
                                   style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF116631))),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                              const Text('Collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                             ])),
                           ),
                         ]),

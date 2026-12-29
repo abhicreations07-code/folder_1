@@ -784,11 +784,11 @@ void main() {
     await tapT(t, 'C BILL WORK');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    for (final x in ['Town Planning', 'Revenue Section', 'Sanitary Section', 'Administration', 'Engineering Section', 'M Book']) {
+    for (final x in ['Town Planning', 'Revenue', 'Sanitary', 'Administration', 'Engineering', 'M Book']) {
       expect(find.text(x), findsOneWidget);
     }
     await shot(t, 'c2_page');
-    await tapT(t, 'Engineering Section');
+    await tapT(t, 'Engineering');
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('No works yet'), findsOneWidget);

@@ -15,10 +15,10 @@ class CSec {
 
 const cSecs = [
   CSec('town', 'Town Planning', 'Plans, layouts', Icons.map_outlined, Color(0xFF3B82F6), Color(0xFF1E3FAE)),
-  CSec('revenue', 'Revenue Section', 'Tax, receipts', Icons.account_balance_outlined, Color(0xFFF59E0B), Color(0xFFB45309)),
-  CSec('sanitary', 'Sanitary Section', 'Cleaning works', Icons.cleaning_services_outlined, Color(0xFF22B455), Color(0xFF0B7A3B)),
+  CSec('revenue', 'Revenue', 'Tax, receipts', Icons.account_balance_outlined, Color(0xFFF59E0B), Color(0xFFB45309)),
+  CSec('sanitary', 'Sanitary', 'Cleaning works', Icons.cleaning_services_outlined, Color(0xFF22B455), Color(0xFF0B7A3B)),
   CSec('admin', 'Administration', 'Office works', Icons.badge_outlined, Color(0xFF8B5CF6), Color(0xFF5B21B6)),
-  CSec('engg', 'Engineering Section', 'Roads, buildings', Icons.engineering_outlined, Color(0xFFEF4444), Color(0xFFA11616)),
+  CSec('engg', 'Engineering', 'Roads, buildings', Icons.engineering_outlined, Color(0xFFEF4444), Color(0xFFA11616)),
   CSec('mbook', 'M Book', 'Measurements', Icons.menu_book_outlined, Color(0xFF14B8A6), Color(0xFF0F6B63)),
 ];
 
@@ -99,12 +99,14 @@ class CBillCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       Row(children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(99)),
-                          child: Text('${cSecs.length} sections', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: Colors.white)),
+                        // a thin golden line runs to the arrow
+                        Expanded(
+                          child: Container(
+                            height: 1.5,
+                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [_gold, Color(0x33FFD978)])),
+                          ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 12),
                         Container(
                           width: 36,
                           height: 36,
@@ -125,8 +127,7 @@ class CBillCard extends StatelessWidget {
 /// The green top of its pages.
 class _Top extends StatelessWidget {
   final Widget child;
-  final double below;
-  const _Top({required this.child, this.below = 0});
+  const _Top({required this.child});
   @override
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
@@ -138,7 +139,7 @@ class _Top extends StatelessWidget {
           painter: const _Rings(),
           child: SafeArea(
             bottom: false,
-            child: Padding(padding: EdgeInsets.fromLTRB(6, 6, 16, 20 + below), child: child),
+            child: Padding(padding: const EdgeInsets.fromLTRB(6, 6, 16, 20), child: child),
           ),
         ),
       );
