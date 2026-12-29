@@ -95,7 +95,9 @@ class _EstimatePageState extends State<EstimatePage> {
             ? 'Type the name of the work'
             : estItems(now).isEmpty
                 ? 'Add an item'
-                : null;
+                : _c['tw']!.text.trim().isEmpty
+                    ? 'Choose the work for the Telugu pages'
+                    : null;
     if (m != null) toast(context, m);
     return m == null;
   }
@@ -177,7 +179,7 @@ class _EstimatePageState extends State<EstimatePage> {
   Widget _box(List<Widget> l) => Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-      decoration: homeBox,
+      decoration: homeBox.copyWith(border: Border.all(color: const Color(0xFFC9D5EA))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l));
 
   /// A box that opens when its name is touched.
@@ -324,7 +326,7 @@ class _EstimatePageState extends State<EstimatePage> {
         if (!did) _leave();
       },
       child: Scaffold(
-        backgroundColor: C.bg,
+        backgroundColor: const Color(0xFFFDFEFF),
         appBar: AppBar(
           flexibleSpace: const UnderBar(),title: Text(widget.old == null ? 'New Bill' : 'Edit Bill', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
           backgroundColor: const Color(0xFF0F2A78),
@@ -402,7 +404,7 @@ class _EstimatePageState extends State<EstimatePage> {
             _two(_date('Quote date', 'qd'), _f(_c['bn']!, 'Bill No.')),
           ]),
           // the shop does not know these: they stay lines on the paper
-          _more('of', 'Office fills these', 'Leave empty: a line stays on the paper to write by hand', [
+          _more('of', 'Office details (optional)', 'Not needed to save. Left empty, a line stays on the paper', [
             _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['fund']!, 'Fund (Telugu)', hint: 'సాధారణ')),
             _f(_c['ref']!, 'References (one on each line)', lines: 6),
             _two(_date('Notice date', 'nd'), _date('Last date', 'ld')),
@@ -485,7 +487,8 @@ class _EstimatePageState extends State<EstimatePage> {
 class EstimateView extends StatefulWidget {
   final Map<String, dynamic> e;
   final bool look; // only a look while it is being typed
-  const EstimateView(this.e, {super.key, this.look = false});
+  final int paper; // which one is shown first
+  const EstimateView(this.e, {super.key, this.look = false, this.paper = 0});
   @override
   State<EstimateView> createState() => _EstimateViewState();
 }
@@ -493,7 +496,7 @@ class EstimateView extends StatefulWidget {
 class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView> {
   late Map<String, dynamic> e = _asEstimate(widget.e, '${widget.e['sec'] ?? ''}');
   List<Uint8List>? pages;
-  int paper = 0; // Estimate, C Bill, Office File
+  late int paper = widget.paper; // Estimate, C Bill, Telugu
   bool bad = false;
 
   @override

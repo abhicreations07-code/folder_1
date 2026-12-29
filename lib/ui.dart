@@ -630,7 +630,8 @@ class MonthPick extends StatelessWidget {
 }
 
 /// A row that shows one of two halves: it comes to rest at its first or its last margin, never in between.
-/// It arrives with a light swing: a little past the margin, and softly back.
+/// It arrives with the swing of a page that is scrolled: past the margin, and softly back. Under the
+/// finger it gives way in the same soft manner.
 class TwoStops extends ScrollPhysics {
   const TwoStops({super.parent});
   static const _far = 90.0; // never further out than this
@@ -642,7 +643,7 @@ class TwoStops extends ScrollPhysics {
     final out = max(position.minScrollExtent - position.pixels, position.pixels - position.maxScrollExtent);
     final further = position.pixels < position.minScrollExtent ? offset > 0 : offset < 0;
     if (out < 0 || (out == 0 && !further)) return offset;
-    return further ? offset * .32 * (1 - out / _far).clamp(0.0, 1.0) : offset; // pulls back a little under the finger
+    return further ? offset * .5 * (1 - out / _far).clamp(0.0, 1.0) : offset; // pulls back a little under the finger
   }
 
   @override
@@ -665,7 +666,7 @@ class TwoStops extends ScrollPhysics {
     // a hard throw swings no further than a soft one
     final v = min(1300.0, 340 + 4 * (to - position.pixels).abs());
     return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .62), position.pixels, to, velocity.clamp(-v, v),
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 120, ratio: .55), position.pixels, to, velocity.clamp(-v, v),
         tolerance: t);
   }
 
