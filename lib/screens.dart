@@ -2116,11 +2116,11 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(title,
-                                  style: const TextStyle(fontSize: 18.5, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white))),
+                                  style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: Colors.white))),
                           const SizedBox(height: 2),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, color: Color(0xD9FFFFFF)))),
+                              child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xE6FFFFFF)))),
                           const SizedBox(height: 16),
                           Stack(children: [
                             Container(height: 2, decoration: BoxDecoration(color: const Color(0x3DFFFFFF), borderRadius: BorderRadius.circular(2))),
@@ -2130,8 +2130,8 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           const SizedBox(height: 14),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(v, style: const TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white))),
-                          Text(l, style: const TextStyle(fontSize: 13.5, height: 1.25, color: Color(0xE0FFFFFF))),
+                              child: Text(v, style: const TextStyle(fontSize: 25, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -.6, color: Colors.white))),
+                          Text(l, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xE6FFFFFF))),
                         ]),
                       ),
                     ),
