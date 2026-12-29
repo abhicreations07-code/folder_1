@@ -136,16 +136,20 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" maniraj-apk
 
       - name: Publish release
-        continue-on-error: true
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: maniraj-build-${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: Maniraj Flex build ${{ github.run_number }}
-          body: Download Maniraj.apk below and install on your phone. It works on every phone.
-          files: |
-            Maniraj.apk
-          make_latest: false
+        # an upload sometimes hangs: try again, and fail loudly when the file is not there
+        env:
+          GH_TOKEN: ${{ github.token }}
+          T: maniraj-build-${{ github.run_number }}
+        run: |
+          for i in 1 2 3 4 5; do
+            timeout 60 gh release view "$T" >/dev/null 2>&1 || timeout 60 gh release create "$T" --target "${{ github.sha }}" --latest=false \
+              --title "Maniraj Flex build ${{ github.run_number }}" --notes "Download Maniraj.apk below and install on your phone. It works on every phone." || true
+            timeout 120 gh release upload "$T" Maniraj.apk --clobber || true
+            n=$(timeout 60 gh release view "$T" --json assets --jq '[.assets[]|select(.name=="Maniraj.apk" and .state=="uploaded")]|length' || echo 0)
+            [ "$n" = 1 ] && exit 0
+            sleep 8
+          done
+          exit 1
 
       - name: Save logs on failure
         if: failure()

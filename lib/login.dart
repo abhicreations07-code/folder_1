@@ -194,12 +194,12 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   /// Registering: photo, face and details. A phone that somebody is signed in on would be logged out by it, so that is said first.
-  Future<void> _signUp() async {
-    if (cloud.role != null) {
+  Future<void> _signUp(bool owner) async {
+    if (cloud.role != null && !(owner && cloud.owner)) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Register new staff here?'),
+          title: Text(owner ? 'Register the owner here?' : 'Register new staff here?'),
           content: Text('${cloud.owner ? ownerName() : cloud.name ?? ''} will be logged out on this phone after the registration.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
@@ -209,15 +209,44 @@ class _HelloPageState extends State<HelloPage> {
       );
       if (ok != true || !mounted) return;
     }
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateIdPage()));
+    var first = false; // a new shop without an owner
+    if (owner) {
+      setState(() => busy = true);
+      try {
+        first = (await cloud.api('GET', '/open'))['owner'] == false;
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => busy = false);
+    }
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => owner ? ShopCodePage(signUp: first, register: !first) : const CreateIdPage()));
   }
+
+  Widget _reg(String t, IconData ic, VoidCallback f) => Expanded(
+        child: SizedBox(
+          height: 52,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: C.ink,
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFFCBD5E6), width: 1.3),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: busy ? null : f,
+            icon: Icon(ic, size: 21, color: C.nv),
+            label: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      );
 
   Widget _big(String t, Widget sign, List<Color> l, VoidCallback f) {
     final light = l.first == Colors.white;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Container(
-        height: 172,
+        height: 158,
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l),
           borderRadius: BorderRadius.circular(28),
@@ -233,8 +262,8 @@ class _HelloPageState extends State<HelloPage> {
             borderRadius: BorderRadius.circular(28),
             onTap: busy ? null : f,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              SizedBox(height: 76, child: Center(child: sign)),
-              const SizedBox(height: 14),
+              SizedBox(height: 74, child: Center(child: sign)),
+              const SizedBox(height: 10),
               Text(t,
                   style: TextStyle(
                       fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: light ? C.ink : Colors.white)),
@@ -272,7 +301,16 @@ class _HelloPageState extends State<HelloPage> {
                       const OrLine(),
                       Center(child: _round('Google', busy ? null : _google, _googleSign)),
                       const SizedBox(height: 14),
-                      _link('New staff? ', 'Register', _signUp),
+                      const Text('Registration',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: -.2)),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        _reg('Owner', Icons.workspace_premium_outlined, () => _signUp(true)),
+                        const SizedBox(width: 12),
+                        _reg('Staff', Icons.badge_outlined, () => _signUp(false)),
+                      ]),
+                      const SizedBox(height: 4),
                       ListenableBuilder(
                         listenable: Store.i,
                         builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
@@ -552,8 +590,9 @@ class BigBtn extends StatelessWidget {
 /* ---------------- OWNER: SHOP CODE ---------------- */
 
 class ShopCodePage extends StatefulWidget {
-  final bool signUp; // the first time; otherwise a forgotten password
-  const ShopCodePage({super.key, this.signUp = false});
+  final bool signUp; // the first owner of a new shop; no code is there yet
+  final bool register; // the owner registers again: only with the shop code, so nobody else can
+  const ShopCodePage({super.key, this.signUp = false, this.register = false});
   @override
   State<ShopCodePage> createState() => _ShopCodePageState();
 }
@@ -562,6 +601,8 @@ class _ShopCodePageState extends State<ShopCodePage> {
   final code = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
+
+  bool get _reg => widget.signUp || widget.register;
 
   Future<void> _go() async {
     FocusScope.of(context).unfocus();
@@ -572,7 +613,7 @@ class _ShopCodePageState extends State<ShopCodePage> {
     try {
       if (!widget.signUp && code.text.trim().isEmpty) throw CloudErr(1, 'Enter the shop code.');
       await cloud.ownerSetup(widget.signUp ? '' : code.text, email.text.trim(), pw.text);
-      if (widget.signUp && mounted) await ownerFace(context);
+      if (_reg && mounted) await ownerFace(context);
       if (mounted) goStart(context);
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
@@ -582,11 +623,13 @@ class _ShopCodePageState extends State<ShopCodePage> {
   }
 
   @override
-  Widget build(BuildContext context) => _FormPage(staff: false, title: widget.signUp ? 'Owner registration' : 'New password', children: [
+  Widget build(BuildContext context) => _FormPage(staff: false, title: _reg ? 'Owner registration' : 'New password', children: [
         Text(
             widget.signUp
                 ? 'Only one owner, with one email. Your face is registered next.'
-                : 'Type the shop code that you kept safe, then choose a new password.',
+                : widget.register
+                    ? 'Only the shop owner has the shop code.'
+                    : 'Type the shop code that you kept safe, then choose a new password.',
             textAlign: TextAlign.center,
             style: _noteStyle),
         if (!widget.signUp) LoginField(code, 'Shop code', Icons.key_rounded, cap: TextCapitalization.characters),
@@ -594,7 +637,7 @@ class _ShopCodePageState extends State<ShopCodePage> {
         LoginField(pw, 'New password (6+ letters)', Icons.lock_outline_rounded, secret: true, onDone: _go),
         if (err != null) ErrLine(err!),
         const SizedBox(height: 18),
-        BigBtn(widget.signUp ? 'Next: Face registration' : 'Save and open', busy: busy, onTap: _go),
+        BigBtn(_reg ? 'Next: Face registration' : 'Save and open', busy: busy, onTap: _go),
         const SizedBox(height: 6),
         _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
       ]);
