@@ -73,7 +73,7 @@ class _FormPage extends StatelessWidget {
   final bool plain; // a large scan box stands there instead of the round picture
   const _FormPage({required this.staff, required this.title, required this.children, this.plain = false});
   @override
-  Widget build(BuildContext context) => BluePage(white: true, high: plain ? 62 : 156, face: plain ? null : roundFace(staff), children: [
+  Widget build(BuildContext context) => BluePage(white: true, high: plain ? 92 : 156, face: plain ? null : roundFace(staff), children: [
         Panel(
           flat: true,
           pad: EdgeInsets.fromLTRB(20, plain ? 0 : 62, 20, 20),
