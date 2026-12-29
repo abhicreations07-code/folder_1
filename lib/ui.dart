@@ -401,7 +401,11 @@ class SoftFadeTransitions extends PageTransitionsBuilder {
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
-      FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child);
+      // comes in softly from the right, as in most apps
+      SlideTransition(
+        position: Tween(begin: const Offset(.14, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+        child: FadeTransition(opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .7, curve: Curves.easeOut)), child: child),
+      );
 }
 
 /* ---------- neat bottom-sheet picker (used everywhere instead of small dropdowns) ---------- */
