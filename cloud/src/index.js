@@ -51,8 +51,11 @@ async function change(env, key, dflt, fn, meta) {
   throw new Err(503, 'Server is busy. Try again.');
 }
 const SHOP = { owner: null, next: 101, members: {} };
-const shop = async (env) => (await read(env, 'db/shop.json', structuredClone(SHOP))).v;
-const editShop = (env, fn) => change(env, 'db/shop.json', SHOP, fn);
+// OWNER_RESET: the owner asked to take his old login away and to sign up again. Only the login goes (it is kept aside as
+// ownerOld); bills, staff, salary and attendance are other files and stay. For two days a new owner can sign up.
+const fresh = (env, s) => { if (s.owner && (s.owner.at || 0) < +env.OWNER_RESET) { s.ownerOld = s.owner; delete s.owner; } return s; };
+const shop = async (env) => fresh(env, (await read(env, 'db/shop.json', structuredClone(SHOP))).v);
+const editShop = (env, fn) => change(env, 'db/shop.json', SHOP, (s) => fn(fresh(env, s)));
 
 let secretMem = null;
 async function secret(env) {
@@ -262,6 +265,7 @@ const R = {
     const p = await newPw(pw), ver = rnd(6);
     await editShop(env, (s) => {
       if (!code && !self && s.owner) throw new Err(409, 'This shop has an owner already. Sign in once on this phone with the owner email or Google, then sign up.');
+      if (!code && !s.owner && s.ownerOld && Date.now() > +env.OWNER_RESET + 48 * 3600e3) throw new Err(403, 'The time for a new sign up is over.');
       s.owner = { ...(s.owner?.emb ? { emb: s.owner.emb } : {}), email, ...p, ver, at: Date.now() }; });
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
   },
