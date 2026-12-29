@@ -11,7 +11,7 @@ import 'login.dart';
 import 'printing.dart';
 import 'screens.dart';
 import 'sheets.dart';
-import 'statement.dart';
+import 'staff.dart' show longDay;
 import 'ui.dart';
 import 'workers.dart';
 
