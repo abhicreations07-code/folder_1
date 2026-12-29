@@ -66,7 +66,7 @@ String cYear(String d, {bool full = false}) {
 
 String cPaid(Map e) => '${e['who'] ?? ''}'.trim().isEmpty ? 'M/s Maniraj Flex Printing' : '${e['who']}'.trim();
 String cCharge(Map e) =>
-    '${e['c72'] ?? ''}'.trim().isEmpty ? 'An amount payable to ${cPaid(e)}, for ${'${e['name'] ?? ''}'.trim()}' : '${e['c72']}'.trim();
+    '${e['c72'] ?? ''}'.trim().isEmpty ? 'An amount payable to ${cPaid(e)}, for the work: ${'${e['name'] ?? ''}'.trim()}' : '${e['c72']}'.trim();
 
 /* ---------------- C BILL, MUN. FORM NO. 72 ---------------- */
 
@@ -108,11 +108,11 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
   final d = v('d'), it = pct(v('it').isEmpty ? '1' : v('it')), net = cNet(e);
   final what = await _txt(cCharge(e), b - 20, size: 10.4);
   final service = await _txt(v('hs'), b - 20, size: 10);
-  final head = await _txt('BILL FOR CONTINGENT CHARGES OF THE OFFICE OF THE ${(v('town').isEmpty ? 'KAVALI MUNICIPALITY' : v('town')).toUpperCase()}', a + b - 24, size: nice ? 11.2 : 10.8, bold: true, mid: true, c: blue);
+  final head = await _txt('BILL FOR CONTINGENT CHARGES\nOF THE OFFICE OF THE ${(v('town').isEmpty ? 'KAVALI MUNICIPALITY' : v('town')).toUpperCase()}', a + b - 24, size: nice ? 11.2 : 10.8, bold: true, mid: true, c: blue);
   final got = numOf(v('al')), out = numOf(v('ex'));
   pw.Widget line(String l, String s) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6),
-      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [pw.SizedBox(width: 134, child: t(l, b: true, size: 9.4)), t(':  ', b: true, size: 9.4), on(s, 86)]));
+      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [pw.SizedBox(width: 154, child: t(l, b: true, size: 9.4)), t(':  ', b: true, size: 9.4), on(s, 80)]));
   pw.Widget sign(String l) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6), child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [pw.SizedBox(width: 66, child: t(l, b: true, size: 9.4)), on('', 112)]));
 
@@ -144,7 +144,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
         [cell(t('')), cell(t('Roc No. ${v('roc')}', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerLeft), cell(t(''))],
         [cell(t('')), cell(t('IT - $it% (-)', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerRight), cell(amt(cIt(e)))],
       ]),
-      rows([a + b, c], [
+      rows([a + b, c], first: true, [
         [cell(t('Total', b: true, size: 11, c: blue), h: 34, pad: 10, at: pw.Alignment.centerRight), cell(pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(rs(net), b: true, size: 12, c: blue)))],
       ], bg: nice ? sky : _tint),
       rows([_w], [
@@ -211,11 +211,11 @@ class _F {
   const _F(this.s, [this.w = 84]);
 }
 
-const _teSize = 12.6, _teHeight = 1.78;
+const _teSize = 13.0, _teHeight = 1.74;
 
 /// One paragraph in Telugu, drawn by the phone, both edges straight.
 Future<pw.Widget> _te(List<Object> parts, double width,
-    {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, PdfColor? c, double height = _teHeight}) async {
+    {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight}) async {
   const k = 4.5;
   final ink = ui.Color((c ?? _ink).toInt());
   ui.TextStyle st(bool bold) => ui.TextStyle(
@@ -237,13 +237,15 @@ Future<pw.Widget> _te(List<Object> parts, double width,
   }
 
   if (first > 0) hole(first);
-  for (final p in parts) {
+  for (final (i, p) in parts.indexed) {
     if (p is _F && p.s.isEmpty) {
       blank.add(holes);
       hole(p.w);
     } else {
-      final s = p is _F ? p.s.replaceAll(' ', '\u00A0') : '$p';
-      b.pushStyle(st(p is _F));
+      var s = p is _F ? p.s.replaceAll(' ', '\u00A0') : '$p';
+      // "తేది." never stands alone at the end of a line
+      if (p is! _F && s.endsWith('తేది. ') && i + 1 < parts.length && parts[i + 1] is _F) s = '${s.substring(0, s.length - 1)}\u00A0';
+      b.pushStyle(st(bold || p is _F));
       b.addText(s);
       b.pop();
       if (p is _F) done.add((at, at + s.length));
@@ -259,8 +261,8 @@ Future<pw.Widget> _te(List<Object> parts, double width,
     ..color = ink
     ..strokeWidth = .5 * k;
   final gaps = para.getBoxesForPlaceholders();
-  for (final i in blank) {
-    final r = gaps[i];
+  for (final g in blank) {
+    final r = gaps[g];
     cv.drawLine(ui.Offset(r.left + 2 * k, r.bottom + 2.4 * k), ui.Offset(r.right - 2 * k, r.bottom + 2.4 * k), pen);
   }
   final lines = para.computeLineMetrics();
@@ -307,13 +309,13 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
 
   const full = _w;
   Future<pw.Widget> gap(double h) async => pw.SizedBox(height: h);
-  Future<pw.Widget> title(String s) => _te([s], full, size: 14.5, head: true, just: false, under: true, c: blue, height: 1.5);
+  Future<pw.Widget> title(String s) => _te([s], full, size: 16, head: true, just: false, under: true, c: blue, height: 1.5);
   // the word on the left and its lines beside it
   Future<pw.Widget> beside(String l, List<List<Object>> p, {bool box = false}) async {
-    const lw = 62.0, inX = 34.0;
+    const lw = 74.0, inX = 26.0;
     final pad = box ? 12.0 : 0.0, tw = full - lw - (box ? 24 : inX);
     final row = pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.SizedBox(width: lw, child: await _te([l], lw + 20, size: 12.4, head: true, just: false, c: blue, height: _teHeight)),
+      pw.Container(width: lw, alignment: pw.Alignment.topLeft, child: await _te([l], lw + 20, size: 14.2, head: true, just: false, c: blue, height: 1.5)),
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [for (final x in p) await _te(x, tw, just: false, height: 1.68)]),
     ]);
     return box
@@ -330,10 +332,10 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       ], box: nice);
   final stars = pw.Center(child: pw.Text('*****', style: pw.TextStyle(font: _r, fontSize: 12, color: _ink)));
   Future<pw.Widget> body(List<Object> p) => _te(p, full, first: 36);
-  Future<pw.Widget> top(String k, String sec) async => pw.Align(alignment: pw.Alignment.centerRight, child: await _te(roc(k, sec), 260, size: 12.4, just: false, under: true, c: blue, height: 1.5));
+  Future<pw.Widget> top(String k, String sec) async => pw.Align(alignment: pw.Alignment.centerRight, child: await _te(roc(k, sec), 260, size: 12.8, just: false, under: true, bold: true, c: blue, height: 1.5));
   // the head of a paper that leaves the office: number, office and date
   Future<pw.Widget> office(String k, String date) async => pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        await _te(roc(k, 'ఎఫ్1'), 250, size: 12.4, just: false, under: true, c: blue, height: 1.5),
+        await _te(roc(k, 'ఎఫ్1'), 250, size: 12.8, just: false, under: true, bold: true, c: blue, height: 1.5),
         pw.SizedBox(
             width: 196,
             child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -341,7 +343,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
               await _te(['తేది. ', day(date, 110)], 196, size: 12, just: false),
             ])),
       ]);
-  Future<pw.Widget> middle(String s) async => pw.Center(child: await _te([s], full, size: 17, head: true, mid: true, just: false, under: true, c: blue, height: 1.5));
+  Future<pw.Widget> middle(String s) async => pw.Center(child: await _te([s], full, size: 20, head: true, mid: true, just: false, under: true, c: blue, height: 1.5));
   final signed = pw.Align(
       alignment: pw.Alignment.centerRight,
       child: pw.SizedBox(width: 190, child: pw.Column(children: [await _te(['కమీషనరు'], 190, mid: true, just: false, height: 1.6), await _te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.6)])));
@@ -384,7 +386,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
         padding: const pw.EdgeInsets.only(left: 36),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           await _te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(all, 86), ' లు కొటేషను.'], full - 36, just: false),
-          await _te(['2. తేది. ', day('f2d', 76), ' న గల ', if (v('f2').isEmpty) const _F('', 120) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 86), ' లు కొటేషను.'], full - 36, just: false),
+          await _te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, just: false),
         ]),
       ),
       await gap(24),
@@ -446,9 +448,9 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
         'కావలి పురపాలక సంఘము నందు తేది. ', from, ' నుండి ', to, ' వరకు ',
         ...doing('చేయుటకు మరియు సంబంధిత మెటీరియల్స్ ను సప్లై చేయుటకు గాను పని ఉత్తర్వులు జారీచేయడమైనది. తదుపరి మీకు కేటాయించిన పని పూర్తి అయిన పిమ్మట సంబంధిత బిల్లును ఈ కార్యాలయము నందు సమర్పించిన యెడల బిల్లు చెల్లింపు చేయగలవారమని తెలియజేయడమైనది.'),
       ]),
-      await gap(46),
+      await gap(34),
       signed,
-      await gap(8),
+      await gap(2),
       await _te(['టుః-'], 80, head: true, just: false, under: true, c: blue, height: 1.5),
       await gap(3),
       await _te(['M/s Maniraj Flex Printing, Kavali వారికి.'], full, just: false),
