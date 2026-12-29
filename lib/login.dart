@@ -10,6 +10,7 @@ import 'data.dart';
 import 'face.dart';
 import 'lock.dart';
 import 'main.dart';
+import 'printing.dart' show softBox;
 import 'staff.dart';
 import 'trip.dart';
 import 'ui.dart';
