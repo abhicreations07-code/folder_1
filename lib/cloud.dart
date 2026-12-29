@@ -478,7 +478,7 @@ class Cloud extends ChangeNotifier {
 
   // ---- staff, shop details, stock, labour, rent, supplier ----
   static const _parts = [
-    'workers', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'biz_print', //
+    'workers', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'biz_print', 'biz_cbill', //
     'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base'
   ];
 

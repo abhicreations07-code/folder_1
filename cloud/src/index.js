@@ -238,7 +238,7 @@ async function versions(env, prefix) {
   } while (cursor);
   return out;
 }
-const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'biz_print', 'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base']);
+const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'biz_supplier', 'biz_stock', 'biz_print', 'biz_cbill', 'stock_used', 'stock_used_w', 'stock_used_t', 'stock_used_ink', 'stock_counted', 'stock_base']);
 
 const R = {
   'GET /ping': async () => json({ ok: true, app: 'maniraj' }),

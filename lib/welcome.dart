@@ -12,14 +12,17 @@ import 'voicecall.dart';
 
 const _teDays = ['సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం', 'ఆదివారం'];
 
+const _teMonths = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
+
 class _Line {
   final IconData ic;
   final Color c;
   final List<InlineSpan> show;
   final String say;
   final List<P> parts; // empty: only shown, not read aloud
+  final List<(String, String, Color)> under; // a person: what stands under the name, as on the bills
   final String phone, head; // a call button at the end; [head]: a heading over the names
-  _Line(this.ic, this.c, this.show, this.say, this.parts, {this.phone = '', this.head = ''});
+  _Line(this.ic, this.c, this.show, this.say, this.parts, {this.phone = '', this.head = '', this.under = const []});
 }
 
 String _rs(double v) => '${v.round()} రూపాయలు';
@@ -36,24 +39,24 @@ List<_Line> _lines() {
   final lateW = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
   final pay = st.bills.where((b) => b.t.bal > 0 && b.promise == t).toList();
   const bold = TextStyle(fontWeight: FontWeight.w700);
-  String nm(Bill b) => b.cName.trim().isEmpty ? 'Customer' : b.cName.trim();
+  String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
   final l = <_Line>[];
   if (work.isEmpty) {
-    l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
+    l.add(_Line(Icons.local_shipping_rounded, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
         'ఈరోజు డెలివరీలు ఏమీ లేవు.', [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery', 'No deliveries today.')]));
   } else {
-    l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [
+    l.add(_Line(Icons.local_shipping_rounded, const Color(0xFFA16207), [
       const TextSpan(text: 'ఈరోజు మీరు '),
       TextSpan(text: '${work.length} డెలివరీలు', style: bold),
       const TextSpan(text: ' ఇవ్వాలి'),
     ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
     for (final b in work) {
       final bal = b.t.bal;
-      l.add(_Line(Icons.flag_outlined, C.v, [
+      l.add(_Line(Icons.flag_rounded, C.v, [
         TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' గారికి board ఇవ్వాలి'),
+        const TextSpan(text: ' గారికి బోర్డు ఇవ్వాలి'),
         if (bal > 0) ...[
-          const TextSpan(text: ' · '),
+          const TextSpan(text: '\n'),
           TextSpan(text: inr0(bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
           const TextSpan(text: ' రావాలి'),
         ],
@@ -65,12 +68,12 @@ List<_Line> _lines() {
     }
   }
   if (lateW.isNotEmpty) {
-    l.add(_Line(Icons.schedule_rounded, C.red, [
+    l.add(_Line(Icons.watch_later_rounded, C.red, [
       TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
     ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
     for (final b in lateW.take(40)) {
-      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold), TextSpan(text: ' · ${nice(b.dDate)}')], '', const [], phone: b.cPhone));
+      l.add(_Line(Icons.flag_rounded, C.red, [TextSpan(text: nm(b), style: bold)], '', const [], phone: b.cPhone, under: [('Date', longDate(b.dDate), C.red)]));
     }
   }
   if (pay.isEmpty) {
@@ -93,18 +96,18 @@ List<_Line> _lines() {
   final due = dueBills().where((b) => b.promise != t).toList();
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
-    l.add(_Line(Icons.account_balance_wallet_outlined, const Color(0xFFB91C1C), [
-      const TextSpan(text: 'Balance రావాల్సిన బిల్లులు '),
+    l.add(_Line(Icons.account_balance_wallet_rounded, const Color(0xFFB91C1C), [
+      const TextSpan(text: 'డబ్బులు రావాల్సిన బిల్లులు '),
       TextSpan(text: '${due.length}', style: bold),
-      TextSpan(text: ' · ${inr0(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
+      TextSpan(text: ' · ${inrC(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
     ], '', [P('${due.length} బిల్లుల డబ్బులు రావాలి.', null, '${due.length} bills have a balance.')]));
     for (final b in due.take(60)) {
       l.add(_Line(Icons.person_outline_rounded, const Color(0xFFB91C1C), [
         TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' · '),
-        TextSpan(text: inr0(b.t.bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
-        if (b.promise.isNotEmpty) TextSpan(text: ' · ${nice(b.promise)}'),
-      ], '', const [], phone: b.cPhone));
+      ], '', const [], phone: b.cPhone, under: [
+        ('Balance', inrC(b.t.bal), const Color(0xFFB91C1C)),
+        if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink),
+      ]));
     }
   }
   return l;
@@ -168,7 +171,20 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     }
   }
 
+  Future<void> _quiet() async {
+    alive = false;
+    await tts.stop();
+    await stopClips();
+    if (mounted) {
+      setState(() {
+        talking = false;
+        cur = lines.length;
+      });
+    }
+  }
+
   Future<void> _replay() async {
+    alive = true;
     await tts.stop();
     await stopClips();
     _run();
@@ -201,61 +217,51 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             // header
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 20, 14, 20),
+              padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF0F2A78), Color(0xFF081A52)]),
+                color: Color(0xFF0F2A78),
               ),
               child: Row(children: [
-                const OwnerAvatar(size: 60),
+                const OwnerAvatar(size: 54),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Hi Maniraj',
-                        style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
+                        style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
                     const Text('Welcome',
-                        style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
-                    const SizedBox(height: 5),
-                    const Text('FLEX & OFFSET',
-                        style: TextStyle(
-                            fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: 3)),
-                    const SizedBox(height: 4),
-                    Text('${_teDays[n.weekday - 1]}, ${n.day} ${monShort[n.month - 1]} ${n.year}',
+                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
+                    const SizedBox(height: 2),
+                    Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
                         style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
                   ]),
                 ),
                 GestureDetector(
-                  onTap: talking ? null : _replay,
+                  // the loudspeaker: a tap says everything once more, or makes it quiet
+                  onTap: talking ? _quiet : _replay,
                   child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), shape: BoxShape.circle),
-                    child: talking
-                        ? AnimatedBuilder(
-                            animation: wave,
-                            builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              for (var i = 0; i < 4; i++)
-                                Container(
-                                  width: 3,
-                                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                                  height: 6 + 14 * (.5 + .5 * sin(wave.value * 2 * pi + i * 1.3)).abs(),
-                                  decoration:
-                                      BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)),
-                                ),
-                            ]),
-                          )
-                        : const Icon(Icons.replay_rounded, color: Colors.white, size: 22),
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFFFD98A), width: 2),
+                        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))]),
+                    child: AnimatedBuilder(
+                      animation: wave,
+                      builder: (_, __) => Icon(
+                          talking && wave.value > .5 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
+                          color: const Color(0xFF0F2A78),
+                          size: 24),
+                    ),
                   ),
                 ),
               ]),
             ),
             // today summary
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 9, 16, 2),
               child: Row(children: [
-                const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF111827))),
                 const SizedBox(width: 8),
                 Expanded(child: Container(height: 1, color: const Color(0xFFE6EBF3))),
               ]),
@@ -275,17 +281,17 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                   tts.stop();
                   stopClips();
                 },
-                child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: CallBox(dueBills())),
+                child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: CallBox(dueBills(), te: true)),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 50,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(colors: [Color(0xFF1D4ED8), Color(0xFF0B2A6B)]),
+                    color: const Color(0xFF163A9E), // one plain blue
                     boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))],
                   ),
                   child: TextButton(
@@ -308,45 +314,69 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final l = lines[i];
     final now = i == cur;
     final done = i < cur;
-    final on = now || done || l.parts.isEmpty;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
       decoration: BoxDecoration(
-        color: now ? l.c.withValues(alpha: .08) : Colors.white,
+        // no line round it: a soft shadow; the one that is spoken now has a light tint
+        color: now ? Color.alphaBlend(l.c.withValues(alpha: .09), Colors.white) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: now ? l.c.withValues(alpha: .45) : const Color(0xFFE6EBF3)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 14, offset: Offset(0, 4)),
+          BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+        ],
       ),
-      child: Row(children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: on ? l.c.withValues(alpha: .12) : const Color(0xFFF1F4F8),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(l.ic, size: 20, color: on ? l.c : const Color(0xFF94A3B8)),
-        ),
+      child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+        if (l.under.isEmpty) ...[
+        _Coin(l.ic, l.c, 42),
         const SizedBox(width: 12),
+        ],
         Expanded(
-          child: Text.rich(TextSpan(children: l.show),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (l.under.isNotEmpty) ...[
+              Row(children: [
+                const _Coin(Icons.person_rounded, Color(0xFF163A9E), 32),
+                const SizedBox(width: 9),
+                Expanded(
+                    child: Text.rich(TextSpan(children: l.show),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.25, color: C.ink))),
+              ]),
+              const SizedBox(height: 3),
+              for (final (k, v, c) in l.under)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(children: [
+                    SizedBox(width: 58, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.25, color: C.ink))),
+                    const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.25, color: C.ink))),
+                    Expanded(child: Text(v, style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w600, color: c))),
+                  ]),
+                ),
+            ] else
+            Text.rich(TextSpan(children: l.show),
               style: TextStyle(
-                  fontSize: 15,
-                  height: 1.35,
-                  color: on ? const Color(0xFF111827) : const Color(0xFF94A3B8),
+                  fontSize: 14,
+                  height: 1.3,
+                  color: C.ink, // always clear, spoken or not
                   fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
+            // and the call under them, with the number
+            if (l.phone.trim().isNotEmpty)
+              InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: () => openUrl('tel:${l.phone.trim()}'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, right: 10),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const _Coin(Icons.call_rounded, Color(0xFF11824A), 32),
+                    const SizedBox(width: 9),
+                    Text(l.phone.trim(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
+                  ]),
+                ),
+              ),
+          ]),
         ),
         if (now) Icon(Icons.volume_up_rounded, size: 18, color: l.c),
-        if (l.phone.trim().isNotEmpty)
-          IconButton(
-            tooltip: 'Call',
-            visualDensity: VisualDensity.compact,
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFFECF8F0)),
-            onPressed: () => openUrl('tel:${l.phone.trim()}'),
-            icon: const Icon(Icons.call_rounded, size: 20, color: Color(0xFF16A34A)),
-          )
-        else if (done)
+        if (l.phone.trim().isEmpty && done)
           const Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
       ]),
     );
@@ -531,4 +561,28 @@ Future<void> voiceSheet(BuildContext context) async {
       },
     ),
   );
+}
+
+/// One look for every icon of the popup: a deep round coin with a white picture,
+/// a fine white ring and a pale rim of the same colour.
+class _Coin extends StatelessWidget {
+  final IconData ic;
+  final Color c;
+  final double d;
+  const _Coin(this.ic, this.c, this.d);
+  @override
+  Widget build(BuildContext context) => Container(
+        width: d,
+        height: d,
+        padding: const EdgeInsets.all(1.5),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(c, Colors.white, .72)),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: c,
+            border: Border.all(color: Colors.white, width: d > 36 ? 2.2 : 1.8),
+          ),
+          child: Icon(ic, size: d * .48, color: Colors.white),
+        ),
+      );
 }

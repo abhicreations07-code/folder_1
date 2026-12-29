@@ -119,31 +119,40 @@ void _choose(BuildContext context, String title, List<Bill> l) {
 /// The box that asks. On the due bills and in the morning reminder.
 class CallBox extends StatelessWidget {
   final List<Bill> from;
-  const CallBox(this.from, {super.key});
+  final bool te; // in Telugu, as everything in the reminder
+  const CallBox(this.from, {super.key, this.te = false});
   @override
   Widget build(BuildContext context) => Container(
+        height: 50, // as high as the blue button of the reminder
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF075E31), Color(0xFF17A34A)]),
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFF11824A), // one plain green
           boxShadow: const [BoxShadow(color: Color(0x33075E31), blurRadius: 12, offset: Offset(0, 5))],
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             onTap: () => askWhoToCall(context, from),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(16, 15, 14, 15),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 11, 0),
               child: Row(children: [
-                Icon(Icons.mic_rounded, size: 32, color: Colors.white),
-                SizedBox(width: 13),
+                const Icon(Icons.mic_rounded, size: 26, color: Colors.white),
+                const SizedBox(width: 13),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Who should I call?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -.3)),
-                    Text('Say the name', style: TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF))),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(te ? 'ఎవరికి కాల్ చేయాలి?' : 'Who should I call?',
+                        style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: Colors.white)),
+                    Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 12, height: 1.25, color: Colors.white)),
                   ]),
                 ),
-                Icon(Icons.call_rounded, size: 24, color: Colors.white),
+                // the round call button
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  child: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF11824A)),
+                ),
               ]),
             ),
           ),

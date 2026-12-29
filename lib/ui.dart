@@ -38,6 +38,13 @@ class C {
 
 const shadow = <BoxShadow>[BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))];
 
+/// The white boxes of the home page: no line round them, only a soft shadow.
+const homeBox = BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+  boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 12, offset: Offset(0, 4)), BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1))],
+);
+
 BoxDecoration cardDeco([double r = 14]) => BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(r),
@@ -51,6 +58,10 @@ ThemeData appTheme() {
     fontFamily: 'Inter',
     colorScheme: ColorScheme.fromSeed(seedColor: C.nv, primary: C.nv, surface: Colors.white),
     scaffoldBackgroundColor: C.bg,
+    // no colour runs over a box when it is tapped: the page simply opens
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    highlightColor: Colors.transparent,
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
@@ -397,7 +408,11 @@ class SoftFadeTransitions extends PageTransitionsBuilder {
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
-      FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child);
+      // comes in softly from the right, as in most apps
+      SlideTransition(
+        position: Tween(begin: const Offset(.14, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+        child: FadeTransition(opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .7, curve: Curves.easeOut)), child: child),
+      );
 }
 
 /* ---------- neat bottom-sheet picker (used everywhere instead of small dropdowns) ---------- */

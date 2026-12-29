@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'avatar.dart';
+import 'cbill.dart';
 import 'cloud.dart';
 import 'lock.dart';
 import 'login.dart';
@@ -110,7 +111,7 @@ class _HomeTabState extends State<HomeTab> {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${monFull[m - 1]} · total billed',
+                          Text('${monFull[m - 1]} · Total Billed',
                               style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                           const SizedBox(height: 2),
                           FittedBox(
@@ -157,14 +158,14 @@ class _HomeTabState extends State<HomeTab> {
                             strokeAlign: BorderSide.strokeAlignInside,
                             strokeCap: StrokeCap.round,
                             backgroundColor: const Color(0xFFE6ECF7),
-                            valueColor: const AlwaysStoppedAnimation(Color(0xFF1FA855)),
+                            valueColor: const AlwaysStoppedAnimation(Color(0xFF198644)),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
                                   style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF116631))),
-                              const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                              const Text('Collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                             ])),
                           ),
                         ]),
@@ -234,19 +235,15 @@ class _HomeTabState extends State<HomeTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         sliver: SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        SecTitle('${monFull[m - 1]} Month',
-            top: 8,
+        // one heading for both, the month at its end
+        SecTitle('Works & Bills',
+            top: 6,
             trailing: MonthPick(
               label: y == DateTime.now().year ? monFull[m - 1] : '${monShort[m - 1]} $y',
               onPrev: () => _shift(-1),
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
-        GridView(
-          padding: EdgeInsets.zero,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 128),
+        _MonthRow(
           children: [
             _Tile(Icons.receipt_long_outlined, 'All Bills', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All Bills', monthName, ms)),
@@ -267,7 +264,7 @@ class _HomeTabState extends State<HomeTab> {
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
           ],
         ),
-        const SecTitle('Shop Manage', top: 20),
+        const SecTitle('Shop Manage', top: 10),
         const ManageBoxes(),
         SecTitle('Recent Bills',
             trailing: TextButton(
@@ -657,14 +654,14 @@ class _Tile extends StatelessWidget {
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(15),
+        decoration: homeBox,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 13, 11, 19),
+              padding: const EdgeInsets.fromLTRB(14, 13, 12, 19),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
@@ -678,7 +675,7 @@ class _Tile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 6),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -697,6 +694,41 @@ class _Tile extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// One row that moves sideways: first the large C Bill box, then the six boxes of the month.
+class _MonthRow extends StatelessWidget {
+  final List<Widget> children;
+  const _MonthRow({required this.children});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        const g = 6.0, h = 134.0, side = 16.0; // goes to the edges of the phone, over the page's own margin
+        final full = c.maxWidth + side * 2, w = (c.maxWidth - g * 2) / 3;
+        return SizedBox(
+          height: h * 2 + g + 10,
+          child: OverflowBox(
+            minWidth: full,
+            maxWidth: full,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const TwoStops(),
+                padding: const EdgeInsets.fromLTRB(side, 0, side, 10),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: w * 2 + g, height: h * 2 + g, child: const CBillHome()),
+                  const SizedBox(width: g),
+                  SizedBox(
+                    width: c.maxWidth,
+                    child: Wrap(spacing: g, runSpacing: g, children: [for (final x in children) SizedBox(width: w - .01, height: h, child: x)]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+      });
 }
 
 /* ---------------- TODAY CAROUSEL ---------------- */
@@ -2167,9 +2199,9 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           const SizedBox(height: 14),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(v, style: const TextStyle(fontSize: 20.7, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Colors.white))),
+                              child: Text(v, style: TextStyle(fontSize: 20.7, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Color.lerp(a, Colors.white, .76)))),
                           const SizedBox(height: 1),
-                          Text(l, style: const TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xF2FFFFFF))),
+                          Text(l, style: TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w500, color: Color.lerp(a, Colors.white, .76))),
                         ]),
                       ),
                     ),
