@@ -806,7 +806,7 @@ class TodayPage extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(hello(), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.6)),
                       const SizedBox(height: 18),
-                      const AttendanceCard(),
+                      const AttendanceCard(big: true),
                       if (cloud.waiting.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(2, 10, 2, 12),

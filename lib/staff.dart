@@ -1151,14 +1151,19 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(22),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OperatorPage())),
                 child: const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 17, 12, 17),
+                  padding: EdgeInsets.fromLTRB(20, 34, 14, 34),
                   child: Row(children: [
-                    Icon(Icons.print_rounded, size: 30, color: Colors.white),
-                    SizedBox(width: 14),
+                    DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0x24FFFFFF), borderRadius: BorderRadius.all(Radius.circular(20))),
+                      child: SizedBox(width: 72, height: 72, child: Icon(Icons.print_rounded, size: 40, color: Colors.white)),
+                    ),
+                    SizedBox(width: 17),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Today printing', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-                        Text('Flex type, size, qty, pass', style: TextStyle(fontSize: 13.5, color: Color(0xFFDCE6FF))),
+                        Text('Today printing',
+                            style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.3)),
+                        SizedBox(height: 4),
+                        Text('Flex type, size, qty, pass', style: TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
                       ]),
                     ),
                     Icon(Icons.chevron_right_rounded, color: Colors.white),
@@ -1399,7 +1404,8 @@ Future<void> ownerOut(BuildContext context) async {
 
 /// For the owner while his own attendance is open: in the morning, and again from four in the evening.
 class AttendanceCard extends StatelessWidget {
-  const AttendanceCard({super.key});
+  final bool big; // the large square one on the page after the login
+  const AttendanceCard({super.key, this.big = false});
 
   static Map get _day => cloud.ownerDays[todayStr()] ?? const {};
 
@@ -1417,6 +1423,46 @@ class AttendanceCard extends StatelessWidget {
         builder: (_, __) {
           if (!open) return const SizedBox.shrink();
           final morning = _day['in'] == null;
+          void scan() => morning
+              ? Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerGate()))
+              : ownerOut(context);
+          if (big) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 24, offset: Offset(0, 10)),
+                        BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
+                      ]),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: scan,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                        child: Column(children: [
+                          const Expanded(child: Center(child: FittedBox(child: ScanSign(size: 122)))),
+                          const SizedBox(height: 14),
+                          const Text('Attendance',
+                              style: TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.5)),
+                          const SizedBox(height: 2),
+                          Text(morning ? 'Morning' : 'Evening', style: const TextStyle(fontSize: 15.5, color: _soft)),
+                          const SizedBox(height: 18),
+                          BigBtn('Scan face', onTap: scan),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
           return Container(
             margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
@@ -1427,9 +1473,7 @@ class AttendanceCard extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
-                onTap: () => morning
-                    ? Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerGate()))
-                    : ownerOut(context),
+                onTap: scan,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   child: Row(children: [
