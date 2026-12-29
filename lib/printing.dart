@@ -108,6 +108,59 @@ double printedFt(String day) => allPrints
 
 /* ---------------- SMALL PARTS ---------------- */
 
+/// A colour printer on a white tile: the four inks run down the flex that comes out.
+class PrintSign extends StatelessWidget {
+  final double size;
+  const PrintSign({super.key, this.size = 76});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFE6EDFB)]),
+          borderRadius: BorderRadius.circular(size * .27),
+          boxShadow: const [BoxShadow(color: Color(0x33041030), blurRadius: 12, offset: Offset(0, 5))],
+        ),
+        child: CustomPaint(painter: _PrintSignPainter()),
+      );
+}
+
+class _PrintSignPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size z) {
+    final k = z.width / 100;
+    RRect box(double l, double t, double w, double h, double r) =>
+        RRect.fromRectAndRadius(Rect.fromLTWH(l * k, t * k, w * k, h * k), Radius.circular(r * k));
+    Paint down(Rect at, List<Color> l) =>
+        Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(at);
+    // the roll at the back
+    final roll = box(30, 17, 40, 20, 5);
+    c.drawRRect(roll, down(roll.outerRect, const [Color(0xFFB9C8E8), Color(0xFF8DA3D2)]));
+    // the machine
+    final body = box(16, 31, 68, 33, 9);
+    c.drawRRect(body, down(body.outerRect, const [Color(0xFF3D6BF0), Color(0xFF12307F)]));
+    c.drawRRect(box(16, 31, 68, 11, 9), Paint()..color = const Color(0x2EFFFFFF));
+    c.drawCircle(Offset(75 * k, 42 * k), 2.6 * k, Paint()..color = const Color(0xFF4ADE80));
+    c.drawRRect(box(24, 51, 52, 6, 3), Paint()..color = const Color(0xFF071A4D));
+    // the flex with the inks
+    final flex = box(28, 54, 44, 31, 4);
+    c.drawRRect(flex.shift(Offset(0, 1.6 * k)), Paint()
+      ..color = const Color(0x40071A4D)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.2 * k));
+    c.save();
+    c.clipRRect(flex);
+    c.drawRRect(flex, Paint()..color = Colors.white);
+    for (final (i, x) in const [Color(0xFF06B6D4), Color(0xFFEC2A7B), Color(0xFFFBBF24), Color(0xFF1E293B)].indexed) {
+      c.drawRect(Rect.fromLTWH((28 + 11 * i) * k, 54 * k, 11.2 * k, 23 * k), Paint()..color = x);
+    }
+    c.drawRect(Rect.fromLTWH(28 * k, 54 * k, 44 * k, 5 * k), down(Rect.fromLTWH(0, 54 * k, 1, 5 * k), const [Color(0x66071A4D), Color(0x00071A4D)]));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
 /// The big green button at the bottom of a page.
 class BigSubmit extends StatelessWidget {
   final String t;
@@ -514,12 +567,7 @@ mixin _PrintForm<W extends StatefulWidget> on State<W> {
           padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
           decoration: softBox(),
           child: Row(children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.print_rounded, size: 29, color: C.v),
-            ),
+            const PrintSign(size: 56),
             const SizedBox(width: 13),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

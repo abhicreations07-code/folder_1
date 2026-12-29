@@ -1153,10 +1153,7 @@ class _StaffHomeState extends State<StaffHome> with WidgetsBindingObserver {
                 child: const Padding(
                   padding: EdgeInsets.fromLTRB(20, 34, 14, 34),
                   child: Row(children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(color: Color(0x24FFFFFF), borderRadius: BorderRadius.all(Radius.circular(20))),
-                      child: SizedBox(width: 72, height: 72, child: Icon(Icons.print_rounded, size: 40, color: Colors.white)),
-                    ),
+                    PrintSign(size: 80),
                     SizedBox(width: 17),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
