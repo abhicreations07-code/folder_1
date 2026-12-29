@@ -7,6 +7,7 @@ import 'avatar.dart';
 import 'biz.dart';
 import 'cbill.dart';
 import 'data.dart';
+import 'editor.dart';
 import 'login.dart';
 import 'printing.dart';
 import 'screens.dart';
