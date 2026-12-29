@@ -123,7 +123,7 @@ class CallBox extends StatelessWidget {
   const CallBox(this.from, {super.key, this.te = false});
   @override
   Widget build(BuildContext context) => Container(
-        height: 56, // as high as the blue button of the reminder
+        height: 50, // as high as the blue button of the reminder
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           color: const Color(0xFF11824A), // one plain green
@@ -142,14 +142,14 @@ class CallBox extends StatelessWidget {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(te ? 'ఎవరికి కాల్ చేయాలి?' : 'Who should I call?',
-                        style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: Colors.white)),
-                    Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 12.5, height: 1.3, color: Colors.white)),
+                        style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: Colors.white)),
+                    Text(te ? 'పేరు చెప్పండి' : 'Say the name', style: const TextStyle(fontSize: 12, height: 1.25, color: Colors.white)),
                   ]),
                 ),
                 // the round call button
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 34,
+                  height: 34,
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                   child: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF11824A)),
                 ),

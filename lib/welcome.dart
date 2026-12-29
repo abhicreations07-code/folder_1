@@ -223,20 +223,20 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             // header
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 20, 14, 20),
+              padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
               decoration: const BoxDecoration(
                 color: Color(0xFF0F2A78),
               ),
               child: Row(children: [
-                const OwnerAvatar(size: 60),
+                const OwnerAvatar(size: 54),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Hi Maniraj',
-                        style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
+                        style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
                     const Text('Welcome',
-                        style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
-                    const SizedBox(height: 5),
+                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
+                    const SizedBox(height: 2),
                     Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
                         style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
                   ]),
@@ -261,7 +261,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             ),
             // today summary
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 9, 16, 2),
               child: Row(children: [
                 const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF111827))),
                 const SizedBox(width: 8),
@@ -283,13 +283,13 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                   tts.stop();
                   stopClips();
                 },
-                child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: CallBox(dueBills(), te: true)),
+                child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: CallBox(dueBills(), te: true)),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 50,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
@@ -318,8 +318,8 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final done = i < cur;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-      padding: const EdgeInsets.fromLTRB(11, 11, 12, 11),
+      margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
       decoration: BoxDecoration(
         // no line round it: a soft shadow; the one that is spoken now has a light tint
         color: now ? Color.alphaBlend(l.c.withValues(alpha: .09), Colors.white) : Colors.white,
@@ -331,8 +331,8 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       ),
       child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
         Container(
-          width: 38,
-          height: 38,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: l.c.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(12),
@@ -345,7 +345,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             Text.rich(TextSpan(children: l.show),
               style: TextStyle(
                   fontSize: 14,
-                  height: 1.4,
+                  height: 1.3,
                   color: C.ink, // always clear, spoken or not
                   fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
             // and the call under them, with the number
@@ -354,13 +354,13 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 borderRadius: BorderRadius.circular(99),
                 onTap: () => openUrl('tel:${l.phone.trim()}'),
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 7, right: 10),
+                  padding: const EdgeInsets.only(top: 4, right: 10),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 26,
+                      height: 26,
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
-                      child: const Icon(Icons.call_outlined, size: 16, color: Colors.white),
+                      child: const Icon(Icons.call_outlined, size: 14, color: Colors.white),
                     ),
                     const SizedBox(width: 9),
                     Text(l.phone.trim(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
