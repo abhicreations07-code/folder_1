@@ -107,6 +107,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
 
   final d = v('d'), it = pct(v('it').isEmpty ? '1' : v('it')), net = cNet(e);
   final what = await _txt(cCharge(e), b - 20, size: 10.4);
+  final service = await _txt(v('hs'), b - 20, size: 10);
   final head = await _txt('BILL FOR CONTINGENT CHARGES OF THE OFFICE OF THE ${(v('town').isEmpty ? 'KAVALI MUNICIPALITY' : v('town')).toUpperCase()}', a + b - 24, size: nice ? 11.2 : 10.8, bold: true, mid: true, c: blue);
   final got = numOf(v('al')), out = numOf(v('ex'));
   pw.Widget line(String l, String s) => pw.Padding(
@@ -129,7 +130,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
         [cell(head, h: 36), cell(two('Month', v('mo')), h: 36)]
       ], first: true, bg: sky),
       rows([a, b, c], [
-        [cell(t('Head of\nService', b: true, size: 9.4, a: mid), h: 38, pad: 3), cell(await _txt(v('hs'), b - 20, size: 10), h: 38, at: pw.Alignment.centerLeft), cell(two('No. of Voucher', v('nv')), h: 38, pad: 3)],
+        [cell(t('Head of\nService', b: true, size: 9.4, a: mid), h: 38, pad: 3), cell(service, h: 38, at: pw.Alignment.centerLeft), cell(two('No. of Voucher', v('nv')), h: 38, pad: 3)],
       ]),
       rows([a, b, c], [
         [
