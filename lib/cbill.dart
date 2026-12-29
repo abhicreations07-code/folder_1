@@ -59,7 +59,9 @@ class _Logo extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * .24),
           boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 14, offset: Offset(0, 5))],
         ),
-        child: Image.asset('assets/img/kmc.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        child: ClipRRect(
+            borderRadius: BorderRadius.circular(size * .2),
+            child: Image.asset('assets/img/kmc.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
       );
 }
 
