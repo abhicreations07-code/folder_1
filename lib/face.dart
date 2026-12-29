@@ -344,6 +344,45 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
 
   final gone = Stopwatch();
 
+  // the clearest look of the last seconds: this one is kept, not the one that happens to be there when the time is over
+  double _bestScore = -1;
+  Uint8List? _bestPhoto;
+  List<double>? _bestEmb;
+
+  void _best(CamFrame f, Face face, [List<Offset>? mk]) {
+    final v = _sharp(f, face.boundingBox);
+    if (v <= _bestScore * 1.04) return;
+    _bestScore = v;
+    _bestPhoto = _photo(f, face.boundingBox);
+    if (mk != null) _bestEmb = FaceNet.of(f, mk);
+  }
+
+  void _bestDone() {
+    _bestScore = -1;
+    _bestPhoto = null;
+    _bestEmb = null;
+  }
+
+  /// How sharp the eyes, nose and mouth are: a moved or blurred picture has weak edges.
+  static double _sharp(CamFrame f, Rect b) {
+    const n = 44;
+    final g = List.filled(n * n, 0.0), t = [0.0, 0.0, 0.0];
+    final x0 = b.left + b.width * .2, y0 = b.top + b.height * .22, dx = b.width * .6 / n, dy = b.height * .62 / n;
+    for (var i = 0; i < n * n; i++) {
+      t[0] = t[1] = t[2] = 0;
+      f.add(x0 + (i % n) * dx, y0 + (i ~/ n) * dy, t);
+      g[i] = t[0] * .3 + t[1] * .59 + t[2] * .11;
+    }
+    var sum = 0.0;
+    for (var y = 1; y < n - 1; y++) {
+      for (var x = 1; x < n - 1; x++) {
+        final i = y * n + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - n] - g[i + n];
+        sum += l * l;
+      }
+    }
+    return sum;
+  }
+
   /// The face went away. For a moment that only pauses the ten seconds; longer, or [other] person, and it begins again.
   void _lost(String s, double p, [bool other = false]) {
     held.stop();
@@ -353,6 +392,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       moved = false;
       read = 0;
       asked = null;
+      _bestDone();
       sum = null;
       openMost = 0;
       openLeast = 1;
@@ -379,30 +419,39 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       ..stop()
       ..reset();
     // one picture in every round, so that the last ones are calm and clear
+    if (!shut || seen.elapsedMilliseconds > _long + 2500) _best(f, face, mk);
     if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Scanning', p());
-    if (shut && seen.elapsedMilliseconds < _long + 2500) return _tell('Open your eyes', p());
-    final e = FaceNet.of(f, mk);
+    if (_bestPhoto == null) return _tell('Open your eyes', p());
+    final e = _bestEmb!, photo = _bestPhoto!;
+    _score.add(_bestScore);
+    _bestDone();
     if (step > 0 && FaceNet.like(emb[0], e) < .5) {
       // the first one was not clear, or somebody else came in: begin again
       emb.clear();
       photos.clear();
+      _score.clear();
       step = 0;
       held.reset();
       return _tell('Look at the camera', 0);
     }
     emb.add(e);
-    photos.add(_photo(f, face.boundingBox));
+    photos.add(photo);
     step++;
     if (step == 3) {
-      final first = photos.removeLast(); // the calmest picture is the one that is shown everywhere
-      photos.insert(0, first);
-      emb.insert(0, emb.removeLast());
+      // the clearest of the three stands first: it is the one that is shown everywhere
+      var k = 0;
+      for (var i = 1; i < 3; i++) {
+        if (_score[i] > _score[k]) k = i;
+      }
+      photos.insert(0, photos.removeAt(k));
+      emb.insert(0, emb.removeAt(k));
       _finish();
       return;
     }
     _tell('Scanning', p());
   }
 
+  final _score = <double>[];
   double openMost = 0, openLeast = 1, yawMin = 90, yawMax = -90;
 
   /// The face is read at once. Meanwhile any small movement (a blink or the head turning a little) shows it is a person.
@@ -436,6 +485,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       _late?.cancel();
     }
     if (moved) {
+      if (held.elapsedMilliseconds > _long - 3500 && yaw.abs() < 14 && (eyes > .5 || openMost < .55)) _best(f, face);
       // the light finishes its rounds; then a calm picture with open eyes, looking at the camera
       if (held.elapsedMilliseconds < _long) return _tell('Scanning', p);
       if (widget.find != null) asked ??= _ask(sum!);
@@ -444,7 +494,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       final e = FaceNet.of(f, mk);
       if (FaceNet.like(sum!, e) < .45) return _lost('Look at the camera', 0, true); // somebody else came in
       emb.add(FaceNet.unit([for (var i = 0; i < 128; i++) sum![i] * read + e[i]]));
-      photos.add(_photo(f, face.boundingBox)); // only shown on this page
+      photos.add(_bestPhoto ?? _photo(f, face.boundingBox)); // only shown on this page
       _finish();
       return;
     }
