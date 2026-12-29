@@ -254,39 +254,67 @@ Widget _title(String t, [Widget? end]) => Padding(
       ]),
     );
 
-/// Above the six boxes: what is typed here once fills all the papers. A light box in the colours of
-/// the emblem: a line of yellow, green, red and black runs round it and the red button breathes.
+/// Above the six boxes: what is typed here once fills all the papers. Deep green with yellow, and
+/// the three papers themselves: they open like a fan when the page comes, then move very lightly.
 class _NewBill extends StatefulWidget {
   const _NewBill();
   @override
   State<_NewBill> createState() => _NewBillState();
 }
 
-class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin {
-  late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200));
-  static const _green = Color(0xFF08713A), _red = Color(0xFFC40000);
+class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
+  late final _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final _float = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  static const _yellow = Color(0xFFF9C82E), _deep = Color(0xFF033B20);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // still, when the phone is set to have no animations
-    MediaQuery.disableAnimationsOf(context) ? _t.stop() : _t.repeat();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _open.value = 1;
+      _float.stop();
+    } else {
+      _open.forward();
+      if (!_float.isAnimating) _float.repeat(reverse: true);
+    }
   }
 
   @override
   void dispose() {
-    _t.dispose();
+    _open.dispose();
+    _float.dispose();
     super.dispose();
   }
+
+  /// One paper: from the right edge, from the top, its slope in degrees; [n] is its turn.
+  Widget _paper(String k, double right, double top, double slope, int n) => AnimatedBuilder(
+        animation: Listenable.merge([_open, _float]),
+        builder: (_, child) {
+          final o = Curves.easeOutBack.transform(Interval(n * .14, 1 - (2 - n) * .1).transform(_open.value)), f = Curves.easeInOut.transform(_float.value);
+          return Positioned(
+            right: 42 + (right - 42) * o,
+            top: top + 46 * (1 - o) - (n.isEven ? 2.4 : 1.2) * f,
+            child: Transform.rotate(angle: (slope * o + (n.isEven ? .8 : -.8) * f) * 3.14159 / 180, child: child),
+          );
+        },
+        child: Container(
+          width: 60,
+          height: 78,
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4), boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 9, offset: Offset(0, 3))]),
+          child: Image(image: AssetImage('assets/img/nb_$k.png'), fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => Container(
         height: 92,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFDF5),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_deep, Color(0xFF065A31), Color(0xFF0A7A42)]),
           borderRadius: BorderRadius.circular(20),
-          boxShadow: const [BoxShadow(color: Color(0x1F3B2F00), blurRadius: 14, offset: Offset(0, 5))],
+          boxShadow: const [BoxShadow(color: Color(0x40033B20), blurRadius: 16, offset: Offset(0, 6))],
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
@@ -294,43 +322,38 @@ class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin 
           child: InkWell(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
             child: Stack(fit: StackFit.expand, children: [
-              RepaintBoundary(child: CustomPaint(painter: _Shine(_t))),
-              IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Round(_t)))),
+              const CustomPaint(painter: _Curve()),
+              RepaintBoundary(
+                child: Stack(children: [
+                  _paper('te', 12, 25, 10, 0),
+                  _paper('cb', 43, 20, 1, 1),
+                  _paper('est', 76, 18, -9, 2),
+                ]),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
+                padding: const EdgeInsets.only(left: 15, right: 152),
                 child: Row(children: [
                   Container(
-                      width: 58,
-                      height: 58,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(color: const Color(0xFFFFEFB8), borderRadius: BorderRadius.circular(13)),
-                      child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-                  const SizedBox(width: 14),
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(color: _yellow, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 8, offset: Offset(0, 3))]),
+                      child: const Icon(Icons.add_rounded, size: 29, color: _deep)),
+                  const SizedBox(width: 13),
                   const Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('New Bill', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.2, color: Color(0xFF111111))),
-                      SizedBox(height: 3),
                       FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: _green))),
-                    ]),
-                  ),
-                  const SizedBox(width: 4),
-                  SizedBox(
-                    width: 58,
-                    height: 58,
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _Ring(_t),
-                        child: Center(
-                          child: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(color: _red, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                              child: const Icon(Icons.add_rounded, size: 24, color: Colors.white)),
-                        ),
+                          child: Text('New Bill', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white))),
+                      SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(children: [
+                          Text('Create Bill', style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w600, color: _yellow)),
+                          SizedBox(width: 3),
+                          Icon(Icons.arrow_forward_rounded, size: 16, color: _yellow),
+                        ]),
                       ),
-                    ),
+                    ]),
                   ),
                 ]),
               ),
@@ -340,65 +363,24 @@ class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin 
       );
 }
 
-/// A soft light that crosses the box and then rests.
-class _Shine extends CustomPainter {
-  final Animation<double> t;
-  _Shine(this.t) : super(repaint: t);
+/// The yellow that comes in behind the papers, with a lighter green before it.
+class _Curve extends CustomPainter {
+  const _Curve();
   @override
   void paint(Canvas c, Size z) {
-    final p = t.value / .45;
-    if (p <= 0 || p >= 1) return;
-    final x = -90 + (z.width + 180) * Curves.easeInOut.transform(p);
-    final path = Path()..addPolygon([Offset(x, 0), Offset(x + 54, 0), Offset(x + 20, z.height), Offset(x - 34, z.height)], true);
-    c.drawPath(
-        path,
-        Paint()
-          ..color = const Color(0x33F7C531)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
+    final w = z.width, h = z.height;
+    Path at(double x) => Path()
+      ..moveTo(w - x, h)
+      ..cubicTo(w - x + 22, h * .66, w - x + 6, h * .36, w - x + 46, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h)
+      ..close();
+    c.drawPath(at(158), Paint()..color = const Color(0xFF14934F));
+    c.drawPath(at(136), Paint()..color = const Color(0xFFF9C82E));
   }
 
   @override
-  bool shouldRepaint(_Shine o) => o.t != t;
-}
-
-/// The line round the box: the four colours follow each other without an end.
-class _Round extends CustomPainter {
-  final Animation<double> t;
-  _Round(this.t) : super(repaint: t);
-  @override
-  void paint(Canvas c, Size z) {
-    const y = Color(0xFFF7C531), g = Color(0xFF0B8F47), r = Color(0xFFD01414), b = Color(0xFF151515);
-    final box = (Offset.zero & z).deflate(1.3);
-    c.drawRRect(
-        RRect.fromRectAndRadius(box, const Radius.circular(18.8)),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.6
-          ..shader = SweepGradient(colors: const [y, g, r, b, y], transform: GradientRotation(t.value * 6.283185307)).createShader(box));
-  }
-
-  @override
-  bool shouldRepaint(_Round o) => o.t != t;
-}
-
-/// A gold ring that goes out from the button.
-class _Ring extends CustomPainter {
-  final Animation<double> t;
-  _Ring(this.t) : super(repaint: t);
-  @override
-  void paint(Canvas c, Size z) {
-    final p = (t.value * 2) % 1;
-    c.drawCircle(
-        z.center(Offset.zero),
-        20 + 9 * Curves.easeOut.transform(p),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2
-          ..color = const Color(0xFFF7C531).withValues(alpha: .9 * (1 - p)));
-  }
-
-  @override
-  bool shouldRepaint(_Ring o) => o.t != t;
+  bool shouldRepaint(_Curve o) => false;
 }
 
 /// The six sections.
