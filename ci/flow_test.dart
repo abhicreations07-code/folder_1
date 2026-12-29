@@ -671,6 +671,7 @@ void main() {
         }
         await l.load();
       });
+      debugDisableShadows = false; // real, soft shadows on this picture
       final th = appTheme();
       await t.pumpWidget(RepaintBoundary(
           key: key,
@@ -683,6 +684,7 @@ void main() {
     await tapT(t, 'hello');
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'x6_reminder');
+    debugDisableShadows = true;
     t.takeException(); // no sound on a test machine
     await tapT(t, 'OK, go to home');
     await t.pump(const Duration(seconds: 1));

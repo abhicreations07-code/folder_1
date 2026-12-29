@@ -316,12 +316,16 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     final done = i < cur;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      margin: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+      padding: const EdgeInsets.fromLTRB(11, 11, 12, 11),
       decoration: BoxDecoration(
-        color: now ? l.c.withValues(alpha: .08) : Colors.white,
+        // no line round it: a soft shadow; the one that is spoken now has a light tint
+        color: now ? Color.alphaBlend(l.c.withValues(alpha: .09), Colors.white) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: now ? l.c.withValues(alpha: .45) : const Color(0xFFE6EBF3)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 14, offset: Offset(0, 4)),
+          BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+        ],
       ),
       child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
         Container(
