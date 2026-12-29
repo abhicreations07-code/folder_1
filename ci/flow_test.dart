@@ -179,7 +179,7 @@ void main() {
     await shot(t, '4_edit3');
     await tapT(t, 'Update, back to Flex 4');
     expect(find.text('Flex 4'), findsOneWidget);
-    expect(find.text('Temple festival'), findsOneWidget);
+    expect(find.text('Temple Festival'), findsOneWidget);
     // design + a charge
     final sw = find.byType(Switch);
     await see(t, find.text('Design charges'));
