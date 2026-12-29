@@ -510,7 +510,7 @@ class _ShellState extends State<Shell> {
 
   /// One place of the bottom bar: the picture and always its name under it.
   Widget _nav(String pic, String l, int i) {
-    final sel = tab == i, c = sel ? C.nv : const Color(0xFF475569);
+    final sel = tab == i, c = sel ? C.v : const Color(0xFF475569);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -519,10 +519,10 @@ class _ShellState extends State<Shell> {
           // the owner's own pictures
           SizedBox(
             height: 26,
-            child: Image.asset('assets/img/$pic.png', width: 24, height: 24, color: c, filterQuality: FilterQuality.medium),
+            child: Image.asset('assets/img/$pic.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium),
           ),
           const SizedBox(height: 4),
-          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w500, color: C.nv) : _navName),
+          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w600, color: C.v) : _navName),
           const SizedBox(height: 15),
         ]),
       ),
