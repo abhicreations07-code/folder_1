@@ -292,14 +292,7 @@ Future<Uint8List> _second(Map e) async {
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 66, (595.28 - _w) / 2, 56),
     build: (_) => [
-      // the line is only as long as the name, and close under it
-      pw.Center(
-        child: pw.Container(
-          padding: const pw.EdgeInsets.only(bottom: 4),
-          decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .9, color: _dark))),
-          child: head,
-        ),
-      ),
+      pw.Center(child: head),
       pw.SizedBox(height: 20),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.SizedBox(width: 112, child: t('Name of the Work :', bold: true, size: 10.9)),
