@@ -403,6 +403,7 @@ class EstimateView extends StatefulWidget {
 class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView> {
   late Map<String, dynamic> e = _asEstimate(widget.e, '${widget.e['sec'] ?? ''}');
   List<Uint8List>? pages;
+  late int look = numOf(e['look'] ?? 1).round() == 2 ? 2 : 1; // which of the two looks
   bool bad = false;
 
   @override
@@ -413,18 +414,34 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
 
   Future<void> _make() async {
     try {
-      final pdf = await buildEstimatePdf(e), l = <Uint8List>[];
+      final pdf = await buildEstimatePdf(e, style: look), l = <Uint8List>[], was = look;
       await for (final p in Printing.raster(pdf, dpi: 200)) {
         l.add(await p.toPng());
       }
-      if (mounted) setState(() => pages = l);
+      if (mounted && was == look) setState(() => pages = l);
     } catch (_) {
       if (mounted) setState(() => bad = true);
     }
   }
 
   @override
-  Future<Uint8List> _pdfOf(String kind) => buildEstimatePdf(e);
+  Future<Uint8List> _pdfOf(String kind) => buildEstimatePdf(e, style: look);
+  /// The other look; a saved bill remembers it.
+  void _pick(int i) {
+    if (look == i + 1) return;
+    setState(() {
+      look = i + 1;
+      pages = null;
+      bad = false;
+    });
+    e['look'] = look;
+    if (!widget.look) {
+      final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
+      if (n != null) bz.put('cbill', {...n, 'look': look});
+    }
+    _make();
+  }
+
   @override
   String _fileOf(String kind) {
     final n = '${e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -473,7 +490,10 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
             ),
           ],
         ),
-        body: bad
+        body: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Model 1', 'Model 2'], look - 1, _pick)),
+          Expanded(
+            child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
             : pages == null
                 ? const Center(child: CircularProgressIndicator(color: C.nv))
@@ -487,6 +507,8 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                             child: Image.memory(p, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)),
                     ]),
                   ),
+          ),
+        ]),
         bottomNavigationBar: _sendBar(),
       );
 }
