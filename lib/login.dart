@@ -182,8 +182,8 @@ class _LoginPageState extends State<LoginPage> {
                 child: Text('Forgot password?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.3)),
               ),
               for (final (t, ic, p) in [
-                ('Staff: new password with my face', Icons.face_outlined, ForgotPage(email: email.text.trim()) as Widget),
-                ('Owner: new password with the shop code', Icons.vpn_key_outlined, const ShopCodePage()),
+                ('Staff: with my face', Icons.face_outlined, ForgotPage(email: email.text.trim()) as Widget),
+                ('Owner: with the shop code', Icons.vpn_key_outlined, const ShopCodePage()),
               ])
                 ListTile(
                   leading: Icon(ic, color: C.nv),
@@ -780,50 +780,48 @@ Future<bool> failSheet(BuildContext context, CloudErr e, [bool first = false]) a
 
 /* ---------------- OWNER: APPROVALS ---------------- */
 
-/// On the owner's home page: somebody registered and waits for a yes.
-class WaitingCard extends StatelessWidget {
-  const WaitingCard({super.key});
+/// Everything that waits for the owner, on one page right after the login. It closes itself when all is done.
+class TodayPage extends StatelessWidget {
+  const TodayPage({super.key});
+  static bool get any => cloud.owner && (AttendanceCard.open || cloud.waiting.isNotEmpty);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: cloud,
-        builder: (_, __) {
-          final l = cloud.waiting;
-          if (!cloud.owner || l.isEmpty) return const SizedBox.shrink();
-          return Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFBFE0CB), width: 1.4),
-                boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 10, offset: Offset(0, 3))]),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(22),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalsPage())),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                  child: Row(children: [
-                    const CircleAvatar(
-                        radius: 23, backgroundColor: Color(0xFFE7F6EC), child: Icon(Icons.how_to_reg_outlined, size: 25, color: kGreen)),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(l.length == 1 ? l.first.name : '${l.length} staff',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: C.nv)),
-                        Text(l.length == 1 ? '${l.first.role} · waiting for you' : 'Waiting for you',
-                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
-                      ]),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
-                      decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(13)),
-                      child: const Text('Approve', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white)),
-                    ),
-                  ]),
-                ),
+        builder: (context, __) {
+          if (!any) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted && ModalRoute.of(context)?.isCurrent == true && Navigator.canPop(context)) Navigator.pop(context);
+            });
+          }
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: darkIcons,
+            child: Scaffold(
+              backgroundColor: const Color(0xFFF6F8FC),
+              body: SafeArea(
+                child: Column(children: [
+                  Expanded(
+                    child: ListView(padding: const EdgeInsets.fromLTRB(16, 26, 16, 16), children: [
+                      Text(longDay(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                      const SizedBox(height: 2),
+                      Text(hello(), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: C.nv, letterSpacing: -.6)),
+                      const SizedBox(height: 18),
+                      const AttendanceCard(),
+                      if (cloud.waiting.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(2, 10, 2, 12),
+                          child: Text('Approvals (${cloud.waiting.length})',
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.nv)),
+                        ),
+                        for (final m in cloud.waiting) _Ask(m, key: ValueKey('${m.id}${m.again}')),
+                      ],
+                    ]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+                    child: BigBtn('Go to Home', onTap: () => Navigator.maybePop(context)),
+                  ),
+                ]),
               ),
             ),
           );

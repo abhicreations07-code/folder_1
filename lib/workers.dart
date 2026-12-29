@@ -655,6 +655,7 @@ class _WorkersPageState extends State<WorkersPage> {
                 ),
               ),
             ]),
+            const Padding(padding: EdgeInsets.only(top: 12), child: AttendanceCard()),
             ListenableBuilder(
               listenable: cloud,
               builder: (_, __) => cloud.waiting.isEmpty

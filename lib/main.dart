@@ -287,6 +287,7 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
+    AutoLock.i.opened.addListener(_today);
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Color(0xFF0F2A78),
       statusBarIconBrightness: Brightness.light,
@@ -304,6 +305,7 @@ class _ShellState extends State<Shell> {
           reminded = true;
           welcomePopup(context);
         }
+        _today();
         Notify.init();
         Timer.periodic(const Duration(seconds: 20), (_) => _checkTime());
       }
@@ -312,6 +314,35 @@ class _ShellState extends State<Shell> {
   }
 
   void go(int i) => setState(() => tab = i);
+
+  bool _asking = false;
+
+  /// Right after the login: what waits for the owner (his attendance, new staff) comes on one page of its own.
+  /// Only from the resting home page, so nothing jumps in front of somebody who is already working.
+  Future<void> _today() async {
+    if (_asking || !cloud.owner) return;
+    _asking = true;
+    try {
+      for (var i = 0, free = 0; i < 300 && free < 40; i++) {
+        await Future.delayed(const Duration(milliseconds: 200));
+        if (!mounted || !cloud.owner || tab != 0) return;
+        if (ModalRoute.of(context)?.isCurrent != true) continue; // the morning greeting is still open
+        free++;
+        if (cloud.knowsDays && TodayPage.any) {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const TodayPage()));
+          return;
+        }
+      }
+    } finally {
+      _asking = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    AutoLock.i.opened.removeListener(_today);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

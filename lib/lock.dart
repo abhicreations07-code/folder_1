@@ -22,6 +22,7 @@ class AutoLock with WidgetsBindingObserver {
   static String words(int m) => m == 0 ? 'Never' : m == 60 ? '1 hour' : '$m minutes';
 
   int mins = 30;
+  final opened = ValueNotifier(0); // counts how often the lock was opened
   bool shut = false; // the lock is in front now
 
   String get _me => cloud.owner ? 'owner' : '${cloud.id}';
@@ -74,6 +75,7 @@ class AutoLock with WidgetsBindingObserver {
     await nav.push(PageRouteBuilder(pageBuilder: (_, __, ___) => const LockPage(), transitionDuration: Duration.zero));
     shut = false;
     await sp.remove('lock_left');
+    opened.value++;
   }
 }
 

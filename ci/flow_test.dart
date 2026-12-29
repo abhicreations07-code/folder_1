@@ -940,11 +940,11 @@ void main() {
     cloud.role = 'staff';
     final td = DateTime.now().toIso8601String().substring(0, 10);
     cloud.fake = (p, b) async => p.startsWith('/me')
-        ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'printer': false,
+        ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'printer': true,
            'days': {td: {'in': now - 3300000, 'out': now}}, 'money': {'id': 'w', 'name': 'Mani', 'role': 'Operator', 'salary': 0, 'att': {}, 'times': {}, 'tx': []}}
         : p == '/trip' ? {'now': now, 'trips': [], 'shop': null} : {};
     await show(const StaffHome(), 'q1_staff');
-    cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'days': {}, 'money': null} : {'now': now};
+    cloud.fake = (p, b) async => p.startsWith('/me') ? {'id': '101', 'name': 'Mani', 'role': 'Operator', 'email': 'a@example.com', 'status': 'ok', 'today': td, 'now': now, 'printer': true, 'days': {}, 'money': {'id': 'w', 'name': 'Mani', 'role': 'Operator', 'salary': 15500, 'att': {}, 'times': {}, 'tx': []}} : {'now': now};
     await show(const StaffHome(), 'q2_att');
     if (!isSunday(td)) expect(find.text('Attendance'), findsWidgets);
     cloud.role = 'owner';
@@ -976,16 +976,22 @@ void main() {
     await tapT(t, 'go');
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'r2_sheet');
-    cloud.members = [Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'})];
+    cloud.members = [
+      Member({'id': '104', 'name': 'Suresh', 'role': 'Operator', 'phone': '9000000001', 'email': 'suresh@example.com', 'status': 'pending'}),
+      Member({'id': '105', 'name': 'Ravi', 'role': 'Helper', 'phone': '9000000002', 'email': 'ravi@example.com', 'status': 'pending'}),
+    ];
     cloud.ownerDays = {};
     cloud.knowsDays = true;
     await show(Scaffold(body: HomeTab(goTab: (_) {})), 'n7_home');
+    expect(find.text('Approve'), findsNothing); // the home page stays clean
+    await show(const TodayPage(), 'n8_today');
+    expect(find.text('Approvals (2)'), findsOneWidget);
     if (!isSunday(td)) expect(find.text('Attendance'), findsOneWidget);
     cloud.ownerDone({'in': 1, 'out': 2});
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Attendance'), findsNothing);
-    expect(find.text('Approve'), findsOneWidget);
     cloud.members = [];
+    expect(TodayPage.any, false);
     final od = Worker(id: 'od', name: 'Suresh', role: 'Operator', salary: 15500, from: td, tx: [WTx(td, 'adv', 500, 'Advance')]), mth = td.substring(0, 7);
     final was = od.month(mth).left;
     od.tx.add(WTx(td, 'od', 600, 'Extra OD'));

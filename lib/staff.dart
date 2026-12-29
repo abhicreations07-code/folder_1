@@ -1397,17 +1397,26 @@ Future<void> ownerOut(BuildContext context) async {
   }
 }
 
-/// On the owner's home page while his own attendance is open: in the morning, and again from four in the evening.
+/// For the owner while his own attendance is open: in the morning, and again from four in the evening.
 class AttendanceCard extends StatelessWidget {
   const AttendanceCard({super.key});
+
+  static Map get _day => cloud.ownerDays[todayStr()] ?? const {};
+
+  /// Is there something to give now? Never on a Sunday, and not before the server was asked.
+  static bool get open =>
+      cloud.owner &&
+      cloud.knowsDays &&
+      !isSunday(todayStr()) &&
+      _day['out'] == null &&
+      (_day['in'] == null || DateTime.now().hour >= 16);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: cloud,
         builder: (_, __) {
-          final d = todayStr(), o = cloud.ownerDays[d] ?? const {}, morning = o['in'] == null;
-          if (!cloud.owner || !cloud.knowsDays || isSunday(d) || o['out'] != null || (!morning && DateTime.now().hour < 16)) {
-            return const SizedBox.shrink();
-          }
+          if (!open) return const SizedBox.shrink();
+          final morning = _day['in'] == null;
           return Container(
             margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
