@@ -152,6 +152,8 @@ jobs:
           for i in 1 2 3 4 5; do
             timeout 60 gh release view "$T" >/dev/null 2>&1 || timeout 60 gh release create "$T" --target "${{ github.sha }}" --latest=false \
               --title "Maniraj Flex build ${{ github.run_number }}" --notes "Download Maniraj.apk below and install on your phone. It works on every phone." || true
+            # also under a name with its number, so that an older download is not opened by mistake
+            cp -f Maniraj.apk "Maniraj-${{ github.run_number }}.apk"; timeout 120 gh release upload "$T" "Maniraj-${{ github.run_number }}.apk" --clobber || true
             timeout 120 gh release upload "$T" Maniraj.apk --clobber || true
             n=$(timeout 60 gh release view "$T" --json assets --jq '[.assets[]|select(.name=="Maniraj.apk" and .state=="uploaded")]|length' || echo 0)
             [ "$n" = 1 ] && exit 0
