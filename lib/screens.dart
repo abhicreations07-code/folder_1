@@ -50,22 +50,6 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   String mv = todayStr().substring(0, 7);
   final _sc = ScrollController();
-  final _fresh = GlobalKey<RefreshIndicatorState>();
-  bool _far = false; // pulled down enough to refresh when the finger goes up
-
-  bool _pulled(ScrollNotification n) {
-    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
-    if (n is ScrollUpdateNotification && n.dragDetails != null) {
-      final f = n.metrics.pixels < -34;
-      if (f && !_far) HapticFeedback.selectionClick();
-      _far = f;
-    } else if (_far && (n is ScrollEndNotification || (n is ScrollUpdateNotification && n.dragDetails == null))) {
-      _far = false;
-      _fresh.currentState?.show();
-    }
-    return false;
-  }
-
   @override
   void dispose() {
     _sc.dispose();
@@ -185,21 +169,21 @@ class _HomeTabState extends State<HomeTab> {
                 ]),
                 ])),
               );
-    return NotificationListener<ScrollNotification>(
-      onNotification: _pulled,
+    // At both ends the whole screen gives a little under the finger, like Android's own lists, and settles back.
+    // It stands outside the refresh circle, which would otherwise hold the page still.
+    return StretchingOverscrollIndicator(
+      axisDirection: AxisDirection.down,
       child: ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
       child: RefreshIndicator(
-      key: _fresh,
       color: C.nv,
       backgroundColor: Colors.white,
       strokeWidth: 2.4,
       edgeOffset: 70, // over the white under the name row
       displacement: 26,
-      notificationPredicate: (_) => false, // started by [_pulled]
       onRefresh: () => refreshAll(context),
       child: Stack(clipBehavior: Clip.none, children: [
-      CustomScrollView(controller: _sc, physics: const SoftEnds(parent: AlwaysScrollableScrollPhysics()), slivers: [
+      CustomScrollView(controller: _sc, physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()), slivers: [
       // The name row stays; everything else goes up under it and is cut off straight.
       if (widget.header != null)
         PinnedHeaderSliver(

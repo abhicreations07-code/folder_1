@@ -751,7 +751,7 @@ void main() {
       if (i == 40) await shot(t, 'h3_spin');
     }
     debugPrint('SWING ${path.join(' ')}');
-    expect(y1 - y0, inInclusiveRange(30, 64));
+    expect(y1 - y0, inInclusiveRange(2, 64)); // a little, not far
     for (var i = 0; i < 40; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
