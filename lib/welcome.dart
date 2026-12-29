@@ -213,9 +213,11 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Hi Maniraj, welcome!',
-                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colors.white)),
-                    const SizedBox(height: 3),
+                    const Text('Hi Maniraj',
+                        style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
+                    const Text('Welcome',
+                        style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
+                    const SizedBox(height: 5),
                     const Text('FLEX & OFFSET',
                         style: TextStyle(
                             fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDCE6FF), letterSpacing: 3)),
