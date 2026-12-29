@@ -53,6 +53,8 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   String mv = todayStr().substring(0, 7);
   final _sc = ScrollController();
+  /// 0: the page is at its top; 1: it has gone up under the name row.
+  double get _up => _sc.hasClients ? ((_sc.offset - 36) / 16).clamp(0.0, 1.0) : 0;
   @override
   void dispose() {
     _sc.dispose();
@@ -189,18 +191,22 @@ class _HomeTabState extends State<HomeTab> {
         child: ClipRect(
           child: Stack(fit: StackFit.expand, children: [
       // stands still behind the page, down to the middle of the white box
-      const Positioned(
+      Positioned(
         left: 0,
         right: 0,
         top: -1,
         height: 150,
-        child: DecoratedBox(
+        child: AnimatedBuilder(
+          animation: _sc,
+          builder: (_, child) => Opacity(opacity: 1 - _up, child: child),
+          child: const DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [homeBlue2, Color(0xFF051238), Color(0xFF051238)],
                     stops: [0, .5, 1]))),
+        ),
       ),
       StretchingOverscrollIndicator(
       axisDirection: AxisDirection.down,
@@ -306,7 +312,7 @@ class _HomeTabState extends State<HomeTab> {
         child: IgnorePointer(
           child: AnimatedBuilder(
             animation: _sc,
-            builder: (_, child) => Opacity(opacity: _sc.hasClients ? ((_sc.offset - 36) / 24).clamp(0.0, 1.0) : 0, child: child),
+            builder: (_, child) => Opacity(opacity: _up, child: child),
             child: const DecoratedBox(
                 decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 7, offset: Offset(0, 3))])),
           ),
