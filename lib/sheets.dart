@@ -22,18 +22,28 @@ Future<void> openEditor(BuildContext context, {Bill? bill, bool view = false}) a
   ));
 }
 
-class BillRow extends StatelessWidget {
+class BillRow extends StatefulWidget {
   final Bill b;
   final bool due;
   final VoidCallback? onTap;
   final bool flat, commas;
   const BillRow(this.b, {super.key, this.due = false, this.onTap, this.flat = false, this.commas = false});
   @override
+  State<BillRow> createState() => _BillRowState();
+}
+
+const _thin = BorderSide(color: Color(0xFFCBD5E6)); // the line between the parts of a bill
+
+class _BillRowState extends State<BillRow> {
+  bool open = false; // the arrow shows the work and the money
+
+  @override
   Widget build(BuildContext context) {
+    final b = widget.b, due = widget.due, onTap = widget.onTap, flat = widget.flat, commas = widget.commas;
     final amt = commas ? inrC : inr0;
     final t = b.t;
     final today = todayStr();
-    Widget chip;
+    Widget? chip; // when the balance comes, on the Due page
     if (due) {
       final isLate = b.promise.isNotEmpty && b.promise.compareTo(today) < 0;
       chip = b.promise.isEmpty
@@ -41,24 +51,29 @@ class BillRow extends StatelessWidget {
           : isLate
               ? Chip2.overdue('Overdue · ${nice(b.promise)}')
               : Chip2.prom('Will pay ${nice(b.promise)}');
-    } else {
-      chip = b.done ? Chip2.paid('Completed') : Chip2.pend('Pending work');
     }
-    final body = Row(children: [
+    final body = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(b.cName.isEmpty ? 'No name' : b.cName,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-          const SizedBox(height: 3),
+          // a small person before the name; the lines below begin right under it
+          Row(children: [
+            Image.asset('assets/img/nav_user.png', width: 16, height: 16, color: C.nv, filterQuality: FilterQuality.medium),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(b.cName.isEmpty ? 'No name' : b.cName,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5, letterSpacing: -.2, color: C.ink)),
+            ),
+          ]),
+          // each line has a look of its own: the name strong, the number blue, the date light
+          const SizedBox(height: 5),
           Text('Bill No : ${b.billNo}',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: C.ink)),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.v)),
           if (b.billDate.isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text('Date : ${longDate(b.billDate)}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: C.ink)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: C.ink)),
           ],
-          const SizedBox(height: 2),
-          chip,
+          if (chip != null) ...[const SizedBox(height: 2), chip],
         ]),
       ),
       const SizedBox(width: 8),
@@ -70,7 +85,78 @@ class BillRow extends StatelessWidget {
         else
           (t.bal > 0 ? Chip2.due('Due ${amt(t.bal)}') : Chip2.paid('Paid')),
       ]),
+      const SizedBox(width: 4),
+      // opens and closes this one
+      Semantics(
+        button: true,
+        label: open ? 'Close' : 'Details',
+        child: InkResponse(
+          key: ValueKey('open ${b.id}'),
+          radius: 24,
+          onTap: () => setState(() => open = !open),
+          child: SizedBox(
+            width: 32,
+            height: 40,
+            child: AnimatedRotation(
+                turns: open ? .5 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: const Icon(Icons.keyboard_arrow_down_rounded, size: 29, color: C.nv)),
+          ),
+        ),
+      ),
     ]);
+    Widget line(String l, String v, Color c, [String day = '']) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(children: [
+            // the signs and the amounts stand exactly under each other
+            SizedBox(width: 72, child: Text(l, style: const TextStyle(fontSize: 14, color: C.ink))),
+            const SizedBox(width: 16, child: Text(':', style: TextStyle(fontSize: 14, color: C.ink))),
+            Expanded(
+                child: Text(v,
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c, fontFeatures: const [FontFeature.tabularFigures()]))),
+            if (day.isNotEmpty) Text(day, style: const TextStyle(fontSize: 13, color: C.ink)),
+          ]),
+        );
+    Widget btn(IconData ic, String l, Color c, bool full, VoidCallback f) => Expanded(
+          child: SizedBox(
+            height: 42,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                  backgroundColor: full ? c : Colors.white,
+                  foregroundColor: full ? Colors.white : c,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  side: BorderSide(color: full ? c : const Color(0xFFCBD5E6)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              onPressed: f,
+              icon: Icon(ic, size: 18),
+              label: FittedBox(child: Text(l, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+            ),
+          ),
+        );
+    const red = Color(0xFFB91C1C);
+    final isLate = b.promise.isNotEmpty && b.promise.compareTo(today) < 0;
+    final inside = Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 8, bottom: 3),
+      decoration: const BoxDecoration(border: Border(top: _thin)),
+      child: Column(children: [
+        line('Work', b.done ? 'Completed' : 'Pending', b.done ? C.ok : const Color(0xFF8A5A00)),
+        line('Total', amt(t.grand), C.ink),
+        line('Advance', amt(numOf(b.adv)), numOf(b.adv) > 0 ? C.ok : C.ink, numOf(b.adv) > 0 ? nice(b.billDate) : ''),
+        // every amount that was given in between, with its day
+        for (final p in b.pays) line('Paid', amt(p.a), C.ok, nice(p.d)),
+        line('Balance', amt(t.bal > 0 ? t.bal : 0), t.bal > 0 ? red : C.ok,
+            t.bal <= 0 ? 'Fully paid' : b.promise.isEmpty ? '' : '${nice(b.promise)}${isLate ? ' (late)' : ''}'),
+        const SizedBox(height: 8),
+        Row(children: [
+          if (t.bal > 0) ...[
+            btn(Icons.add_rounded, 'Add payment', const Color(0xFF163A9E), true, () => paySheet(context, b)),
+            const SizedBox(width: 9),
+          ],
+          btn(Icons.edit_outlined, 'Edit', C.nv, false, () => openEditor(context, bill: b)),
+        ]),
+      ]),
+    );
     // the number calls, and the bill opens as it is printed; the rest of the box still shows the details
     Widget act(IconData ic, String l, Color c, Color bg, VoidCallback f) => Material(
           color: bg,
@@ -94,8 +180,10 @@ class BillRow extends StatelessWidget {
           ),
         );
     final phone = b.cPhone.trim();
-    final more = Padding(
-      padding: const EdgeInsets.only(top: 10),
+    final more = Container(
+      margin: const EdgeInsets.only(top: 11),
+      padding: const EdgeInsets.only(top: 11),
+      decoration: const BoxDecoration(border: Border(top: _thin)),
       child: Row(children: [
         Expanded(
           child: phone.isEmpty
@@ -108,10 +196,10 @@ class BillRow extends StatelessWidget {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       // the round green call button
                       Container(
-                        width: 36,
-                        height: 36,
+                        width: 30,
+                        height: 30,
                         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
-                        child: const Icon(Icons.call_outlined, size: 19, color: Colors.white),
+                        child: const Icon(Icons.call_outlined, size: 16, color: Colors.white),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
@@ -125,7 +213,7 @@ class BillRow extends StatelessWidget {
                   )),
         ),
         const SizedBox(width: 8),
-        act(Icons.receipt_long_outlined, 'View bill', C.nv, const Color(0xFFEEF3FF), () => openEditor(context, bill: b, view: true)),
+        act(Icons.receipt_long_outlined, 'View bill', C.nv, const Color(0xFFE6EEFF), () => openEditor(context, bill: b, view: true)),
       ]),
     );
     return Material(
@@ -139,12 +227,12 @@ class BillRow extends StatelessWidget {
           decoration: flat ? null : cardDeco(16).copyWith(color: Colors.transparent),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             body,
-            // a part was given: both days are seen here, and a tap changes them
-            if (t.bal > 0 && (t.paid > 0 || b.promise.isNotEmpty))
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => paySheet(context, b), child: PayDates(b, commas: commas)),
-              ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: open ? inside : const SizedBox(width: double.infinity),
+            ),
             more,
           ]),
         ),

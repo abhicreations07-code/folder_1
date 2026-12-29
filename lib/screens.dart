@@ -127,7 +127,7 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                           // deep green and red, easy to read on white
                           for (final (dot, words) in [
-                            (const Color(0xFF15803D), 'Received: ${inrC(rec)}'),
+                            (const Color(0xFF116631), 'Received: ${inrC(rec)}'),
                             (const Color(0xFFC81E1E), 'Due: ${inrC(bal)}'),
                           ])
                             Padding(
@@ -163,7 +163,7 @@ class _HomeTabState extends State<HomeTab> {
                             padding: const EdgeInsets.all(16),
                             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text('${(pc * 100).round()}%',
-                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w800, color: C.ink)),
+                                  style: const TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFF116631))),
                               const Text('collected', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
                             ])),
                           ),
@@ -260,13 +260,15 @@ class _HomeTabState extends State<HomeTab> {
                 dot: broken,
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
         ]),
-        const SecTitle('Shop Manage'),
+        const SecTitle('Shop Manage', top: 12),
         const ManageBoxes(),
         SecTitle('Recent Bills',
             trailing: TextButton(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(60, 30)),
+                // no taller than the heading, so that the box below stands as near as under Shop Manage
+                style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero, minimumSize: const Size(60, 23), tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact),
                 onPressed: () => widget.goTab(1),
-                child: const Text('See all'))),
+                child: const Text('See all', style: TextStyle(height: 1.2)))),
         if (recent.isNotEmpty)
           for (final b in recent)
             Padding(
@@ -2193,8 +2195,9 @@ class _ManageBoxesState extends State<ManageBoxes> {
                           const SizedBox(height: 14),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(v, style: const TextStyle(fontSize: 23, height: 1.15, fontWeight: FontWeight.w600, letterSpacing: -.4, color: Colors.white))),
-                          Text(l, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xF2FFFFFF))),
+                              child: Text(v, style: const TextStyle(fontSize: 20.7, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Colors.white))),
+                          const SizedBox(height: 1),
+                          Text(l, style: const TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w400, color: Color(0xF2FFFFFF))),
                         ]),
                       ),
                     ),
