@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +79,11 @@ class Cloud extends ChangeNotifier {
     name = sp.getString('cloud_name');
     lateAt = sp.getInt('late_at') ?? 570;
     noLogin = sp.getBool('no_login') ?? false;
+    if (kIsWeb) {
+      // a computer is used by many: the website asks for the login every time it is opened
+      role = token = id = name = null;
+      noLogin = false;
+    }
     try {
       _devs = (jsonDecode(sp.getString('cloud_devs') ?? '{}') as Map).cast<String, String>();
     } catch (_) {}
@@ -139,8 +145,31 @@ class Cloud extends ChangeNotifier {
 
   Map<String, String> get authHeader => {'authorization': 'Bearer ${token ?? ''}'};
 
+  /// The same from a computer browser. The website stands on the shop's own server, so the address is the same one.
+  Future<Uint8List> _browser(String method, String path, Object? body, String? token) async {
+    http.Response rs;
+    try {
+      final rq = http.Request(method, Uri.parse('$kCloud$path'));
+      if (token != null) rq.headers['authorization'] = 'Bearer $token';
+      if (body != null) {
+        rq.headers['content-type'] = 'application/json';
+        rq.bodyBytes = utf8.encode(jsonEncode(body));
+      }
+      rs = await http.Response.fromStream(await rq.send().timeout(const Duration(seconds: 60)));
+    } catch (_) {
+      throw CloudErr(0, 'No internet. Check and try again.');
+    }
+    if (rs.statusCode == 200) return rs.bodyBytes;
+    var m = 'Server problem. Try again.';
+    try {
+      m = '${(jsonDecode(utf8.decode(rs.bodyBytes)) as Map)['error'] ?? m}';
+    } catch (_) {}
+    throw CloudErr(rs.statusCode, m);
+  }
+
   Future<Uint8List> _raw(String method, String path, [Object? body, String? pass]) async {
     final token = pass ?? this.token;
+    if (kIsWeb) return _browser(method, path, body, token);
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
       final rq = await c.openUrl(method, Uri.parse('$kCloud$path'));

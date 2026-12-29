@@ -1,4 +1,5 @@
 import 'dart:ui' show Color;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -14,6 +15,7 @@ class Notify {
   static bool _ok = false;
 
   static Future<void> init() async {
+    if (kIsWeb) return;
     try {
       tzdata.initializeTimeZones();
       tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));

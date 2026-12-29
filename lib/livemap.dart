@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -32,6 +34,14 @@ String _mins(int ms) {
 }
 
 Future<dynamic> _web(String url) async {
+  if (kIsWeb) {
+    try {
+      final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
+      return r.statusCode == 200 ? jsonDecode(utf8.decode(r.bodyBytes)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
   final c = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   c.userAgent = 'ManirajFlexApp/2.0 (+https://github.com/abhicreations07-code/folder_1)';
   try {
@@ -66,6 +76,7 @@ Place? placeIn(String t) {
 
 /// The short link that WhatsApp and Google Maps give is followed to the long one with the numbers.
 Future<Place?> placeOfLink(String url) async {
+  if (kIsWeb) return placeIn(Uri.decodeFull(url)); // a browser may not follow the short links
   final c = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     var u = Uri.parse(url);

@@ -190,7 +190,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         color: Colors.transparent,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 18),
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .82),
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .82, maxWidth: 480),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(26),

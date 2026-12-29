@@ -10,6 +10,10 @@ SETUP_HASH = "cf59ef6f8431798a7b7ed9423571ac8786a88eb3e2fc9042185eec598b05e5f9"
 # the shop's Google sign-in (the same Google project as his other app)
 GOOGLE_CLIENT_ID = "1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com"
 
+# the website for a computer: the app itself, built into public/ by the deploy (see ci/web.sh). Everything else goes to the worker.
+[assets]
+directory = "./public"
+
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "maniraj"

@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi' show Abi;
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'abi_io.dart' if (dart.library.js_interop) 'abi_web.dart';
 import 'avatar.dart';
 import 'billfile.dart';
 import 'ui.dart';
@@ -32,7 +33,7 @@ class Updater with WidgetsBindingObserver {
   bool get ready => kBuild > 0 && build > kBuild;
 
   void start() {
-    if (kBuild == 0) return;
+    if (kBuild == 0 || kIsWeb) return; // the website is always the newest
     WidgetsBinding.instance.addObserver(this);
     _look();
   }
@@ -114,7 +115,7 @@ class Updater with WidgetsBindingObserver {
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     final out = part.openWrite();
     try {
-      final r = await (await c.getUrl(Uri.parse(Abi.current() == Abi.androidArm ? _old : _apk))).close();
+      final r = await (await c.getUrl(Uri.parse(oldPhone ? _old : _apk))).close();
       if (r.statusCode != 200) throw 'status ${r.statusCode}';
       var got = 0;
       await for (final x in r.timeout(const Duration(seconds: 40))) {

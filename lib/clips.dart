@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
@@ -50,6 +51,7 @@ Future<Directory> _dir() async {
 }
 
 Future<File?> clipFile(String key) async {
+  if (kIsWeb) return null;
   final d = await _dir();
   for (final f in d.listSync().whereType<File>()) {
     final n = f.uri.pathSegments.last;

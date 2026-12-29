@@ -4,3 +4,5 @@ android/
 ios/
 .flutter-plugins*
 pubspec.lock
+cloud/public/
+web/

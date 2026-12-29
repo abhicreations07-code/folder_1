@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -1364,6 +1366,10 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _backup() async {
+    if (kIsWeb) {
+      return XFile.fromData(utf8.encode(st.exportJson()), mimeType: 'application/json', name: 'Maniraj-backup-${todayStr()}.json')
+          .saveTo('Maniraj-backup-${todayStr()}.json');
+    }
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/Maniraj-backup-${todayStr()}.json');
     await f.writeAsString(st.exportJson());
