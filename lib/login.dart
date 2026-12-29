@@ -675,7 +675,8 @@ class _OwnerPageState extends State<OwnerPage> {
         SquareScan(shots, busy ? null : _face, title: widget.forgot ? 'Owner face' : 'Face registration'),
         if (busy) const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator(color: C.nv))),
         if (err != null) ErrLine(err!),
-        const SizedBox(height: 8),
+        const HowTo(faceSteps),
+        const SizedBox(height: 4),
         if (made)
           _word('Later', () => registered(context, 'Registration successful'))
         else
@@ -695,8 +696,43 @@ class _OwnerPageState extends State<OwnerPage> {
       BigBtn('Next: face', busy: busy, onTap: _mail),
       const SizedBox(height: 6),
       _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+      const SizedBox(height: 10),
+      const HowTo(['Type your email', 'Choose a password, 6 letters or more', 'Type the same password again', 'Tap Next: face']),
     ]);
   }
+}
+
+const faceSteps = ['Stand in good light', 'Take off cap and sunglasses', 'Look straight at the camera', 'Blink your eyes and hold still, 6 seconds'];
+
+/// What to do on this page, step by step.
+class HowTo extends StatelessWidget {
+  final List<String> steps;
+  const HowTo(this.steps, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        decoration: softBox(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('How to do it', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: C.ink)),
+          const SizedBox(height: 10),
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: Color(0xFFE8EEFB), shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
+                ),
+                const SizedBox(width: 11),
+                Expanded(child: Text(steps[i], style: const TextStyle(fontSize: 14.5, height: 1.3, color: C.ink))),
+              ]),
+            ),
+        ]),
+      );
 }
 
 /// Face registration: a large square, like the one of the attendance.
@@ -916,6 +952,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
       ? _FormPage(staff: true, plain: true, title: 'Staff sign up', children: [
           SquareScan(shots, busy ? null : _face),
           if (err != null) ErrLine(err!),
+          const HowTo(faceSteps),
           const SizedBox(height: 14),
           if (shots != null) BigBtn('Send to owner', busy: busy, onTap: _go),
           _word('Back to details', () => setState(() {
@@ -932,11 +969,10 @@ class _CreateIdPageState extends State<CreateIdPage> {
         if (err != null) ErrLine(err!),
         const SizedBox(height: 18),
         BigBtn('Next: face', busy: busy, onTap: _go),
-        const SizedBox(height: 13),
-        const Text('The owner checks and approves. After that, sign in with this email and password.',
-            textAlign: TextAlign.center, style: _noteStyle),
         const SizedBox(height: 4),
         _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
+        const SizedBox(height: 10),
+        const HowTo(['Fill your name, mobile and email', 'Choose a password, 6 letters or more', 'Tap Next: face and scan your face', 'The owner approves, then sign in']),
       ]);
 }
 

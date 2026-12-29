@@ -423,7 +423,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       ..reset();
     // one picture in every round, so that the last ones are calm and clear
     if (!shut) _best(f, face, mk);
-    if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell('Scanning', p());
+    if (held.elapsedMilliseconds < _long * (step + 1) / 3 - 150) return _tell(_guide, p());
     if (_bestPhoto == null && held.elapsedMilliseconds < _long * (step + 1) / 3 + 900) return _tell('Open your eyes', p());
     if (_bestPhoto == null) _best(f, face, mk); // spectacles can make open eyes look closed
     final e = _bestEmb!, photo = _bestPhoto!;
@@ -452,8 +452,11 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
       _finish();
       return;
     }
-    _tell('Scanning', p());
+    _tell(_guide, p());
   }
+
+  /// What to do now, in each of the three rounds of a registration.
+  String get _guide => const ['Look straight', 'Blink your eyes', 'Hold still'][min(step, 2)];
 
   final _score = <double>[];
   double openMost = 0, openLeast = 1, yawMin = 90, yawMax = -90;
