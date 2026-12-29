@@ -241,26 +241,33 @@ class _HomeTabState extends State<HomeTab> {
               onPrev: () => _shift(-1),
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
-        MonthBoxes([
-            _Tile(Icons.receipt_long_outlined, 'All Bills', 'Bills of the month', '${ms.length}', const Color(0xFFE6F7FB),
+        GridView(
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 128),
+          children: [
+            _Tile(Icons.receipt_long_outlined, 'All Bills', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All Bills', monthName, ms)),
-            _Tile(Icons.local_shipping_outlined, 'Delivered', 'Work given', '${mDone.length}', const Color(0xFFFFF4D6),
+            _Tile(Icons.local_shipping_outlined, 'Delivered', '${mDone.length}', const Color(0xFFFFF4D6),
                 const Color(0xFFA16207), onTap: () => monthBillsSheet(context, 'Delivered', monthName, mDone)),
-            _Tile(Icons.handyman_outlined, 'Pending', 'Work to do', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
+            _Tile(Icons.handyman_outlined, 'Pending', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
                 dot: urgent, onTap: () => workSheet(context, month: mv, name: monthName)),
-            _Tile(Icons.groups_outlined, 'Customers', 'Names, numbers', '$mCust', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
+            _Tile(Icons.groups_outlined, 'Customers', '$mCust', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
                 onTap: () => customersSheet(context, month: mv, name: monthName)),
-            _Tile(Icons.payments_outlined, 'Collected', 'Money received', inrC(rec), const Color(0xFFE6F6EC), C.ok,
+            _Tile(Icons.payments_outlined, 'Collected', inrC(rec), const Color(0xFFE6F6EC), C.ok,
                 valColor: C.ok,
                 onTap: () => monthBillsSheet(
                     context, 'Collected', monthName, ms.where((b) => b.t.paid > 0).toList(), money: 'paid')),
-            _Tile(Icons.currency_rupee_rounded, 'Balance', 'Money to get', inrC(bal), const Color(0xFFFDE8E8),
+            _Tile(Icons.currency_rupee_rounded, 'Balance', inrC(bal), const Color(0xFFFDE8E8),
                 const Color(0xFFB91C1C),
                 valColor: const Color(0xFFB91C1C),
                 dot: broken,
                 onTap: () => monthBillsSheet(context, 'Balance', monthName, mDue, money: 'bal')),
-        ]),
-        const SecTitle('Shop Manage', top: 12),
+          ],
+        ),
+        const SecTitle('Shop Manage', top: 20),
         const ManageBoxes(),
         SecTitle('Recent Bills',
             trailing: TextButton(
@@ -641,48 +648,42 @@ class _BoardPainter extends CustomPainter {
 
 class _Tile extends StatelessWidget {
   final IconData ic;
-  final String label, sub, value;
+  final String label, value;
   final Color bg, fg;
   final Color? valColor;
   final bool dot;
   final VoidCallback onTap;
-  const _Tile(this.ic, this.label, this.sub, this.value, this.bg, this.fg,
+  const _Tile(this.ic, this.label, this.value, this.bg, this.fg,
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: cardDeco(16),
+        decoration: cardDeco(15),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(15),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 14, 20),
+              padding: const EdgeInsets.fromLTRB(13, 13, 11, 19),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(
-                    width: 62,
-                    height: 62,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
-                    child: Icon(ic, color: fg, size: 33),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(ic, color: fg, size: 20),
                   ),
-                  const SizedBox(height: 15),
-                  FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          style: const TextStyle(fontSize: 19, height: 1.2, letterSpacing: -.3, color: C.ink, fontWeight: FontWeight.w600))),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(sub, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400, color: C.ink))),
                   const Spacer(),
-                  Container(height: 2, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2))),
-                  const SizedBox(height: 13),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: C.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(value,
-                        style: TextStyle(fontSize: 25, height: 1.15, letterSpacing: -.4, fontWeight: FontWeight.w600, color: valColor ?? fg)),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: valColor ?? fg)),
                   ),
                 ]),
                 if (dot)
@@ -690,7 +691,7 @@ class _Tile extends StatelessWidget {
                       right: 0,
                       top: 0,
                       child: Container(
-                          width: 10, height: 10, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
+                          width: 8, height: 8, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
               ]),
             ),
           ),
@@ -2084,35 +2085,6 @@ class _WorkersCardState extends State<_WorkersCard> {
 
 
 /* ---------------- MANAGE: STAFF + BUSINESS ---------------- */
-/// The boxes of the month: as big as the ones of Shop Manage, in one row to swipe.
-class MonthBoxes extends StatelessWidget {
-  final List<Widget> l;
-  const MonthBoxes(this.l, {super.key});
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        const gap = 7.0, side = 16.0;
-        final full = c.maxWidth + side * 2, w = min(230.0, (full - side - gap * 2 - 33) / 2);
-        return SizedBox(
-          height: w / .7 + 18,
-          child: OverflowBox(
-            minWidth: full,
-            maxWidth: full,
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(side, 0, side, 18),
-                itemCount: l.length,
-                separatorBuilder: (_, __) => const SizedBox(width: gap),
-                itemBuilder: (_, i) => SizedBox(width: w, child: l[i]),
-              ),
-            ),
-          ),
-        );
-      });
-}
-
 class ManageBoxes extends StatefulWidget {
   const ManageBoxes({super.key});
   @override
