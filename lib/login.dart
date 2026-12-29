@@ -174,7 +174,7 @@ class HelloPage extends StatefulWidget {
 
 class _HelloPageState extends State<HelloPage> {
   bool busy = false;
-  bool noOwner = false;
+  bool get noOwner => cloud.noOwner.value && cloud.role != 'staff';
   String? as; // who registers: Owner or Staff
 
   @override
@@ -182,15 +182,17 @@ class _HelloPageState extends State<HelloPage> {
     super.initState();
     AutoLock.i.shut = true; // nothing is open yet, so there is nothing to lock
     // the owner's registration shows only while the shop has no owner, and never on a staff member's phone
-    if (!kIsWeb && cloud.role != 'staff') {
-      cloud.api('GET', '/open').then((r) {
-        if (mounted) setState(() => noOwner = r['owner'] == false);
-      }, onError: (_) {});
-    }
+    cloud.noOwner.addListener(_heard);
+    if (!kIsWeb && cloud.role != 'staff') cloud.askOpen();
+  }
+
+  void _heard() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    cloud.noOwner.removeListener(_heard);
     AutoLock.i.shut = false;
     super.dispose();
   }
@@ -313,8 +315,6 @@ class _HelloPageState extends State<HelloPage> {
         ),
       );
 
-  static const _line = OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide(color: Color(0xFFD5DEEC), width: 1.2));
-
   /// Registration: who it is from the list, then Register. The owner is in the list only while the shop has none.
   Widget _panel() {
     final all = [if (noOwner || cloud.owner) 'Owner', 'Staff'];
@@ -331,26 +331,46 @@ class _HelloPageState extends State<HelloPage> {
           Expanded(
             child: SizedBox(
               height: 54,
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(all.length),
-                value: as,
-                isExpanded: true,
-                hint: const Text('Who are you?', style: TextStyle(fontSize: 15, color: Color(0xFF526077))),
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
-                borderRadius: BorderRadius.circular(16),
-                dropdownColor: Colors.white,
-                decoration: const InputDecoration(
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    border: _line,
-                    enabledBorder: _line,
-                    focusedBorder: _line),
-                items: [
-                  for (final t in all)
-                    DropdownMenuItem(value: t, child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
-                ],
-                onChanged: busy ? null : (v) => setState(() => as = v),
+              // the list opens right under the box, never over it
+              child: LayoutBuilder(
+                builder: (_, bx) => PopupMenuButton<String>(
+                  enabled: !busy,
+                  tooltip: '',
+                  position: PopupMenuPosition.under,
+                  offset: const Offset(0, 6),
+                  color: Colors.white,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 10,
+                  shadowColor: const Color(0x550B2A6B),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  constraints: BoxConstraints(minWidth: bx.maxWidth, maxWidth: bx.maxWidth),
+                  onSelected: (v) => setState(() => as = v),
+                  itemBuilder: (_) => [
+                    for (final t in all)
+                      PopupMenuItem(
+                        value: t,
+                        height: 50,
+                        child: Row(children: [
+                          Icon(t == 'Owner' ? Icons.storefront_outlined : Icons.badge_outlined, size: 21, color: C.nv),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
+                          if (as == t) const Icon(Icons.check_rounded, size: 20, color: C.v),
+                        ]),
+                      ),
+                  ],
+                  child: Container(
+                    height: 54,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                        color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD5DEEC), width: 1.2)),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(as ?? 'Who are you?',
+                              style: TextStyle(fontSize: as == null ? 15 : 15.5, fontWeight: as == null ? FontWeight.w400 : FontWeight.w500, color: as == null ? const Color(0xFF526077) : C.ink))),
+                      const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
+                    ]),
+                  ),
+                ),
               ),
             ),
           ),
@@ -513,14 +533,23 @@ class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController(), pw = TextEditingController();
   bool busy = false;
   String? err;
-  bool noOwner = false; // a new shop without an owner; otherwise nobody can register as the owner
+  bool get noOwner => cloud.noOwner.value; // a new shop without an owner; otherwise nobody can register as the owner
 
   @override
   void initState() {
     super.initState();
-    cloud.api('GET', '/open').then((r) {
-      if (mounted && r['owner'] == false) setState(() => noOwner = true);
-    }, onError: (_) {});
+    cloud.noOwner.addListener(_heard);
+    cloud.askOpen();
+  }
+
+  void _heard() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    cloud.noOwner.removeListener(_heard);
+    super.dispose();
   }
 
   Future<void> _login() async {
@@ -735,11 +764,7 @@ class BigBtn extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: color == null
-              ? const LinearGradient(
-                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C4AAE), Color(0xFF0B2A6B), Color(0xFF081F55)])
-              : null,
-          color: color,
+          color: color ?? const Color(0xFF163A9E), // one plain blue
           boxShadow: const [BoxShadow(color: Color(0x2E0B2A6B), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: SizedBox(

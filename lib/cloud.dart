@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -72,6 +71,17 @@ class Cloud extends ChangeNotifier {
   List<Member> get waiting => members.where((m) => m.waiting).toList();
   bool get owner => role == 'owner';
 
+  /// The shop has no owner yet: only then the owner's registration is shown. What was heard last is kept,
+  /// so that the choice stands on the page at once.
+  final noOwner = ValueNotifier(false);
+  Future<void> askOpen() async {
+    try {
+      final v = (await api('GET', '/open'))['owner'] == false;
+      noOwner.value = v;
+      await (await SharedPreferences.getInstance()).setBool('no_owner', v);
+    } catch (_) {}
+  }
+
   Future<void> load() async {
     final sp = await SharedPreferences.getInstance();
     if (!sp.containsKey('had_app')) await sp.setBool('had_app', sp.containsKey('openDay'));
@@ -82,6 +92,8 @@ class Cloud extends ChangeNotifier {
     name = sp.getString('cloud_name');
     lateAt = sp.getInt('late_at') ?? 570;
     noLogin = sp.getBool('no_login') ?? false;
+    noOwner.value = sp.getBool('no_owner') ?? false;
+    if (role != 'staff') askOpen(); // asked before any page needs it
     if (kIsWeb) {
       // a computer is used by many: the website asks for the login every time it is opened
       role = token = id = name = null;
@@ -219,8 +231,11 @@ class Cloud extends ChangeNotifier {
 
   // ---- logins ----
   /// The owner registers. When the shop has an owner, the server wants his face and a phone he used before.
-  Future<void> ownerSetup(String email, String pw, [List<double>? emb]) async =>
-      _swap(await api('POST', '/owner/setup', {'email': email, 'password': pw, if (emb != null) ...{'emb': emb, 'devs': devs}}));
+  Future<void> ownerSetup(String email, String pw, [List<double>? emb]) async {
+    await _swap(await api('POST', '/owner/setup', {'email': email, 'password': pw, if (emb != null) ...{'emb': emb, 'devs': devs}}));
+    noOwner.value = false;
+    (await SharedPreferences.getInstance()).setBool('no_owner', false);
+  }
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
   /// Owner or staff: the email says who it is.

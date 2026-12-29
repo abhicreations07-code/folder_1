@@ -589,7 +589,7 @@ class TwoStops extends ScrollPhysics {
 
   @override
   double applyBoundaryConditions(ScrollMetrics position, double value) {
-    final lo = position.minScrollExtent - _far, hi = position.maxScrollExtent + _far;
+    final lo = position.minScrollExtent - 2 * _far, hi = position.maxScrollExtent + 2 * _far;
     return value < lo ? value - lo : value > hi ? value - hi : 0;
   }
 
@@ -604,8 +604,10 @@ class TwoStops extends ScrollPhysics {
                 ? hi
                 : lo;
     if ((position.pixels - to).abs() < t.distance && velocity.abs() < 60) return null;
+    // a hard throw swings no further than a soft one
+    final v = min(1300.0, 340 + 4 * (to - position.pixels).abs());
     return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .62), position.pixels, to, velocity.clamp(-1300.0, 1300.0),
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: .62), position.pixels, to, velocity.clamp(-v, v),
         tolerance: t);
   }
 
