@@ -218,6 +218,7 @@ Future<Uint8List> _second(Map e) async {
   final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
   final items = estItems(e), gst = numOf(e['gst'] ?? '5');
   final sky = PdfColor.fromHex('#DCE8F8'); // light blue head, dark letters
+  final blue = PdfColor.fromHex('#0B2A6B'); // the name on top and the whole amount
   final hair = pw.BorderSide(width: .5, color: _dark); // black and fine
   pw.Widget t(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.Text(s, style: pw.TextStyle(font: bold ? _b : _r, fontSize: size, color: c ?? _ink));
   pw.Widget fit(String s, {bool bold = false, PdfColor? c, double size = 9.7}) => pw.FittedBox(fit: pw.BoxFit.scaleDown, child: t(s, bold: bold, c: c, size: size));
@@ -242,7 +243,7 @@ Future<Uint8List> _second(Map e) async {
         ],
       );
 
-  final head = await _txt(town, _w - 20, size: 23, c: _dark, f: _x, mid: town.length > 28, ls: .4);
+  final head = await _txt(town, _w - 20, size: 23, c: blue, f: _x, mid: town.length > 28, ls: .4);
   final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 12.2, bold: true, ls: .9, mid: true, c: _dark);
   final name = await _txt('${e['name'] ?? ''}'.trim(), _w - 116, size: 10.9, bold: true);
   final rows = <pw.Widget>[];
@@ -328,20 +329,24 @@ Future<Uint8List> _second(Map e) async {
                 ]),
               ),
             ),
-            // no box and no colour: a line over the whole amount, and the amount bold
-            pw.SizedBox(
-              width: 236,
+            // one box from the sub total to the whole amount, as wide as the last four parts of the table
+            pw.Container(
+              width: w[2] + w[3] + w[4] + w[5],
+              decoration: pw.BoxDecoration(border: pw.Border(left: hair, top: hair, right: hair, bottom: hair)),
               child: pw.Column(children: [
                 sum('Sub - Total', _rs(estSub(e))),
-                if (gst > 0) sum('Provision for GST @ ${pct('$gst')}%', _rs(estGst(e))),
-                pw.SizedBox(height: 5),
-                pw.Container(height: 1.1, color: _dark),
-                pw.Padding(
-                  padding: const pw.EdgeInsets.fromLTRB(6, 10, 9, 0),
+                pw.Container(height: .5, color: _dark),
+                if (gst > 0) ...[
+                  sum('Provision for GST @ ${pct('$gst')}%', _rs(estGst(e))),
+                  pw.Container(height: .5, color: _dark),
+                ],
+                pw.Container(
+                  color: sky,
+                  padding: const pw.EdgeInsets.fromLTRB(6, 9, 9, 9),
                   child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-                    t('Total Amount in Rs.', bold: true, size: 11),
+                    t('Total Amount in Rs.', bold: true, c: blue, size: 11),
                     pw.SizedBox(width: 14),
-                    pw.Text(_rs(total), style: pw.TextStyle(font: _x, fontSize: 16, color: _dark)),
+                    pw.Text(_rs(total), style: pw.TextStyle(font: _x, fontSize: 16, color: blue)),
                   ]),
                 ),
               ]),
