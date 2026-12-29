@@ -250,7 +250,7 @@ class _NewBill extends StatelessWidget {
   const _NewBill();
   @override
   Widget build(BuildContext context) => Container(
-        height: 104,
+        height: 86,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         decoration: homeBox,
         clipBehavior: Clip.antiAlias,
@@ -262,16 +262,16 @@ class _NewBill extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
               child: Row(children: [
                 Container(
-                    width: 68,
-                    height: 68,
-                    padding: const EdgeInsets.all(8),
+                    width: 56,
+                    height: 56,
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(color: const Color(0xFFD9E7FD), borderRadius: BorderRadius.circular(13)),
                     child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                 const SizedBox(width: 15),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('New Bill', style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
-                    const SizedBox(height: 4),
+                    const Text('New Bill', style: TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
+                    const SizedBox(height: 2),
                     const FittedBox(
                         fit: BoxFit.scaleDown, child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, color: C.ink))),
                   ]),
@@ -376,7 +376,7 @@ class _CBillPageState extends State<CBillPage> {
               final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = 8 + moneyH + 104 + 63 + 14;
+              final head = 8 + moneyH + 86 + 63 + 14;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(158.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
