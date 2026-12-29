@@ -766,12 +766,26 @@ class SquareScan extends StatelessWidget {
                   child: Column(children: [
                     Expanded(
                         child: Center(
-                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122)))),
+                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122, thin: true)))),
                     const SizedBox(height: 12),
                     Text(shots == null ? title : 'Face taken',
-                        style: const TextStyle(fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.5)),
+                        style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.3)),
                     const SizedBox(height: 16),
-                    BigBtn(shots == null ? 'Scan face' : 'Scan again', onTap: onTap),
+                    // light, with a line: no blue shading here
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF1F5FD),
+                          foregroundColor: C.nv,
+                          side: const BorderSide(color: Color(0xFF9DB6E8), width: 1.3),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        onPressed: onTap,
+                        child: Text(shots == null ? 'Scan face' : 'Scan again', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      ),
+                    ),
                   ]),
                 ),
               ),
