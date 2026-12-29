@@ -71,8 +71,33 @@ const _town = 'కావలి మున్సిపాలిటీ';
 class CBillHome extends StatelessWidget {
   const CBillHome({super.key});
 
+  void _open(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const CBillPage()));
+
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Column(children: [
+        // the heading stands over the box, like the other headings of the page
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _open(context),
+          child: const Padding(
+            padding: EdgeInsets.fromLTRB(2, 6, 2, 10),
+            child: Row(children: [
+              SizedBox(
+                  width: 50,
+                  height: 50,
+                  child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+              SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('C BILL-Work', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Color(0xFF0F2A78))),
+                  SizedBox(height: 1),
+                  Text(_town, style: TextStyle(fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
@@ -85,30 +110,10 @@ class CBillHome extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CBillPage())),
+            onTap: () => _open(context),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 15),
+              padding: const EdgeInsets.fromLTRB(14, 15, 14, 15),
               child: Column(children: [
-                Row(children: [
-                  const SizedBox(
-                      width: 84,
-                      height: 84,
-                      child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('C BILL-Work',
-                              style: TextStyle(fontSize: 27, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -.3, color: Color(0xFF0F2A78)))),
-                      SizedBox(height: 4),
-                      FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(_town, style: TextStyle(fontSize: 19, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF0B6B3A)))),
-                    ]),
-                  ),
-                ]),
-                const SizedBox(height: 13),
                 // how much money is in these works
                 ListenableBuilder(
                   listenable: bz,
@@ -150,7 +155,8 @@ class CBillHome extends StatelessWidget {
             ),
           ),
         ),
-      );
+        ),
+      ]);
 }
 
 /// The green top of its pages.
