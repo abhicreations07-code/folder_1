@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -12,7 +13,9 @@ import 'data.dart';
 import 'printing.dart';
 import 'workers.dart';
 
-const kCloud = String.fromEnvironment('CLOUD', defaultValue: 'https://maniraj-cloud.chinnari-app.workers.dev');
+const _given = String.fromEnvironment('CLOUD');
+/// The website talks to the address that it was opened from.
+final kCloud = _given.isNotEmpty ? _given : kIsWeb ? Uri.base.origin : 'https://maniraj-cloud.chinnari-app.workers.dev';
 
 /// What the server answered; [msg] can be shown as it is.
 class CloudErr implements Exception {
