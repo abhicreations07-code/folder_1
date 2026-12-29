@@ -405,7 +405,7 @@ class _CBillPageState extends State<CBillPage> {
   }
 
   Widget _card(CSec s) {
-    final l = cWorks(s.key);
+    final l = cWorks(s.key), got = l.fold(0.0, (s, e) => s + cGot(e));
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -424,7 +424,14 @@ class _CBillPageState extends State<CBillPage> {
             Positioned(
                 right: 13,
                 top: 14,
-                child: Text('${l.length}', style: TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700, color: s.b))),
+                // how many bills, in a small round of the category's own colour
+                child: Container(
+                    height: 25,
+                    constraints: const BoxConstraints(minWidth: 25),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: s.a.withAlpha(34), borderRadius: BorderRadius.circular(13)),
+                    child: Text('${l.length}', style: TextStyle(fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w500, color: s.b)))),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -449,6 +456,9 @@ class _CBillPageState extends State<CBillPage> {
                 FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: s.b))),
+                const SizedBox(height: 3),
+                for (final (c, w) in [(const Color(0xFF116631), 'Received: ${inrC(got)}'), (const Color(0xFFC81E1E), 'Due: ${inrC(_amt(l) - got)}')])
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(w, style: TextStyle(fontSize: 11, height: 1.4, fontWeight: FontWeight.w500, color: c))),
               ]),
             ),
           ]),
@@ -470,7 +480,7 @@ class _CBillPageState extends State<CBillPage> {
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
               final head = 8 + moneyH + 92 + 63 + 14;
-              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(146.0, 168.0);
+              final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(178.0, 190.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
                 _head(context, cWorks()),
                 const _NewBill(),
