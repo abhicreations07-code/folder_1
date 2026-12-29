@@ -1054,6 +1054,14 @@ void main() {
     expect(find.text('Scan face'), findsOneWidget);
     expect(cloud.role, 'owner');
     await shot(t, 'n0_face');
+    await t.tap(find.text('Later'));
+    for (var i = 0; i < 9; i++) {
+      await t.pump(const Duration(milliseconds: 90));
+    }
+    expect(find.text('Registration successful'), findsOneWidget);
+    expect(find.text('Face Attendance'), findsOneWidget);
+    await shot(t, 'n0_ok');
+    await t.pump(const Duration(seconds: 3));
     cloud.role = null;
     await show(const CreateIdPage(), 'n0_staff');
     expect(find.text('Next: face'), findsOneWidget);

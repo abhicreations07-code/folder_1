@@ -139,8 +139,8 @@ Future<bool> askDeleteBill(BuildContext context, String no) async =>
     true;
 
 /// A small box in the middle with a green tick; it goes away by itself and nothing has to be tapped.
-void donePop(BuildContext c, String m) {
-  final o = Overlay.of(c, rootOverlay: true);
+void donePop(BuildContext c, String m) => donePopOn(Overlay.of(c, rootOverlay: true), m);
+void donePopOn(OverlayState o, String m) {
   HapticFeedback.mediumImpact();
   late final OverlayEntry e;
   e = OverlayEntry(

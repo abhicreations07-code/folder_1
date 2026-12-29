@@ -32,6 +32,17 @@ void goStart(BuildContext context) {
   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => startPage()), (_) => false);
 }
 
+/// The green tick, and then the login page: the person logs in with the new face or email.
+void registered(BuildContext context, String m) {
+  final nav = Navigator.of(context);
+  cloud.start();
+  nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HelloPage()), (_) => false);
+  // over the new page, not under it
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (nav.overlay != null) donePopOn(nav.overlay!, m);
+  });
+}
+
 Future<void> signOutAsk(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -648,8 +659,7 @@ class _OwnerPageState extends State<OwnerPage> {
       await cloud.api('POST', '/owner/face', {'emb': s.emb});
       await AutoLock.i.keep(s.emb.first);
       if (!mounted) return;
-      toast(context, 'Registered');
-      goStart(context);
+      registered(context, widget.forgot ? 'New password saved' : 'Registration successful');
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } finally {
@@ -667,7 +677,7 @@ class _OwnerPageState extends State<OwnerPage> {
         if (err != null) ErrLine(err!),
         const SizedBox(height: 8),
         if (made)
-          _word('Later', () => goStart(context))
+          _word('Later', () => registered(context, 'Registration successful'))
         else
           _word('Back to email', () => setState(() {
                 second = false;
@@ -825,7 +835,8 @@ class _CreateIdPageState extends State<CreateIdPage> {
         'role': role,
         'agree': true,
       }, shots!.photos, shots!.emb);
-      if (mounted) goStart(context);
+      await AutoLock.i.keep(shots!.emb.first);
+      if (mounted) registered(context, 'Registration successful');
     } on CloudErr catch (e) {
       if (mounted) setState(() => err = e.msg);
     } finally {
