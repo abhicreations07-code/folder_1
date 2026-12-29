@@ -160,7 +160,25 @@ class CBillHome extends StatelessWidget {
                   const SizedBox(width: 8),
                   _go(const Color(0xFF0B6B3A), Colors.white),
                 ]),
-                const SizedBox(height: 13),
+                const SizedBox(height: 12),
+                // how much money is in these works
+                ListenableBuilder(
+                  listenable: bz,
+                  builder: (_, __) {
+                    final l = cWorks(), all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
+                    return Row(children: [
+                      for (final (t, v, c) in [('Total', all, C.ink), ('Received', got, C.ok), ('Balance', all - got, const Color(0xFFB91C1C))])
+                        Expanded(
+                          child: Column(children: [
+                            Text(t, style: const TextStyle(fontSize: 12, height: 1.25, color: C.ink)),
+                            const SizedBox(height: 2),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text(inrC(v), style: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700, color: c))),
+                          ]),
+                        ),
+                    ]);
+                  },
+                ),
+                const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   for (final x in cSecs)
                     Expanded(

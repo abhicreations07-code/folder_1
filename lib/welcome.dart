@@ -42,17 +42,17 @@ List<_Line> _lines() {
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
   final l = <_Line>[];
   if (work.isEmpty) {
-    l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
+    l.add(_Line(Icons.local_shipping_rounded, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
         'ఈరోజు డెలివరీలు ఏమీ లేవు.', [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery', 'No deliveries today.')]));
   } else {
-    l.add(_Line(Icons.local_shipping_outlined, const Color(0xFFA16207), [
+    l.add(_Line(Icons.local_shipping_rounded, const Color(0xFFA16207), [
       const TextSpan(text: 'ఈరోజు మీరు '),
       TextSpan(text: '${work.length} డెలివరీలు', style: bold),
       const TextSpan(text: ' ఇవ్వాలి'),
     ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
     for (final b in work) {
       final bal = b.t.bal;
-      l.add(_Line(Icons.flag_outlined, C.v, [
+      l.add(_Line(Icons.flag_rounded, C.v, [
         TextSpan(text: nm(b), style: bold),
         const TextSpan(text: ' గారికి బోర్డు ఇవ్వాలి'),
         if (bal > 0) ...[
@@ -68,12 +68,12 @@ List<_Line> _lines() {
     }
   }
   if (lateW.isNotEmpty) {
-    l.add(_Line(Icons.schedule_rounded, C.red, [
+    l.add(_Line(Icons.watch_later_rounded, C.red, [
       TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
       const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
     ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
     for (final b in lateW.take(40)) {
-      l.add(_Line(Icons.flag_outlined, C.red, [TextSpan(text: nm(b), style: bold)], '', const [], phone: b.cPhone, under: [('Date', longDate(b.dDate), C.red)]));
+      l.add(_Line(Icons.flag_rounded, C.red, [TextSpan(text: nm(b), style: bold)], '', const [], phone: b.cPhone, under: [('Date', longDate(b.dDate), C.red)]));
     }
   }
   if (pay.isEmpty) {
@@ -96,7 +96,7 @@ List<_Line> _lines() {
   final due = dueBills().where((b) => b.promise != t).toList();
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
-    l.add(_Line(Icons.account_balance_wallet_outlined, const Color(0xFFB91C1C), [
+    l.add(_Line(Icons.account_balance_wallet_rounded, const Color(0xFFB91C1C), [
       const TextSpan(text: 'డబ్బులు రావాల్సిన బిల్లులు '),
       TextSpan(text: '${due.length}', style: bold),
       TextSpan(text: ' · ${inr0(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
@@ -241,13 +241,17 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                   child: Container(
                     width: 46,
                     height: 46,
-                    decoration: const BoxDecoration(color: Color(0x2EFFFFFF), shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFFFD98A), width: 2),
+                        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))]),
                     child: AnimatedBuilder(
                       animation: wave,
                       builder: (_, __) => Icon(
                           talking && wave.value > .5 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
-                          color: Colors.white,
-                          size: 25),
+                          color: const Color(0xFF0F2A78),
+                          size: 24),
                     ),
                   ),
                 ),
@@ -325,23 +329,15 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       ),
       child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
         if (l.under.isEmpty) ...[
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: l.c.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(l.ic, size: 20, color: l.c),
-        ),
+        _Coin(l.ic, l.c, 42),
         const SizedBox(width: 12),
         ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (l.under.isNotEmpty) ...[
               Row(children: [
-                Image.asset('assets/img/nav_user.png', width: 15, height: 15, color: C.nv, filterQuality: FilterQuality.medium),
-                const SizedBox(width: 8),
+                const _Coin(Icons.person_rounded, Color(0xFF163A9E), 32),
+                const SizedBox(width: 9),
                 Expanded(
                     child: Text.rich(TextSpan(children: l.show),
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.25, color: C.ink))),
@@ -371,12 +367,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4, right: 10),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
-                      child: const Icon(Icons.call_outlined, size: 14, color: Colors.white),
-                    ),
+                    const _Coin(Icons.call_rounded, Color(0xFF11824A), 32),
                     const SizedBox(width: 9),
                     Text(l.phone.trim(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
                   ]),
@@ -570,4 +561,28 @@ Future<void> voiceSheet(BuildContext context) async {
       },
     ),
   );
+}
+
+/// One look for every icon of the popup: a deep round coin with a white picture,
+/// a fine white ring and a pale rim of the same colour.
+class _Coin extends StatelessWidget {
+  final IconData ic;
+  final Color c;
+  final double d;
+  const _Coin(this.ic, this.c, this.d);
+  @override
+  Widget build(BuildContext context) => Container(
+        width: d,
+        height: d,
+        padding: const EdgeInsets.all(1.5),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(c, Colors.white, .72)),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: c,
+            border: Border.all(color: Colors.white, width: d > 36 ? 2.2 : 1.8),
+          ),
+          child: Icon(ic, size: d * .48, color: Colors.white),
+        ),
+      );
 }

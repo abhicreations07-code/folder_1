@@ -861,6 +861,7 @@ void main() {
     app0.firstOpenToday = false;
     app0.welcomeOn = false; // no welcome box over the page
     final d = todayStr();
+    bz.data['cbill'] = [{'id': 'cx1', 'sec': 'town', 'name': 'Test', 'amt': '45000', 'st': 'Money received'}, {'id': 'cx2', 'sec': 'engg', 'name': 'Test', 'amt': '30000', 'st': 'Pending'}];
     await t.runAsync(() async {
       await Store.i.clearAll();
       var n = 100;
@@ -894,6 +895,7 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     await shot(t, 'h9_boxes');
       await t.drag(find.byType(CustomScrollView), Offset(0, -d));
+      await t.runAsync(() => precacheImage(const AssetImage('assets/img/kmc.png'), t.element(find.byType(MaterialApp))));
       await t.pump(const Duration(milliseconds: 600));
       await shot(t, n);
     }
