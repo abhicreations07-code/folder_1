@@ -104,6 +104,9 @@ Widget app() => RepaintBoundary(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('net.nfet.printing'), (c) async => 1); // no PDF pictures on a test machine
+  for (final n in ['flutter_tts', 'xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(n), (c) async => null);
+  }
 
   testWidgets('new bill', (t) async {
     t.view.physicalSize = const Size(1080, 2400);
