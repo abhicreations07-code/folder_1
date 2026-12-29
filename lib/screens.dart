@@ -242,19 +242,19 @@ class _HomeTabState extends State<HomeTab> {
               onNext: mv.compareTo(t.substring(0, 7)) < 0 ? () => _shift(1) : null,
             )),
         MonthBoxes([
-            _Tile(Icons.receipt_long_outlined, 'All bills', '${ms.length}', const Color(0xFFE6F7FB),
+            _Tile(Icons.receipt_long_outlined, 'All bills', 'Bills of the month', '${ms.length}', const Color(0xFFE6F7FB),
                 const Color(0xFF0E7490), onTap: () => monthBillsSheet(context, 'All bills', monthName, ms)),
-            _Tile(Icons.local_shipping_outlined, 'Delivered', '${mDone.length}', const Color(0xFFFFF4D6),
+            _Tile(Icons.local_shipping_outlined, 'Delivered', 'Work given', '${mDone.length}', const Color(0xFFFFF4D6),
                 const Color(0xFFA16207), onTap: () => monthBillsSheet(context, 'Delivered', monthName, mDone)),
-            _Tile(Icons.handyman_outlined, 'Pending', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
+            _Tile(Icons.handyman_outlined, 'Pending', 'Work to do', '${mPend.length}', const Color(0xFFE8EFFF), C.v,
                 dot: urgent, onTap: () => workSheet(context, month: mv, name: monthName)),
-            _Tile(Icons.groups_outlined, 'Customers', '$mCust', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
+            _Tile(Icons.groups_outlined, 'Customers', 'Names, numbers', '$mCust', const Color(0xFFF1ECFF), const Color(0xFF5B3FD1),
                 onTap: () => customersSheet(context, month: mv, name: monthName)),
-            _Tile(Icons.payments_outlined, 'Collected', inrC(rec), const Color(0xFFE6F6EC), C.ok,
+            _Tile(Icons.payments_outlined, 'Collected', 'Money received', inrC(rec), const Color(0xFFE6F6EC), C.ok,
                 valColor: C.ok,
                 onTap: () => monthBillsSheet(
                     context, 'Collected', monthName, ms.where((b) => b.t.paid > 0).toList(), money: 'paid')),
-            _Tile(Icons.currency_rupee_rounded, 'Balance', inrC(bal), const Color(0xFFFDE8E8),
+            _Tile(Icons.currency_rupee_rounded, 'Balance', 'Money to get', inrC(bal), const Color(0xFFFDE8E8),
                 const Color(0xFFB91C1C),
                 valColor: const Color(0xFFB91C1C),
                 dot: broken,
@@ -639,12 +639,12 @@ class _BoardPainter extends CustomPainter {
 
 class _Tile extends StatelessWidget {
   final IconData ic;
-  final String label, value;
+  final String label, sub, value;
   final Color bg, fg;
   final Color? valColor;
   final bool dot;
   final VoidCallback onTap;
-  const _Tile(this.ic, this.label, this.value, this.bg, this.fg,
+  const _Tile(this.ic, this.label, this.sub, this.value, this.bg, this.fg,
       {this.valColor, this.dot = false, required this.onTap});
   @override
   Widget build(BuildContext context) => Container(
@@ -669,6 +669,10 @@ class _Tile extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           style: const TextStyle(fontSize: 19, height: 1.2, letterSpacing: -.3, color: C.ink, fontWeight: FontWeight.w600))),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w500, color: C.ink))),
                   const Spacer(),
                   Container(height: 2, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2))),
                   const SizedBox(height: 13),
