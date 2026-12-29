@@ -254,8 +254,8 @@ Widget _title(String t, [Widget? end]) => Padding(
       ]),
     );
 
-/// Above the six boxes: what is typed here once fills all the papers. In the colours of the
-/// emblem, green, gold and red: a light passes over it and the red button breathes.
+/// Above the six boxes: what is typed here once fills all the papers. A light box in the colours of
+/// the emblem: a line of yellow, green, red and black runs round it and the red button breathes.
 class _NewBill extends StatefulWidget {
   const _NewBill();
   @override
@@ -263,8 +263,8 @@ class _NewBill extends StatefulWidget {
 }
 
 class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin {
-  late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
-  static const _green = Color(0xFF07502A), _gold = Color(0xFFF7C531), _red = Color(0xFFC40000);
+  late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200));
+  static const _green = Color(0xFF08713A), _red = Color(0xFFC40000);
 
   @override
   void didChangeDependencies() {
@@ -284,10 +284,9 @@ class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin 
         height: 92,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         decoration: BoxDecoration(
-          color: _green,
+          color: const Color(0xFFFFFDF5),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _gold, width: 1.6),
-          boxShadow: const [BoxShadow(color: Color(0x3307502A), blurRadius: 14, offset: Offset(0, 5))],
+          boxShadow: const [BoxShadow(color: Color(0x1F3B2F00), blurRadius: 14, offset: Offset(0, 5))],
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
@@ -296,6 +295,7 @@ class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin 
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
             child: Stack(fit: StackFit.expand, children: [
               RepaintBoundary(child: CustomPaint(painter: _Shine(_t))),
+              IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Round(_t)))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
                 child: Row(children: [
@@ -303,16 +303,16 @@ class _NewBillState extends State<_NewBill> with SingleTickerProviderStateMixin 
                       width: 58,
                       height: 58,
                       padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                      decoration: BoxDecoration(color: const Color(0xFFFFEFB8), borderRadius: BorderRadius.circular(13)),
                       child: const Image(image: AssetImage('assets/img/cb_new.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                   const SizedBox(width: 14),
                   const Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('New Bill', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
+                      Text('New Bill', style: TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.2, color: Color(0xFF111111))),
                       SizedBox(height: 3),
                       FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w500, color: Color(0xFFFFE08A)))),
+                          child: Text('Enter once, all bills are ready', style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: _green))),
                     ]),
                   ),
                   const SizedBox(width: 4),
@@ -353,12 +353,32 @@ class _Shine extends CustomPainter {
     c.drawPath(
         path,
         Paint()
-          ..color = const Color(0x2EFFFFFF)
+          ..color = const Color(0x33F7C531)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
   }
 
   @override
   bool shouldRepaint(_Shine o) => o.t != t;
+}
+
+/// The line round the box: the four colours follow each other without an end.
+class _Round extends CustomPainter {
+  final Animation<double> t;
+  _Round(this.t) : super(repaint: t);
+  @override
+  void paint(Canvas c, Size z) {
+    const y = Color(0xFFF7C531), g = Color(0xFF0B8F47), r = Color(0xFFD01414), b = Color(0xFF151515);
+    final box = (Offset.zero & z).deflate(1.3);
+    c.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(18.8)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..shader = SweepGradient(colors: const [y, g, r, b, y], transform: GradientRotation(t.value * 6.283185307)).createShader(box));
+  }
+
+  @override
+  bool shouldRepaint(_Round o) => o.t != t;
 }
 
 /// A gold ring that goes out from the button.
