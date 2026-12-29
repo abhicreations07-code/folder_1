@@ -19,6 +19,7 @@ import 'package:image/image.dart' as im;
 import 'package:maniraj/avatar.dart';
 import 'package:maniraj/cloud.dart';
 import 'package:maniraj/lock.dart';
+import 'package:maniraj/pdfbill.dart';
 import 'package:maniraj/workers.dart';
 import 'package:maniraj/staff.dart';
 import 'package:maniraj/login.dart';
@@ -606,6 +607,30 @@ void main() {
       await Store.i.put(mk('q2', '105', [Item(d: 'Vinyl Printing', sz: '6 x 3', q: '2', r: '300')]));
     });
     expect(openJobs().length, 3);
+    // the bill on paper, and deleting it
+    await t.runAsync(() async {
+      final f = Store.i.byId('q1')!.copy()..adv = '500'..occasion = 'Shop opening'..dDate = d;
+      File('out/bill.pdf')..createSync(recursive: true)..writeAsBytesSync(await buildBillPdf(f, Store.i.shop));
+      File('out/billft.pdf').writeAsBytesSync(await buildBillPdf(f..showFt = true..gstOn = true..sgst = '9', Store.i.shop));
+    });
+    await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => EditorPage(bill: Store.i.byId('q2')!.copy(), isNew: false))), child: const Text('open')))));
+    await tapT(t, 'open');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byTooltip('Delete bill'), findsNothing);
+    await t.scrollUntilVisible(find.text('Delete this bill'), 500, scrollable: find.byType(Scrollable).first);
+    await shot(t, 'x1_end');
+    await tapT(t, 'Delete this bill');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'x2_ask');
+    await tapT(t, 'No');
+    await t.pump(const Duration(seconds: 1));
+    expect(Store.i.byId('q2') != null, true);
+    await tapT(t, 'Save bill');
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text('Bill updated successfully'), findsOneWidget);
+    await shot(t, 'x3_saved');
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Bill updated successfully'), findsNothing);
     // the owner prints 2 of 3 without choosing the bill
     await t.runAsync(() => ownerPrinted(t: 'Star Flex', sz: '10x5', pass: '6', q: 2));
     expect(bz.usedInk, 100);

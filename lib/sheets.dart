@@ -140,21 +140,8 @@ Future<void> billSheet(BuildContext context, Bill b) {
           }
         }),
         actBtn('Delete bill', () async {
-          final ok = await showDialog<bool>(
-            context: context,
-            builder: (c) => AlertDialog(
-              title: Text('Delete bill ${b.billNo}?'),
-              content: const Text('This bill will be removed from the app.'),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: C.red),
-                    onPressed: () => Navigator.pop(c, true),
-                    child: const Text('Delete')),
-              ],
-            ),
-          );
-          if (ok == true) {
+          final ok = await askDeleteBill(context, b.billNo);
+          if (ok) {
             await st.remove(b.id);
             if (context.mounted) {
               Navigator.pop(context);
