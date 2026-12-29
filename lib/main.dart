@@ -448,7 +448,7 @@ class _ShellState extends State<Shell> {
                     onTap: () => openEditor(context),
                     child: const Align(
                       alignment: Alignment.bottomCenter,
-                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New bill', style: _navName)),
+                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New Bill', style: _navName)),
                     ),
                   ),
                 ),

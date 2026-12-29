@@ -138,7 +138,7 @@ class NewBillPage extends StatelessWidget {
     final works = _works.where((w) => w.$1 != 'full').toList(), all = _last('full');
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FD),
-      appBar: blueBar('New bill'),
+      appBar: blueBar('New Bill'),
       body: ListView(
         padding: EdgeInsets.only(bottom: 16 + MediaQuery.paddingOf(context).bottom),
         physics: const ClampingScrollPhysics(),
