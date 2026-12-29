@@ -26,7 +26,6 @@ const cSecs = [
   CSec('mbook', 'M Book', 'M Book', 'Measurements', Icons.menu_book_outlined, Color(0xFF14B8A6), Color(0xFF0F6B63)),
 ];
 
-const _gold = Color(0xFFFFD978);
 const cStates = ['Pending', 'Bill given', 'Money received'];
 
 List<Map<String, dynamic>> cWorks([String? sec]) => [for (final e in bz.of('cbill')) if (sec == null || e['sec'] == sec) e];
@@ -136,9 +135,6 @@ class CBillHome extends StatelessWidget {
 }
 
 const _light = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark);
-Widget _back(BuildContext c) =>
-    IconButton(tooltip: 'Back', onPressed: () => Navigator.maybePop(c), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white));
-
 /// Total, received and due, with the ring beside them, as on the home page.
 Widget _money(List<Map<String, dynamic>> l) {
     final all = _amt(l), got = _amt(l.where((e) => e['st'] == cStates[2]));
@@ -209,28 +205,21 @@ Widget _money(List<Map<String, dynamic>> l) {
   }
 
 /// The blue bar with the name, and the white money box half over it.
-Widget _head(BuildContext context, String title, List<Map<String, dynamic>> l) {
-  final up = MediaQuery.viewPaddingOf(context).top;
-  return Stack(children: [
-    Container(height: up + 68 + 46, color: const Color(0xFF0F2A78)),
-    Padding(
-      padding: EdgeInsets.only(top: up + 6),
-      child: Column(children: [
-        SizedBox(
-          height: 60,
-          child: Row(children: [
-            const SizedBox(width: 6),
-            _back(context),
-            const SizedBox(width: 4),
-            Text(title, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white)),
-          ]),
-        ),
-        const SizedBox(height: 6),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _money(l)),
-      ]),
-    ),
-  ]);
-}
+Widget _head(BuildContext context, List<Map<String, dynamic>> l) => Stack(children: [
+      Container(height: 54, color: const Color(0xFF0F2A78)),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: _money(l)),
+    ]);
+
+AppBar _bar(String t) => AppBar(
+      backgroundColor: const Color(0xFF0F2A78),
+      foregroundColor: Colors.white,
+      flexibleSpace: const UnderBar(),
+      toolbarHeight: 60,
+      titleSpacing: 0,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      title: Text(t, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white)),
+    );
 
 Widget _title(String t, [Widget? end]) => Padding(
       padding: EdgeInsets.fromLTRB(18, end == null ? 28 : 21, 16, end == null ? 12 : 9),
@@ -308,16 +297,17 @@ class _CBillPageState extends State<CBillPage> {
         value: _light,
         child: Scaffold(
           backgroundColor: C.bg,
+          appBar: _bar('C BILL-Work'),
           body: ListenableBuilder(
             listenable: bz,
             builder: (_, __) => LayoutBuilder(builder: (context, box) {
-              final up = MediaQuery.viewPaddingOf(context).top, down = MediaQuery.viewPaddingOf(context).bottom;
+              final down = MediaQuery.viewPaddingOf(context).bottom;
               // everything stands on one screen: the six boxes share the height that is left
               const gap = 10.0, moneyH = 146.0;
-              final head = up + 72 + moneyH + 63;
+              final head = 8 + moneyH + 63;
               final h = ((box.maxHeight - head - down - 16 - gap * 2) / 3).clamp(152.0, 174.0);
               return ListView(padding: EdgeInsets.only(bottom: down + 16), children: [
-                _head(context, 'C BILL-Work', cWorks()),
+                _head(context, cWorks()),
                 _title(
                     'Categories',
                     SizedBox(
@@ -359,12 +349,13 @@ class CWorksPage extends StatelessWidget {
         value: _light,
         child: Scaffold(
           backgroundColor: C.bg,
+          appBar: _bar(s.name),
           body: ListenableBuilder(
             listenable: bz,
             builder: (_, __) {
               final l = cWorks(s.key);
               return ListView(padding: const EdgeInsets.only(bottom: 110), children: [
-                _head(context, s.name, l),
+                _head(context, l),
                 _title('Bill History'),
                 if (l.isEmpty)
                   Padding(

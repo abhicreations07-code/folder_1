@@ -1696,8 +1696,10 @@ AppBar blueBar(String t) => AppBar(
           statusBarColor: Colors.transparent,
           systemNavigationBarColor: Colors.white,
           systemNavigationBarIconBrightness: Brightness.dark),
-      flexibleSpace: const DecoratedBox(
-          decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: barBlue)),
-          child: SizedBox.expand()),
+      flexibleSpace: const UnderBar(
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: barBlue)),
+            child: SizedBox.expand()),
+      ),
     );

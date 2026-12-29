@@ -372,15 +372,15 @@ class _ShellState extends State<Shell> {
       backgroundColor: C.bg,
       appBar: tab == 3 || tab == 0 ? null : PreferredSize(
         preferredSize: const Size.fromHeight(72),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF0F2A78), Color(0xFF0C2468)],
+        child: Stack(fit: StackFit.expand, children: [
+          const UnderBar(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F2A78), Color(0xFF0C2468)]),
+              ),
             ),
           ),
-          child: SafeArea(
+          SafeArea(
             bottom: false,
             child: Container(
               height: 72,
@@ -405,7 +405,7 @@ class _ShellState extends State<Shell> {
               ]),
             ),
           ),
-        ),
+        ]),
       ),
       body: Column(children: [
         if (tab == 0 || tab == 3) Container(height: MediaQuery.of(context).padding.top, color: tab == 0 ? homeBlue : const Color(0xFF14358F)),

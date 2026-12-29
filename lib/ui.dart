@@ -39,6 +39,63 @@ class C {
 
 const shadow = <BoxShadow>[BoxShadow(color: Color(0x120B2A6B), blurRadius: 10, offset: Offset(0, 4))];
 
+/// Stands behind a blue bar at the top. As on the home page: when the page has gone up under the bar,
+/// a clear white band shows below the blue, so that the boxes do not stick to it.
+class UnderBar extends StatefulWidget {
+  final Widget? child;
+  const UnderBar({super.key, this.child});
+  @override
+  State<UnderBar> createState() => _UnderBarState();
+}
+
+class _UnderBarState extends State<UnderBar> {
+  ScrollNotificationObserverState? _obs;
+  final _v = ValueNotifier(0.0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _obs?.removeListener(_on);
+    _obs = ScrollNotificationObserver.maybeOf(context)?..addListener(_on);
+  }
+
+  @override
+  void dispose() {
+    _obs?.removeListener(_on);
+    _v.dispose();
+    super.dispose();
+  }
+
+  void _on(ScrollNotification n) {
+    if (n is! ScrollUpdateNotification && n is! ScrollEndNotification || n.metrics.axis != Axis.vertical) return;
+    final me = context.findRenderObject(), it = n.context?.findRenderObject();
+    if (me is! RenderBox || it is! RenderBox || !me.attached || !it.attached || !me.hasSize) return;
+    // only a page that begins right under the bar
+    final gap = it.localToGlobal(Offset.zero).dy - me.localToGlobal(Offset(0, me.size.height)).dy;
+    if (gap.abs() > 2) return;
+    _v.value = ((n.metrics.pixels - 10) / 16).clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -14,
+          height: 15,
+          child: IgnorePointer(
+            child: ValueListenableBuilder(
+              valueListenable: _v,
+              child: const DecoratedBox(
+                  decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 7, offset: Offset(0, 3))])),
+              builder: (_, v, child) => Opacity(opacity: v, child: child),
+            ),
+          ),
+        ),
+        widget.child ?? const ColoredBox(color: Color(0xFF0F2A78)),
+      ]);
+}
+
 /// The white boxes of the home page: no line round them, only a soft shadow.
 const homeBox = BoxDecoration(
   color: Colors.white,

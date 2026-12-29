@@ -553,6 +553,7 @@ class _WorkersPageState extends State<WorkersPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
       appBar: AppBar(
+        flexibleSpace: const UnderBar(),
         backgroundColor: const Color(0xFF0F2A78),
         surfaceTintColor: const Color(0xFF0F2A78),
         elevation: 0,
@@ -911,6 +912,7 @@ class MyStaffPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F8FC),
         appBar: AppBar(
+          flexibleSpace: const UnderBar(),
           backgroundColor: const Color(0xFF0F2A78),
           surfaceTintColor: const Color(0xFF0F2A78),
           elevation: 0,

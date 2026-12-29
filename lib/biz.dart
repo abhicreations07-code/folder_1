@@ -430,7 +430,7 @@ class CatTile extends StatelessWidget {
 /* ======================= MODULE LIST PAGE ======================= */
 
 PreferredSizeWidget _bar(BuildContext context, String t, [List<Widget>? actions]) => AppBar(
-      backgroundColor: const Color(0xFF0F2A78),
+      flexibleSpace: const UnderBar(),backgroundColor: const Color(0xFF0F2A78),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
