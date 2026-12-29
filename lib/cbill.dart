@@ -408,7 +408,7 @@ class _WorkRow extends StatelessWidget {
       );
   @override
   Widget build(BuildContext context) {
-    final st = '${e['st'] ?? cStates[0]}', no = '${e['no'] ?? ''}'.trim(), d = '${e['d'] ?? ''}';
+    final st = '${e['st'] ?? cStates[0]}', d = '${e['d'] ?? ''}';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: cardDeco(18),
@@ -422,7 +422,6 @@ class _WorkRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final (k, v, c, big) in [
                 ('Work Name', '${e['name']}', C.ink, true),
-                if (no.isNotEmpty) ('Work No', no, C.v, false),
                 ('Bill Amount', inrC(numOf('${e['amt'] ?? ''}')), const Color(0xFF0F2A78), true),
                 if (d.isNotEmpty) ('Date', longDate(d), C.ink, false),
               ])

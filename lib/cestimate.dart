@@ -53,7 +53,7 @@ class _EstimatePageState extends State<EstimatePage> {
   late final lines = [for (final x in estItems(e)) _Line(Map<String, dynamic>.from(x))];
   late final _c = {
     for (final (k, d) in [
-      ('name', ''), ('no', ''), ('gst', '5'), ('note', ''), //
+      ('name', ''), ('gst', '5'), ('note', ''), //
       ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', 'Sanitary Inspector'), ('s2', 'Commissioner'),
     ])
       k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !(k == 'gst' && e.containsKey('gst')) ? d : '${e[k]}')
@@ -162,7 +162,7 @@ class _EstimatePageState extends State<EstimatePage> {
         child: InputDecorator(
           isEmpty: v.isEmpty,
           decoration: InputDecoration(labelText: l, suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv, size: 26)),
-          child: Text(v.isEmpty ? '' : names == null ? v : names[list.indexOf(v)], style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink)),
+          child: Text(v.isEmpty ? '' : names == null ? v : names[list.indexOf(v)], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink)),
         ),
       );
 
@@ -304,10 +304,8 @@ class _EstimatePageState extends State<EstimatePage> {
             Row(children: [
               Expanded(child: _date('Bill date', 'd', clear: false)),
               const SizedBox(width: 10),
-              Expanded(child: _f(_c['no']!, 'Bill No')),
+              Expanded(child: _drop('Status', '${e['st']}', cStates, (x) => e['st'] = x)),
             ]),
-            const SizedBox(height: 12),
-            _drop('Status', '${e['st']}', cStates, (x) => e['st'] = x),
             const SizedBox(height: 12),
             _f(_c['note']!, 'Notes · not printed', words: true, lines: 3),
           ]),
