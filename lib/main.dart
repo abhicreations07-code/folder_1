@@ -434,7 +434,7 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: Stack(clipBehavior: Clip.none, children: [
         Container(
           // straight from side to side
-          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFC3D0E6), width: 1.2))),
+          decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]), // no line
           child: SafeArea(
             top: false,
             child: SizedBox(
@@ -538,6 +538,7 @@ class _TeluguTitle extends StatelessWidget {
                   style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 30, color: Colors.white, height: .98)),
             ),
           ),
+          const SizedBox(height: 4),
           SizedBox(
             width: w + ls,
             child: const Text('FLEX & OFFSET', maxLines: 1, softWrap: false, style: subStyle),

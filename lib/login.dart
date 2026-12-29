@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'avatar.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'face.dart';
@@ -232,114 +233,198 @@ class _HelloPageState extends State<HelloPage> {
             builder: (_) => owner ? const OwnerPage() : const CreateIdPage()));
   }
 
-  Widget _reg(String t, IconData ic, VoidCallback f) => Expanded(
-        child: SizedBox(
-          height: 52,
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: C.ink,
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFFCBD5E6), width: 1.3),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  /// One of the two square boxes that stand half on the blue.
+  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f) => Expanded(
+        child: Container(
+          height: h,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [
+              BoxShadow(color: Color(0x290B2A6B), blurRadius: 26, offset: Offset(0, 12)),
+              BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(28),
+              onTap: busy ? null : f,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(
+                  width: 88,
+                  height: 88,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(26)),
+                  child: sign,
+                ),
+                const SizedBox(height: 14),
+                FittedBox(
+                    child: Text(t, style: const TextStyle(fontSize: 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+                const SizedBox(height: 3),
+                Text(sub, style: const TextStyle(fontSize: 13, height: 1.2, color: Color(0xFF526077))),
+              ]),
             ),
-            onPressed: busy ? null : f,
-            icon: Icon(ic, size: 21, color: C.nv),
-            label: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
           ),
         ),
       );
 
-  Widget _big(String t, Widget sign, List<Color> l, VoidCallback f) {
-    final light = l.first == Colors.white;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        height: 158,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l),
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: light ? const Color(0xFFE3E9F4) : Colors.transparent, width: 1.2),
-          boxShadow: const [
-            BoxShadow(color: Color(0x240B2A6B), blurRadius: 24, offset: Offset(0, 10)),
-            BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
-          ],
-        ),
+  Widget _reg(String t, IconData ic, Color c, Color tint, VoidCallback f) => Expanded(
         child: Material(
-          color: Colors.transparent,
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
           child: InkWell(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(18),
             onTap: busy ? null : f,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              SizedBox(height: 74, child: Center(child: sign)),
-              const SizedBox(height: 10),
-              Text(t,
-                  style: TextStyle(
-                      fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -.5, color: light ? C.ink : Colors.white)),
-            ]),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+              child: Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(ic, size: 22, color: c),
+                ),
+                const SizedBox(width: 11),
+                Expanded(child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink))),
+                const Icon(Icons.chevron_right_rounded, size: 21, color: Color(0xFF8896AB)),
+              ]),
+            ),
           ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) return const LoginPage();
+    final top = MediaQuery.of(context).padding.top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF7F9FD),
+        body: LayoutBuilder(
+          builder: (_, box) {
+            // a tall phone: the space left over is shared out between the parts
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - 634) / 6.5).clamp(0.0, 34.0);
+            return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Stack(children: [
+                Positioned(left: 0, right: 0, top: 0, height: top + 318 + x * 3.3, child: const CustomPaint(painter: _HelloTop())),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, top + 22 + x * .8, 20, MediaQuery.of(context).padding.bottom + 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Center(
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        OwnerAvatar(size: 50),
+                        SizedBox(width: 12),
+                        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('మణిరాజ్', style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 29, height: 1, color: Colors.white)),
+                          SizedBox(height: 4),
+                          Text('FLEX & OFFSET',
+                              style: TextStyle(fontSize: 9.3, height: 1.1, letterSpacing: 1.9, fontWeight: FontWeight.w600, color: Color(0xFFDCE6FF))),
+                        ]),
+                      ]),
+                    ),
+                    SizedBox(height: 26 + x),
+                    Text(hello(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 29, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.6)),
+                    const SizedBox(height: 4),
+                    Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
+                    SizedBox(height: 28 + x * .9),
+                    Row(children: [
+                      _big(186 + x * 1.2, 'Login', 'Owner, staff', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _login),
+                      const SizedBox(width: 14),
+                      _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                    ]),
+                    SizedBox(height: 26 + x * .7),
+                    SizedBox(
+                      height: 58,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: C.ink,
+                          side: const BorderSide(color: Color(0xFFD5DEEC), width: 1.2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        ),
+                        onPressed: busy ? null : _google,
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          SizedBox(width: 27, height: 27, child: ClipOval(child: Transform.scale(scale: 1.5, child: _googleSign))),
+                          const SizedBox(width: 12),
+                          const Text('Continue with Google', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
+                        ]),
+                      ),
+                    ),
+                    SizedBox(height: 22 + x * .7),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                      decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(4, 0, 4, 11),
+                          child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
+                        ),
+                        Row(children: [
+                          _reg('Owner', Icons.workspace_premium_outlined, const Color(0xFF6D28D9), const Color(0xFFF0E9FD), () => _signUp(true)),
+                          const SizedBox(width: 10),
+                          _reg('Staff', Icons.badge_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => _signUp(false)),
+                        ]),
+                      ]),
+                    ),
+                    SizedBox(height: 8 + x * .4),
+                    ListenableBuilder(
+                      listenable: Store.i,
+                      builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
+                          ? _word('Open without login', () async {
+                              await cloud.openPlain();
+                              if (context.mounted) goStart(context);
+                            })
+                          : const SizedBox(),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+/// The blue top of the opening page: it ends in a soft curve, with thin printing-roll rings on it.
+class _HelloTop extends CustomPainter {
+  const _HelloTop();
+  @override
+  void paint(Canvas c, Size z) {
+    final p = Path()
+      ..lineTo(0, z.height - 46)
+      ..quadraticBezierTo(z.width / 2, z.height + 46, z.width, z.height - 46)
+      ..lineTo(z.width, 0)
+      ..close();
+    c.save();
+    c.clipPath(p);
+    c.drawRect(
+        Offset.zero & z,
+        Paint()
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D45B8), Color(0xFF0B2A6B), Color(0xFF051238)], stops: [0, .55, 1])
+              .createShader(Offset.zero & z));
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0x1FFFFFFF);
+    for (final r in [46.0, 78.0, 112.0, 148.0]) {
+      c.drawCircle(Offset(z.width + 6, 44), r, ring);
+      c.drawCircle(Offset(-10, z.height - 70), r, ring);
+    }
+    c.restore();
+  }
 
   @override
-  Widget build(BuildContext context) => kIsWeb ? const LoginPage() : AnnotatedRegion<SystemUiOverlayStyle>(
-        value: darkIcons,
-        child: Scaffold(
-          backgroundColor: Colors.white,
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (_, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(longDay(),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
-                      const SizedBox(height: 3),
-                      Text(hello(),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.8)),
-                      const SizedBox(height: 22),
-                      _big('Login', const Icon(Icons.lock_person_outlined, size: 66, color: Colors.white),
-                          const [Color(0xFF2A55E0), Color(0xFF081F55)], _login),
-                      if (!kIsWeb) _big('Face Attendance', const ScanSign(size: 70), const [Colors.white, Color(0xFFF1F5FD)], () => faceAttendance(context)),
-                      if (!kIsWeb) ...[
-                      const OrLine(),
-                      Center(child: _round('Google', busy ? null : _google, _googleSign)),
-                      const SizedBox(height: 14),
-                      const Text('Registration',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: -.2)),
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        _reg('Owner', Icons.workspace_premium_outlined, () => _signUp(true)),
-                        const SizedBox(width: 12),
-                        _reg('Staff', Icons.badge_outlined, () => _signUp(false)),
-                      ]),
-                      const SizedBox(height: 4),
-                      ],
-                      ListenableBuilder(
-                        listenable: Store.i,
-                        builder: (_, __) => !kIsWeb && cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
-                            ? Padding(
-                                padding: EdgeInsets.zero,
-                                child: _word('Open without login', () async {
-                                  await cloud.openPlain();
-                                  if (context.mounted) goStart(context);
-                                }))
-                            : const SizedBox(),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+  bool shouldRepaint(_HelloTop o) => false;
 }
 
 /// Behind the Login box: email and password, Google or the face. Who it is, owner or staff, the server knows.
