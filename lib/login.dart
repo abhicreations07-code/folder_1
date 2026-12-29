@@ -70,12 +70,13 @@ class _FormPage extends StatelessWidget {
   final bool staff;
   final String title;
   final List<Widget> children;
-  const _FormPage({required this.staff, required this.title, required this.children});
+  final bool plain; // a large scan box stands there instead of the round picture
+  const _FormPage({required this.staff, required this.title, required this.children, this.plain = false});
   @override
-  Widget build(BuildContext context) => BluePage(white: true, high: 156, face: roundFace(staff), children: [
+  Widget build(BuildContext context) => BluePage(white: true, high: plain ? 92 : 156, face: plain ? null : roundFace(staff), children: [
         Panel(
           flat: true,
-          pad: const EdgeInsets.fromLTRB(20, 62, 20, 20),
+          pad: EdgeInsets.fromLTRB(20, plain ? 0 : 62, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(title,
                 textAlign: TextAlign.center,
@@ -668,9 +669,8 @@ class _ShopCodePageState extends State<ShopCodePage> {
 
   @override
   Widget build(BuildContext context) => _reg
-      ? _FormPage(staff: false, title: 'Owner sign up', children: [
-          const SizedBox(height: 8),
-          _faceBox(),
+      ? _FormPage(staff: false, plain: true, title: 'Owner sign up', children: [
+          SquareScan(shots, busy ? null : _face),
           LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
           LoginField(pw, 'Password', Icons.lock_outline_rounded, secret: true),
           LoginField(pw2, 'Password again', Icons.lock_outline_rounded, secret: true),
@@ -692,26 +692,47 @@ class _ShopCodePageState extends State<ShopCodePage> {
           const SizedBox(height: 6),
           _link('Already signed up? ', 'Sign in', () => Navigator.pop(context)),
         ]);
+}
 
-  Widget _faceBox() => Material(
-        color: const Color(0xFFF1F5FD),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: shots == null ? const Color(0xFFD5DEEC) : const Color(0xFFBFE0CB), width: 1.3)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: busy ? null : _face,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
-            child: Row(children: [
-              shots?.pic != null ? TickPhoto(shots!.pic!, size: 62) : const Padding(padding: EdgeInsets.all(3), child: ScanSign(size: 56)),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(shots == null ? 'Face registration' : 'Face taken',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
+/// Face registration: a large square, like the one of the attendance.
+class SquareScan extends StatelessWidget {
+  final FaceShots? shots;
+  final VoidCallback? onTap;
+  const SquareScan(this.shots, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 6),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: shots == null ? const Color(0xFFE3E9F4) : const Color(0xFFBFE0CB), width: 1.3),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 24, offset: Offset(0, 10)),
+                  BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
+                ]),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                  child: Column(children: [
+                    Expanded(
+                        child: Center(
+                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122)))),
+                    const SizedBox(height: 12),
+                    Text(shots == null ? 'Face registration' : 'Face taken',
+                        style: const TextStyle(fontSize: 23, height: 1.2, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.5)),
+                    const SizedBox(height: 16),
+                    BigBtn(shots == null ? 'Scan face' : 'Scan again', onTap: onTap),
+                  ]),
+                ),
               ),
-              Text(shots == null ? 'Scan' : 'Again', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.v)),
-            ]),
+            ),
           ),
         ),
       );
@@ -797,11 +818,7 @@ class _CreateIdPageState extends State<CreateIdPage> {
                         : null;
     setState(() => err = e);
     if (e != null) return;
-    if (shots == null && await _last() != true) return;
-    if (!mounted) return;
-    shots ??= await Navigator.push<FaceShots>(
-        context, MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Face registration', name: name.text.trim())));
-    if (shots == null || !mounted) return;
+    if (shots == null && !await _face()) return;
     setState(() => busy = true);
     try {
       await cloud.register({
@@ -818,6 +835,14 @@ class _CreateIdPageState extends State<CreateIdPage> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<bool> _face() async {
+    if (await _last() != true || !mounted) return false;
+    final s = await Navigator.push<FaceShots>(
+        context, MaterialPageRoute(builder: (_) => FaceScanPage(register: true, title: 'Face registration', name: name.text.trim())));
+    if (s != null && mounted) setState(() => shots = s);
+    return s != null && mounted;
   }
 
   /// The kind of work and the yes to the face photos, just before the camera opens.
@@ -877,7 +902,8 @@ class _CreateIdPageState extends State<CreateIdPage> {
   }
 
   @override
-  Widget build(BuildContext context) => _FormPage(staff: true, title: 'Staff sign up', children: [
+  Widget build(BuildContext context) => _FormPage(staff: true, plain: true, title: 'Staff sign up', children: [
+        SquareScan(shots, busy ? null : _face),
         LoginField(name, 'Name', Icons.person_outline_rounded, cap: TextCapitalization.words),
         LoginField(phone, 'Mobile number', Icons.smartphone_rounded, kb: TextInputType.phone),
         LoginField(email, 'Email', Icons.mail_outline_rounded, kb: TextInputType.emailAddress),
