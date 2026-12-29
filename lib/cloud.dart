@@ -186,8 +186,9 @@ class Cloud extends ChangeNotifier {
       api('POST', '/owner/doc', {'id': id, 'side': side, 'data': jpg == null ? null : base64Encode(jpg)});
 
   // ---- logins ----
-  Future<void> ownerSetup(String code, String email, String pw) async =>
-      _swap(await api('POST', '/owner/setup', {'code': code, 'email': email, 'password': pw}));
+  /// The owner registers. When the shop has an owner, the server wants his face and a phone he used before.
+  Future<void> ownerSetup(String email, String pw, List<double> emb) async =>
+      _swap(await api('POST', '/owner/setup', {'email': email, 'password': pw, 'emb': emb, 'devs': devs}));
   Future<void> ownerLogin(String email, String pw) async =>
       _keep(await api('POST', '/login', {'as': 'owner', 'email': email, 'password': pw}));
   /// Owner or staff: the email says who it is.

@@ -247,11 +247,21 @@ const R = {
     const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const email = mailIn(b.email), pw = pwIn(b.password);
     if (code) await guard(env, req, 'setup', async () => same(await sha(code), env.SETUP_HASH));
-    // no code: a new shop, or the owner himself, who is signed in on this phone
-    const self = !code && await who(req, env, 'owner').then(() => true, () => false);
+    // no code: a new shop, or the owner himself. He is signed in on this phone, or he was before and shows his face.
+    // The face alone is not enough: anybody could have a photo of him.
+    let self = !code && await who(req, env, 'owner').then(() => true, () => false);
+    const sh = await shop(env);
+    if (!code && !self && sh.owner && vecOk(b.emb)) {
+      const keys = await Promise.all((Array.isArray(b.devs) ? b.devs.slice(0, 8) : []).map((t) => known(env, sh, t)));
+      const me = keys.find((k) => k && k.id === 'owner')?.me, e = unit(b.emb);
+      if (me) {
+        try { await guard(env, req, 'ownerface', async () => Math.max(...me.emb.map((v) => like(v, e))) >= FACE_RESET); self = true; }
+        catch (x) { throw x.status === 403 ? new Err(422, 'Face does not match the owner.') : x; }
+      }
+    }
     const p = await newPw(pw), ver = rnd(6);
     await editShop(env, (s) => {
-      if (!code && !self && s.owner) throw new Err(409, 'This shop has an owner already. Login, or type the shop code.');
+      if (!code && !self && s.owner) throw new Err(409, 'This shop has an owner already. Sign in once on this phone with the owner email or Google, then sign up.');
       s.owner = { ...(s.owner?.emb ? { emb: s.owner.emb } : {}), email, ...p, ver, at: Date.now() }; });
     return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
   },
