@@ -225,7 +225,7 @@ Future<Uint8List> _second(Map e) async {
       ]));
 
   final head = await _txt(town, _w - 20, size: 23, c: navy, f: _x, mid: true, ls: .4);
-  final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 11, bold: true, ls: 1.1, mid: true);
+  final title = await _txt(v('title', 'DETAILED CUM ABSTRACT ESTIMATE'), _w - 20, size: 12.2, bold: true, ls: .9, mid: true, c: navy);
   final name = await _txt('${e['name'] ?? ''}'.trim(), _w - 116, size: 10.9, bold: true);
   final rows = <pw.Widget>[];
   for (final (i, x) in items.indexed) {
@@ -283,9 +283,7 @@ Future<Uint8List> _second(Map e) async {
     margin: const pw.EdgeInsets.fromLTRB((595.28 - _w) / 2, 46, (595.28 - _w) / 2, 40),
     build: (_) => [
       pw.Center(child: head),
-      pw.SizedBox(height: 7),
-      pw.Center(child: title),
-      pw.SizedBox(height: 11),
+      pw.SizedBox(height: 10),
       pw.Center(child: pw.Container(width: 64, height: 2, color: gold)),
       pw.SizedBox(height: 20),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -294,7 +292,10 @@ Future<Uint8List> _second(Map e) async {
       ]),
       pw.SizedBox(height: 12),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [day('From', from), day('To', to), t('in $nice', size: 9.6)]),
-      pw.SizedBox(height: 18),
+      // the same order as on their own form: the second heading stands right over the items
+      pw.SizedBox(height: 22),
+      pw.Center(child: title),
+      pw.SizedBox(height: 11),
       pw.Container(
         width: _w,
         decoration: pw.BoxDecoration(color: navy, borderRadius: pw.BorderRadius.circular(7)),
