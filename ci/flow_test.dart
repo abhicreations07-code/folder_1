@@ -613,6 +613,21 @@ void main() {
       File('out/bill.pdf')..createSync(recursive: true)..writeAsBytesSync(await buildBillPdf(f, Store.i.shop));
       File('out/billft.pdf').writeAsBytesSync(await buildBillPdf(f..showFt = true..gstOn = true..sgst = '9', Store.i.shop));
     });
+    await t.runAsync(() => Store.i.put(Store.i.byId('q1')!.copy()..pays = [Pay(700, d)]..promise = addDays(d, 5)));
+    await page(Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [for (final b in Store.i.bills) Container(margin: const EdgeInsets.only(bottom: 10), decoration: cardDeco(16), child: BillRow(b, flat: true))])));
+    expect(find.text('9000000000'), findsNWidgets(2));
+    expect(find.text('View bill'), findsNWidgets(2));
+    await shot(t, 'x0_rows');
+    expect(find.textContaining('Balance ·'), findsWidgets);
+    await tapT(t, 'Balance · ${nice(addDays(d, 5))}');
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'x4_pay');
+    await type(t, 'Amount received now (₹)', '100');
+    await tapT(t, 'Save');
+    await t.pump(const Duration(seconds: 3));
+    expect(Store.i.byId('q1')!.pays.length, 2);
+    expect(Store.i.byId('q1')!.promise, addDays(d, 5));
+    await t.runAsync(() => Store.i.put(Store.i.byId('q1')!.copy()..pays = []..promise = ''));
     await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => EditorPage(bill: Store.i.byId('q2')!.copy(), isNew: false))), child: const Text('open')))));
     await tapT(t, 'open');
     await t.pump(const Duration(seconds: 1));
@@ -626,7 +641,9 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(Store.i.byId('q2') != null, true);
     await tapT(t, 'Save bill');
-    await t.pump(const Duration(milliseconds: 700));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('Bill updated successfully'), findsOneWidget);
     await shot(t, 'x3_saved');
     await t.pump(const Duration(seconds: 3));

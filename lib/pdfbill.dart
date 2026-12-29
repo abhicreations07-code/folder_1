@@ -609,7 +609,6 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                     color: _soft,
-                    borderRadius: pw.BorderRadius.circular(7),
                     border: pw.Border(
                         left: pw.BorderSide(color: _v, width: 2.2),
                         top: pw.BorderSide(color: _vl, width: .8),

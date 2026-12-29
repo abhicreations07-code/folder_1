@@ -25,14 +25,15 @@ class EditorPage extends StatefulWidget {
   final bool isNew;
   final bool draft; // an unfinished bill opened again
   final String kind; // what was chosen for a new bill: one of [kinds], or 'full'
-  const EditorPage({super.key, required this.bill, required this.isNew, this.draft = false, this.kind = ''});
+  final bool view; // opens with the bill as it is printed
+  const EditorPage({super.key, required this.bill, required this.isNew, this.draft = false, this.kind = '', this.view = false});
   @override
   State<EditorPage> createState() => _EditorPageState();
 }
 
 class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _Sending<EditorPage> {
   late Bill b = widget.bill.copy();
-  int tab = 0;
+  late int tab = widget.view ? 1 : 0;
   final _scroll = ScrollController();
   final _custTop = GlobalKey();
   final _items = <(TextEditingController, TextEditingController, TextEditingController, TextEditingController)>[];
