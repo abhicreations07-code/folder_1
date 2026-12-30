@@ -331,7 +331,15 @@ class PayWays extends StatelessWidget {
               child: sel ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
             ),
             const SizedBox(width: 10),
-            Icon(k0.$1, size: 20, color: c),
+            // PhonePe: a purple tile with a white phone sign; Cash its own blue sign
+            x == 'PhonePe'
+                ? Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(7)),
+                    child: const Icon(Icons.phone_iphone_rounded, size: 16, color: Colors.white),
+                  )
+                : Icon(k0.$1, size: 20, color: c),
             const SizedBox(width: 6),
             Flexible(
                 child: Text(x,
