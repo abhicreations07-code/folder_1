@@ -464,45 +464,30 @@ Future<void> paySheet(BuildContext context, Bill b) {
                 }),
               ),
             ]),
-            const SizedBox(height: 14),
-            // the whole due in one tap, just above Save
-            Material(
-              color: const Color(0xFFEEF3FC),
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  final v = t.bal == t.bal.roundToDouble() ? t.bal.toStringAsFixed(0) : t.bal.toStringAsFixed(2);
-                  amt.value = TextEditingValue(text: v, selection: TextSelection(baseOffset: 0, extentOffset: v.length));
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                  child: Row(children: [
-                    const Icon(Icons.check_rounded, size: 20, color: Color(0xFF163A9E)),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                        child: Text('Full payment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF163A9E)))),
-                    Text(inr(t.bal), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF163A9E))),
-                  ]),
-                ),
-              ),
-            ),
           ]);
         }),
         if (payLines(b).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: PayDates(b)),
         const SizedBox(height: 6),
-        actBtn('Save', () async {
-          final a = numOf(amt.text);
-          // only a part was given: the day for the rest is asked, if it was not chosen yet
-          if (a > 0 && t.bal - a > .5 && promise.isEmpty) promise = await _askBalance(context, '') ?? '';
-          final nb = b.copy()..promise = a > 0 && t.bal - a <= .5 ? '' : promise;
-          if (a > 0) nb.pays.add(Pay(a, got, how));
-          await st.put(nb);
-          if (context.mounted) {
-            Navigator.pop(context);
-            a > 0 && t.bal - a <= .5 ? donePop(context, 'Paid\nDue ₹0') : toast(context, a > 0 ? 'Payment saved' : 'Saved');
-          }
-        }, bg: const Color(0xFF163A9E), outline: false),
+        // one blue button with the amount on it: empty box = the whole due, and the due becomes 0
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: amt,
+          builder: (_, v, __) {
+            final typed = numOf(v.text);
+            final full = typed <= 0 || t.bal - typed <= .5;
+            return actBtn(typed > 0 ? 'Save  ${inr(typed)}' : 'Full payment  ${inr(t.bal)}', () async {
+              final a = typed > 0 ? typed : t.bal;
+              // only a part was given: the day for the rest is asked, if it was not chosen yet
+              if (!full && promise.isEmpty) promise = await _askBalance(context, '') ?? '';
+              final nb = b.copy()..promise = full ? '' : promise;
+              if (a > 0) nb.pays.add(Pay(a, got, how));
+              await st.put(nb);
+              if (context.mounted) {
+                Navigator.pop(context);
+                full ? donePop(context, 'Paid\nDue ₹0') : toast(context, 'Payment saved');
+              }
+            }, bg: const Color(0xFF163A9E), outline: false);
+          },
+        ),
         if (ph.isNotEmpty)
           Row(children: [
             // WhatsApp in its own green with its own sign
@@ -516,16 +501,6 @@ Future<void> paySheet(BuildContext context, Bill b) {
             Expanded(
                 child: actBtn('Call', () => openUrl('tel:$ph'), icon: const Icon(Icons.call_rounded, size: 20, color: Color(0xFF163A9E)))),
           ]),
-        actBtn('Mark fully paid', icon: const Icon(Icons.check_rounded, size: 20, color: Color(0xFF163A9E)), () async {
-          final nb = b.copy()
-            ..pays.add(Pay(t.bal, got, how))
-            ..promise = '';
-          await st.put(nb);
-          if (context.mounted) {
-            Navigator.pop(context);
-            donePop(context, 'Paid\nDue ₹0');
-          }
-        }),
       ]);
 }
 
