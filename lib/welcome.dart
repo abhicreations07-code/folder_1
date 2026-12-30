@@ -252,14 +252,14 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: const Color(0xFFEEF3FC),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFCA5A5), width: .8)),
+                        border: Border.all(color: const Color(0xFFC9D6F0), width: .8)),
                     child: AnimatedBuilder(
                       animation: wave,
                       builder: (_, __) => Icon(
                           talking && wave.value > .5 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
-                          color: const Color(0xFFB91C1C),
+                          color: const Color(0xFF163A9E),
                           size: 24),
                     ),
                   ),
@@ -401,7 +401,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               child: Text.rich(TextSpan(children: l.show),
                   style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
             ),
-            if (now) ...[Icon(Icons.volume_up_rounded, size: 18, color: l.c), const SizedBox(width: 6)],
+            if (now) ...[const Icon(Icons.volume_up_rounded, size: 18, color: Color(0xFF163A9E)), const SizedBox(width: 6)],
             if (count.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
