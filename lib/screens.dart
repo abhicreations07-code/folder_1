@@ -1256,12 +1256,22 @@ class _BillsTabState extends State<BillsTab> {
 }
 
 /* ---------------- DUE ---------------- */
-class DueTab extends StatelessWidget {
+/// Like All bills: a year to change at the top, then each month in a box that opens to its bills.
+class DueTab extends StatefulWidget {
   const DueTab({super.key});
   @override
+  State<DueTab> createState() => _DueTabState();
+}
+
+class _DueTabState extends State<DueTab> {
+  int yr = DateTime.now().year;
+  final _opened = <String>{}, _shut = <String>{};
+
+  @override
   Widget build(BuildContext context) {
-    final due = st.bills.where((b) => b.t.bal > 0).toList()
-      ..sort((a, b) => (a.promise.isEmpty ? '9999' : a.promise).compareTo(b.promise.isEmpty ? '9999' : b.promise));
+    final cm = todayStr().substring(0, 7);
+    final all = st.bills.where((b) => b.t.bal > 0).toList();
+    final due = all.where((b) => b.billDate.startsWith('$yr')).toList();
     final tot = due.fold<double>(0, (s, b) => s + b.t.bal);
     final ppl = due.map((b) => b.custKey).toSet().length;
     return ListView(
@@ -1275,79 +1285,130 @@ class DueTab extends StatelessWidget {
             height: 14 + 60,
             child: Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF0C2468), Color(0xFF081A52)],
-                ),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C2468), Color(0xFF081A52)]),
                 borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
               ),
             ),
           ),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(18, 12, 8, 16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: const Color(0xFFE8EDF5)),
               boxShadow: const [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, offset: Offset(0, 5))],
             ),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Balance to collect',
-                      style: TextStyle(color: Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 2),
-                  Text(inrC(tot), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 28, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(
-                      due.isEmpty
-                          ? 'Nothing pending — all collected'
-                          : '$ppl ${ppl == 1 ? 'person' : 'people'} · ${due.length} bill${due.length > 1 ? 's' : ''}',
-                      style: const TextStyle(color: Color(0xFF475569), fontSize: 13)),
-                ]),
-              ),
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: const Color(0xFFFDE8E8), borderRadius: BorderRadius.circular(16)),
-                child: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFB91C1C), size: 26),
-              ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text('Balance to collect · $yr',
+                        style: const TextStyle(color: Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w500))),
+                // the year, as on All bills
+                Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() => yr--),
+                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 14.5)),
+                    ),
+                    IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() => yr++),
+                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 22)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 2),
+              Text(inrC(tot), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 28, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(
+                  due.isEmpty
+                      ? 'Nothing pending in $yr'
+                      : '$ppl ${ppl == 1 ? 'person' : 'people'} · ${due.length} bill${due.length > 1 ? 's' : ''}',
+                  style: const TextStyle(color: Color(0xFF475569), fontSize: 13)),
             ]),
           ),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
+        const _ListHead('Month wise Dues'),
         if (due.isEmpty)
           Container(
               padding: const EdgeInsets.all(26),
               decoration: cardDeco(18),
-              child: const Text('All clear — no customer owes money right now.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: C.ink)))
-        else ...[
-          const _ListHead('Month wise Dues'),
-          // like All bills: each bill in a box of its own, month by month, the newest month first
-          for (final m in (due.map((b) => b.billDate.length >= 7 ? b.billDate.substring(0, 7) : '').toSet().toList()..sort((a, b) => b.compareTo(a)))) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-              child: Row(children: [
-                Text(m.isEmpty ? 'No date' : '${monFull[int.parse(m.substring(5, 7)) - 1]} ${m.substring(0, 4)}',
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink)),
-                const SizedBox(width: 8),
-                const Expanded(child: Divider(color: C.line)),
-                const SizedBox(width: 8),
-                Text(inrC(due.where((b) => b.billDate.startsWith(m)).fold<double>(0, (s, b) => s + b.t.bal)),
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
-              ]),
-            ),
-            for (final b in due.where((b) => m.isEmpty ? b.billDate.length < 7 : b.billDate.startsWith(m)))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Container(decoration: cardDeco(16), clipBehavior: Clip.antiAlias, child: BillRow(b, due: true, flat: true, commas: true)),
-              ),
-          ],
-        ],
+              child: Text('All clear — no money pending in $yr.',
+                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink))),
+        for (var mi = 12; mi >= 1; mi--) ..._month(due, mi, cm),
       ],
     );
+  }
+
+  List<Widget> _month(List<Bill> due, int mi, String cm) {
+    final key = '$yr-${mi.toString().padLeft(2, '0')}';
+    final mb = st.sorted(due.where((b) => b.billDate.startsWith(key)));
+    if (mb.isEmpty) return [];
+    final md = mb.fold<double>(0, (s, b) => s + b.t.bal);
+    final ppl = mb.map((b) => b.custKey).toSet().length;
+    final open = key == cm ? !_shut.contains(key) : _opened.contains(key);
+    return [
+      GestureDetector(
+        onTap: () => setState(() {
+          if (key == cm) {
+            _shut.contains(key) ? _shut.remove(key) : _shut.add(key);
+          } else {
+            _opened.contains(key) ? _opened.remove(key) : _opened.add(key);
+          }
+        }),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: open
+              ? BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF0F2A78), Color(0xFF081A52)]),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [BoxShadow(color: Color(0x220B2A6B), blurRadius: 10, offset: Offset(0, 4))])
+              : cardDeco(18),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                  color: open ? Colors.white.withValues(alpha: .14) : const Color(0xFFEEF3FF), borderRadius: BorderRadius.circular(12)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(monShort[mi - 1].toUpperCase(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: open ? Colors.white : C.nv)),
+                Text('$yr', style: TextStyle(fontSize: 10, color: open ? const Color(0xFFC9D4F2) : C.mute)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(monFull[mi - 1], style: TextStyle(fontWeight: FontWeight.w700, color: open ? Colors.white : C.nv, fontSize: 15.5)),
+                const SizedBox(height: 2),
+                Text('$ppl ${ppl == 1 ? 'person' : 'people'} · ${mb.length} bill${mb.length > 1 ? 's' : ''}',
+                    style: TextStyle(fontSize: 12, color: open ? const Color(0xFFC9D4F2) : C.mute)),
+              ]),
+            ),
+            Text(inrC(md),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: open ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C))),
+            const SizedBox(width: 4),
+            Icon(open ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: open ? Colors.white : C.mute),
+          ]),
+        ),
+      ),
+      if (open) ...[
+        for (final b in mb)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Container(decoration: cardDeco(16), clipBehavior: Clip.antiAlias, child: BillRow(b, due: true, flat: true, commas: true)),
+          ),
+        const SizedBox(height: 6),
+      ],
+    ];
   }
 }
 
