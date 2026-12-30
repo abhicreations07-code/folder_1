@@ -222,9 +222,6 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     stops: [0, .55, 1]),
               ),
               child: Stack(clipBehavior: Clip.none, children: [
-                // two soft rings in the corner
-                Positioned(right: -40, top: -60, child: _ring(150)),
-                Positioned(right: 30, top: -90, child: _ring(110)),
                 Row(children: [
                 Container(
                   padding: const EdgeInsets.all(2),
@@ -326,7 +323,6 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)])
                 : null,
             color: solid ? null : const Color(0xFFE6EDFB),
-            boxShadow: solid ? const [BoxShadow(color: Color(0x4D0C2670), blurRadius: 14, offset: Offset(0, 6))] : null,
           ),
           child: TextButton.icon(
             style: TextButton.styleFrom(
