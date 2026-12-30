@@ -21,8 +21,11 @@ class _Line {
   final String say;
   final List<P> parts; // empty: only shown, not read aloud
   final List<(String, String, Color)> under; // a person: what stands under the name, as on the bills
-  final String phone, head; // a call button at the end; [head]: a heading over the names
-  _Line(this.ic, this.c, this.show, this.say, this.parts, {this.phone = '', this.head = '', this.under = const []});
+  final String phone, head; // a call button under the name; [head]: a heading over the names
+  final (String, Color)? amt; // the amount at the right of the name, with the rupee sign
+  final bool person;
+  _Line(this.ic, this.c, this.show, this.say, this.parts,
+      {this.phone = '', this.head = '', this.under = const [], this.amt, this.person = false});
 }
 
 String _rs(double v) => '${v.round()} రూపాయలు';
@@ -38,76 +41,61 @@ List<_Line> _lines() {
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
   final lateW = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
   final pay = st.bills.where((b) => b.t.bal > 0 && b.promise == t).toList();
-  const bold = TextStyle(fontWeight: FontWeight.w700);
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
+  const red = Color(0xFFB91C1C), brown = Color(0xFFA16207);
+  _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
+      _Line(ic, c, [TextSpan(text: title)], say, parts, head: right.isEmpty ? ' ' : right);
+  _Line who(Bill b, Color c, {(String, Color)? amt, List<(String, String, Color)> under = const [], List<P> parts = const []}) =>
+      _Line(Icons.person_rounded, c, [TextSpan(text: nm(b))], '', parts, phone: b.cPhone, amt: amt, under: under, person: true);
   final l = <_Line>[];
+
+  // deliveries of today
   if (work.isEmpty) {
-    l.add(_Line(Icons.local_shipping_rounded, const Color(0xFFA16207), [const TextSpan(text: 'ఈరోజు డెలివరీలు ఏమీ లేవు')],
-        'ఈరోజు డెలివరీలు ఏమీ లేవు.', [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery', 'No deliveries today.')]));
+    l.add(head(Icons.local_shipping_rounded, brown, 'ఈరోజు డెలివరీలు', '0', 'ఈరోజు డెలివరీలు ఏమీ లేవు.',
+        [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery', 'No deliveries today.')]));
   } else {
-    l.add(_Line(Icons.local_shipping_rounded, const Color(0xFFA16207), [
-      const TextSpan(text: 'ఈరోజు మీరు '),
-      TextSpan(text: '${work.length} డెలివరీలు', style: bold),
-      const TextSpan(text: ' ఇవ్వాలి'),
-    ], 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
+    l.add(head(Icons.local_shipping_rounded, brown, 'ఈరోజు డెలివరీలు', '${work.length}', 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.',
+        [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
     for (final b in work) {
       final bal = b.t.bal;
-      l.add(_Line(Icons.flag_rounded, C.v, [
-        TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' గారికి బోర్డు ఇవ్వాలి'),
-        if (bal > 0) ...[
-          const TextSpan(text: '\n'),
-          TextSpan(text: inr0(bal), style: bold.copyWith(color: const Color(0xFFB91C1C))),
-          const TextSpan(text: ' రావాలి'),
-        ],
-      ], '${nm(b)} గారికి బోర్డు ఇవ్వాలి.', [
+      l.add(who(b, brown, amt: bal > 0 ? (inr0(bal), red) : null, parts: [
         P(nm(b)),
         const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.'),
         if (bal > 0) P('${_rs(bal)} రావాలి.', null, '${bal.round()} rupees to collect.'),
-      ], phone: b.cPhone));
+      ]));
     }
   }
+
+  // orders whose day has gone
   if (lateW.isNotEmpty) {
-    l.add(_Line(Icons.watch_later_rounded, C.red, [
-      TextSpan(text: '${lateW.length} ఆర్డర్లు', style: bold),
-      const TextSpan(text: ' ఆలస్యం అయ్యాయి'),
-    ], '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
+    l.add(head(Icons.watch_later_rounded, C.red, 'పెండింగ్ ఆర్డర్లు', '${lateW.length}', '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.',
+        [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
     for (final b in lateW.take(40)) {
-      l.add(_Line(Icons.flag_rounded, C.red, [TextSpan(text: nm(b), style: bold)], '', const [], phone: b.cPhone, under: [('Date', longDate(b.dDate), C.red)]));
+      l.add(who(b, C.red, under: [('Date', longDate(b.dDate), C.red)]));
     }
   }
-  if (pay.isEmpty) {
-    l.add(_Line(Icons.currency_rupee_rounded, C.ok, [const TextSpan(text: 'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు')],
-        'ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', [const P('ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', 'no_pay', 'Nobody promised to pay today.')]));
-  } else {
+
+  // money promised for today
+  if (pay.isNotEmpty) {
+    l.add(head(Icons.currency_rupee_rounded, C.ok, 'ఈరోజు డబ్బులు ఇస్తామన్నవారు', '${pay.length}', '', const []));
     for (final b in pay) {
-      l.add(_Line(Icons.currency_rupee_rounded, C.ok, [
-        TextSpan(text: nm(b), style: bold),
-        const TextSpan(text: ' గారు ఈరోజు '),
-        TextSpan(text: inr0(b.t.bal), style: bold),
-        const TextSpan(text: ' ఇస్తామన్నారు'),
-      ], '${nm(b)} గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', [
+      l.add(who(b, C.ok, amt: (inr0(b.t.bal), C.ok), parts: [
         P(nm(b)),
         P('గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', null, 'promised to pay ${b.t.bal.round()} rupees today.'),
-      ], phone: b.cPhone));
+      ]));
     }
+  } else {
+    l.add(_Line(Icons.currency_rupee_rounded, C.ok, [], '', [const P('ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', 'no_pay', 'Nobody promised to pay today.')]));
   }
-  // everybody else who still has to pay: the name, the amount and the day that was said
+
+  // everybody else who has still to pay: the name, the amount at its right, the call under it
   final due = dueBills().where((b) => b.promise != t).toList();
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
-    l.add(_Line(Icons.account_balance_wallet_rounded, const Color(0xFFB91C1C), [
-      const TextSpan(text: 'డబ్బులు రావాల్సిన బిల్లులు '),
-      TextSpan(text: '${due.length}', style: bold),
-      TextSpan(text: ' · ${inrC(sum)}', style: bold.copyWith(color: const Color(0xFFB91C1C))),
-    ], '', [P('${due.length} బిల్లుల డబ్బులు రావాలి.', null, '${due.length} bills have a balance.')]));
+    l.add(head(Icons.account_balance_wallet_rounded, red, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
+        [P('${due.length} మంది నుండి మొత్తం ${_rs(sum)} రావాలి.', null, '${due.length} people have to pay ${sum.round()} rupees.')]));
     for (final b in due.take(60)) {
-      l.add(_Line(Icons.person_outline_rounded, const Color(0xFFB91C1C), [
-        TextSpan(text: nm(b), style: bold),
-      ], '', const [], phone: b.cPhone, under: [
-        ('Balance', inrC(b.t.bal), const Color(0xFFB91C1C)),
-        if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink),
-      ]));
+      l.add(who(b, red, amt: (inrC(b.t.bal), red), under: [if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink)]));
     }
   }
   return l;
@@ -270,7 +258,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
                 child: Column(children: [
-                  for (var i = 0; i < lines.length; i++) _row(i),
+                  ..._sections(),
                 ]),
               ),
             ),
@@ -310,74 +298,115 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     );
   }
 
-  Widget _row(int i) {
-    final l = lines[i];
-    final now = i == cur;
-    final done = i < cur;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-      padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+  /// Each heading with its names in a box of its own.
+  List<Widget> _sections() {
+    final out = <Widget>[];
+    for (var i = 0; i < lines.length; i++) {
+      final l = lines[i];
+      if (l.head.isEmpty) continue; // the names are taken with their heading; a line only spoken is not shown
+      final rows = <int>[];
+      for (var j = i + 1; j < lines.length && lines[j].head.isEmpty && lines[j].person; j++) {
+        rows.add(j);
+      }
+      out.add(_box(i, rows));
+    }
+    return out;
+  }
+
+  Widget _box(int h, List<int> rows) {
+    final l = lines[h], now = h == cur, count = l.head.trim();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(4, 4, 4, 10),
       decoration: BoxDecoration(
-        // no line round it: a soft shadow; the one that is spoken now has a light tint
-        color: now ? Color.alphaBlend(l.c.withValues(alpha: .09), Colors.white) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
         boxShadow: const [
-          BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 14, offset: Offset(0, 4)),
-          BoxShadow(color: Color(0x0D0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x170B2A6B), blurRadius: 14, offset: Offset(0, 4)),
+          BoxShadow(color: Color(0x0A0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
         ],
       ),
-      child: Row(crossAxisAlignment: l.phone.trim().isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
-        if (l.under.isEmpty) ...[
-        _Coin(l.ic, l.c, 42),
-        const SizedBox(width: 12),
-        ],
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (l.under.isNotEmpty) ...[
-              Row(children: [
-                const _Coin(Icons.person_rounded, Color(0xFF163A9E), 32),
-                const SizedBox(width: 9),
-                Expanded(
-                    child: Text.rich(TextSpan(children: l.show),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.25, color: C.ink))),
-              ]),
-              const SizedBox(height: 3),
-              for (final (k, v, c) in l.under)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(children: [
-                    SizedBox(width: 58, child: Text(k, style: const TextStyle(fontSize: 13.5, height: 1.25, color: C.ink))),
-                    const SizedBox(width: 14, child: Text(':', style: TextStyle(fontSize: 13.5, height: 1.25, color: C.ink))),
-                    Expanded(child: Text(v, style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w600, color: c))),
-                  ]),
-                ),
-            ] else
-            Text.rich(TextSpan(children: l.show),
-              style: TextStyle(
-                  fontSize: 14,
-                  height: 1.3,
-                  color: C.ink, // always clear, spoken or not
-                  fontWeight: now ? FontWeight.w600 : FontWeight.w500)),
-            // and the call under them, with the number
-            if (l.phone.trim().isNotEmpty)
-              InkWell(
-                borderRadius: BorderRadius.circular(99),
-                onTap: () => openUrl('tel:${l.phone.trim()}'),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4, right: 10),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const _Coin(Icons.call_rounded, Color(0xFF11824A), 32),
-                    const SizedBox(width: 9),
-                    Text(l.phone.trim(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
-                  ]),
-                ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          color: l.c.withValues(alpha: now ? .16 : .08),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(children: [
+            _Coin(l.ic, l.c, 32),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text.rich(TextSpan(children: l.show),
+                  style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w700, color: C.ink)),
+            ),
+            if (now) ...[Icon(Icons.volume_up_rounded, size: 18, color: l.c), const SizedBox(width: 6)],
+            if (count.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
+                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: l.c)),
               ),
           ]),
         ),
-        if (now) Icon(Icons.volume_up_rounded, size: 18, color: l.c),
-        if (l.phone.trim().isEmpty && done)
-          const Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
+        if (rows.isEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 11, 16, 12),
+            child: Row(children: [
+              Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
+              SizedBox(width: 6),
+              Text('ఏమీ లేవు', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF15803D))),
+            ]),
+          ),
+        for (final j in rows) _person(j),
+      ]),
+    );
+  }
+
+  /// A person: the name with the amount at its right; the day under it; then the call with the number.
+  Widget _person(int i) {
+    final l = lines[i], now = i == cur;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      color: now ? Color.alphaBlend(l.c.withValues(alpha: .06), Colors.white) : Colors.white,
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      foregroundDecoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2F8)))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const _Coin(Icons.person_rounded, Color(0xFF163A9E), 28),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text.rich(TextSpan(children: l.show),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: C.ink)),
+          ),
+          if (now) ...[const SizedBox(width: 6), Icon(Icons.volume_up_rounded, size: 18, color: l.c)],
+          if (l.amt != null) ...[
+            const SizedBox(width: 10),
+            Text(l.amt!.$1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: l.amt!.$2)),
+          ],
+        ]),
+        for (final (_, v, c) in l.under)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 6),
+            child: Row(children: [
+              const Icon(Icons.calendar_month_outlined, size: 16, color: Color(0xFF64748B)),
+              const SizedBox(width: 12),
+              Text(v, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c)),
+            ]),
+          ),
+        if (l.phone.trim().isNotEmpty)
+          InkWell(
+            borderRadius: BorderRadius.circular(99),
+            onTap: () => callNow(l.phone),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 7, right: 10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const _Coin(Icons.call_rounded, Color(0xFF11824A), 28),
+                const SizedBox(width: 9),
+                Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: .3)),
+              ]),
+            ),
+          ),
       ]),
     );
   }
@@ -438,8 +467,8 @@ Future<void> setupTts(FlutterTts tts) async {
           await tts.setVoice({'name': p[0], 'locale': p[1]});
         }
       } catch (_) {}
-      await tts.setSpeechRate(.48);
-      await tts.setPitch(1.04);
+      await tts.setSpeechRate(.42);
+      await tts.setPitch(1.08);
       await tts.setVolume(1);
     } catch (_) {}
   }

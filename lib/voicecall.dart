@@ -71,6 +71,15 @@ List<Bill> whoIs(List<String> said, List<Bill> from) {
 
 const _ch = MethodChannel('maniraj/files');
 
+/// Rings the number at once; without the phone's permission yet, the dialer opens with it.
+Future<void> callNow(String n) async {
+  n = n.trim();
+  try {
+    if (await _ch.invokeMethod<bool>('call', {'n': n}) == true) return;
+  } catch (_) {}
+  await openUrl('tel:$n');
+}
+
 Future<void> askWhoToCall(BuildContext context, List<Bill> from) async {
   final l = from.where((b) => b.cPhone.trim().isNotEmpty).toList();
   if (l.isEmpty) return toast(context, 'No mobile numbers in these bills');
@@ -91,7 +100,7 @@ Future<void> askWhoToCall(BuildContext context, List<Bill> from) async {
   }
   if (!context.mounted) return;
   final hit = whoIs(said, l);
-  if (hit.length == 1) return openUrl('tel:${hit.first.cPhone.trim()}');
+  if (hit.length == 1) return callNow(hit.first.cPhone);
   _choose(context, hit.isEmpty ? '"${said.firstOrNull ?? ''}" is not in the list' : 'Which one?', hit.isEmpty ? l : hit);
 }
 
@@ -110,7 +119,7 @@ void _choose(BuildContext context, String title, List<Bill> l) {
               : null,
           onTap: () {
             Navigator.pop(context);
-            openUrl('tel:${b.cPhone.trim()}');
+            callNow(b.cPhone);
           },
         ),
   ]);

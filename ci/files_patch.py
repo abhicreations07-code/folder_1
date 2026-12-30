@@ -7,7 +7,10 @@ pkg = re.search(r'^package\s+([\w.]+)', open(main).read(), re.M).group(1)
 
 open(main, 'w').write('package ' + pkg + '''
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.content.ClipData
 import android.content.Intent
 import android.hardware.biometrics.BiometricManager
@@ -94,6 +97,19 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.error("finger", e.message, null)
                 }
+                // a call that rings at once; the first time the phone asks for the permission, and that call opens the dialer
+                "call" -> try {
+                    val n = call.argument<String>("n")!!
+                    if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                        startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + n)))
+                        result.success(true)
+                    } else {
+                        requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), 7)
+                        result.success(false)
+                    }
+                } catch (e: Exception) {
+                    result.success(false)
+                }
                 "install" -> try {
                     val uri = FileProvider.getUriForFile(this, "$packageName.bills", File(call.argument<String>("path")!!))
                     startActivity(Intent(Intent.ACTION_VIEW)
@@ -166,7 +182,7 @@ if '.bills"' not in s:
         </provider>
     </application>''' % pkg, 1)
     assert '<queries>' in s
-    s = s.replace('<queries>', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <queries>', 1)
+    s = s.replace('<queries>', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <uses-permission android:name="android.permission.CALL_PHONE"/>\n    <queries>', 1)
     s = s.replace('<queries>', '<queries>\n        <package android:name="com.whatsapp"/>\n        <package android:name="com.whatsapp.w4b"/>', 1)
     open(M, 'w').write(s)
 
