@@ -385,7 +385,15 @@ Future<void> paySheet(BuildContext context, Bill b) {
       title: b.cName.isEmpty ? 'No name' : b.cName,
       sub: 'Bill ${b.billNo} · ${fmtD(b.billDate)}${b.cPhone.isNotEmpty ? ' · ${b.cPhone}' : ''}',
       children: [
-        Trio(t.grand, t.paid, t.bal),
+        // a tap on the amounts puts the whole due into the paid box
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            final v = t.bal == t.bal.roundToDouble() ? t.bal.toStringAsFixed(0) : t.bal.toStringAsFixed(2);
+            amt.value = TextEditingValue(text: v, selection: TextSelection(baseOffset: 0, extentOffset: v.length));
+          },
+          child: Trio(t.grand, t.paid, t.bal),
+        ),
         const SizedBox(height: 14),
         StatefulBuilder(builder: (c, set) {
           Widget date(String l, String v, String empty, VoidCallback f) => InkWell(
@@ -401,7 +409,38 @@ Future<void> paySheet(BuildContext context, Bill b) {
                 controller: amt,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [AmountFmt()],
+                onTap: () => amt.selection = TextSelection(baseOffset: 0, extentOffset: amt.text.length),
                 decoration: const InputDecoration(labelText: 'Paid amount (₹)', hintText: 'Leave empty if nothing')),
+            const SizedBox(height: 10),
+            // the whole due in one tap
+            Material(
+              color: const Color(0xFFEAF7EF),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  final v = t.bal == t.bal.roundToDouble() ? t.bal.toStringAsFixed(0) : t.bal.toStringAsFixed(2);
+                  amt.value = TextEditingValue(text: v, selection: TextSelection(baseOffset: 0, extentOffset: v.length));
+                },
+                child: Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFBFE6CD))),
+                  child: Row(children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
+                      child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                        child: Text('Full payment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF116631)))),
+                    Text(inr(t.bal), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF116631))),
+                  ]),
+                ),
+              ),
+            ),
             const SizedBox(height: 14),
             PayWays(const ['Cash', 'PhonePe'], how, (x) => set(() => how = x)),
             const SizedBox(height: 16),
