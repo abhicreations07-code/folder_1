@@ -963,6 +963,17 @@ void main() {
     await type(t, 'Suchika 1 (GO No)', 'G.O.Ms.No.142');
     await tapT(t, 'Add suchika');
     await type(t, 'Suchika 3', 'Second one');
+    var dn = 0;
+    for (final l in ['From', 'To', 'Suchika 2: Note file date', 'Quotation date', 'Last date for quotations', 'Date', 'Date', 'Work order date']) {
+      // the two dates of the vendors have the same name: an entered one is not empty any more
+      await t.tap(find.text(l).at(l == 'Date' && dn == 6 ? 1 : 0));
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.text('${10 + dn}').last);
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text('OK').last);
+      await t.pump(const Duration(seconds: 1));
+      dn++;
+    }
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'c8_all');
     for (final x in ['C Bill (Form 72)']) {
@@ -982,6 +993,8 @@ void main() {
     expect(bz.of('cbill').first['amt'], '54000');
     expect(bz.of('cbill').first['roc'], 'ROC 1390/2026/G1');
     expect(bz.of('cbill').first['ref'], 'G.O.Ms.No.142\nSecond one');
+    debugPrint('DATES ${{for (final k in ['from', 'to', 'nfd', 'nd', 'ld', 'qd', 'f2d', 'wd', 'd']) k: bz.of('cbill').first[k]}}');
+    await t.runAsync(() async => File('out/tef.pdf').writeAsBytesSync(await buildNotePdf(bz.of('cbill').first, style: 2)));
     await shot(t, 'c6_view');
     await t.tap(find.byType(BackButton).last);
     await t.pump(const Duration(seconds: 1));
