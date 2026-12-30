@@ -161,13 +161,13 @@ ThemeData appTheme() {
   );
 }
 
-void toast(BuildContext c, String m) {
+void toast(BuildContext c, String m, {Color color = C.nv}) {
   ScaffoldMessenger.of(c)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(m, style: const TextStyle(fontWeight: FontWeight.w600)),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: C.nv,
+      backgroundColor: color,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       margin: pcOpen.value ? null : const EdgeInsets.fromLTRB(16, 0, 16, 90),
       width: pcOpen.value ? 440 : null,
@@ -219,7 +219,7 @@ Future<bool> askDeleteBill(BuildContext context, String no) async =>
 
 /// A small box in the middle with a green tick; it goes away by itself and nothing has to be tapped.
 void donePop(BuildContext c, String m) => donePopOn(Overlay.of(c, rootOverlay: true), m);
-void donePopOn(OverlayState o, String m, {bool green = false}) {
+void donePopOn(OverlayState o, String m) {
   HapticFeedback.mediumImpact();
   late final OverlayEntry e;
   e = OverlayEntry(
@@ -231,7 +231,7 @@ void donePopOn(OverlayState o, String m, {bool green = false}) {
           curve: Curves.easeOutBack,
           builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .8 + .2 * v, child: child)),
           child: Material(
-            color: green ? const Color(0xFF15803D) : Colors.white, // the refresh: a green box
+            color: Colors.white,
             elevation: 18,
             shadowColor: const Color(0x660B2A6B),
             borderRadius: BorderRadius.circular(26),
@@ -242,13 +242,13 @@ void donePopOn(OverlayState o, String m, {bool green = false}) {
                 Container(
                   width: 74,
                   height: 74,
-                  decoration: BoxDecoration(color: green ? Colors.white : const Color(0xFF16A34A), shape: BoxShape.circle),
-                  child: Icon(Icons.check_rounded, size: 48, color: green ? const Color(0xFF15803D) : Colors.white),
+                  decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
+                  child: const Icon(Icons.check_rounded, size: 48, color: Colors.white),
                 ),
                 const SizedBox(height: 16),
                 Text(m,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w800, color: green ? Colors.white : C.ink, letterSpacing: -.3)),
+                    style: const TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
               ]),
             ),
           ),

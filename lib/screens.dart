@@ -39,7 +39,7 @@ Future<void> refreshAll(BuildContext context) async {
     if (cloud.owner && cloud.problem != null) {
       toast(context, cloud.problem!.msg);
     } else {
-      donePopOn(Overlay.of(context, rootOverlay: true), 'Updated', green: true);
+      toast(context, 'Updated', color: const Color(0xFF15803D)); // the long bar, in green
     }
   }
 }
