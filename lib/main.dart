@@ -14,6 +14,7 @@ import 'screens/login.dart';
 import 'screens/search.dart';
 import 'splash.dart';
 import 'ui.dart';
+import 'update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -154,6 +155,10 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
     });
     Future.delayed(const Duration(milliseconds: 3600), () {
       if (mounted) setState(() => _done = true);
+    });
+    // a newer build: one card, a little after the opening
+    Future.delayed(const Duration(seconds: 7), () {
+      if (mounted) checkUpdate(context);
     });
   }
 

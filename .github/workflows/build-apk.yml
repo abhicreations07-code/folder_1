@@ -45,6 +45,8 @@ jobs:
           printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="notify_gold">#E9A23B</color></resources>' > android/app/src/main/res/values/notify_colors.xml
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notify"/>\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notify_gold"/>\n    </application>#' $M
           grep -n "firebase.messaging" $M
+          # the app installs its own updates
+          grep -q REQUEST_INSTALL_PACKAGES $M || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application#' $M
           # కొత్త package id — పాత Chinnari తో గొడవ లేకుండా install అవుతుంది
           for g in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$g" ] && sed -i -E 's/applicationId( =)? "[^"]*"/applicationId\1 "com.abhicreations.chinnari"/' "$g" && grep -n applicationId "$g"
@@ -103,7 +105,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-analyze.log
 
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$((3000 + ${{ github.run_number }})) 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$((3000 + ${{ github.run_number }})) --dart-define=APP_BUILD=${{ github.run_number }} 2>&1 | tee ci-build.log; test ${PIPESTATUS[0]} -eq 0
 
       - name: Rename APK
         run: |

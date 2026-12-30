@@ -28,6 +28,7 @@ dependencies:
   firebase_messaging: any
   cached_network_image: any
   flutter_cache_manager: any
+  open_filex: ^4.5.0
 
 dev_dependencies:
   flutter_lints: ^4.0.0
