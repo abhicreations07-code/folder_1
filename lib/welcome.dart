@@ -211,6 +211,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             // header
             Container(
+              clipBehavior: Clip.hardEdge,
               padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
               // the deep blue of the home page, lighter at the top
               decoration: const BoxDecoration(
@@ -220,7 +221,11 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)],
                     stops: [0, .55, 1]),
               ),
-              child: Row(children: [
+              child: Stack(clipBehavior: Clip.none, children: [
+                // two soft rings in the corner
+                Positioned(right: -40, top: -60, child: _ring(150)),
+                Positioned(right: 30, top: -90, child: _ring(110)),
+                Row(children: [
                 Container(
                   padding: const EdgeInsets.all(2),
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x40FFFFFF)),
@@ -257,6 +262,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     ),
                   ),
                 ),
+              ]),
               ]),
             ),
             // two slides: today's deliveries, then the money to come; each list one by one
@@ -310,25 +316,34 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     );
   }
 
-  /// [solid]: sandalwood with dark brown letters; else white with blue letters and a thin line.
+  /// [solid]: the deep blue of the top, white letters; else a soft blue with deep blue letters. One family of colours.
   Widget _barBtn(bool solid, IconData ic, String t, VoidCallback f) => SizedBox(
-        height: 50,
+        height: 52,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: solid ? const LinearGradient(colors: [Color(0xFFF3DDBB), Color(0xFFDDB88C)]) : null,
-            color: solid ? null : Colors.white,
-            border: solid ? null : Border.all(color: const Color(0xFFC9D6F0), width: .8),
-            boxShadow: solid ? const [BoxShadow(color: Color(0x40B8895A), blurRadius: 12, offset: Offset(0, 5))] : null,
+            gradient: solid
+                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)])
+                : null,
+            color: solid ? null : const Color(0xFFE6EDFB),
+            boxShadow: solid ? const [BoxShadow(color: Color(0x4D0C2670), blurRadius: 14, offset: Offset(0, 6))] : null,
           ),
           child: TextButton.icon(
             style: TextButton.styleFrom(
-                foregroundColor: solid ? const Color(0xFF5A3B1C) : const Color(0xFF163A9E),
+                foregroundColor: solid ? Colors.white : const Color(0xFF163A9E),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
             icon: Icon(ic, size: 24),
             label: Text(t, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
           ),
+        ),
+      );
+
+  Widget _ring(double d) => IgnorePointer(
+        child: Container(
+          width: d,
+          height: d,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1AFFFFFF), width: 18)),
         ),
       );
 
