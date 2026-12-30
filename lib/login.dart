@@ -490,14 +490,14 @@ class _HelloPageState extends State<HelloPage> {
   }
 }
 
-/// The blue top of the opening page: it ends in a soft curve, with thin printing-roll rings on it.
+/// The blue top of the opening page: it ends in a very light curve.
 class _HelloTop extends CustomPainter {
   const _HelloTop();
   @override
   void paint(Canvas c, Size z) {
     final p = Path()
-      ..lineTo(0, z.height - 46)
-      ..quadraticBezierTo(z.width / 2, z.height + 46, z.width, z.height - 46)
+      ..lineTo(0, z.height - 26)
+      ..quadraticBezierTo(z.width / 2, z.height, z.width, z.height - 26)
       ..lineTo(z.width, 0)
       ..close();
     c.save();
@@ -507,14 +507,6 @@ class _HelloTop extends CustomPainter {
         Paint()
           ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D45B8), Color(0xFF0B2A6B), Color(0xFF051238)], stops: [0, .55, 1])
               .createShader(Offset.zero & z));
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = const Color(0x1FFFFFFF);
-    for (final r in [46.0, 78.0, 112.0, 148.0]) {
-      c.drawCircle(Offset(z.width + 6, 44), r, ring);
-      c.drawCircle(Offset(-10, z.height - 70), r, ring);
-    }
     c.restore();
   }
 
