@@ -886,26 +886,18 @@ class HowTo extends StatelessWidget {
   final List<String> steps;
   const HowTo(this.steps, {super.key});
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 6),
-        padding: const EdgeInsets.fromLTRB(16, 11, 16, 6),
-        decoration: softBox(),
+  Widget build(BuildContext context) => Padding(
+        // plain words on the page, without a box
+        padding: const EdgeInsets.fromLTRB(10, 26, 10, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('ఎలా చేయాలి', style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
+          const Text('ఎలా చేయాలి', style: TextStyle(fontSize: 16.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
           const SizedBox(height: 6),
           for (var i = 0; i < steps.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: Row(children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: Color(0xFFE8EEFB), shape: BoxShape.circle),
-                  child: Text('${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.nv)),
-                ),
-                const SizedBox(width: 11),
-                Expanded(child: Text(steps[i], style: const TextStyle(fontSize: 14.5, height: 1.3, color: C.ink))),
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 24, child: Text('${i + 1}.', style: const TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFF163A9E)))),
+                Expanded(child: Text(steps[i], style: const TextStyle(fontSize: 14.5, height: 1.4, color: C.ink))),
               ]),
             ),
         ]),
@@ -942,26 +934,13 @@ class SquareScan extends StatelessWidget {
                   child: Column(children: [
                     Expanded(
                         child: Center(
-                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122, thin: true)))),
+                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122)))),
                     const SizedBox(height: 12),
                     Text(shots == null ? title : 'Face taken',
                         style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.3)),
                     const SizedBox(height: 16),
-                    // light, with a line: no blue shading here
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF1F5FD),
-                          foregroundColor: C.nv,
-                          side: const BorderSide(color: Color(0xFF9DB6E8), width: 1.3),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        onPressed: onTap,
-                        child: Text(shots == null ? 'Scan face' : 'Scan again', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                      ),
-                    ),
+                    // one plain blue, no shading, white letters
+                    BigBtn(shots == null ? 'Scan face' : 'Scan again', onTap: onTap),
                   ]),
                 ),
               ),

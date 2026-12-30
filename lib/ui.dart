@@ -629,32 +629,18 @@ class MonthPick extends StatelessWidget {
       );
 }
 
-/// A row that shows one of two halves: it comes to rest at its first or its last margin, never in between.
-/// It arrives with the swing of a page that is scrolled: past the margin, and softly back. Under the
-/// finger it gives way in the same soft manner.
-class TwoStops extends ScrollPhysics {
+/// A row that shows one of two halves and never rests in between. It moves and ends exactly as the page
+/// does when it is scrolled: it stops at its margin, goes no further, and the picture there stretches a
+/// little and swings back (with [Swing] round it).
+class TwoStops extends ClampingScrollPhysics {
   const TwoStops({super.parent});
-  static const _far = 90.0; // never further out than this
   @override
   TwoStops applyTo(ScrollPhysics? ancestor) => TwoStops(parent: buildParent(ancestor));
 
   @override
-  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    final out = max(position.minScrollExtent - position.pixels, position.pixels - position.maxScrollExtent);
-    final further = position.pixels < position.minScrollExtent ? offset > 0 : offset < 0;
-    if (out < 0 || (out == 0 && !further)) return offset;
-    return further ? offset * .22 * (1 - out / _far).clamp(0.0, 1.0) : offset; // pulls back a little under the finger
-  }
-
-  @override
-  double applyBoundaryConditions(ScrollMetrics position, double value) {
-    final lo = position.minScrollExtent - 2 * _far, hi = position.maxScrollExtent + 2 * _far;
-    return value < lo ? value - lo : value > hi ? value - hi : 0;
-  }
-
-  @override
   Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
     final lo = position.minScrollExtent, hi = position.maxScrollExtent, t = toleranceFor(position);
+    if (position.outOfRange) return super.createBallisticSimulation(position, velocity);
     final to = velocity > 180
         ? hi
         : velocity < -180
@@ -662,14 +648,25 @@ class TwoStops extends ScrollPhysics {
             : position.pixels > (lo + hi) / 2
                 ? hi
                 : lo;
-    if ((position.pixels - to).abs() < t.distance && velocity.abs() < 60) return null;
-    // a hard throw swings no further than a soft one
-    final v = min(800.0, 150 + 3 * (to - position.pixels).abs());
-    return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 170, ratio: .68), position.pixels, to, velocity.clamp(-v, v),
-        tolerance: t);
+    // a throw that reaches the margin by itself: the same movement as scrolling
+    if (velocity.abs() > 180) {
+      final throwIt = ClampingScrollSimulation(position: position.pixels, velocity: velocity, tolerance: t);
+      final end = throwIt.x(10);
+      if (velocity > 0 ? end > hi : end < lo) return throwIt;
+    }
+    if ((position.pixels - to).abs() < t.distance) return null;
+    return ScrollSpringSimulation(SpringDescription.withDampingRatio(mass: 1, stiffness: 150, ratio: 1.05), position.pixels, to, velocity, tolerance: t);
   }
 
   @override
   bool get allowImplicitScrolling => false;
+}
+
+/// The stretch at the ends of a row that is swiped, the same as at the ends of the page.
+class Swing extends StatelessWidget {
+  final Widget child;
+  const Swing({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => StretchingOverscrollIndicator(
+      axisDirection: AxisDirection.right, child: ScrollConfiguration(behavior: ScrollConfiguration.of(context).copyWith(overscroll: false), child: child));
 }
