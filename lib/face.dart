@@ -610,7 +610,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                       child: Stack(fit: StackFit.expand, children: [
                         ClipOval(
                           child: ColoredBox(
-                            color: const Color(0xFFE8EFFC),
+                            color: Colors.white,
                             child: k == null || !k.value.isInitialized
                                 ? Center(
                                     child: problem == null
@@ -726,7 +726,7 @@ class _FaceScanPageState extends State<FaceScanPage> with WidgetsBindingObserver
                   child: Stack(fit: StackFit.expand, children: [
                   ClipOval(
                     child: ColoredBox(
-                      color: const Color(0xFFE8EFFC),
+                      color: Colors.white,
                       child: k == null || !k.value.isInitialized
                           ? Center(
                               child: problem == null
@@ -859,7 +859,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = w;
-    c.drawCircle(m, r - 14, line(6)..color = const Color(0xFFE6ECF6));
+    c.drawCircle(m, r - 14, line(6)..color = const Color(0xFFEEF3FC));
     final turn = sweep;
     if (turn != null) {
       // a soft blue tail that goes round and round

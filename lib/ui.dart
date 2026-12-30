@@ -579,10 +579,16 @@ class SoftFadeTransitions extends PageTransitionsBuilder {
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
-      // comes in softly from the right, as in most apps
-      SlideTransition(
-        position: Tween(begin: const Offset(.14, 0), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
-        child: FadeTransition(opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .7, curve: Curves.easeOut)), child: child),
+      // the new page comes over the old one: a soft zoom and a fade, nothing slides, nothing is cut
+      ScaleTransition(
+        scale: Tween(begin: 1.0, end: 1.04).animate(CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic)),
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .75, curve: Curves.easeOut), reverseCurve: Curves.easeIn),
+          child: ScaleTransition(
+            scale: Tween(begin: .94, end: 1.0).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+            child: child,
+          ),
+        ),
       );
 }
 
