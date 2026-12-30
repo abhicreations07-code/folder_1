@@ -439,13 +439,13 @@ class _HelloPageState extends State<HelloPage> {
                       Row(children: [
                         _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
                         const SizedBox(width: 12),
-                        _reg('Attendance', Icons.how_to_reg_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                        _reg('Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context)),
                       ]),
                     ] else
                       Row(children: [
                         _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
                         const SizedBox(width: 14),
-                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFE8EEFC), () => faceAttendance(context)),
                       ]),
                     SizedBox(height: 24 + x * .6),
                     // nobody is registered on this phone: that comes first
@@ -490,14 +490,14 @@ class _HelloPageState extends State<HelloPage> {
   }
 }
 
-/// The blue top of the opening page: it ends in a soft curve, with thin printing-roll rings on it.
+/// The blue top of the opening page: it ends in a very light curve.
 class _HelloTop extends CustomPainter {
   const _HelloTop();
   @override
   void paint(Canvas c, Size z) {
     final p = Path()
-      ..lineTo(0, z.height - 46)
-      ..quadraticBezierTo(z.width / 2, z.height + 46, z.width, z.height - 46)
+      ..lineTo(0, z.height - 26)
+      ..quadraticBezierTo(z.width / 2, z.height, z.width, z.height - 26)
       ..lineTo(z.width, 0)
       ..close();
     c.save();
@@ -507,14 +507,6 @@ class _HelloTop extends CustomPainter {
         Paint()
           ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D45B8), Color(0xFF0B2A6B), Color(0xFF051238)], stops: [0, .55, 1])
               .createShader(Offset.zero & z));
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = const Color(0x1FFFFFFF);
-    for (final r in [46.0, 78.0, 112.0, 148.0]) {
-      c.drawCircle(Offset(z.width + 6, 44), r, ring);
-      c.drawCircle(Offset(-10, z.height - 70), r, ring);
-    }
     c.restore();
   }
 

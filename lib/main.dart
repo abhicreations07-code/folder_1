@@ -453,7 +453,7 @@ class _ShellState extends State<Shell> {
                     onTap: () => openEditor(context),
                     child: const Align(
                       alignment: Alignment.bottomCenter,
-                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New Bill', style: _navName)),
+                      child: Padding(padding: EdgeInsets.only(bottom: 11), child: Text('New Bill', style: _navName)),
                     ),
                   ),
                 ),
@@ -499,24 +499,29 @@ class _ShellState extends State<Shell> {
     }
   }
 
-  static const _navName = TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w400, color: Color(0xFF475569));
+  static const _navName = TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFF334155));
 
   /// One place of the bottom bar: the picture and always its name under it.
   Widget _nav(String pic, String l, int i) {
-    final sel = tab == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF475569);
+    final sel = tab == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF334155);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => go(i),
         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
           // the owner's own pictures
-          SizedBox(
-            height: 26,
-            child: Image.asset('assets/img/$pic.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium),
+          // a small light box behind the picture of the place where one is
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 50,
+            height: 31,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: sel ? const Color(0xFFDCE8FE) : const Color(0x00DCE8FE), borderRadius: BorderRadius.circular(13)),
+            child: Image.asset('assets/img/$pic.png', width: 25, height: 25, color: c, filterQuality: FilterQuality.medium),
           ),
-          const SizedBox(height: 4),
-          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w600, color: c) : _navName),
-          const SizedBox(height: 15),
+          const SizedBox(height: 3),
+          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w700, color: c) : _navName),
+          const SizedBox(height: 11),
         ]),
       ),
     );

@@ -82,8 +82,8 @@ class CBillHome extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 14, 21),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
-                    width: 72,
-                    height: 72,
+                    width: 86,
+                    height: 86,
                     child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                 const SizedBox(height: 7),
                 const FittedBox(
@@ -336,7 +336,7 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                   Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(color: _yellow, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 8, offset: Offset(0, 3))]),
+                      decoration: const BoxDecoration(color: Color(0xFFC4F0D2), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 8, offset: Offset(0, 3))]),
                       child: const Icon(Icons.add_rounded, size: 29, color: _deep)),
                   const SizedBox(width: 13),
                   const Expanded(
@@ -525,7 +525,7 @@ class _Plus extends StatelessWidget {
               width: 55,
               height: 55,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.7)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.3)),
               child: Container(
                 decoration: const BoxDecoration(
                     shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])),
@@ -555,10 +555,10 @@ class _CNav extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              width: 48,
-              height: 28,
+              width: 50,
+              height: 31,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: sel ? const Color(0xFFE1EBFE) : const Color(0x00E1EBFE), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: sel ? const Color(0xFFDCE8FE) : const Color(0x00DCE8FE), borderRadius: BorderRadius.circular(13)),
               child: pic(c),
             ),
             const SizedBox(height: 3),
@@ -569,7 +569,7 @@ class _CNav extends StatelessWidget {
     );
   }
 
-  static Widget Function(Color) _img(String k) => (c) => Image.asset('assets/img/$k.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium);
+  static Widget Function(Color) _img(String k) => (c) => Image.asset('assets/img/$k.png', width: 25, height: 25, color: c, filterQuality: FilterQuality.medium);
 
   @override
   Widget build(BuildContext context) => Container(
@@ -595,7 +595,7 @@ class _CNav extends StatelessWidget {
               ),
             ),
             _one('Due', 2, _img('nav_wallet')),
-            _one('Received', 3, (c) => Icon(Icons.task_alt_rounded, size: 22, color: c)),
+            _one('Received', 3, (c) => Icon(Icons.task_alt_rounded, size: 25, color: c)),
           ]),
         ),
       );
@@ -652,6 +652,86 @@ class _CList extends StatelessWidget {
   }
 }
 
+/// 2026-12 as December 2026.
+String cMonth(String k) => k.length < 7 ? 'No date' : '${monFull[(int.tryParse(k.substring(5, 7)) ?? 1).clamp(1, 12) - 1]} ${k.substring(0, 4)}';
+
+/// Bills one after the other under their months, newest month first; one month can be chosen.
+class _Months extends StatefulWidget {
+  final String title;
+  final List<Map<String, dynamic>> l;
+  final Widget Function(Map<String, dynamic>, int) row;
+  const _Months(this.title, this.l, this.row);
+  @override
+  State<_Months> createState() => _MonthsState();
+}
+
+class _MonthsState extends State<_Months> {
+  String pick = ''; // empty: all months
+
+  @override
+  Widget build(BuildContext context) {
+    String key(Map e) => '${e['d'] ?? ''}'.length < 7 ? '' : '${e['d']}'.substring(0, 7);
+    final by = <String, List<Map<String, dynamic>>>{};
+    for (final e in [...widget.l]..sort((a, b) => '${b['d'] ?? ''}'.compareTo('${a['d'] ?? ''}'))) {
+      (by[key(e)] ??= []).add(e);
+    }
+    final at = by.containsKey(pick) ? pick : '';
+    final show = [for (final k in by.keys) if (at.isEmpty || k == at) k];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _title(
+        widget.title,
+        PopupMenuButton<String>(
+          tooltip: 'Choose the month',
+          position: PopupMenuPosition.under,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          onSelected: (x) => setState(() => pick = x == 'all' ? '' : x),
+          itemBuilder: (_) => [
+            for (final k in ['all', ...by.keys.where((k) => k.isNotEmpty)])
+              PopupMenuItem(
+                value: k,
+                height: 46,
+                child: Row(children: [
+                  Expanded(
+                    child: Text(k == 'all' ? 'All months' : cMonth(k),
+                        style: TextStyle(fontSize: 15, fontWeight: (k == 'all' ? '' : k) == at ? FontWeight.w700 : FontWeight.w500, color: (k == 'all' ? '' : k) == at ? const Color(0xFF163A9E) : C.ink)),
+                  ),
+                  const SizedBox(width: 18),
+                  Text('${k == 'all' ? widget.l.length : by[k]!.length}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                ]),
+              ),
+          ],
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFB9C8E2), width: 1.1)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.calendar_month_rounded, size: 17, color: Color(0xFF163A9E)),
+              const SizedBox(width: 7),
+              Text(at.isEmpty ? 'All months' : cMonth(at), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF163A9E))),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 21, color: Color(0xFF163A9E)),
+            ]),
+          ),
+        ),
+      ),
+      for (final k in show) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+          child: Row(children: [
+            Text(cMonth(k), style: const TextStyle(fontSize: 14.5, height: 1.2, fontWeight: FontWeight.w600, color: C.ink)),
+            const SizedBox(width: 10),
+            const Expanded(child: Divider(height: 1, thickness: 1, color: Color(0xFFDCE5F3))),
+            const SizedBox(width: 10),
+            Text(inrC(_amt(by[k]!)), style: const TextStyle(fontSize: 14.5, height: 1.2, fontWeight: FontWeight.w700, color: Color(0xFF0F2A78))),
+          ]),
+        ),
+        for (final (i, e) in by[k]!.indexed) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: widget.row(e, i + 1)),
+        const SizedBox(height: 6),
+      ],
+    ]);
+  }
+}
+
 /// The works of one section.
 class CWorksPage extends StatelessWidget {
   final CSec s;
@@ -665,11 +745,11 @@ class CWorksPage extends StatelessWidget {
           appBar: _bar(s.name),
           body: ListenableBuilder(
             listenable: bz,
-            builder: (_, __) {
+            builder: (context, _) {
               final l = cWorks(s.key);
-              return ListView(padding: const EdgeInsets.only(bottom: 110), children: [
+              return ListView(padding: EdgeInsets.only(bottom: 20 + MediaQuery.viewPaddingOf(context).bottom), children: [
                 _head(context, l),
-                _title('Bill History'),
+                if (l.isEmpty) _title('Bill History'),
                 if (l.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 36),
@@ -678,20 +758,13 @@ class CWorksPage extends StatelessWidget {
                       const SizedBox(height: 14),
                       const Text('No bills yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                       const SizedBox(height: 4),
-                      const Text('Tap New Bill to begin', style: TextStyle(fontSize: 14, color: C.ink)),
+                      const Text('Bills of this category come here', style: TextStyle(fontSize: 14, color: C.ink)),
                     ]),
                   )
                 else
-                  for (final e in l) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _WorkRow(e, s)),
+                  _Months('Bill History', l, (e, n) => _WorkRow(e, s, no: n)),
               ]);
             },
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: const Color(0xFF163A9E),
-            foregroundColor: Colors.white,
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(sec: s.key))),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('New Bill', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
         ),
       );
@@ -702,7 +775,8 @@ class _WorkRow extends StatefulWidget {
   final Map<String, dynamic> e;
   final CSec s;
   final bool tag; // the category is written on it, where the categories are mixed
-  _WorkRow(this.e, this.s, {this.tag = false}) : super(key: ValueKey(e['id']));
+  final int no; // its place in the list, 0 where it is not counted
+  _WorkRow(this.e, this.s, {this.tag = false, this.no = 0}) : super(key: ValueKey(e['id']));
   @override
   State<_WorkRow> createState() => _WorkRowState();
 }
@@ -832,6 +906,14 @@ class _WorkRowState extends State<_WorkRow> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(15, 14, 12, 12),
               child: Row(children: [
+                if (widget.no > 0)
+                  Container(
+                      width: 30,
+                      height: 30,
+                      margin: const EdgeInsets.only(right: 12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: widget.s.a.withAlpha(34), shape: BoxShape.circle),
+                      child: Text('${widget.no}', style: TextStyle(fontSize: 13.5, height: 1.1, fontWeight: FontWeight.w600, color: widget.s.b))),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${e['name']}',
