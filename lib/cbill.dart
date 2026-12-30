@@ -845,7 +845,11 @@ class _WorkRowState extends State<_WorkRow> {
         builder: (c, set) {
           final v = numOf(t.text), rest = left - v;
           return AlertDialog(
-            title: const Text('Paid amount'),
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            title: const Text('Paid amount', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.ink)),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Due: ${inrC(left)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _red)),

@@ -331,34 +331,60 @@ class PaidBar extends StatelessWidget {
   final VoidCallback on;
   const PaidBar(this.due, this.text, this.on, {super.key});
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 44,
-        child: TextButton(
-          style: TextButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF163A9E),
-              disabledForegroundColor: const Color(0xFF163A9E),
-              padding: const EdgeInsets.symmetric(horizontal: 13),
-              side: const BorderSide(color: Color(0xFF9DB8EC), width: 1.2),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-          onPressed: due > 0 ? on : null,
-          child: Row(children: [
-            Icon(due > 0 ? Icons.add_rounded : Icons.check_circle_rounded, size: 20),
-            const SizedBox(width: 6),
-            Text(due > 0 ? 'Paid amount' : 'Paid', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text('Due $text',
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: due > 0 ? const Color(0xFFB91C1C) : const Color(0xFF163A9E)))),
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF163A9E);
+    return Container(
+      height: 54,
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(color: const Color(0xFFF7F9FE), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD3DDF1))),
+      child: due > 0
+          ? Row(children: [
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Due', style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+                  const SizedBox(height: 1),
+                  Flexible(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(text, style: const TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Color(0xFFB91C1C)))),
+                  ),
+                ]),
               ),
-            ),
-          ]),
-        ),
-      );
+              const SizedBox(width: 10),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2450C4), Color(0xFF12307F)]),
+                  boxShadow: const [BoxShadow(color: Color(0x33163A9E), blurRadius: 8, offset: Offset(0, 3))],
+                ),
+                child: SizedBox(
+                  height: 42,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 42),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    onPressed: on,
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.currency_rupee_rounded, size: 17),
+                      SizedBox(width: 6),
+                      Text('Paid amount', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+              ),
+            ])
+          : Row(children: [
+              const Icon(Icons.verified_rounded, size: 23, color: blue),
+              const SizedBox(width: 9),
+              const Text('Paid', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: blue)),
+              const Spacer(),
+              Text('Due $text', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+              const SizedBox(width: 8),
+            ]),
+    );
+  }
 }
 
 class SecTitle extends StatelessWidget {
