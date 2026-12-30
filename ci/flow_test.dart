@@ -994,7 +994,31 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 104);
     debugDisableShadows = false;
     await t.pump();
+    for (final (id, n, d, a) in [('zz1', 'Water tank boards', '2026-11-18', 24000), ('zz2', 'Drainage name boards', '2026-11-05', 16500), ('zz3', 'CC road details flex', '2026-12-10', 38200)]) {
+      await bz.put('cbill', {'id': id, 'sec': 'engg', 'name': n, 'd': d, 'amt': a, 'st': cStates[0]});
+    }
+    await t.pump(const Duration(seconds: 1));
     await shot(t, 'c4_list');
+    await t.tap(find.text('All months'));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'cd_menu');
+    await t.tap(find.text('November 2026').last);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Water tank boards'), findsOneWidget);
+    expect(find.text('Road work ward 5'), findsNothing);
+    await shot(t, 'ce_month');
+    await t.tap(find.text('November 2026').first);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('All months').last);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    for (final id in ['zz1', 'zz2', 'zz3']) {
+      await bz.remove('cbill', bz.of('cbill').firstWhere((x) => x['id'] == id));
+    }
+    await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Road work ward 5');
     await t.pump(const Duration(seconds: 1));
     for (final (b, a) in [('Add advance', '20000'), ('Add payment', '10000')]) {
