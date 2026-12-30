@@ -237,7 +237,7 @@ class _DeckCard extends StatelessWidget {
                     Text(it.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontFamily: te ? kRam : null, color: Colors.white, fontSize: te ? it.titleSize : it.titleSize - 4, fontWeight: te ? FontWeight.w400 : FontWeight.w700, height: 1.35, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)])),
+                        style: TextStyle(fontFamily: te ? kRam : null, color: Colors.white, fontSize: te ? it.titleSize - 4 : it.titleSize - 4, fontWeight: te ? FontWeight.w400 : FontWeight.w700, height: 1.35, shadows: const [Shadow(color: Colors.black54, blurRadius: 8)])),
                   const SizedBox(height: 3),
                   Text(it.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB9BDCB), fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.4)),
                   const SizedBox(height: 12),
