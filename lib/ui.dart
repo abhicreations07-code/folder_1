@@ -328,7 +328,7 @@ class PayWays extends StatelessWidget {
                       )
                     : Icon(k.$1, size: 20, color: sel ? Colors.white : k.$2),
                 const SizedBox(width: 6),
-                Text(x, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: sel ? Colors.white : k.$2)),
+                Text(x, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: sel ? Colors.white : purple ? const Color(0xFF5F259F) : k.$2)),
               ]),
             ),
           ),
