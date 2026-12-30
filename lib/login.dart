@@ -439,13 +439,13 @@ class _HelloPageState extends State<HelloPage> {
                       Row(children: [
                         _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
                         const SizedBox(width: 12),
-                        _reg('Attendance', Icons.how_to_reg_outlined, const Color(0xFFC2570C), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                        _reg('Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context)),
                       ]),
                     ] else
                       Row(children: [
                         _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
                         const SizedBox(width: 14),
-                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFFFF0DE), () => faceAttendance(context)),
+                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFE8EEFC), () => faceAttendance(context)),
                       ]),
                     SizedBox(height: 24 + x * .6),
                     // nobody is registered on this phone: that comes first

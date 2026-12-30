@@ -525,7 +525,7 @@ class _Plus extends StatelessWidget {
               width: 55,
               height: 55,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.7)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.3)),
               child: Container(
                 decoration: const BoxDecoration(
                     shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])),

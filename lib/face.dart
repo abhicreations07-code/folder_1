@@ -950,7 +950,7 @@ class ScanSign extends StatelessWidget {
             width: 220,
             height: 220,
             child: CustomPaint(
-              painter: _FramePainter(C.nv, null, thin ? 5 : 11),
+              painter: _FramePainter(C.nv, null, thin ? 5 : 6.5),
               child: Icon(thin ? Icons.person_outline_rounded : Icons.person_rounded, size: thin ? 142 : 158, weight: thin ? 300 : null, color: C.nv),
             ),
           ),
