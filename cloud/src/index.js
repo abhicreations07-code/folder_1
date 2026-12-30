@@ -53,7 +53,12 @@ async function change(env, key, dflt, fn, meta) {
 const SHOP = { owner: null, next: 101, members: {} };
 // OWNER_RESET: the owner asked to take his old login away and to sign up again. Only the login goes (it is kept aside as
 // ownerOld); bills, staff, salary and attendance are other files and stay. For two days a new owner can sign up.
-const fresh = (env, s) => { if (s.owner && (s.owner.at || 0) < +env.OWNER_RESET) { s.ownerOld = s.owner; delete s.owner; } return s; };
+// STAFF_RESET does the same for the staff: everybody registered before it registers again (kept aside as membersOld).
+const fresh = (env, s) => {
+  if (s.owner && (s.owner.at || 0) < +env.OWNER_RESET) { s.ownerOld = s.owner; delete s.owner; }
+  for (const [id, m] of Object.entries(s.members || {})) if ((m.at || 0) < +env.STAFF_RESET) { (s.membersOld ||= {})[id] = m; delete s.members[id]; }
+  return s;
+};
 const shop = async (env) => fresh(env, (await read(env, 'db/shop.json', structuredClone(SHOP))).v);
 const editShop = (env, fn) => change(env, 'db/shop.json', SHOP, (s) => fn(fresh(env, s)));
 
