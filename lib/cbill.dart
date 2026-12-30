@@ -79,7 +79,7 @@ class CBillHome extends StatelessWidget {
                 ),
               ),
               Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 14, 21),
+              padding: const EdgeInsets.fromLTRB(16, 14, 14, 29),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
                     width: 86,
@@ -92,14 +92,13 @@ class CBillHome extends StatelessWidget {
                 const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(_town, style: TextStyle(fontSize: 10.6, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF085C30)))),
-                const Spacer(),
-                // a line that fades away towards its end
-                Container(
-                  height: 1.2,
-                  decoration: const BoxDecoration(
-                      gradient: LinearGradient(colors: [Color(0xFFB9C7DF), Color(0xFFB9C7DF), Color(0x00B9C7DF)], stops: [0, .45, 1])),
-                ),
-                const Spacer(),
+                const Spacer(flex: 3),
+                // in place of a line: three small marks in the colours of the emblem
+                Row(children: [
+                  for (final (w, c) in [(26.0, const Color(0xFF0B8F47)), (13.0, const Color(0xFFF7C531)), (7.0, const Color(0xFFC81E1E))])
+                    Container(width: w, height: 4.5, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+                ]),
+                const Spacer(flex: 2),
                 ListenableBuilder(
                   listenable: bz,
                   builder: (_, __) {
@@ -543,7 +542,7 @@ class _CNav extends StatelessWidget {
   final ValueChanged<int> go;
   const _CNav(this.at, this.go);
 
-  Widget _one(String l, int i, Widget Function(Color) pic) {
+  Widget _one(String l, int i, Widget Function(Color, bool) pic) {
     final sel = at == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF475569);
     return Expanded(
       child: Semantics(
@@ -553,14 +552,7 @@ class _CNav extends StatelessWidget {
           onTap: () => go(i),
           radius: 38,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 50,
-              height: 31,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: sel ? const Color(0xFFDCE8FE) : const Color(0x00DCE8FE), borderRadius: BorderRadius.circular(13)),
-              child: pic(c),
-            ),
+            SizedBox(height: 28, child: Center(child: pic(c, sel))),
             const SizedBox(height: 3),
             Text(l, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: c)),
           ]),
@@ -569,7 +561,7 @@ class _CNav extends StatelessWidget {
     );
   }
 
-  static Widget Function(Color) _img(String k) => (c) => Image.asset('assets/img/$k.png', width: 25, height: 25, color: c, filterQuality: FilterQuality.medium);
+  static Widget Function(Color, bool) _img(String k) => (c, sel) => Image.asset('assets/img/$k${sel ? '_b' : ''}.png', gaplessPlayback: true, width: 25, height: 25, color: c, filterQuality: FilterQuality.medium);
 
   @override
   Widget build(BuildContext context) => Container(
@@ -595,7 +587,7 @@ class _CNav extends StatelessWidget {
               ),
             ),
             _one('Due', 2, _img('nav_wallet')),
-            _one('Received', 3, (c) => Icon(Icons.task_alt_rounded, size: 25, color: c)),
+            _one('Received', 3, (c, sel) => Icon(sel ? Icons.check_circle_rounded : Icons.task_alt_rounded, size: 25, color: c)),
           ]),
         ),
       );

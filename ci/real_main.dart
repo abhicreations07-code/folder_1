@@ -510,14 +510,10 @@ class _ShellState extends State<Shell> {
         onTap: () => go(i),
         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
           // the owner's own pictures
-          // a small light box behind the picture of the place where one is
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 50,
-            height: 31,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: sel ? const Color(0xFFDCE8FE) : const Color(0x00DCE8FE), borderRadius: BorderRadius.circular(13)),
-            child: Image.asset('assets/img/$pic.png', width: 25, height: 25, color: c, filterQuality: FilterQuality.medium),
+          // the place where one is: the same picture in blue, a little bolder
+          SizedBox(
+            height: 28,
+            child: Image.asset('assets/img/$pic${sel ? '_b' : ''}.png', width: 25, height: 25, color: c, gaplessPlayback: true, filterQuality: FilterQuality.medium),
           ),
           const SizedBox(height: 3),
           Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w700, color: c) : _navName),
