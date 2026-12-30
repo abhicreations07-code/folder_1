@@ -536,10 +536,10 @@ class _Plus extends StatelessWidget {
               width: 60.5,
               height: 60.5,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.3)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF14934F), width: 1.3)),
               child: Container(
                 decoration: const BoxDecoration(
-                    shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])),
+                    shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1FAE5E), Color(0xFF0E7A3F)])),
                 child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
               ),
             ),
@@ -595,7 +595,7 @@ class _CNav extends StatelessWidget {
                 child: const Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(
-                      padding: EdgeInsets.only(bottom: 9), child: Text('New C Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
+                      padding: EdgeInsets.only(bottom: 9), child: Text('New C-Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
                 ),
               ),
             ),

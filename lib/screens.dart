@@ -1757,6 +1757,10 @@ class _ProfileTabState extends State<ProfileTab> {
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalsPage()))),
               if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
               if (cloud.owner)
+                tile(Icons.person_remove_outlined, 'Clear all staff', 'Staff list, attendance, payments and staff logins',
+                    () => clearAllStaff(context)),
+              if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
+              if (cloud.owner)
                 tile(Icons.lock_clock_outlined, 'Auto logout', AutoLock.i.mins == 0 ? 'Never' : 'After ${AutoLock.words(AutoLock.i.mins)} without use', () async {
                   await lockSheet(context);
                   if (mounted) setState(() {});
@@ -2311,4 +2315,39 @@ class _ManageBoxesState extends State<ManageBoxes> {
           });
         },
       );
+}
+
+
+/// Everything about the staff goes: the list, attendance, payments and their logins. The owner stays.
+Future<void> clearAllStaff(BuildContext context) async {
+  final n = ws.list.length, m = cloud.members.length;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Clear all staff?'),
+      content: Text('$n staff, all their attendance and payments, and $m staff logins will be deleted. This cannot be undone.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.red),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete all')),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  var bad = 0;
+  for (final mb in [...cloud.members]) {
+    try {
+      await cloud.removeMember(mb.id);
+    } catch (_) {
+      bad++;
+    }
+  }
+  ws.list.clear();
+  await ws.save();
+  try {
+    await cloud.sync();
+  } catch (_) {}
+  if (context.mounted) toast(context, bad == 0 ? 'All staff cleared' : 'Staff cleared · $bad logins need internet, try again');
 }
