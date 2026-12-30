@@ -1757,6 +1757,9 @@ class _ProfileTabState extends State<ProfileTab> {
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalsPage()))),
               if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
               if (cloud.owner)
+                tile(Icons.password_rounded, 'Change password', 'Owner login password', () => changeOwnerPassword(context)),
+              if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
+              if (cloud.owner)
                 tile(Icons.person_remove_outlined, 'Clear all staff', 'Staff list, attendance, payments and staff logins',
                     () => clearAllStaff(context)),
               if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
@@ -2350,4 +2353,60 @@ Future<void> clearAllStaff(BuildContext context) async {
     await cloud.sync();
   } catch (_) {}
   if (context.mounted) toast(context, bad == 0 ? 'All staff cleared' : 'Staff cleared · $bad logins need internet, try again');
+}
+
+
+/// The owner's own password: the old one, then the new one twice.
+Future<void> changeOwnerPassword(BuildContext context) async {
+  final old = TextEditingController(), nw = TextEditingController(), again = TextEditingController();
+  String? err;
+  var busy = false;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => StatefulBuilder(builder: (c, set) {
+      Widget f(TextEditingController t, String l) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TextField(
+              controller: t,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: l,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          );
+      Future<void> save() async {
+        if (nw.text.length < 6) return set(() => err = 'New password must have 6 letters or more.');
+        if (nw.text != again.text) return set(() => err = 'The two new passwords are not the same.');
+        set(() {
+          busy = true;
+          err = null;
+        });
+        try {
+          await cloud.ownerPassword(old.text, nw.text);
+          if (c.mounted) Navigator.pop(c);
+          if (context.mounted) toast(context, 'Password changed');
+        } on CloudErr catch (e) {
+          set(() {
+            busy = false;
+            err = e.status == 403 || e.status == 401 ? 'Old password is wrong.' : e.msg;
+          });
+        }
+      }
+
+      return AlertDialog(
+        title: const Text('Change password'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          f(old, 'Old password'),
+          f(nw, 'New password'),
+          f(again, 'New password again'),
+          if (err != null) Text(err!, style: const TextStyle(color: C.red, fontSize: 13)),
+        ]),
+        actions: [
+          TextButton(onPressed: busy ? null : () => Navigator.pop(c), child: const Text('Cancel')),
+          FilledButton(onPressed: busy ? null : save, child: Text(busy ? 'Saving…' : 'Save')),
+        ],
+      );
+    }),
+  );
 }

@@ -628,6 +628,15 @@ const R = {
     if (what === 'swap' || what === 'dropnew') await dropPhotos(env, `photo/${id}/new/`);
     return json({ ok: true });
   },
+  // The owner changes his own password: the old one first. Other phones signed in with the old one must login again.
+  'POST /owner/password': async (req, env, b) => {
+    const { me } = await who(req, env, 'owner');
+    const old = String(b.old || '');
+    await guard(env, req, 'owner', async () => same(await hashPw(old, me.salt), me.hash));
+    const p = await newPw(pwIn(b.password)), ver = rnd(6);
+    await editShop(env, (s) => { Object.assign(s.owner, p, { ver }); });
+    return json({ role: 'owner', token: await token(env, 'owner', 'owner', ver) });
+  },
   'POST /owner/reset': async (req, env, b) => {
     await who(req, env, 'owner');
     const p = await newPw(pwIn(b.password));

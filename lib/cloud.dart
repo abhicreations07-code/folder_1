@@ -391,6 +391,7 @@ class Cloud extends ChangeNotifier {
     await sync();
   }
 
+  Future<void> ownerPassword(String old, String pw) async => _swap(await api('POST', '/owner/password', {'old': old, 'password': pw}));
   Future<void> newPassword(String id, String pw) => api('POST', '/owner/reset', {'id': id, 'password': pw});
   Future<void> removeMember(String id) async {
     await api('POST', '/owner/delete', {'id': id});
