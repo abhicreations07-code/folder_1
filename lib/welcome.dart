@@ -40,8 +40,8 @@ List<_Line> _lines() {
   final t = todayStr();
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
-  // one colour all through: the deep blue of the app, the amounts in plain dark letters
-  const red = Color(0xFF0F172A), brown = Color(0xFF163A9E);
+  // one colour all through: the deep blue of the app; the amounts in red letters
+  const red = Color(0xFFB91C1C), brown = Color(0xFF163A9E);
   _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
       _Line(ic, c, [TextSpan(text: title)], say, parts, head: right.isEmpty ? ' ' : right);
   _Line who(Bill b, Color c, {(String, Color)? amt, List<(String, String, Color)> under = const [], List<P> parts = const []}) =>
@@ -400,7 +400,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
-                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: l.c)),
+                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: count.startsWith('₹') ? const Color(0xFFB91C1C) : l.c)),
               ),
           ]),
         ),
