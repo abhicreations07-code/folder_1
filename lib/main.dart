@@ -293,7 +293,7 @@ class _ShellState extends State<Shell> {
         await Future.delayed(const Duration(milliseconds: 300));
         if (mounted && !reminded && welcomeOn) {
           reminded = true;
-          welcomePopup(context, speak: firstOpenToday); // at every opening; spoken only at the first one of the day
+          welcomePopup(context); // at every opening, and spoken every time
         }
         _today();
         Notify.init();

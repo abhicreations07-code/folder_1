@@ -292,7 +292,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               child: Row(children: [
                 if (dueBills().any((b) => b.cPhone.trim().isNotEmpty)) ...[
                   Expanded(
-                    child: _barBtn(const Color(0xFF11824A), Icons.mic_rounded, 'ఎవరికి కాల్?', () async {
+                    child: _barBtn(const Color(0xFF11824A), Icons.call_rounded, 'ఎవరికి కాల్?', () async {
                       alive = false; // the reminder is quiet while a name is asked
                       await tts.stop();
                       await stopClips();
@@ -321,7 +321,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
-            icon: Icon(ic, size: 21),
+            icon: Icon(ic, size: 25),
             label: Text(t, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
           ),
         ),
@@ -370,7 +370,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 250),
-          color: now ? l.c.withValues(alpha: .07) : Colors.white,
+          color: Colors.white,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(children: [
             _Coin(l.ic, l.c, 32),
@@ -408,7 +408,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     return AnimatedContainer(
       key: _keys.putIfAbsent(i, () => GlobalKey()),
       duration: const Duration(milliseconds: 250),
-      color: now ? Color.alphaBlend(l.c.withValues(alpha: .06), Colors.white) : Colors.white,
+      color: Colors.white, // always white; the speaker sign shows who is read
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       foregroundDecoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2F8)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
