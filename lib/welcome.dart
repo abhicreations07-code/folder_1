@@ -286,41 +286,46 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     ),
                 ]),
               ),
-            if (dueBills().any((b) => b.cPhone.trim().isNotEmpty))
-              Listener(
-                onPointerDown: (_) {
-                  alive = false; // the reminder is quiet while a name is asked
-                  tts.stop();
-                  stopClips();
-                },
-                child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: CallBox(dueBills(), te: true)),
-              ),
+            // one short row: the call by voice and the way home
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: const Color(0xFF163A9E), // one plain blue
-                    boxShadow: const [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 5))],
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+              child: Row(children: [
+                if (dueBills().any((b) => b.cPhone.trim().isNotEmpty)) ...[
+                  Expanded(
+                    child: _barBtn(const Color(0xFF11824A), Icons.mic_rounded, 'ఎవరికి కాల్?', () async {
+                      alive = false; // the reminder is quiet while a name is asked
+                      await tts.stop();
+                      await stopClips();
+                      if (mounted) await askWhoToCall(context, dueBills());
+                    }),
                   ),
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('OK, go to home', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(child: _barBtn(const Color(0xFF163A9E), Icons.home_rounded, 'OK, Home', () => Navigator.pop(context))),
+              ]),
             ),
           ]),
         ),
       ),
     );
   }
+
+  Widget _barBtn(Color c, IconData ic, String t, VoidCallback f) => SizedBox(
+        height: 50,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: c,
+            boxShadow: [BoxShadow(color: c.withValues(alpha: .3), blurRadius: 12, offset: const Offset(0, 5))],
+          ),
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            onPressed: f,
+            icon: Icon(ic, size: 21),
+            label: Text(t, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+          ),
+        ),
+      );
 
   /// As tall as the longer slide, but never more than half the screen.
   double _slideHeight(BuildContext context) {
