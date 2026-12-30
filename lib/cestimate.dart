@@ -373,7 +373,7 @@ class _EstimatePageState extends State<EstimatePage> {
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             if ('${e['sec']}'.isNotEmpty) ...[const SizedBox(height: 12), ..._topic()],
             const SizedBox(height: 12),
-            _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
+            _f(_c['w1']!, 'Ward', hint: '12  లేదా  3 నుండి 8 వార్డుల'), // ఒకే box — ఏదైనా type చేయొచ్చు
           ]),
           _box([
             _name('Working dates'),

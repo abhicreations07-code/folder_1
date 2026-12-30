@@ -345,7 +345,15 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final single = v('from').isNotEmpty && (v('to').isEmpty || v('to') == v('from'));
   final n = v('from').isEmpty || v('to').isEmpty ? 0 : parseYmd(v('to')).difference(parseYmd(v('from'))).inDays + 1;
   final dept = cDept[v('sec')] ?? cDept['revenue']!;
-  final ward = v('w1').isEmpty ? '' : v('w2').isEmpty ? '${v('w1')} వ వార్డు యందు ' : '${v('w1')} నుండి ${v('w2')} వార్డుల యందు ';
+  // Ward: ఒకే box. అంకె మాత్రమే అయితే "12 వ వార్డు యందు"; వేరే ఏదైనా అయితే type చేసినట్టే (+ యందు)
+  final w1 = v('w1');
+  final ward = w1.isEmpty
+      ? ''
+      : v('w2').isNotEmpty
+          ? '$w1 నుండి ${v('w2')} వార్డుల యందు ' // పాత bills
+          : RegExp(r'^\d+$').hasMatch(w1)
+              ? '$w1 వ వార్డు యందు '
+              : (w1.endsWith('యందు') ? '$w1 ' : '$w1 యందు ');
   final span = single ? <Object>[from, ' న '] : <Object>[from, ' నుండి ', to, ' వరకు '];
   final work = cWorkOf(v('tw'));
   final job = work.isEmpty ? _F('', 200) : null;

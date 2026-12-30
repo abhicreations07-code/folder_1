@@ -66,7 +66,7 @@ class AutoLock with WidgetsBindingObserver {
   }
 
   Future<void> _look() async {
-    if (shut || cloud.role == null || mins == 0) return;
+    if (shut || cloud.role == null || cloud.owner || mins == 0) return; // owner: login లేకుండానే ఎప్పుడూ తెరుచుకుంటుంది
     final sp = await SharedPreferences.getInstance(), left = sp.getInt('lock_left'), nav = updNav.currentState;
     if (nav == null || shut || !due(left, DateTime.now().millisecondsSinceEpoch, mins)) return;
     if (Track.i.on != null) return; // out on shop work: the phone is in the pocket on purpose
