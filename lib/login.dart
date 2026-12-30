@@ -887,7 +887,7 @@ class HowTo extends StatelessWidget {
   const HowTo(this.steps, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 6),
+        margin: const EdgeInsets.only(top: 22),
         padding: const EdgeInsets.fromLTRB(16, 11, 16, 6),
         decoration: softBox(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
