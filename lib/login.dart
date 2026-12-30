@@ -891,13 +891,13 @@ class HowTo extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 26, 10, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('ఎలా చేయాలి', style: TextStyle(fontSize: 16.5, height: 1.3, fontWeight: FontWeight.w700, color: C.ink)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           for (var i = 0; i < steps.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.only(bottom: 3),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 24, child: Text('${i + 1}.', style: const TextStyle(fontSize: 14.5, height: 1.45, fontWeight: FontWeight.w700, color: Color(0xFF163A9E)))),
-                Expanded(child: Text(steps[i], style: const TextStyle(fontSize: 14.5, height: 1.45, color: C.ink))),
+                SizedBox(width: 24, child: Text('${i + 1}.', style: const TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFF163A9E)))),
+                Expanded(child: Text(steps[i], style: const TextStyle(fontSize: 14.5, height: 1.4, color: C.ink))),
               ]),
             ),
         ]),
