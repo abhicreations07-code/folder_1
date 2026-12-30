@@ -41,7 +41,7 @@ List<_Line> _lines() {
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
   // two colours all through: red and white
-  const red = Color(0xFFB91C1C), brown = Color(0xFFB91C1C);
+  const red = Color(0xFF0C2670), brown = Color(0xFFB91C1C); // red only for the headings; the rest in blue
   _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
       _Line(ic, c, [TextSpan(text: title)], say, parts, head: right.isEmpty ? ' ' : right);
   _Line who(Bill b, Color c, {(String, Color)? amt, List<(String, String, Color)> under = const [], List<P> parts = const []}) =>
@@ -282,7 +282,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                       width: k == page ? 20 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                          color: k == page ? const Color(0xFFB91C1C) : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(9)),
+                          color: k == page ? const Color(0xFF163A9E) : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(9)),
                     ),
                 ]),
               ),
@@ -310,21 +310,21 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     );
   }
 
-  /// Two colours only, red and white: [solid] red with white letters; else white with red letters and a thin line.
+  /// [solid] deep blue with white letters; else white with blue letters and a thin line.
   Widget _barBtn(bool solid, IconData ic, String t, VoidCallback f) => SizedBox(
         height: 52,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: solid
-                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFDC2626), Color(0xFF991B1B)])
+                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D47B8), Color(0xFF0C2670)])
                 : null,
             color: solid ? null : Colors.white,
-            border: solid ? null : Border.all(color: const Color(0xFFFCA5A5), width: .8),
+            border: solid ? null : Border.all(color: const Color(0xFFC9D6F0), width: .8),
           ),
           child: TextButton.icon(
             style: TextButton.styleFrom(
-                foregroundColor: solid ? Colors.white : const Color(0xFFB91C1C),
+                foregroundColor: solid ? Colors.white : const Color(0xFF163A9E),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
             icon: Icon(ic, size: 24),
@@ -391,14 +391,14 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(TextSpan(children: l.show),
-                  style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: C.ink)),
+                  style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
             ),
             if (now) ...[Icon(Icons.volume_up_rounded, size: 18, color: l.c), const SizedBox(width: 6)],
             if (count.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
-                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: count.startsWith('₹') ? const Color(0xFFB91C1C) : l.c)),
+                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: count.startsWith('₹') ? const Color(0xFF0C2670) : l.c)),
               ),
           ]),
         ),
@@ -428,7 +428,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           // the man sign of the bills, without a round
-          Image.asset('assets/img/nav_user.png', width: 18, height: 18, color: const Color(0xFFB91C1C), filterQuality: FilterQuality.medium),
+          Image.asset('assets/img/nav_user.png', width: 18, height: 18, color: const Color(0xFF163A9E), filterQuality: FilterQuality.medium),
           const SizedBox(width: 10),
           Expanded(
             child: Text.rich(TextSpan(children: l.show),
@@ -458,7 +458,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             child: Padding(
               padding: const EdgeInsets.only(top: 5, right: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const _Coin(Icons.call_rounded, Color(0xFFB91C1C), 28),
+                const _Coin(Icons.call_rounded, Color(0xFF163A9E), 28),
                 ),
                 const SizedBox(width: 9),
                 Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, letterSpacing: .3)),
