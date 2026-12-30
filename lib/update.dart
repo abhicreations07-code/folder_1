@@ -167,7 +167,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
         width: double.infinity,
         decoration: const BoxDecoration(
             gradient: LinearGradient(
-                begin: Alignment(-.2, -1), end: Alignment(.2, 1), colors: [Color(0xFF1D4ED8), Color(0xFF0B2A6B), Color(0xFF040E30)], stops: [0, .48, 1])),
+                begin: Alignment(-.2, -1), end: Alignment(.2, 1), colors: [Color(0xFF1FA35A), Color(0xFF0F7A3E), Color(0xFF07502A)], stops: [0, .48, 1])),
         child: Stack(clipBehavior: Clip.hardEdge, children: [
           Positioned(left: -60, top: -60, child: _round(150)),
           Positioned(right: -38, bottom: -52, child: _round(120)),
@@ -184,7 +184,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
                     Text('మణిరాజ్', style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 38, height: 1, color: Colors.white)),
                     SizedBox(height: 4),
                     Text('FLEX & OFFSET',
-                        style: TextStyle(fontSize: 11.5, height: 1.1, letterSpacing: 2.3, fontWeight: FontWeight.w600, color: Color(0xFFDCE6FF))),
+                        style: TextStyle(fontSize: 11.5, height: 1.1, letterSpacing: 2.3, fontWeight: FontWeight.w600, color: Color(0xFFDDF7E6))),
                   ]),
                 ]),
               )),
@@ -207,14 +207,14 @@ class _UpdateBoxState extends State<_UpdateBox> {
         margin: const EdgeInsets.only(bottom: 20),
         padding: const EdgeInsets.fromLTRB(16, 13, 16, 5),
         decoration: BoxDecoration(
-            color: const Color(0xFFF3F6FF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFD3DEF7), width: 1.3)),
+            color: const Color(0xFFF1FBF4), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFBFE6CC), width: 1.3)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('What is new', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.v)),
+          const Text('What is new', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF116631))),
           const SizedBox(height: 2),
           for (final (i, x) in updater.news.indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: i == updater.news.length - 1 ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFDCE5F8)))),
+              decoration: i == updater.news.length - 1 ? null : const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFD6EFDE)))),
               child: Row(children: [
                 Container(
                   width: 21,
@@ -232,7 +232,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
   List<Widget> _loading() => [
         const SizedBox(height: 8),
         Text(got >= 1 ? '100%' : '${(got * 100).round()}%',
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 44, height: 1.1, fontWeight: FontWeight.w800, color: C.nv)),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 44, height: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF116631))),
         Text(got >= 1 ? 'Opening...' : 'Downloading',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFF475569))),
         const SizedBox(height: 18),
