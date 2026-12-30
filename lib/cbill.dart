@@ -665,9 +665,9 @@ class CWorksPage extends StatelessWidget {
           appBar: _bar(s.name),
           body: ListenableBuilder(
             listenable: bz,
-            builder: (_, __) {
+            builder: (context, _) {
               final l = cWorks(s.key);
-              return ListView(padding: const EdgeInsets.only(bottom: 110), children: [
+              return ListView(padding: EdgeInsets.only(bottom: 20 + MediaQuery.viewPaddingOf(context).bottom), children: [
                 _head(context, l),
                 _title('Bill History'),
                 if (l.isEmpty)
@@ -678,20 +678,13 @@ class CWorksPage extends StatelessWidget {
                       const SizedBox(height: 14),
                       const Text('No bills yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: C.ink)),
                       const SizedBox(height: 4),
-                      const Text('Tap New Bill to begin', style: TextStyle(fontSize: 14, color: C.ink)),
+                      const Text('Bills of this category come here', style: TextStyle(fontSize: 14, color: C.ink)),
                     ]),
                   )
                 else
                   for (final e in l) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _WorkRow(e, s)),
               ]);
             },
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: const Color(0xFF163A9E),
-            foregroundColor: Colors.white,
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EstimatePage(sec: s.key))),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('New Bill', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
         ),
       );

@@ -917,7 +917,8 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('No bills yet'), findsOneWidget);
-    await tapT(t, 'New Bill');
+    expect(find.text('New Bill'), findsNothing);
+    Navigator.of(t.element(find.text('No bills yet'))).push(MaterialPageRoute(builder: (_) => const EstimatePage(sec: 'engg')));
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Save');
