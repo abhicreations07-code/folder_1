@@ -40,7 +40,8 @@ List<_Line> _lines() {
   final t = todayStr();
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
-  const red = Color(0xFFB91C1C), brown = Color(0xFFA16207);
+  // one colour all through: the deep blue of the app, the amounts in plain dark letters
+  const red = Color(0xFF0F172A), brown = Color(0xFF163A9E);
   _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
       _Line(ic, c, [TextSpan(text: title)], say, parts, head: right.isEmpty ? ' ' : right);
   _Line who(Bill b, Color c, {(String, Color)? amt, List<(String, String, Color)> under = const [], List<P> parts = const []}) =>
@@ -68,7 +69,7 @@ List<_Line> _lines() {
   final due = dueBills();
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
-    l.add(head(Icons.account_balance_wallet_rounded, red, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
+    l.add(head(Icons.account_balance_wallet_rounded, brown, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
         [P('${due.length} మంది నుండి మొత్తం ${_rs(sum)} రావాలి.', null, '${due.length} people have to pay ${sum.round()} rupees.')]));
     for (final b in due.take(60)) {
       l.add(who(b, red, amt: (inrC(b.t.bal), red), under: [if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink)], parts: [
@@ -220,14 +221,18 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     stops: [0, .55, 1]),
               ),
               child: Row(children: [
-                const OwnerAvatar(size: 54),
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x40FFFFFF)),
+                  child: const OwnerAvatar(size: 52, plain: true),
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Hi Maniraj',
                         style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
                     const Text('Welcome',
-                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFFFD98A))),
+                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFDCE6FF))),
                     const SizedBox(height: 2),
                     Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
                         style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
@@ -287,7 +292,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               child: Row(children: [
                 if (dueBills().any((b) => b.cPhone.trim().isNotEmpty)) ...[
                   Expanded(
-                    child: _barBtn(const Color(0xFF11824A), Icons.call_rounded, 'ఎవరికి కాల్?', () async {
+                    child: _barBtn(false, Icons.call_rounded, 'ఎవరికి కాల్?', () async {
                       alive = false; // the reminder is quiet while a name is asked
                       await tts.stop();
                       await stopClips();
@@ -296,7 +301,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                   ),
                   const SizedBox(width: 10),
                 ],
-                Expanded(child: _barBtn(const Color(0xFF163A9E), Icons.home_rounded, 'OK, Home', () => Navigator.pop(context))),
+                Expanded(child: _barBtn(true, Icons.home_rounded, 'OK, Home', () => Navigator.pop(context))),
               ]),
             ),
           ]),
@@ -305,26 +310,23 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     );
   }
 
-  Widget _barBtn(Color c, IconData ic, String t, VoidCallback f) => SizedBox(
+  /// [solid]: deep blue with white letters; else white with blue letters and a thin line.
+  Widget _barBtn(bool solid, IconData ic, String t, VoidCallback f) => SizedBox(
         height: 50,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            color: c,
-            boxShadow: [BoxShadow(color: c.withValues(alpha: .3), blurRadius: 12, offset: const Offset(0, 5))],
+            gradient: solid ? const LinearGradient(colors: [Color(0xFF1D47B8), Color(0xFF0C2670)]) : null,
+            color: solid ? null : Colors.white,
+            border: solid ? null : Border.all(color: const Color(0xFFC9D6F0), width: 1.2),
+            boxShadow: solid ? const [BoxShadow(color: Color(0x401D47B8), blurRadius: 12, offset: Offset(0, 5))] : null,
           ),
           child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            style: TextButton.styleFrom(
+                foregroundColor: solid ? Colors.white : const Color(0xFF163A9E),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
-            // the call sign light: white round, green inside
-            icon: c == const Color(0xFF11824A)
-                ? Container(
-                    width: 30,
-                    height: 30,
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                    child: const Icon(Icons.call_rounded, size: 17, color: Color(0xFF16A34A)),
-                  )
-                : Icon(ic, size: 25),
+            icon: Icon(ic, size: 24),
             label: Text(t, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
           ),
         ),
@@ -395,9 +397,9 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 9),
             child: Row(children: [
-              Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
+              Icon(Icons.check_rounded, size: 18, color: Color(0xFF64748B)),
               SizedBox(width: 6),
-              Text('ఏమీ లేవు', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF15803D))),
+              Text('ఏమీ లేవు', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF64748B))),
             ]),
           ),
         for (final j in rows) _person(j),
@@ -447,12 +449,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             child: Padding(
               padding: const EdgeInsets.only(top: 5, right: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                // a light call sign
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3F5EA)),
-                  child: const Icon(Icons.call_rounded, size: 15, color: Color(0xFF16A34A)),
+                const _Coin(Icons.call_rounded, Color(0xFF163A9E), 28),
                 ),
                 const SizedBox(width: 9),
                 Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, letterSpacing: .3)),
