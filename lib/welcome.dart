@@ -39,7 +39,6 @@ bool get voiceIsEnglish => voiceLang == 'en';
 List<_Line> _lines() {
   final t = todayStr();
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
-  final lateW = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
   const red = Color(0xFFB91C1C), brown = Color(0xFFA16207);
   _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
@@ -62,15 +61,6 @@ List<_Line> _lines() {
         const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.'),
         if (bal > 0) P('${_rs(bal)} రావాలి.', null, '${bal.round()} rupees to collect.'),
       ]));
-    }
-  }
-
-  // orders whose day has gone
-  if (lateW.isNotEmpty) {
-    l.add(head(Icons.watch_later_rounded, C.red, 'పెండింగ్ ఆర్డర్లు', '${lateW.length}', '${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.',
-        [P('${lateW.length} ఆర్డర్లు ఆలస్యం అయ్యాయి.', 'late', '${lateW.length} orders are late.')]));
-    for (final b in lateW.take(40)) {
-      l.add(who(b, C.red, under: [('Date', longDate(b.dDate), C.red)]));
     }
   }
 
