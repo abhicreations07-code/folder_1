@@ -230,7 +230,7 @@ class _HelloPageState extends State<HelloPage> {
   (String, String, ImageProvider?) _me() {
     if (cloud.owner) {
       final ph = Store.i.shop.photo;
-      return (ownerName(), 'Owner', ph != null ? MemoryImage(ph) : const AssetImage('assets/img/av_owner.png'));
+      return (ownerName(), 'Owner', ph != null ? MemoryImage(ph) as ImageProvider : const AssetImage('assets/img/av_owner.png'));
     }
     if (cloud.role == 'staff') {
       final w = cloud.id == null ? null : ws.byCode(cloud.id!);
@@ -238,7 +238,7 @@ class _HelloPageState extends State<HelloPage> {
       return (
         (cloud.name ?? w?.name ?? '').trim(),
         (w?.role ?? '').trim().isEmpty ? 'Staff' : w!.role.trim(),
-        ph != null ? MemoryImage(ph) : const AssetImage('assets/img/av_staff.png')
+        ph != null ? MemoryImage(ph) as ImageProvider : const AssetImage('assets/img/av_staff.png')
       );
     }
     return ('', '', null);
