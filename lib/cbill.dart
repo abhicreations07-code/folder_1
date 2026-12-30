@@ -342,7 +342,7 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('New Bill', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white))),
+                          child: Text('New C Bill', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white))),
                       SizedBox(height: 6),
                       // the words to press, in a yellow box of their own
                       FittedBox(
@@ -352,7 +352,7 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                           child: Padding(
                             padding: EdgeInsets.fromLTRB(11, 5, 8, 5),
                             child: Row(children: [
-                              Text('Create Bill', style: TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w700, color: _deep)),
+                              Text('Create C Bill', style: TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w700, color: _deep)),
                               SizedBox(width: 3),
                               Icon(Icons.arrow_forward_rounded, size: 16, color: _deep),
                             ]),
@@ -582,7 +582,7 @@ class _CNav extends StatelessWidget {
                 child: const Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(
-                      padding: EdgeInsets.only(bottom: 10.5), child: Text('New Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
+                      padding: EdgeInsets.only(bottom: 10.5), child: Text('New C Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
                 ),
               ),
             ),
