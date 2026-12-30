@@ -202,7 +202,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           margin: const EdgeInsets.symmetric(horizontal: 12),
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .82, maxWidth: 480),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: const Color(0xFFF5F7FB),
             borderRadius: BorderRadius.circular(26),
             boxShadow: const [BoxShadow(color: Color(0x40081A52), blurRadius: 30, offset: Offset(0, 14))],
           ),
@@ -210,9 +210,14 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             // header
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+              padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+              // the deep blue of the home page, lighter at the top
               decoration: const BoxDecoration(
-                color: Color(0xFF0F2A78),
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)],
+                    stops: [0, .55, 1]),
               ),
               child: Row(children: [
                 const OwnerAvatar(size: 54),
@@ -235,28 +240,18 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: const Color(0x26FFFFFF),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFFD98A), width: 2),
-                        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))]),
+                        border: Border.all(color: const Color(0x59FFFFFF), width: 1.2)),
                     child: AnimatedBuilder(
                       animation: wave,
                       builder: (_, __) => Icon(
                           talking && wave.value > .5 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
-                          color: const Color(0xFF0F2A78),
+                          color: Colors.white,
                           size: 24),
                     ),
                   ),
                 ),
-              ]),
-            ),
-            // today summary
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 9, 16, 2),
-              child: Row(children: [
-                const Text('ఈరోజు', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF111827))),
-                const SizedBox(width: 8),
-                Expanded(child: Container(height: 1, color: const Color(0xFFE6EBF3))),
               ]),
             ),
             // two slides: today's deliveries, then the money to come; each list one by one
