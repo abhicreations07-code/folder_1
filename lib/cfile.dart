@@ -330,7 +330,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final us = v('f1').isEmpty ? cFirm : v('f1');
   final en = us == cFirm ? 'M/s Maniraj Flex Printing, Kavali' : 'M/s $us';
   final first = numOf(v('f1a')) > 0 ? numOf(v('f1a')) : all; // the first quotation
-  final gst = numOf(e['gst'] ?? '5'), (sg, cg) = cHalves(e);
+  final gst = numOf(e['gst'] ?? '5');
+  final (sg, cg) = cHalves(e);
   List<Object> roc() => cRoc(e).isEmpty ? ['ROC No. ', const _F('', 110)] : [cRoc(e)];
   final refs = [for (final x in v('ref').split('\n')) if (x.trim().isNotEmpty) x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')];
 
