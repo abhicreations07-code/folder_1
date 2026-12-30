@@ -183,7 +183,23 @@ class _BillRowState extends State<BillRow> {
       child: Row(children: [
         Expanded(
           child: phone.isEmpty
-              ? const SizedBox()
+              // no number on the bill yet: the same round button, grey, and a tap adds it
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: () => openEditor(context, bill: b),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE2E8F0)),
+                        child: const Icon(Icons.call_outlined, size: 16, color: Color(0xFF64748B)),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text('Add mobile', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                    ]),
+                  ))
               : Align(
                   alignment: Alignment.centerLeft,
                   child: InkWell(
@@ -223,16 +239,17 @@ class _BillRowState extends State<BillRow> {
           decoration: flat ? null : cardDeco(16).copyWith(color: Colors.transparent),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             body,
+            more,
+            // the money that came in is typed here, wherever a bill with a balance stands
+            if (t.bal > 0)
+              Padding(padding: const EdgeInsets.only(top: 10), child: PaidBar(t.bal, amt(t.bal), () => paySheet(context, b))),
+            // the details open under all of it, when the arrow is tapped
             AnimatedSize(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: open ? inside : const SizedBox(width: double.infinity),
             ),
-            more,
-            // the money that came in is typed here, wherever a bill with a balance stands
-            if (t.bal > 0)
-              Padding(padding: const EdgeInsets.only(top: 10), child: PaidBar(t.bal, amt(t.bal), () => paySheet(context, b))),
           ]),
         ),
       ),
