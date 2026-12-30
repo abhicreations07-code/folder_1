@@ -444,8 +444,28 @@ Future<void> paySheet(BuildContext context, Bill b) {
                   focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF163A9E), width: 1.8)),
                 )),
-            const SizedBox(height: 10),
-            // the whole due in one tap
+            const SizedBox(height: 12),
+            PayWays(const ['Cash', 'PhonePe'], how, (x) => set(() => how = x)),
+            const SizedBox(height: 12),
+            // the two days side by side
+            Row(children: [
+              Expanded(
+                child: date('Received on', got, '', () async {
+                  final d = await showDatePicker(
+                      context: c, initialDate: parseYmd(got), firstDate: DateTime(2020), lastDate: DateTime.now());
+                  if (d != null) set(() => got = ymd(d));
+                }),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: date('Balance on', promise, 'Choose date', () async {
+                  final d = await _askBalance(c, promise);
+                  if (d != null) set(() => promise = d);
+                }),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            // the whole due in one tap, just above Save
             Material(
               color: const Color(0xFFEEF3FC),
               borderRadius: BorderRadius.circular(14),
@@ -467,26 +487,6 @@ Future<void> paySheet(BuildContext context, Bill b) {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            PayWays(const ['Cash', 'PhonePe'], how, (x) => set(() => how = x)),
-            const SizedBox(height: 12),
-            // the two days side by side
-            Row(children: [
-              Expanded(
-                child: date('Received on', got, '', () async {
-                  final d = await showDatePicker(
-                      context: c, initialDate: parseYmd(got), firstDate: DateTime(2020), lastDate: DateTime.now());
-                  if (d != null) set(() => got = ymd(d));
-                }),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: date('Balance on', promise, 'Choose date', () async {
-                  final d = await _askBalance(c, promise);
-                  if (d != null) set(() => promise = d);
-                }),
-              ),
-            ]),
           ]);
         }),
         if (payLines(b).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: PayDates(b)),
