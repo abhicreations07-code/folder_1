@@ -79,7 +79,7 @@ class _BillRowState extends State<BillRow> {
       const SizedBox(width: 8),
       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Text(amt(due ? t.bal : t.grand),
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: due ? const Color(0xFFB91C1C) : C.ink)),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5, letterSpacing: -.2, color: due ? const Color(0xFFB91C1C) : C.ink)),
         if (due)
           Text('of ${amt(t.grand)}', style: const TextStyle(fontSize: 12, color: C.mute))
         else
@@ -239,16 +239,19 @@ class _BillRowState extends State<BillRow> {
           decoration: flat ? null : cardDeco(16).copyWith(color: Colors.transparent),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             body,
-            more,
-            // the money that came in is typed here, wherever a bill with a balance stands
-            if (t.bal > 0)
-              Padding(padding: const EdgeInsets.only(top: 10), child: PaidBar(t.bal, amt(t.bal), () => paySheet(context, b))),
-            // the details open under all of it, when the arrow is tapped
+            // closed: only the name, the number and the amount. The arrow opens the call, the paid amount and the details
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
+              duration: const Duration(milliseconds: 240),
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
-              child: open ? inside : const SizedBox(width: double.infinity),
+              child: open
+                  ? Column(mainAxisSize: MainAxisSize.min, children: [
+                      more,
+                      if (t.bal > 0)
+                        Padding(padding: const EdgeInsets.only(top: 10), child: PaidBar(t.bal, amt(t.bal), () => paySheet(context, b))),
+                      inside,
+                    ])
+                  : const SizedBox(width: double.infinity),
             ),
           ]),
         ),

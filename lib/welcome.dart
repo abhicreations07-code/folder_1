@@ -371,8 +371,9 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       foregroundDecoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2F8)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const _Coin(Icons.person_rounded, Color(0xFF163A9E), 28),
-          const SizedBox(width: 9),
+          // the man sign of the bills, without a round
+          Image.asset('assets/img/nav_user.png', width: 18, height: 18, color: const Color(0xFF163A9E), filterQuality: FilterQuality.medium),
+          const SizedBox(width: 10),
           Expanded(
             child: Text.rich(TextSpan(children: l.show),
                 maxLines: 1,
