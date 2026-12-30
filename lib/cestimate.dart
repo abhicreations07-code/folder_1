@@ -11,7 +11,6 @@ Map<String, dynamic> _asEstimate(Map<String, dynamic>? old, String sec) {
     // what stays the same from work to work is taken from the last one
     final last = bz.of('cbill').firstOrNull;
     e['who'] = '${last?['who'] ?? ''}'.isEmpty ? 'P. Nagaraju, Proprietor of M/s Maniraj Flex Printing' : last!['who'];
-    if ('${last?['fund'] ?? ''}'.isNotEmpty) e['fund'] = last!['fund'];
   } else if (estItems(e).isEmpty) {
     e['items'] = [
       {'d': e['name'] ?? '', 'r': '${e['amt'] ?? ''}'}
@@ -60,12 +59,25 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final (k, d) in [
       ('name', ''), ('gst', '5'), ('note', ''), //
       ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', 'Sanitary Inspector'), ('s2', 'Commissioner'),
-      for (final k in ['tw', 'w1', 'w2', 'roc1', 'roc', 'ref', 'fund', 'f2', 'f2a', 'bn', 'who', 'c72', 'vn', 'mo', 'hs', 'nv', 'al', 'ex', 'rn']) (k, ''),
-      ('it', '1'),
+      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72']) (k, ''),
+      ('it', '1'), ('f1', cFirm),
     ])
       k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k)) ? d : '${e[k]}')
   };
+  // the references, one box for each
+  late var sk = _refs('${e['ref'] ?? ''}');
+  final _gone = <TextEditingController>[];
+  List<TextEditingController> _refs(String s) => [
+        for (final x in s.split('\n')) TextEditingController(text: x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')),
+      ];
+  String get refs => [for (final x in sk) x.text.replaceAll('\n', ' ').trim()].where((x) => x.isNotEmpty).join('\n');
+  void _setRefs(String s) {
+    _gone.addAll(sk);
+    sk = _refs(s);
+  }
+
   bool dirty = false, own = false;
+  late bool one = '${e['from'] ?? ''}'.isNotEmpty && '${e['to'] ?? ''}'.isEmpty; // the work of a single day
   late final open = <String>{if (widget.at.isNotEmpty) widget.at}; // the boxes that are open
 
   @override
@@ -73,7 +85,7 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final x in lines) {
       x.dispose();
     }
-    for (final x in _c.values) {
+    for (final x in [..._c.values, ...sk, ..._gone]) {
       x.dispose();
     }
     super.dispose();
@@ -82,6 +94,7 @@ class _EstimatePageState extends State<EstimatePage> {
   Map<String, dynamic> get now => {
         ...e,
         for (final x in _c.entries) x.key: x.value.text.trim(),
+        'ref': refs,
         'items': [for (final x in lines) if (!x.empty) x.map],
       };
 
@@ -96,7 +109,7 @@ class _EstimatePageState extends State<EstimatePage> {
             : estItems(now).isEmpty
                 ? 'Add an item'
                 : _c['tw']!.text.trim().isEmpty
-                    ? 'Choose the work for the Telugu pages'
+                    ? 'Choose or type the subject'
                     : null;
     if (m != null) toast(context, m);
     return m == null;
@@ -200,48 +213,31 @@ class _EstimatePageState extends State<EstimatePage> {
           for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
       ]);
 
-  /// What the office itself writes: out of the way, and never needed.
-  Widget _office(String k, List<Widget> l) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        decoration: BoxDecoration(color: const Color(0xFFF3F6FC), borderRadius: BorderRadius.circular(14)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
-            onTap: () => setState(() => open.contains(k) ? open.remove(k) : open.add(k)),
-            child: Row(children: [
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Filled by the office (optional)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.ink)),
-                  Text('Leave empty: a line is printed for the pen', style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569))),
-                ]),
-              ),
-              AnimatedRotation(turns: open.contains(k) ? .5 : 0, duration: const Duration(milliseconds: 200), child: const Icon(Icons.keyboard_arrow_down_rounded, size: 25, color: C.nv)),
-            ]),
-          ),
-          if (open.contains(k))
-            for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
-        ]),
-      );
+  Widget _name(String s) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)));
 
   Widget _two(Widget a, Widget b) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
+
+  bool _same(String r) => [for (final x in _plain(r)) x].join('\n') == refs;
+  Iterable<String> _plain(String s) => s.split('\n').map((x) => x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')).where((x) => x.isNotEmpty);
 
   /// The Telugu words of the work: chosen from the list of its category, or typed.
   List<Widget> _topic() {
     final l = cTopics['${e['sec']}'] ?? const <CWork>[], now = _c['tw']!.text.trim();
     final i = l.indexWhere((x) => x.te == now);
     return [
-      _drop('Work (Telugu pages)', i >= 0 ? '$i' : now.isEmpty && !own ? '' : 'own', [for (var j = 0; j < l.length; j++) '$j', 'own'], (x) {
+      _drop('Subject (Telugu)', i >= 0 ? '$i' : now.isEmpty && !own ? '' : 'own', [for (var j = 0; j < l.length; j++) '$j', 'own'], (x) {
         final w = x == 'own' ? null : l[int.parse(x)];
         // the references belong to the work they came with
-        if (l.any((y) => y.ref.isNotEmpty && y.ref == _c['ref']!.text.trim())) _c['ref']!.text = '';
+        if (l.any((y) => y.ref.isNotEmpty && _same(y.ref))) _setRefs('');
         if (w != null) {
           _c['tw']!.text = w.te;
-          if (w.ref.isNotEmpty) _c['ref']!.text = w.ref;
+          if (w.ref.isNotEmpty && refs.isEmpty) _setRefs(w.ref);
         } else if (i >= 0) {
           _c['tw']!.text = '';
         }
         own = w == null;
       }, names: [for (final x in l) x.name, 'Type my own']),
-      if (own || now.isNotEmpty) ...[const SizedBox(height: 12), _f(_c['tw']!, 'Work in Telugu', lines: 9)],
+      if (own || now.isNotEmpty) ...[const SizedBox(height: 12), _f(_c['tw']!, 'Subject in Telugu', lines: 9)],
     ];
   }
 
@@ -338,18 +334,64 @@ class _EstimatePageState extends State<EstimatePage> {
           _box([
             _drop('Category', '${e['sec']}', keys, (x) {
               // the list of works belongs to the category
-              if (e['sec'] != x && (cTopics['${e['sec']}'] ?? const <CWork>[]).any((w) => w.te == _c['tw']!.text.trim())) _c['tw']!.text = _c['ref']!.text = '';
+              if (e['sec'] != x && (cTopics['${e['sec']}'] ?? const <CWork>[]).any((w) => w.te == _c['tw']!.text.trim())) {
+                if ((cTopics['${e['sec']}'] ?? const <CWork>[]).any((w) => w.ref.isNotEmpty && _same(w.ref))) _setRefs('');
+                _c['tw']!.text = '';
+              }
               e['sec'] = x;
             }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
-            _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
+            _f(_c['roc']!, 'ROC No.', hint: 'ROC 1390/2026/G1'),
             const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: _date('From', 'from')),
-              const SizedBox(width: 10),
-              Expanded(child: _date('To', 'to')),
-            ]),
+            _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             if ('${e['sec']}'.isNotEmpty) ...[const SizedBox(height: 12), ..._topic()],
+            const SizedBox(height: 12),
+            _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
+          ]),
+          _box([
+            _name('Working dates'),
+            Segments(const ['From - To', 'Single date'], one ? 1 : 0, (i) => setState(() {
+                  one = i == 1;
+                  if (one && '${e['to'] ?? ''}'.isNotEmpty) {
+                    e['to'] = '';
+                    dirty = true;
+                  }
+                })),
+            const SizedBox(height: 12),
+            if (one) _date('Date', 'from') else _two(_date('From', 'from'), _date('To', 'to')),
+          ]),
+          _box([
+            _name('Suchika'),
+            for (var i = 0; i < sk.length; i++)
+              Padding(
+                key: ObjectKey(sk[i]),
+                padding: const EdgeInsets.only(bottom: 11),
+                child: Row(children: [
+                  Expanded(child: _f(sk[i], i == 0 ? 'Suchika 1 (GO No)' : 'Suchika ${i + 1}', lines: 4)),
+                  if (sk.length > 1)
+                    IconButton(
+                        tooltip: 'Remove suchika',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() {
+                              _gone.add(sk.removeAt(i));
+                              dirty = true;
+                            }),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 21, color: C.red)),
+                ]),
+              ),
+            SizedBox(
+              height: 44,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xFFEFF5FF), foregroundColor: const Color(0xFF163A9E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => setState(() {
+                  sk.add(TextEditingController());
+                  dirty = true;
+                }),
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: const Text('Add suchika', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+              ),
+            ),
           ]),
           for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
           SizedBox(
@@ -378,15 +420,37 @@ class _EstimatePageState extends State<EstimatePage> {
               const Spacer(),
               Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
             ]),
+            if (numOf(_c['gst']!.text) > 0) ...[
+              _sum('SGST ${pct('${numOf(_c['gst']!.text) / 2}')}%', _money(cHalves(v).$1)),
+              _sum('CGST ${pct('${numOf(_c['gst']!.text) / 2}')}%', _money(cHalves(v).$2)),
+            ],
             const Divider(height: 20, color: C.line),
-            _sum('Total Amount', _money(estTotal(v)), big: true),
+            _sum('Total bill value', _money(estTotal(v)), big: true),
           ]),
           _box([
-            Row(children: [
-              Expanded(child: _date('Bill date', 'd', clear: false)),
-              const SizedBox(width: 10),
-              Expanded(child: _drop('Work status', '${e['ws'] ?? 'Pending'}', const ['Pending', 'Completed'], (x) => e['ws'] = x)),
+            _name('Note file and quotation'),
+            _f(_c['ev']!, 'Estimate value (lakhs)', num: true, hint: '0.98'),
+            const SizedBox(height: 12),
+            _two(_date('Note file date', 'nfd'), _date('Quotation date', 'nd')),
+          ]),
+          for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
+            _box([
+              _f(_c['f$i']!, 'Vendor name $i', lines: 2),
+              const SizedBox(height: 12),
+              _two(_f(_c['f${i}a']!, 'Estimate value (₹)', num: true, hint: i == 1 ? inrC(estTotal(v)) : null), _date('Date', d)),
+              if (i == 2 && cNotLowest(v))
+                const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text('Vendor 2 is not higher than vendor 1, but page 2 says vendor 1 is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red))),
             ]),
+          _box([
+            _name('Work order and bill'),
+            _date('Work order date', 'wd'),
+            const SizedBox(height: 12),
+            _two(_f(_c['bn']!, 'Work bill No.'), _date('Bill date', 'd', clear: false)),
+          ]),
+          _box([
+            _drop('Work status', '${e['ws'] ?? 'Pending'}', const ['Pending', 'Completed'], (x) => e['ws'] = x),
             const SizedBox(height: 12),
             _drop('Bill status', '${e['st']}', cStates, (x) => e['st'] = x),
             // these are for the shop only, never on the paper
@@ -396,30 +460,11 @@ class _EstimatePageState extends State<EstimatePage> {
             _f(_c['note']!, 'Notes', words: true, lines: 3),
           ]),
           _more('cb', 'C Bill (Form 72)', 'The amount, work and dates come by themselves', [
-            _two(_f(_c['roc']!, 'Roc No.', hint: '324/2026/F1'), _f(_c['it']!, 'IT %', num: true)),
+            _f(_c['it']!, 'IT %', num: true),
             _sum('IT ${pct(_c['it']!.text)}%', '- ${_money(cIt(v))}'),
             _sum('Net amount', _money(cNet(v)), big: true),
             _f(_c['who']!, 'Payable to', words: true, lines: 2),
             _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
-          ]),
-          _more('te', 'Telugu (4 pages)', 'The work, dates and amount come by themselves', [
-            _two(_f(_c['w1']!, 'Ward from', num: true), _f(_c['w2']!, 'Ward to', num: true)),
-            _two(_date('Quote date', 'qd'), _f(_c['bn']!, 'Bill No.')),
-          ]),
-          // the shop does not know these: they stay lines on the paper
-          _more('of', 'Office details (optional)', 'Not needed to save. Left empty, a line stays on the paper', [
-            _two(_f(_c['roc1']!, 'Roc No. page 1', hint: '120/2026/A1'), _f(_c['fund']!, 'Fund (Telugu)', hint: 'సాధారణ')),
-            _f(_c['ref']!, 'References (one on each line)', lines: 6),
-            _two(_date('Notice date', 'nd'), _date('Last date', 'ld')),
-            _two(_date('Order date', 'wd'), _date('Note date', 'cd')),
-            _f(_c['f2']!, 'Second firm that quoted', lines: 2),
-            _two(_date('Its date', 'f2d'), _f(_c['f2a']!, 'Its amount', num: true)),
-            if (cNotLowest(v))
-              const Text('The second quotation is not higher than yours, but page 2 says yours is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red)),
-            _two(_f(_c['vn']!, 'Voucher No.'), _f(_c['nv']!, 'No. of Voucher')),
-            _two(_f(_c['mo']!, 'Month', words: true), _f(_c['hs']!, 'Service head', words: true)),
-            _two(_f(_c['al']!, 'Amount allotted', num: true), _f(_c['ex']!, 'Expenditure', num: true)),
-            _two(_f(_c['rn']!, 'Resolution No.'), _date('Date', 'rd')),
           ]),
           // the words of the form itself
           _more('hd', 'Heading and signatures', '', [

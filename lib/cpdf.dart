@@ -299,7 +299,7 @@ Future<Uint8List> _second(Map e) async {
         pw.Expanded(child: name),
       ]),
       pw.SizedBox(height: 12),
-      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [day('From', from), day('To', to), t('in $nice', size: 9.6)]),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [if (from.isNotEmpty && (to.isEmpty || to == from)) day('Date', from) else ...[day('From', from), day('To', to)], t('in $nice', size: 9.6)]),
       // the same order as on their own form: the second heading is the first row of the box
       pw.SizedBox(height: 22),
       pw.Container(

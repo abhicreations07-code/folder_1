@@ -56,7 +56,7 @@ double cIt(Map e) => (estTotal(e) * numOf('${e['it'] ?? '1'}') / 100).roundToDou
 double cNet(Map e) => estTotal(e) - cIt(e);
 
 /// The other firm asked for less, although the file calls this shop's price the lowest.
-bool cNotLowest(Map e) => numOf('${e['f2a'] ?? ''}') > 0 && numOf('${e['f2a']}') <= estTotal(e);
+bool cNotLowest(Map e) => numOf('${e['f2a'] ?? ''}') > 0 && numOf('${e['f2a']}') <= (numOf('${e['f1a'] ?? ''}') > 0 ? numOf('${e['f1a']}') : estTotal(e));
 
 /// 2026-27 for a day of that money year.
 String cYear(String d, {bool full = false}) {
@@ -141,7 +141,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
       ]),
       rows([a, b, c], [
         [cell(t(v('sv'))), cell(what, h: 84, pad: 10, at: pw.Alignment.centerLeft), cell(amt(estTotal(e)))],
-        [cell(t('')), cell(t('Roc No. ${v('roc')}', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerLeft), cell(t(''))],
+        [cell(t('')), cell(t(cRoc(e).isEmpty ? 'ROC No.' : cRoc(e), size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerLeft), cell(t(''))],
         [cell(t('')), cell(t('IT - $it% (-)', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerRight), cell(amt(cIt(e)))],
       ]),
       rows([a + b, c], first: true, [
@@ -287,8 +287,28 @@ Future<pw.Widget> _te(List<Object> parts, double width,
       : pic;
 }
 
-/// 324/2026/F1 as the office writes it in Telugu.
-String _roc(String s) => s.replaceAllMapped(RegExp(r'([AF])\s*(?=\d*$)', caseSensitive: false), (m) => m[1]!.toUpperCase() == 'A' ? 'ఎ' : 'ఎఫ్');
+/// The number of the file, letter by letter as it was typed.
+String cRoc(Map e) {
+  final x = '${e['roc'] ?? ''}'.trim();
+  return x.isEmpty || RegExp(r'^(roc|r\.|ఆర్)', caseSensitive: false).hasMatch(x) ? x : 'ROC No. $x';
+}
+
+/// Only the work itself: the words the paper already has around it are left out.
+String cWorkOf(String s) => s
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim()
+    .replaceFirst(RegExp(r'^కావలి పురపాలక సంఘము\s*[-–]\s*'), '')
+    .replaceFirst(RegExp(r'[\s–-]*గురించి[\s.]*$'), '')
+    .replaceFirst(RegExp(r'\s*చేయుట[\s–-]*$'), '')
+    .trim();
+
+/// The state's and the centre's halves of the GST.
+(double, double) cHalves(Map e) {
+  final g = estGst(e), a = (g * 50).roundToDouble() / 100;
+  return (a, ((g - a) * 100).roundToDouble() / 100);
+}
+
+const cFirm = 'మణిరాజ్ ఫ్లెక్సీ ప్రింటింగ్, కావలి';
 
 Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   await _fonts();
@@ -299,16 +319,19 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final all = estTotal(e), it = cIt(e);
   _F rs(double x, [double w = 96]) => _F(x > 0 ? _rs(x) : '', w);
   final from = day('from'), to = day('to');
+  final single = v('from').isNotEmpty && (v('to').isEmpty || v('to') == v('from'));
   final n = v('from').isEmpty || v('to').isEmpty ? 0 : parseYmd(v('to')).difference(parseYmd(v('from'))).inDays + 1;
   final dept = cDept[v('sec')] ?? cDept['revenue']!;
   final ward = v('w1').isEmpty ? '' : v('w2').isEmpty ? '${v('w1')} వ వార్డు యందు ' : '${v('w1')} నుండి ${v('w2')} వార్డుల యందు ';
-  final work = v('tw').replaceAll(RegExp(r'\s+'), ' ');
+  final span = single ? <Object>[from, ' న '] : <Object>[from, ' నుండి ', to, ' వరకు '];
+  final work = cWorkOf(v('tw'));
   final job = work.isEmpty ? _F('', 200) : null;
   List<Object> doing(String after) => [ward, job ?? work, ' $after'];
-  const us = 'మణిరాజ్ ఫ్లెక్సీ ప్రింటింగ్, కావలి';
-  final yr = v('d').isEmpty ? '${DateTime.now().year}' : v('d').substring(0, 4);
-  // the number of the file: typed, or a line and the year
-  List<Object> roc(String k, String sec) => ['ఆర్.ఓ.సి.నెం. ', if (v(k).isEmpty) ...[const _F('', 44), '/$yr/$sec'] else _roc(v(k))];
+  final us = v('f1').isEmpty ? cFirm : v('f1');
+  final en = us == cFirm ? 'M/s Maniraj Flex Printing, Kavali' : 'M/s $us';
+  final first = numOf(v('f1a')) > 0 ? numOf(v('f1a')) : all; // the first quotation
+  final gst = numOf(e['gst'] ?? '5'), (sg, cg) = cHalves(e);
+  List<Object> roc() => cRoc(e).isEmpty ? ['ROC No. ', const _F('', 110)] : [cRoc(e)];
   final refs = [for (final x in v('ref').split('\n')) if (x.trim().isNotEmpty) x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')];
 
   const full = _w;
@@ -350,10 +373,10 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
               child: pw.SvgImage(width: _w, height: 10, svg: _flowers))
           : pw.Text('*****', style: pw.TextStyle(font: _r, fontSize: 12, color: _ink)));
   Future<pw.Widget> body(List<Object> p) => te(p, full, first: 36);
-  Future<pw.Widget> top(String k, String sec) async => pw.Align(alignment: pw.Alignment.centerRight, child: await te(roc(k, sec), 260, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5));
+  Future<pw.Widget> top() async => pw.Align(alignment: pw.Alignment.centerRight, child: await te(roc(), 260, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5));
   // the head of a paper that leaves the office: number, office and date
-  Future<pw.Widget> office(String k, String date) async => pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        await te(roc(k, 'ఎఫ్1'), 250, count: false, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5),
+  Future<pw.Widget> office(String date) async => pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+        await te(roc(), 250, count: false, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5),
         pw.SizedBox(
             width: 196,
             child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -366,12 +389,34 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       alignment: pw.Alignment.centerRight,
       child: pw.SizedBox(width: 190, child: pw.Column(children: [await te(['కమీషనరు'], 190, mid: true, just: false, height: 1.5), await te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.5)])));
 
+  // how the value of the bill is made up
+  const billH = 46.0;
+  Future<pw.Widget> bill() async {
+    const w = [96.0, 88.0, 88.0, 88.0, _w - 360];
+    final side = pw.BorderSide(width: .5, color: _dark);
+    pw.Widget cell(pw.Widget x) => pw.Container(height: billH / 2, alignment: pw.Alignment.center, child: x);
+    pw.Widget n(double x) => pw.Text(x > 0 ? _rs(x) : '', style: pw.TextStyle(font: _b, fontSize: 10.6, color: _ink));
+    final names = ['బిల్లు విలువ', 'SGST ${pct('${gst / 2}')}%', 'CGST ${pct('${gst / 2}')}%', 'GST ${pct('$gst')}%', 'మొత్తం బిల్లు విలువ'];
+    return pw.Table(
+      columnWidths: {for (var i = 0; i < 5; i++) i: pw.FixedColumnWidth(w[i])},
+      border: pw.TableBorder(left: side, top: side, right: side, bottom: side, horizontalInside: side, verticalInside: side),
+      children: [
+        pw.TableRow(children: [for (var i = 0; i < 5; i++) cell(await te([names[i]], w[i] - 6, size: 11, just: false, mid: true, count: false, height: 1.4))]),
+        pw.TableRow(children: [for (final x in [estSub(e), sg, cg, estGst(e), all]) cell(n(x))]),
+      ],
+    );
+  }
+
   final pages = <Future<List<pw.Widget>> Function()>[
     // 1: the note asking for permission
     () async => [
-      await top('roc1', 'ఎ1'),
+      await top(),
       await gap(6),
-      await title('సమర్పితముః-'),
+      // the date of the note stands on the line of its heading
+      pw.Stack(alignment: pw.Alignment.centerRight, children: [
+        await title('సమర్పితముః-'),
+        await te(['తేది. ', day('nfd')], 130, just: false, count: false, height: 1.5),
+      ]),
       await gap(6),
       await subject('చేయుట'),
       await gap(11),
@@ -384,8 +429,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await body([
         'కావలి పురపాలక సంఘము నందు ',
         ...doing('చేయుట మరియు వివిధ మెటీరియల్స్ సప్లై చేయుటకు లోకల్ సర్వీస్ ప్రొవైడర్స్ విచారించుటకు తేది. '),
-        from, ' నుండి ', to, ' వరకు గల ', if (n > 0) '$n ', 'రోజులకు షుమారుగా ',
-        _F(all > 0 ? (all / 100000).toStringAsFixed(2) : '', 50), ' లక్షలు అగుచున్నందున సదరు మొత్తమును పురపాలక సంఘ ',
+        ...span, single ? '1 రోజునకు షుమారుగా ' : 'గల ${n > 0 ? '$n ' : ''}రోజులకు షుమారుగా ',
+        _F(v('ev').isNotEmpty ? v('ev') : all > 0 ? (all / 100000).toStringAsFixed(2) : '', 50), ' లక్షలు అగుచున్నందున సదరు మొత్తమును పురపాలక సంఘ ',
         _F(v('fund'), 92), ' నిధుల నుండి ఖర్చు చేయుటకు ${refs.isEmpty ? '' : 'పై సూచిక ననుసరించి '}పరిపాలనా ఆమోదము కోరుచూ ఇ.ఎ. వారి ఉత్తర్వుల కొరకు ఉంచడమైనది.',
       ]),
       await gap(40),
@@ -395,7 +440,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     ],
     // 2: the quotations, the order and the payment
     () async => [
-      await top('roc', 'ఎఫ్1'),
+      await top(),
       await gap(4),
       await title('సమర్పితముః-'),
       await gap(6),
@@ -403,31 +448,33 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       pw.Padding(
         padding: const pw.EdgeInsets.only(left: 36),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          await te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(all, 86), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
+          await te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(first, 86), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
           await te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
         ]),
       ),
       await gap(24),
       await title('సమర్పితముః-'),
       await gap(6),
-      await body(['శ్రీయుత కమీషనరు గారి ఆదేశముల కొరకు పై తక్కువ కొటేషన్ దారుడైన “మణిరాజ్ ఫ్లెక్సీ ప్రింటింగ్” కావలి వారి పేరు మీద వ్రాయబడిన పని ఉత్తర్వులు ఇ.ఎ. వారి ఆమోదము కోరడమైనది.']),
+      await body(['శ్రీయుత కమీషనరు గారి ఆదేశముల కొరకు పై తక్కువ కొటేషన్ దారుడైన $us వారి పేరు మీద వ్రాయబడిన పని ఉత్తర్వులు ఇ.ఎ. వారి ఆమోదము కోరడమైనది.']),
       await gap(24),
       await title('సమర్పితముః-'),
       await gap(6),
       await body([
-        'తేది. ', day('wd'), ' నాటి పని ఉత్తర్వుల మేరకు మెస్సర్స్ $us వారు తేది. ', from, ' నుండి ', to, ' వరకు ',
+        'తేది. ', day('wd'), ' నాటి పని ఉత్తర్వుల మేరకు మెస్సర్స్ $us వారు తేది. ', ...span,
         ...doing('చేయుట మరియు వివిధ మెటీరియల్స్ సప్లై చేసినారు మరియు సదరు పనికి సంబంధించి మొత్తమును చెల్లించవలసినదిగా '),
         rs(all), ' నకు GST బిల్లును (బిల్ నెం. ', _F(v('bn'), 60), ' తేది. ', day('d', 76), ') ను ఈ కార్యాలయము నందు సమర్పించియున్నారు.',
       ]),
-      await gap(9),
+      await gap(7),
+      await bill(),
+      await gap(7),
       await body([
-        'M/s Maniraj Flex Printing, Kavali వారు పై పనిని పూర్తి చేసియున్నందున వారికి ', rs(all), ' నుండి IT TDS ', rs(it, 70),
+        '$en వారు పై పనిని పూర్తి చేసియున్నందున వారికి ', rs(all), ' నుండి IT TDS ', rs(it, 70),
         ' పోను మిగిలిన మొత్తమును ', rs(all - it), ' చెల్లించుటకు ఉత్తర్వులు కోరుచూ వ్రాసిన “సి” బిల్లును ఇ.ఎ. వారి ఆమోదమునకు ఉంచడమైనది.',
       ]),
     ],
     // 3: the notice for quotations
     () async => [
-      await office('roc', 'nd'),
+      await office('nd'),
       await gap(16),
       await middle('కొటేషన్ నోటీసు'),
       await gap(16),
@@ -448,22 +495,22 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     ],
     // 4: the work order
     () async => [
-      await office('roc', 'wd'),
+      await office('wd'),
       await gap(10),
       await middle('పని ఉత్తర్వులు'),
       await gap(12),
       await subject('చేయుటకు మెస్సర్స్ $us వారి ద్వారా రాబడిన తక్కువ కొటేషన్ ను ఆమోదించుచూ పని ఉత్తర్వులు జారీచేయుట'),
       await gap(9),
       await beside('సూచిక:-', [
-        ['1. ఈ కార్యాలయపు కొటేషన్ నోటీసు ', ...roc('roc', 'ఎఫ్1'), ', తేది. ', day('nd', 76)],
-        ['2. M/s Maniraj Flex Printing వారి తక్కువ కొటేషన్ తేది. ', day('qd', 76)],
+        ['1. ఈ కార్యాలయపు కొటేషన్ నోటీసు ', ...roc(), ', తేది. ', day('nd', 76)],
+        ['2. $en వారి తక్కువ కొటేషన్ తేది. ', day('qd', 76)],
         ['3. శ్రీయుత కమీషనరు వారి నోటు ఉత్తర్వులు, తేది. ', day('cd', 76)],
       ]),
       await gap(6),
       stars,
       await gap(3),
       await body([
-        'కావలి పురపాలక సంఘము నందు తేది. ', from, ' నుండి ', to, ' వరకు ',
+        'కావలి పురపాలక సంఘము నందు తేది. ', ...span,
         ...doing('చేయుటకు మరియు సంబంధిత మెటీరియల్స్ ను సప్లై చేయుటకు గాను పని ఉత్తర్వులు జారీచేయడమైనది. తదుపరి మీకు కేటాయించిన పని పూర్తి అయిన పిమ్మట సంబంధిత బిల్లును ఈ కార్యాలయము నందు సమర్పించిన యెడల బిల్లు చెల్లింపు చేయగలవారమని తెలియజేయడమైనది.'),
       ]),
       await gap(34),
@@ -471,7 +518,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await gap(2),
       await te(['టుః-'], 80, head: true, just: false, under: true, c: strong, height: 1.5),
       await gap(3),
-      await te(['M/s Maniraj Flex Printing, Kavali వారికి.'], full, just: false),
+      await te(['$en వారికి.'], full, just: false),
     ],
   ];
 
@@ -482,7 +529,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     text = gaps = 0;
     lineBy = gapBy = 1;
     await make();
-    final free = room - (i == 1 ? 6 : 26); // the stars or flowers, and a little to spare
+    final free = room - (i == 1 ? 6 + billH : 26); // the stars or flowers, and a little to spare
     lineBy = ((free - gaps) / text).clamp(.85, 1.0);
     gapBy = ((free - text * lineBy) / gaps).clamp(.4, 1.9);
     dry = false;
