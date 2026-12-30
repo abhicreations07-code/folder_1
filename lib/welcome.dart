@@ -40,7 +40,6 @@ List<_Line> _lines() {
   final t = todayStr();
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
   final lateW = st.bills.where((b) => !b.done && !b.estimate && b.dDate.isNotEmpty && b.dDate.compareTo(t) < 0).toList();
-  final pay = st.bills.where((b) => b.t.bal > 0 && b.promise == t).toList();
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
   const red = Color(0xFFB91C1C), brown = Color(0xFFA16207);
   _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
@@ -75,21 +74,8 @@ List<_Line> _lines() {
     }
   }
 
-  // money promised for today
-  if (pay.isNotEmpty) {
-    l.add(head(Icons.currency_rupee_rounded, C.ok, 'ఈరోజు డబ్బులు ఇస్తామన్నవారు', '${pay.length}', '', const []));
-    for (final b in pay) {
-      l.add(who(b, C.ok, amt: (inr0(b.t.bal), C.ok), parts: [
-        P(nm(b)),
-        P('గారు ఈరోజు ${_rs(b.t.bal)} ఇస్తామన్నారు.', null, 'promised to pay ${b.t.bal.round()} rupees today.'),
-      ]));
-    }
-  } else {
-    l.add(_Line(Icons.currency_rupee_rounded, C.ok, [], '', [const P('ఈరోజు డబ్బులు ఇస్తామన్న వాళ్ళు ఎవరూ లేరు.', 'no_pay', 'Nobody promised to pay today.')]));
-  }
-
   // everybody else who has still to pay: the name, the amount at its right, the call under it
-  final due = dueBills().where((b) => b.promise != t).toList();
+  final due = dueBills();
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
     l.add(head(Icons.account_balance_wallet_rounded, red, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
