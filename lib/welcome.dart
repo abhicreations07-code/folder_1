@@ -436,7 +436,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w500, color: C.ink)),
           ),
-          if (now) ...[const SizedBox(width: 6), Icon(Icons.volume_up_rounded, size: 18, color: l.c)],
+          if (now) ...[const SizedBox(width: 6), Icon(Icons.volume_up_rounded, size: 18, color: Color(0xFF163A9E))],
           if (l.amt != null) ...[
             const SizedBox(width: 10),
             Text(l.amt!.$1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: l.amt!.$2)),
