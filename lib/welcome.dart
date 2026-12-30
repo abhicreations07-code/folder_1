@@ -316,7 +316,15 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           child: TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
-            icon: Icon(ic, size: 25),
+            // the call sign light: white round, green inside
+            icon: c == const Color(0xFF11824A)
+                ? Container(
+                    width: 30,
+                    height: 30,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: const Icon(Icons.call_rounded, size: 17, color: Color(0xFF16A34A)),
+                  )
+                : Icon(ic, size: 25),
             label: Text(t, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
           ),
         ),
