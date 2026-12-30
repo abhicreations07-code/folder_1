@@ -335,10 +335,11 @@ class PaidBar extends StatelessWidget {
         height: 44,
         child: TextButton(
           style: TextButton.styleFrom(
-              backgroundColor: const Color(0xFFE4F4E9),
-              foregroundColor: const Color(0xFF116631),
-              disabledForegroundColor: const Color(0xFF116631),
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF163A9E),
+              disabledForegroundColor: const Color(0xFF163A9E),
               padding: const EdgeInsets.symmetric(horizontal: 13),
+              side: const BorderSide(color: Color(0xFF9DB8EC), width: 1.2),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
           onPressed: due > 0 ? on : null,
           child: Row(children: [
@@ -352,7 +353,7 @@ class PaidBar extends StatelessWidget {
                 child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text('Due $text',
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: due > 0 ? const Color(0xFFB91C1C) : const Color(0xFF116631)))),
+                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: due > 0 ? const Color(0xFFB91C1C) : const Color(0xFF163A9E)))),
               ),
             ),
           ]),
