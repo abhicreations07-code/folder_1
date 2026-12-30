@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'editor.dart';
 import 'newbill.dart';
+import 'printing.dart' show Segments;
 import 'ui.dart';
 
 Store get st => Store.i;
@@ -144,15 +145,11 @@ class _BillRowState extends State<BillRow> {
         line('Total', amt(t.grand), C.ink),
         line('Advance', amt(numOf(b.adv)), numOf(b.adv) > 0 ? C.ok : C.ink, numOf(b.adv) > 0 ? nice(b.billDate) : ''),
         // every amount that was given in between, with its day
-        for (final p in b.pays) line('Paid', amt(p.a), C.ok, nice(p.d)),
+        for (final p in b.pays) line('Paid', amt(p.a), C.ok, p.m.isEmpty ? nice(p.d) : '${p.m} · ${nice(p.d)}'),
         line('Balance', amt(t.bal > 0 ? t.bal : 0), t.bal > 0 ? red : C.ok,
             t.bal <= 0 ? 'Fully paid' : b.promise.isEmpty ? '' : '${nice(b.promise)}${isLate ? ' (late)' : ''}'),
         const SizedBox(height: 8),
         Row(children: [
-          if (t.bal > 0) ...[
-            btn(Icons.add_rounded, 'Add payment', const Color(0xFF163A9E), true, () => paySheet(context, b)),
-            const SizedBox(width: 9),
-          ],
           btn(Icons.edit_outlined, 'Edit', C.nv, false, () => openEditor(context, bill: b)),
         ]),
       ]),
@@ -234,6 +231,33 @@ class _BillRowState extends State<BillRow> {
               child: open ? inside : const SizedBox(width: double.infinity),
             ),
             more,
+            // the money that came in is typed here, wherever a bill with a balance stands
+            if (t.bal > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: SizedBox(
+                  height: 44,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFFE4F4E9),
+                        foregroundColor: const Color(0xFF116631),
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    onPressed: () => paySheet(context, b),
+                    child: Row(children: [
+                      const Icon(Icons.add_rounded, size: 20),
+                      const SizedBox(width: 6),
+                      const Text('Amount received', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: Align(
+                              alignment: Alignment.centerRight,
+                              child: FittedBox(
+                                  fit: BoxFit.scaleDown, child: Text('Due ${amt(t.bal)}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: red))))),
+                    ]),
+                  ),
+                ),
+              ),
           ]),
         ),
       ),
@@ -327,7 +351,7 @@ Future<String?> _askBalance(BuildContext context, String now) async {
 /// Every amount that came, with its day. The advance came with the bill.
 List<(String, double, String)> payLines(Bill b) => [
       if (numOf(b.adv) > 0) ('Advance', numOf(b.adv), b.billDate),
-      for (final p in b.pays) ('Paid', p.a, p.d),
+      for (final p in b.pays) (p.m.isEmpty ? 'Paid' : 'Paid · ${p.m}', p.a, p.d),
     ];
 
 /// What was given and when, and when the rest comes.
@@ -359,7 +383,7 @@ class PayDates extends StatelessWidget {
 
 Future<void> paySheet(BuildContext context, Bill b) {
   final t = b.t;
-  var promise = b.promise, got = todayStr(); // when the balance comes, and when this amount came
+  var how = 'Cash', promise = b.promise, got = todayStr(); // how it was given, when the balance comes, and when this amount came
   final note = TextEditingController(text: b.notes);
   final amt = TextEditingController();
   final ph = b.phoneDigits;
@@ -387,6 +411,8 @@ Future<void> paySheet(BuildContext context, Bill b) {
                 inputFormatters: [AmountFmt()],
                 decoration: const InputDecoration(labelText: 'Amount received now (₹)', hintText: 'Leave empty if nothing')),
             const SizedBox(height: 14),
+            Segments(const ['Cash', 'PhonePe'], how == 'Cash' ? 0 : 1, (i) => set(() => how = i == 0 ? 'Cash' : 'PhonePe')),
+            const SizedBox(height: 16),
             date('Received on', got, '', () async {
               final d = await showDatePicker(
                   context: c, initialDate: parseYmd(got), firstDate: DateTime(2020), lastDate: DateTime.now());
@@ -413,11 +439,11 @@ Future<void> paySheet(BuildContext context, Bill b) {
           final nb = b.copy()
             ..promise = a > 0 && t.bal - a <= .5 ? '' : promise
             ..notes = note.text;
-          if (a > 0) nb.pays.add(Pay(a, got));
+          if (a > 0) nb.pays.add(Pay(a, got, how));
           await st.put(nb);
           if (context.mounted) {
             Navigator.pop(context);
-            toast(context, a > 0 ? 'Payment saved' : 'Saved');
+            a > 0 && t.bal - a <= .5 ? donePop(context, 'Paid\nDue ₹0') : toast(context, a > 0 ? 'Payment saved' : 'Saved');
           }
         }, bg: C.save, outline: false),
         if (ph.isNotEmpty)
@@ -430,12 +456,12 @@ Future<void> paySheet(BuildContext context, Bill b) {
           ]),
         actBtn('Mark fully paid', () async {
           final nb = b.copy()
-            ..pays.add(Pay(t.bal, todayStr()))
+            ..pays.add(Pay(t.bal, got, how))
             ..promise = '';
           await st.put(nb);
           if (context.mounted) {
             Navigator.pop(context);
-            toast(context, 'Marked fully paid');
+            donePop(context, 'Paid\nDue ₹0');
           }
         }),
       ]);

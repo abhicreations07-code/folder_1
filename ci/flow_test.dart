@@ -788,7 +788,7 @@ void main() {
     Navigator.of(t.element(find.byType(EditorPage))).pop();
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    await tapT(t, 'Add payment');
+    await tapT(t, 'Amount received');
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'x4_pay');
     await type(t, 'Amount received now (₹)', '100');
