@@ -302,38 +302,46 @@ class PayWays extends StatelessWidget {
 
   // the chosen one deep blue with white letters; the other white with grey letters
   static const _blue = Color(0xFF163A9E), _grey = Color(0xFF475569);
+  /// A box with a round inside: filled blue when chosen. Each way keeps its own sign and colour.
   Widget _one(String x, bool sel, (IconData, Color) k0) {
-    // PhonePe keeps its purple sign; Cash its own sign; the chosen one is deep blue
-    final k = (k0.$1, sel ? _blue : _grey), purple = x == 'PhonePe' && !sel;
+    final c = x == 'PhonePe' ? const Color(0xFF5F259F) : _blue;
     return Material(
-        color: sel ? k.$2 : Colors.white,
-        borderRadius: BorderRadius.circular(13),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(13),
-          onTap: () => on(x),
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), border: Border.all(color: sel ? k.$2 : const Color(0xFFE2E8F0))),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                purple
-                    ? Container(
-                        width: 26,
-                        height: 26,
-                        decoration: const BoxDecoration(color: Color(0xFF5F259F), shape: BoxShape.circle),
-                        child: Icon(k.$1, size: 15, color: Colors.white),
-                      )
-                    : Icon(k.$1, size: 20, color: sel ? Colors.white : k.$2),
-                const SizedBox(width: 6),
-                Text(x, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: sel ? Colors.white : purple ? const Color(0xFF5F259F) : k.$2)),
-              ]),
+      color: sel ? const Color(0xFFEEF3FC) : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => on(x),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? _blue : const Color(0xFFE2E8F0), width: sel ? 1.4 : 1)),
+          child: Row(children: [
+            // the round that shows the choice
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: sel ? _blue : Colors.white,
+                border: Border.all(color: sel ? _blue : const Color(0xFFCBD5E1), width: 1.6),
+              ),
+              child: sel ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
             ),
-          ),
+            const SizedBox(width: 10),
+            Icon(k0.$1, size: 20, color: c),
+            const SizedBox(width: 6),
+            Flexible(
+                child: Text(x,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: sel ? _blue : _grey))),
+          ]),
         ),
-      );
+      ),
+    );
   }
 }
 
