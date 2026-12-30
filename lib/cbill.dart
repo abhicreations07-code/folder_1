@@ -82,8 +82,8 @@ class CBillHome extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 14, 21),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(
-                    width: 72,
-                    height: 72,
+                    width: 86,
+                    height: 86,
                     child: Image(image: AssetImage('assets/img/kmc.png'), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                 const SizedBox(height: 7),
                 const FittedBox(
