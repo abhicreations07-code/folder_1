@@ -508,7 +508,7 @@ Future<void> paySheet(BuildContext context, Bill b) {
             // WhatsApp in its own green with its own sign
             Expanded(
                 child: actBtn('WhatsApp', () => openUrl('https://wa.me/${waNum(ph)}?text=${Uri.encodeComponent(msg)}'),
-                    bg: const Color(0xFF25D366),
+                    bg: const Color(0xFF15924A), // a deep WhatsApp green
                     fg: Colors.white,
                     outline: false,
                     icon: Image.asset('assets/img/wa_white.png', width: 22, height: 22))),

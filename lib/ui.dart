@@ -526,26 +526,39 @@ class Trio extends StatelessWidget {
   const Trio(this.total, this.paid, this.bal, {super.key, this.l1 = 'Total'});
   @override
   Widget build(BuildContext context) {
-    // each box in a light colour of its own: blue, green, red
-    Widget cell(String l, String v, [Color? c, Color bg = const Color(0xFFEEF3FC)]) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+    // one deep blue card, the three amounts side by side with thin lines between
+    Widget cell(String l, String v, Color c, [Color? dot]) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 2),
-              FittedBox(
-                  child: Text(v, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c ?? C.ink))),
+              Row(children: [
+                if (dot != null) ...[
+                  Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(child: Text(l, maxLines: 1, style: const TextStyle(fontSize: 12, color: Color(0xFFC9D6F0), fontWeight: FontWeight.w500))),
+              ]),
+              const SizedBox(height: 4),
+              FittedBox(child: Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c))),
             ]),
           ),
         );
-    return Row(children: [
-      cell(l1, _r(total)),
-      const SizedBox(width: 8),
-      cell('Paid', _r(paid), const Color(0xFF15803D), const Color(0xFFECFDF3)),
-      const SizedBox(width: 8),
-      cell('Balance', _r(bal), const Color(0xFFB91C1C), const Color(0xFFFEF2F2)),
-    ]);
+    Widget line() => Container(width: 1, height: 38, color: const Color(0x26FFFFFF));
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)], stops: [0, .6, 1]),
+      ),
+      child: Row(children: [
+        cell(l1, _r(total), Colors.white),
+        line(),
+        cell('Paid', _r(paid), const Color(0xFF86EFAC), const Color(0xFF4ADE80)),
+        line(),
+        cell('Balance', _r(bal), const Color(0xFFFCA5A5), const Color(0xFFF87171)),
+      ]),
+    );
   }
 
   String _r(double v) {
