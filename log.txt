@@ -1,0 +1,66 @@
+Recreating project ....
+  .idea/modules.xml (created)
+  .idea/workspace.xml (created)
+  .idea/libraries/KotlinJavaRuntime.xml (created)
+  .idea/libraries/Dart_SDK.xml (created)
+  .idea/runConfigurations/main_dart.xml (created)
+  maniraj.iml (created)
+  web/favicon.png (created)
+  web/index.html (created)
+  web/manifest.json (created)
+  web/icons/Icon-maskable-512.png (created)
+  web/icons/Icon-maskable-192.png (created)
+  web/icons/Icon-192.png (created)
+  web/icons/Icon-512.png (created)
+  README.md (created)
+  test/widget_test.dart (created)
+Got dependencies.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Wrote 15 files.
+
+All done!
+You can find general documentation for Flutter at: https://docs.flutter.dev/
+Detailed API documentation is available at: https://api.flutter.dev/
+If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+
+In order to run your application, type:
+
+  $ flutter run
+
+Your application code is in ./lib/main.dart.
+
+Resolving dependencies...
+Downloading packages...
+  animations 2.2.0 (3.0.0 available)
+  bidi 2.0.13 (3.0.1 available)
+  camera 0.11.4 (0.12.2 available)
+  camera_android_camerax 0.6.30 (0.7.6+5 available)
+  camera_avfoundation 0.9.23+2 (0.11.1 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  flutter_local_notifications 17.2.4 (23.2.0 available)
+  flutter_local_notifications_linux 4.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 7.2.0 (13.0.0 available)
+  geolocator 14.0.2 (14.2.0 available)
+  geolocator_linux 0.2.4 (0.3.0 available)
+  geolocator_windows 0.2.5 (0.3.1 available)
+  google_mlkit_commons 0.11.1 (1.0.3 available)
+  google_mlkit_face_detection 0.13.2 (1.0.3 available)
+  gsettings 0.2.8 (0.2.9 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_info_plus 9.0.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  printing 5.16.0 (6.0.0 available)
+  qr 3.0.3 (4.0.1 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  timezone 0.9.4 (0.11.2 available)
+  vector_math 2.4.3 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+Got dependencies!
+28 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Compiling lib/main.dart for the Web...                             33.9s
+✓ Built build/web
