@@ -439,7 +439,13 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             child: Padding(
               padding: const EdgeInsets.only(top: 5, right: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const _Coin(Icons.call_rounded, Color(0xFF11824A), 28),
+                // a light call sign
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3F5EA)),
+                  child: const Icon(Icons.call_rounded, size: 15, color: Color(0xFF16A34A)),
+                ),
                 const SizedBox(width: 9),
                 Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, letterSpacing: .3)),
               ]),
