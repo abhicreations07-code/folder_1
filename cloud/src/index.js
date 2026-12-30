@@ -247,6 +247,28 @@ const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'bi
 
 const R = {
   'GET /ping': async () => json({ ok: true, app: 'maniraj' }),
+  // A clear Telugu voice (Google Cloud, Chirp 3 HD) for the owner's and the staff's spoken reminders.
+  // Only for somebody signed in; each sentence is made once and kept in the bucket, so it is paid for once.
+  'GET /tts': async (req, env, b, q) => {
+    await who(req, env, 'owner').catch(() => who(req, env, 'staff'));
+    if (!env.GOOGLE_TTS_KEY) throw new Err(503, 'No voice key yet.');
+    const t = String(q.get('t') || '').trim().slice(0, 400), lang = q.get('l') === 'en' ? 'en-IN' : 'te-IN';
+    if (!t) throw new Err(400, 'Nothing to say.');
+    const voice = `${lang}-Chirp3-HD-${env.TTS_VOICE || 'Aoede'}`;
+    const key = 'db/tts/' + (await sha(voice + '|' + t)).slice(0, 32) + '.mp3';
+    const kept = await env.BUCKET.get(key);
+    if (kept) return new Response(kept.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' } });
+    const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + encodeURIComponent(env.GOOGLE_TTS_KEY), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input: { text: t }, voice: { languageCode: lang, name: voice }, audioConfig: { audioEncoding: 'MP3' } }),
+    });
+    if (!r.ok) { console.log('tts', r.status, (await r.text()).slice(0, 300)); throw new Err(502, 'Voice is not ready.'); }
+    const mp3 = Uint8Array.from(atob((await r.json()).audioContent || ''), (c) => c.charCodeAt(0));
+    if (!mp3.length) throw new Err(502, 'Voice is not ready.');
+    await env.BUCKET.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } });
+    return new Response(mp3, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' } });
+  },
 
   'GET /open': async (req, env) => json({ owner: !!(await shop(env)).owner }),
 

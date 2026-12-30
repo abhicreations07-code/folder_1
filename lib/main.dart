@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'clips.dart' show voiceBase, voiceToken;
 import 'cloud.dart';
 import 'data.dart';
 import 'lock.dart';
@@ -27,6 +28,9 @@ Future<void> main() async {
   // Splash + welcome voice only on the first open of the day.
   final sp = await SharedPreferences.getInstance();
   await cloud.load();
+  // the clear voice of the server, for whoever is signed in
+  voiceBase = kCloud;
+  voiceToken = () => cloud.token ?? '';
   final today = todayStr();
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);

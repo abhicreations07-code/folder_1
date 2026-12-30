@@ -83,6 +83,51 @@ Future<void> stopClips() async {
   } catch (_) {}
 }
 
+/// The clear voice of the server (Google Chirp 3 HD). Set by the app at its start; without a login only the phone voice speaks.
+String voiceBase = '';
+String Function() voiceToken = () => '';
+bool _noCloudVoice = false; // the server has no voice key: not asked again until the app opens anew
+
+int _fnv(String s) {
+  var h = 0x811c9dc5;
+  for (final c in s.codeUnits) {
+    h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF;
+  }
+  return h;
+}
+
+/// The sentence in the clear voice, made once on the server and kept on the phone; null when it cannot be had now.
+Future<File?> cloudSpeech(String t) async {
+  final tok = voiceToken();
+  if (kIsWeb || _noCloudVoice || voiceBase.isEmpty || tok.isEmpty || t.trim().isEmpty) return null;
+  final l = voiceLang == 'en' ? 'en' : 'te';
+  try {
+    final d = Directory('${(await getApplicationDocumentsDirectory()).path}/tts');
+    if (!d.existsSync()) d.createSync(recursive: true);
+    final f = File('${d.path}/$l-${_fnv(t).toRadixString(16)}-${t.length}.mp3');
+    if (f.existsSync() && f.lengthSync() > 0) return f;
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final rq = await c.getUrl(Uri.parse('$voiceBase/tts').replace(queryParameters: {'t': t, 'l': l}));
+      rq.headers.set('authorization', 'Bearer $tok');
+      final r = await rq.close().timeout(const Duration(seconds: 10));
+      if (r.statusCode == 503) _noCloudVoice = true;
+      if (r.statusCode != 200) return null;
+      final bytes = <int>[];
+      await for (final x in r.timeout(const Duration(seconds: 15))) {
+        bytes.addAll(x);
+      }
+      if (bytes.isEmpty) return null;
+      await f.writeAsBytes(bytes, flush: true);
+      return f;
+    } finally {
+      c.close(force: true);
+    }
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Speak parts in order. Recorded clips play when present; the rest uses [tts].
 Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive}) async {
   for (final p in parts) {
@@ -92,6 +137,13 @@ Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive}) 
     if (f != null) {
       await playFile(f);
     } else if (txt.trim().isNotEmpty) {
+      // the clear voice when there is internet; else the phone's own voice
+      final v = await cloudSpeech(txt);
+      if (alive != null && !alive()) return;
+      if (v != null) {
+        await playFile(v);
+        continue;
+      }
       try {
         await tts.speak(txt);
       } catch (_) {}
