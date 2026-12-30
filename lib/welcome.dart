@@ -67,6 +67,11 @@ List<_Line> _lines() {
 
   // everybody else who has still to pay: the name, the amount at its right, the call under it
   final due = dueBills();
+  // always both slides, and both are read, also when there is nothing
+  if (due.isEmpty) {
+    l.add(head(Icons.account_balance_wallet_rounded, brown, 'డబ్బులు రావాల్సినవి', '₹0', '',
+        [const P('డబ్బులు రావాల్సినవి ఏమీ లేవు.', null, 'No money is pending.')]));
+  }
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
     l.add(head(Icons.account_balance_wallet_rounded, brown, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
