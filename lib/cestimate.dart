@@ -8,6 +8,7 @@ Map<String, dynamic> _asEstimate(Map<String, dynamic>? old, String sec) {
   if (old == null) {
     e['items'] = [<String, dynamic>{}];
     e['gst'] = '5';
+    e['wg'] = '0'; // the C Bill has the value of the work, as in the office's papers
     // what stays the same from work to work is taken from the last one
     final last = bz.of('cbill').firstOrNull;
     e['who'] = '${last?['who'] ?? ''}'.isEmpty ? 'P. Nagaraju, Proprietor of M/s Maniraj Flex Printing' : last!['who'];
@@ -52,13 +53,16 @@ class _Line {
   }
 }
 
+/// Who signs the estimate of a category on the left.
+String _sign(String sec) => sec == 'town' ? 'Town Planning Officer' : 'Sanitary Inspector';
+
 class _EstimatePageState extends State<EstimatePage> {
   late final e = _asEstimate(widget.old, widget.sec);
   late final lines = [for (final x in estItems(e)) _Line(Map<String, dynamic>.from(x))];
   late final _c = {
     for (final (k, d) in [
       ('name', ''), ('gst', '5'), ('note', ''), //
-      ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', 'Sanitary Inspector'), ('s2', 'Commissioner'),
+      ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', _sign('${e['sec']}')), ('s2', 'Commissioner'),
       for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72']) (k, ''),
       ('it', '1'), ('f1', cFirm),
     ])
@@ -120,7 +124,7 @@ class _EstimatePageState extends State<EstimatePage> {
     if (!_ok()) return null;
     final v = now;
     v['id'] = e['id'] ??= 'c${DateTime.now().microsecondsSinceEpoch}';
-    v['amt'] = plain(estTotal(v));
+    v['amt'] = plain(cBase(v));
     await bz.put('cbill', v);
     if (mounted) setState(() => dirty = false);
     return v;
@@ -338,6 +342,7 @@ class _EstimatePageState extends State<EstimatePage> {
                 if ((cTopics['${e['sec']}'] ?? const <CWork>[]).any((w) => w.ref.isNotEmpty && _same(w.ref))) _setRefs('');
                 _c['tw']!.text = '';
               }
+              if (_c['s1']!.text.trim() == _sign('${e['sec']}')) _c['s1']!.text = _sign(x);
               e['sec'] = x;
             }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
@@ -359,39 +364,6 @@ class _EstimatePageState extends State<EstimatePage> {
                 })),
             const SizedBox(height: 12),
             if (one) _date('Date', 'from') else _two(_date('From', 'from'), _date('To', 'to')),
-          ]),
-          _box([
-            _name('Suchika'),
-            for (var i = 0; i < sk.length; i++)
-              Padding(
-                key: ObjectKey(sk[i]),
-                padding: const EdgeInsets.only(bottom: 11),
-                child: Row(children: [
-                  Expanded(child: _f(sk[i], i == 0 ? 'Suchika 1 (GO No)' : 'Suchika ${i + 1}', lines: 4)),
-                  if (sk.length > 1)
-                    IconButton(
-                        tooltip: 'Remove suchika',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => setState(() {
-                              _gone.add(sk.removeAt(i));
-                              dirty = true;
-                            }),
-                        icon: const Icon(Icons.delete_outline_rounded, size: 21, color: C.red)),
-                ]),
-              ),
-            SizedBox(
-              height: 44,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFFEFF5FF), foregroundColor: const Color(0xFF163A9E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                onPressed: () => setState(() {
-                  sk.add(TextEditingController());
-                  dirty = true;
-                }),
-                icon: const Icon(Icons.add_rounded, size: 20),
-                label: const Text('Add suchika', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-              ),
-            ),
           ]),
           for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
           SizedBox(
@@ -428,26 +400,75 @@ class _EstimatePageState extends State<EstimatePage> {
             _sum('Total bill value', _money(estTotal(v)), big: true),
           ]),
           _box([
-            _name('Note file and quotation'),
-            _f(_c['ev']!, 'Estimate value (lakhs)', num: true, hint: '0.98'),
+            _name('Note file'),
+            for (var i = 0; i < sk.length; i++) ...[
+              Padding(
+                key: ObjectKey(sk[i]),
+                padding: const EdgeInsets.only(bottom: 11),
+                child: Row(children: [
+                  Expanded(child: _f(sk[i], i == 0 ? 'Suchika 1 (GO No)' : 'Suchika ${i + 2}', lines: 4)),
+                  if (sk.length > 1)
+                    IconButton(
+                        tooltip: 'Remove suchika',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() {
+                              _gone.add(sk.removeAt(i));
+                              dirty = true;
+                            }),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 21, color: C.red)),
+                ]),
+              ),
+              // on the paper the second one is the date of the note
+              if (i == 0) Padding(padding: const EdgeInsets.only(bottom: 11), child: _date('Suchika 2: Note file date', 'nfd')),
+            ],
+            SizedBox(
+              height: 44,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xFFEFF5FF), foregroundColor: const Color(0xFF163A9E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => setState(() {
+                  sk.add(TextEditingController());
+                  dirty = true;
+                }),
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: const Text('Add suchika', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+              ),
+            ),
             const SizedBox(height: 12),
-            _two(_date('Note file date', 'nfd'), _date('Quotation date', 'nd')),
+            _f(_c['ev']!, 'Estimate value (lakhs)', num: true, hint: '0.95'),
+          ]),
+          _box([
+            _name('Quotation notice'),
+            _two(_date('Quotation date', 'nd'), _date('Last date', 'ld')),
           ]),
           for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
             _box([
               _f(_c['f$i']!, 'Vendor name $i', lines: 2),
               const SizedBox(height: 12),
-              _two(_f(_c['f${i}a']!, 'Estimate value (₹)', num: true, hint: i == 1 ? inrC(estTotal(v)) : null), _date('Date', d)),
+              _two(_f(_c['f${i}a']!, 'Value (₹)', num: true, hint: i == 1 ? inrC(cBase(v)) : null), _date('Date', d)),
               if (i == 2 && cNotLowest(v))
                 const Padding(
                     padding: EdgeInsets.only(top: 10),
                     child: Text('Vendor 2 is not higher than vendor 1, but page 2 says vendor 1 is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red))),
             ]),
           _box([
-            _name('Work order and bill'),
+            _name('Work order'),
             _date('Work order date', 'wd'),
-            const SizedBox(height: 12),
+          ]),
+          _box([
+            _name('Work bill'),
             _two(_f(_c['bn']!, 'Work bill No.'), _date('Bill date', 'd', clear: false)),
+            const SizedBox(height: 14),
+            const Text('C Bill amount', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+            const SizedBox(height: 8),
+            Segments(const ['Without GST', 'With GST'], '${e['wg'] ?? '1'}' == '1' ? 1 : 0, (i) => setState(() {
+                  e['wg'] = '$i';
+                  dirty = true;
+                })),
+            const SizedBox(height: 8),
+            _sum('C Bill', _money(cBase(v))),
+            _sum('IT ${pct(_c['it']!.text)}%', '- ${_money(cIt(v))}'),
+            _sum('Net amount', _money(cNet(v)), big: true),
           ]),
           _box([
             _drop('Work status', '${e['ws'] ?? 'Pending'}', const ['Pending', 'Completed'], (x) => e['ws'] = x),
@@ -461,8 +482,6 @@ class _EstimatePageState extends State<EstimatePage> {
           ]),
           _more('cb', 'C Bill (Form 72)', 'The amount, work and dates come by themselves', [
             _f(_c['it']!, 'IT %', num: true),
-            _sum('IT ${pct(_c['it']!.text)}%', '- ${_money(cIt(v))}'),
-            _sum('Net amount', _money(cNet(v)), big: true),
             _f(_c['who']!, 'Payable to', words: true, lines: 2),
             _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
           ]),

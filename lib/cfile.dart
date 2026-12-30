@@ -11,7 +11,7 @@ class CWork {
 }
 
 const cDept = {
-  'town': 'పట్టణ ప్రణాళిక విభాగము',
+  'town': 'పట్టణ ప్రణాళికా విభాగము',
   'revenue': 'రెవెన్యూ విభాగము',
   'sanitary': 'పారిశుధ్య విభాగము',
   'admin': 'పరిపాలన విభాగము',
@@ -21,6 +21,8 @@ const cDept = {
 
 const cTopics = {
   'town': [
+    CWork('IDSMT plots: banners and hoardings', 'బాపూజీ నగర్ నందు గల IDSMT ప్లాట్ల కొనుగోలు నిమిత్తము ప్రజలకు అవగాహన కొరకు అదనముగా బ్యానర్లు, ఫ్లెక్సీలు, పబ్లిసిటీ బోర్డులు మరియు హోర్డింగులు ఏర్పాటు',
+        'Govt Memo No.11095/12/2025, MA & UD Dept., Dated: 11-08-2025.'),
     CWork('Illegal buildings awareness', 'అనుమతి లేని కట్టడములు మరియు లేఅవుట్లపై ప్రజలకు అవగాహన కల్పించుటకు ఫ్లెక్సీ బోర్డులు ఏర్పాటు'),
     CWork('Building permission awareness', 'భవన నిర్మాణ అనుమతులపై ప్రజలకు అవగాహన కల్పించుటకు ఫ్లెక్సీ బోర్డులు ఏర్పాటు'),
     CWork('Street name boards', 'వీధుల పేర్లు తెలుపు బోర్డులు సరఫరా మరియు ఏర్పాటు'),
@@ -52,11 +54,14 @@ const cTopics = {
   ],
 };
 
-double cIt(Map e) => (estTotal(e) * numOf('${e['it'] ?? '1'}') / 100).roundToDouble();
-double cNet(Map e) => estTotal(e) - cIt(e);
+/// The amount of the C Bill: as in the office's papers the value of the work, or with the GST.
+/// A bill saved before this could be chosen stays with the GST.
+double cBase(Map e) => '${e['wg'] ?? '1'}' == '1' ? estTotal(e) : estSub(e);
+double cIt(Map e) => (cBase(e) * numOf('${e['it'] ?? '1'}') / 100).roundToDouble();
+double cNet(Map e) => cBase(e) - cIt(e);
 
 /// The other firm asked for less, although the file calls this shop's price the lowest.
-bool cNotLowest(Map e) => numOf('${e['f2a'] ?? ''}') > 0 && numOf('${e['f2a']}') <= (numOf('${e['f1a'] ?? ''}') > 0 ? numOf('${e['f1a']}') : estTotal(e));
+bool cNotLowest(Map e) => numOf('${e['f2a'] ?? ''}') > 0 && numOf('${e['f2a']}') <= (numOf('${e['f1a'] ?? ''}') > 0 ? numOf('${e['f1a']}') : cBase(e));
 
 /// 2026-27 for a day of that money year.
 String cYear(String d, {bool full = false}) {
@@ -140,8 +145,8 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
         ],
       ]),
       rows([a, b, c], [
-        [cell(t(v('sv'))), cell(what, h: 84, pad: 10, at: pw.Alignment.centerLeft), cell(amt(estTotal(e)))],
-        [cell(t('')), cell(t(cRoc(e).isEmpty ? 'ROC No.' : cRoc(e), size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerLeft), cell(t(''))],
+        [cell(t(v('sv'))), cell(what, h: 84, pad: 10, at: pw.Alignment.centerLeft), cell(amt(cBase(e)))],
+        [cell(t('')), cell(t(cRoc(e, 'Roc No.'), size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerLeft), cell(t(''))],
         [cell(t('')), cell(t('IT - $it% (-)', size: 10.4), h: 30, pad: 10, at: pw.Alignment.centerRight), cell(amt(cIt(e)))],
       ]),
       rows([a + b, c], first: true, [
@@ -287,10 +292,10 @@ Future<pw.Widget> _te(List<Object> parts, double width,
       : pic;
 }
 
-/// The number of the file, letter by letter as it was typed.
-String cRoc(Map e) {
+/// The number of the file, letter by letter as it was typed; the word before it only if it is not typed.
+String cRoc(Map e, String word) {
   final x = '${e['roc'] ?? ''}'.trim();
-  return x.isEmpty || RegExp(r'^(roc|r\.|ఆర్)', caseSensitive: false).hasMatch(x) ? x : 'ROC No. $x';
+  return RegExp(r'^(roc|r\.|ఆర్)', caseSensitive: false).hasMatch(x) ? x : '$word $x';
 }
 
 /// Only the work itself: the words the paper already has around it are left out.
@@ -315,8 +320,8 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final nice = style == 2;
   final strong = _dark; // everything on the paper is black
   String v(String k) => '${e[k] ?? ''}'.trim();
-  _F day(String k, [double w = 88]) => _F(v(k).isEmpty ? '' : fmtD(v(k)), w);
-  final all = estTotal(e), it = cIt(e);
+  _F day(String k, [double w = 88]) => _F(v(k).isEmpty ? '' : fmtD(v(k)).replaceAll(RegExp('[-/]'), '.'), w);
+  final all = cBase(e), it = cIt(e);
   _F rs(double x, [double w = 96]) => _F(x > 0 ? _rs(x) : '', w);
   final from = day('from'), to = day('to');
   final single = v('from').isNotEmpty && (v('to').isEmpty || v('to') == v('from'));
@@ -332,7 +337,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   final first = numOf(v('f1a')) > 0 ? numOf(v('f1a')) : all; // the first quotation
   final gst = numOf(e['gst'] ?? '5');
   final (sg, cg) = cHalves(e);
-  List<Object> roc() => cRoc(e).isEmpty ? ['ROC No. ', const _F('', 110)] : [cRoc(e)];
+  List<Object> roc() => v('roc').isEmpty ? ['ఆర్.ఓ.సి.నెం. ', const _F('', 110)] : [cRoc(e, 'ఆర్.ఓ.సి.నెం.')];
   final refs = [for (final x in v('ref').split('\n')) if (x.trim().isNotEmpty) x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')];
 
   const full = _w;
@@ -403,7 +408,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       border: pw.TableBorder(left: side, top: side, right: side, bottom: side, horizontalInside: side, verticalInside: side),
       children: [
         pw.TableRow(children: [for (var i = 0; i < 5; i++) cell(await te([names[i]], w[i] - 6, size: 11, just: false, mid: true, count: false, height: 1.4))]),
-        pw.TableRow(children: [for (final x in [estSub(e), sg, cg, estGst(e), all]) cell(n(x))]),
+        pw.TableRow(children: [for (final x in [estSub(e), sg, cg, estGst(e), estTotal(e)]) cell(n(x))]),
       ],
     );
   }
@@ -413,26 +418,25 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     () async => [
       await top(),
       await gap(6),
-      // the date of the note stands on the line of its heading
-      pw.Stack(alignment: pw.Alignment.centerRight, children: [
-        await title('సమర్పితముః-'),
-        await te(['తేది. ', day('nfd')], 130, just: false, count: false, height: 1.5),
-      ]),
+      await title('సమర్పితముః-'),
       await gap(6),
       await subject('చేయుట'),
       await gap(11),
-      if (refs.isNotEmpty) ...[
-        await beside('సూచిక:-', [for (final (i, x) in refs.indexed) ['${i + 1}. $x']]),
-        await gap(7),
-      ],
+      // the order of the government, the word of the commissioner, and what was added
+      await beside('సూచిక:-', [
+        ['1. ', if (refs.isEmpty) const _F('', 250) else refs.first],
+        ['2. తేది. ', day('nfd'), ' న గల శ్రీయుత కమీషనరు వారి మౌఖిక ఆదేశములు.'],
+        for (var i = 1; i < refs.length; i++) ['${i + 2}. ${refs[i]}'],
+      ]),
+      await gap(7),
       stars,
       await gap(4),
       await body([
         'కావలి పురపాలక సంఘము నందు ',
-        ...doing('చేయుట మరియు వివిధ మెటీరియల్స్ సప్లై చేయుటకు లోకల్ సర్వీస్ ప్రొవైడర్స్ విచారించుటకు తేది. '),
-        ...span, single ? '1 రోజునకు షుమారుగా ' : 'గల ${n > 0 ? '$n ' : ''}రోజులకు షుమారుగా ',
-        _F(v('ev').isNotEmpty ? v('ev') : all > 0 ? (all / 100000).toStringAsFixed(2) : '', 50), ' లక్షలు అగుచున్నందున సదరు మొత్తమును పురపాలక సంఘ ',
-        _F(v('fund'), 92), ' నిధుల నుండి ఖర్చు చేయుటకు ${refs.isEmpty ? '' : 'పై సూచిక ననుసరించి '}పరిపాలనా ఆమోదము కోరుచూ ఇ.ఎ. వారి ఉత్తర్వుల కొరకు ఉంచడమైనది.',
+        ...doing('చేయుటకు లోకల్ సర్వీస్ ప్రొవైడర్స్ ను విచారించగా తేది. '),
+        ...span, single ? 'ఒక రోజునకు ' : 'గల ${n > 0 ? '$n ' : ''}రోజులకు ', 'మెటీరియల్స్, లేబరు చార్జీలతో కలిపి షుమారుగా ',
+        _F(v('ev').isNotEmpty ? v('ev') : all > 0 ? (all / 100000).toStringAsFixed(2) : '', 50), ' లక్షలు అవుచున్నందున సదరు మొత్తమును పురపాలక సంఘ ',
+        '${v('fund').isEmpty ? 'సాధారణ' : v('fund')} నిధుల నుండి ఖర్చు చేయుటకు పై సూచిక ననుసరించి పరిపాలనా ఆమోదము కోరుచూ ఇ.ఎ. వారి ఉత్తర్వుల కొరకు ఉంచడమైనది.',
       ]),
       await gap(40),
       await title('సమర్పితముః-'),
@@ -453,23 +457,23 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
           await te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
         ]),
       ),
-      await gap(24),
-      await title('సమర్పితముః-'),
+      await gap(12),
+      stars,
       await gap(6),
-      await body(['శ్రీయుత కమీషనరు గారి ఆదేశముల కొరకు పై తక్కువ కొటేషన్ దారుడైన $us వారి పేరు మీద వ్రాయబడిన పని ఉత్తర్వులు ఇ.ఎ. వారి ఆమోదము కోరడమైనది.']),
-      await gap(24),
+      await body(['పై విధముగా రాబడిన కొటేషన్లలో తక్కువ కొటేషన్ దారుడైన $us వారి పేరు మీద వ్రాయబడిన పని ఉత్తర్వులు ఇ.ఎ. వారి ఆమోదము కోరడమైనది.']),
+      await gap(50),
       await title('సమర్పితముః-'),
       await gap(6),
       await body([
         'తేది. ', day('wd'), ' నాటి పని ఉత్తర్వుల మేరకు మెస్సర్స్ $us వారు తేది. ', ...span,
         ...doing('చేయుట మరియు వివిధ మెటీరియల్స్ సప్లై చేసినారు మరియు సదరు పనికి సంబంధించి మొత్తమును చెల్లించవలసినదిగా '),
-        rs(all), ' నకు GST బిల్లును (బిల్ నెం. ', _F(v('bn'), 60), ' తేది. ', day('d', 76), ') ను ఈ కార్యాలయము నందు సమర్పించియున్నారు.',
+        rs(all), ' నకు బిల్లును (బిల్ నెం. ', _F(v('bn'), 60), ' తేది. ', day('d', 76), ') ను ఈ కార్యాలయము నందు సమర్పించియున్నారు.',
       ]),
       await gap(7),
       await bill(),
       await gap(7),
       await body([
-        '$en వారు పై పనిని పూర్తి చేసియున్నందున వారికి ', rs(all), ' నుండి IT TDS ', rs(it, 70),
+        '$en వారు తేది. ', ...span, ...doing('చేసియున్నందున వారికి '), rs(all), ' నుండి IT TDS ', rs(it, 70),
         ' పోను మిగిలిన మొత్తమును ', rs(all - it), ' చెల్లించుటకు ఉత్తర్వులు కోరుచూ వ్రాసిన “సి” బిల్లును ఇ.ఎ. వారి ఆమోదమునకు ఉంచడమైనది.',
       ]),
     ],
@@ -483,7 +487,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await gap(9),
       stars,
       await gap(4),
-      await body(['కావలి పురపాలక సంఘము నందు ', ...doing('చేయుటకు ఆసక్తిదారుల నుండి కొటేషన్లు కోరడమైనది.')]),
+      await body(['కావలి పురపాలక సంఘము నందు ', ...doing('చేయుటకు మరియు సంబంధిత మెటీరియల్స్ ను తేది. '), ...span, 'సప్లై చేయుటకు ఆసక్తిదారుల నుండి కొటేషన్లు కోరడమైనది.']),
       await gap(8),
       await body(['మీ యొక్క కొటేషన్లు పురపాలక సంఘము నందు తేది. ', day('ld'), ' సాయంత్రం 04.00 గంటలలోగా సమర్పించవలసినదిగా తెలియజేయడమైనది.']),
       await gap(62),
@@ -505,14 +509,18 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await beside('సూచిక:-', [
         ['1. ఈ కార్యాలయపు కొటేషన్ నోటీసు ', ...roc(), ', తేది. ', day('nd', 76)],
         ['2. $en వారి తక్కువ కొటేషన్ తేది. ', day('qd', 76)],
-        ['3. శ్రీయుత కమీషనరు వారి నోటు ఉత్తర్వులు, తేది. ', day('cd', 76)],
+        ['3. శ్రీయుత కమీషనరు వారి నోటు ఉత్తర్వులు, తేది. ', day(v('cd').isEmpty ? 'wd' : 'cd', 76)],
       ]),
       await gap(6),
       stars,
       await gap(3),
       await body([
         'కావలి పురపాలక సంఘము నందు తేది. ', ...span,
-        ...doing('చేయుటకు మరియు సంబంధిత మెటీరియల్స్ ను సప్లై చేయుటకు గాను పని ఉత్తర్వులు జారీచేయడమైనది. తదుపరి మీకు కేటాయించిన పని పూర్తి అయిన పిమ్మట సంబంధిత బిల్లును ఈ కార్యాలయము నందు సమర్పించిన యెడల బిల్లు చెల్లింపు చేయగలవారమని తెలియజేయడమైనది.'),
+        ...doing('చేయుటకు మరియు సంబంధిత మెటీరియల్స్ ను సప్లై చేయుటకు గాను పని ఉత్తర్వులు జారీచేయడమైనది.'),
+      ]),
+      await gap(6),
+      await body([
+        ('తదుపరి మీకు కేటాయించిన పని పూర్తి అయిన పిమ్మట సంబంధిత బిల్లును ఈ కార్యాలయము నందు సమర్పించిన యెడల బిల్లు చెల్లింపు చేయగలవారమని తెలియజేయడమైనది.'),
       ]),
       await gap(34),
       await signed(),
@@ -530,7 +538,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     text = gaps = 0;
     lineBy = gapBy = 1;
     await make();
-    final free = room - (i == 1 ? 6 + billH : 26); // the stars or flowers, and a little to spare
+    final free = room - (i == 1 ? 26 + billH : 26); // the stars or flowers, and a little to spare
     lineBy = ((free - gaps) / text).clamp(.85, 1.0);
     gapBy = ((free - text * lineBy) / gaps).clamp(.4, 1.9);
     dry = false;
