@@ -281,6 +281,49 @@ String waNum(String phone) {
   return p.length == 10 ? '91$p' : p;
 }
 
+/// How the money was given: each way in its own colour with its sign.
+class PayWays extends StatelessWidget {
+  final List<String> l;
+  final String at;
+  final ValueChanged<String> on;
+  const PayWays(this.l, this.at, this.on, {super.key});
+  static (IconData, Color) look(String x) => switch (x) {
+        'PhonePe' => (Icons.phone_android_rounded, const Color(0xFF5F259F)),
+        'Bank' => (Icons.account_balance_rounded, const Color(0xFF163A9E)),
+        _ => (Icons.payments_rounded, const Color(0xFF15803D)),
+      };
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        for (final (i, x) in l.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: _one(x, x == at, look(x))),
+        ],
+      ]);
+
+  Widget _one(String x, bool sel, (IconData, Color) k) => Material(
+        color: sel ? k.$2 : k.$2.withAlpha(16),
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () => on(x),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), border: Border.all(color: sel ? k.$2 : k.$2.withAlpha(90))),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(k.$1, size: 20, color: sel ? Colors.white : k.$2),
+                const SizedBox(width: 6),
+                Text(x, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: sel ? Colors.white : k.$2)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
 /// The money a customer gives is typed from here; when nothing is due it only says so.
 class PaidBar extends StatelessWidget {
   final double due;
