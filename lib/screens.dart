@@ -1762,7 +1762,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   if (mounted) setState(() {});
                 }),
               if (cloud.owner) const Divider(height: 1, indent: 66, color: C.line),
-              tile(Icons.system_update_rounded, 'App update', updater.ready ? 'New update ready · tap to update' : 'Version 2.0.$kBuild · tap to check',
+              tile(Icons.system_update_rounded, 'App update', updater.ready ? 'New update ready · tap to update' : 'Version $kVersion · tap to check',
                   () => updater.tapped(context)),
               const Divider(height: 1, indent: 66, color: C.line),
               // what is seldom needed, and must not be pressed by mistake, is one step further inside

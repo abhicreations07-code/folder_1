@@ -1377,7 +1377,8 @@ void main() {
     expect(find.text('Registration'), findsOneWidget);
     await tapT(t, 'Who are you?');
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Owner'), findsNothing); // the shop has an owner: nobody else sees that choice
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsNothing);
     await shot(t, 'n0_list');
     await t.tap(find.text('Staff').last);
     await t.pump(const Duration(seconds: 1));
@@ -1415,9 +1416,19 @@ void main() {
     }
     expect(find.text('Registration successful'), findsOneWidget);
     expect(find.text('Face login'), findsOneWidget); // now the face is the big one
+    expect(find.text('Registration'), findsNothing);
+    Finger.ready.value = true;
+    await t.pump(const Duration(milliseconds: 100));
     await shot(t, 'n0_ok');
     await t.pump(const Duration(seconds: 3));
     await shot(t, 'n0_face_in');
+    expect(find.text('Fingerprint'), findsOneWidget);
+    expect(find.text('Face Attendance'), findsNothing);
+    cloud.role = 'staff';
+    await show(HelloPage(key: UniqueKey()), 'n0_staff_in');
+    expect(find.text('Fingerprint'), findsOneWidget);
+    expect(find.text('Face Attendance'), findsOneWidget);
+    await show(const LockPage(), 'n0_lock');
     cloud.role = null;
     await show(const CreateIdPage(), 'n0_staff');
     expect(find.text('Next: face'), findsOneWidget);

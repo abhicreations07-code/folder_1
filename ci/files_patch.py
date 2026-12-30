@@ -10,8 +10,11 @@ open(main, 'w').write('package ' + pkg + '''
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.speech.RecognizerIntent
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -57,6 +60,27 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** The finger kept in the phone itself: the app only hears yes or no. */
+    private fun canFinger(): Boolean {
+        if (Build.VERSION.SDK_INT < 29 || !packageManager.hasSystemFeature("android.hardware.fingerprint")) return false
+        val m = getSystemService(BiometricManager::class.java) ?: return false
+        @Suppress("DEPRECATION")
+        val r = if (Build.VERSION.SDK_INT >= 30) m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) else m.canAuthenticate()
+        return r == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    private fun finger(title: String, result: MethodChannel.Result) {
+        if (!canFinger()) return result.success(false)
+        var said = false
+        val say = { ok: Boolean -> if (!said) { said = true; result.success(ok) } }
+        val b = BiometricPrompt.Builder(this).setTitle(title).setNegativeButton("Cancel", mainExecutor) { _, _ -> say(false) }
+        if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        b.build().authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { say(true) }
+            override fun onAuthenticationError(code: Int, text: CharSequence?) { say(false) }
+        })
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "maniraj/files").setMethodCallHandler { call, result ->
@@ -64,6 +88,12 @@ class MainActivity : FlutterActivity() {
                 "whatsapps" -> result.success(listOf("com.whatsapp", "com.whatsapp.w4b").filter {
                     packageManager.getLaunchIntentForPackage(it) != null
                 })
+                "canFinger" -> result.success(try { canFinger() } catch (e: Exception) { false })
+                "finger" -> try {
+                    finger(call.argument<String>("title") ?: "Login", result)
+                } catch (e: Exception) {
+                    result.error("finger", e.message, null)
+                }
                 "install" -> try {
                     val uri = FileProvider.getUriForFile(this, "$packageName.bills", File(call.argument<String>("path")!!))
                     startActivity(Intent(Intent.ACTION_VIEW)
@@ -136,7 +166,7 @@ if '.bills"' not in s:
         </provider>
     </application>''' % pkg, 1)
     assert '<queries>' in s
-    s = s.replace('<queries>', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <queries>', 1)
+    s = s.replace('<queries>', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <queries>', 1)
     s = s.replace('<queries>', '<queries>\n        <package android:name="com.whatsapp"/>\n        <package android:name="com.whatsapp.w4b"/>', 1)
     open(M, 'w').write(s)
 
