@@ -1,0 +1,150 @@
+12-30 05:18:32.744  6046  6046 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:18:34.704  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:18:34.706  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:18:34.707  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:18:34.707  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:18:34.943  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:18:34.944  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:18:34.945  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:18:34.946  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:18:36.289  3501  3501 D MainContentCaptureSession: handleScheduleFlush(act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=1 (WAITING_FOR_SERVER), disabled=false], reason=FULL): not a timeout reason because mDirectServiceInterface is not ready yet
+12-30 05:18:36.450  1070  1330 W BpBinder: Large outgoing transaction of 323320 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:36.797  1286  4218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:36.802  1286  4218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:39.345  1070  2965 W BpBinder: Large outgoing transaction of 323564 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:39.401  1286  4218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:39.404  1286  4218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:39.927  1070  2965 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:39.980  1286  4218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:39.981  1286  4221 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:40.143  1070  1330 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:40.169  1286  4221 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:40.173  1286  4218 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:40.565  6245  6245 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:18:40.674  6264  6264 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:18:41.248  6289  6380 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=AMBIENT_ASSISTANT serviceId=32
+12-30 05:18:41.577  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=ContactsIndexer serviceId=33
+12-30 05:18:41.770  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=AppsCorpus serviceId=36
+12-30 05:18:41.770  6289  6346 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=AppsCorpus serviceId=32
+12-30 05:18:42.773  6305  6305 W Nearby  : Bind call too late - someone already tried to get: interface dtvj [CONTEXT service_id=49 ]
+12-30 05:18:42.860  6289  6380 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=36
+12-30 05:18:43.058  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-30 05:18:43.359  6305  6353 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:43.439  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:43.443  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:45.726  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=null serviceId=36
+12-30 05:18:47.577  6289  6400 W BpBinder: Large outgoing transaction of 1056768 bytes, interface descriptor <uncached descriptor>, code 1
+12-30 05:18:53.293  6305  6462 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:53.368  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:53.369  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:53.680  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:53.814  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:53.829  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:53.962  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:54.009  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:54.013  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:54.082  6689  6689 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:18:54.308  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:54.340  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:54.347  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:54.666  6305  6338 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:54.782  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:54.789  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:55.138  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:55.182  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:55.192  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:55.537  6305  6338 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:18:55.919  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:18:55.928  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:18:56.461  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:18:56.462  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:18:56.532  1759  2212 I A       : loading data on surface MinusOne.
+12-30 05:18:56.737  1759  1759 I A       : #fetchAndStoreData() on surface MinusOne.
+12-30 05:19:00.006  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:19:00.007  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:19:00.008  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:19:00.008  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:19:02.281  6305  6462 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:02.346  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:02.349  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:04.484  6305  6338 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:04.559  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:04.579  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:05.012  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=AppsCorpus serviceId=36
+12-30 05:19:06.004  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:06.035  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:06.041  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:06.331  6864  6864 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:06.442  6882  6882 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:06.588  6900  6900 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:06.655  6918  6918 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:09.135  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:09.192  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:09.193  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:09.489  6305  6353 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:09.509  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:09.509  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:09.738  6305  6462 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:09.760  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:09.761  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:10.240  6305  6353 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:10.271  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:10.275  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:10.448  6305  6462 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:10.507  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:10.510  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:10.649  6305  6462 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:10.679  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:10.683  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:10.860  6305  6462 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:10.924  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:10.925  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:11.082  6305  6462 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:11.106  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:11.108  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:11.210  6305  6462 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:11.259  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:11.260  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:11.404  6305  6356 W BpBinder: Large outgoing transaction of 323568 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:11.478  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:11.485  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:12.355  6979  6979 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:12.594  7005  7005 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:12.726  7023  7023 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:12.787  7043  7043 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:15.358  7071  7071 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 05:19:15.404  7071  7071 I AndroidRuntime: Using default boot image
+12-30 05:19:15.404  7071  7071 I AndroidRuntime: Leaving lock profiling enabled
+12-30 05:19:15.774  7071  7071 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 05:19:15.998  7071  7071 I AndroidRuntime: VM exiting with result code 0.
+12-30 05:19:17.316  7084  7156 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-30 05:19:18.368  7084  7084 D FlutterGeolocator: Creating service.
+12-30 05:19:18.384  7084  7084 D FlutterGeolocator: Binding to location service.
+12-30 05:19:18.620  7084  7084 D FlutterGeolocator: Flutter engine connected. Connected engine count 1
+12-30 05:19:25.022  7245  7245 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:25.131  7265  7265 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:25.252  7281  7281 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:25.398  7298  7298 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:25.499  7318  7318 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:38.277  7393  7393 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:38.432  7420  7420 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:38.577  7437  7437 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:38.684  7454  7454 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:38.847  7473  7473 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 05:19:43.777  7562  7562 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 05:19:43.843  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:19:43.849  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-30 05:19:43.879  7562  7562 I AndroidRuntime: Using default boot image
+12-30 05:19:43.879  7562  7562 I AndroidRuntime: Leaving lock profiling enabled
+12-30 05:19:44.269  7562  7562 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 05:19:44.387  7562  7562 I AndroidRuntime: VM exiting with result code 0.
+12-30 05:19:45.186  7579  7600 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-30 05:19:45.711  7579  7579 D FlutterGeolocator: Creating service.
+12-30 05:19:45.798  7579  7579 D FlutterGeolocator: Binding to location service.
+12-30 05:19:45.985  7579  7579 D FlutterGeolocator: Flutter engine connected. Connected engine count 1
+12-30 05:19:49.701  6305  6974 W BpBinder: Large outgoing transaction of 323524 bytes, interface descriptor <uncached descriptor>, code 4
+12-30 05:19:49.935  6289  6409 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-30 05:19:49.940  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-30 05:19:50.010  6289  6408 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-30 05:20:00.046  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-30 05:20:00.047  1624  1851 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
