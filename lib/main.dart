@@ -413,12 +413,12 @@ class _ShellState extends State<Shell> {
       ]),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Transform.translate(
-        offset: const Offset(0, 5),
+        offset: const Offset(0, 9),
         child: GestureDetector(
           onTap: () => openEditor(context),
           child: Container(
-            width: 55,
-            height: 55,
+            width: 60.5,
+            height: 60.5,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
@@ -431,7 +431,7 @@ class _ShellState extends State<Shell> {
                 gradient: LinearGradient(
                     begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv]),
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 27),
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
             ),
           ),
         ),

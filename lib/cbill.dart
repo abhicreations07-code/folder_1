@@ -342,7 +342,7 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('New Bill', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white))),
+                          child: Text('New C Bill', style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white))),
                       SizedBox(height: 6),
                       // the words to press, in a yellow box of their own
                       FittedBox(
@@ -352,7 +352,7 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                           child: Padding(
                             padding: EdgeInsets.fromLTRB(11, 5, 8, 5),
                             child: Row(children: [
-                              Text('Create Bill', style: TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w700, color: _deep)),
+                              Text('Create C Bill', style: TextStyle(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w700, color: _deep)),
                               SizedBox(width: 3),
                               Icon(Icons.arrow_forward_rounded, size: 16, color: _deep),
                             ]),
@@ -514,21 +514,21 @@ class _Plus extends StatelessWidget {
   const _Plus();
   @override
   Widget build(BuildContext context) => Transform.translate(
-        offset: const Offset(0, 5),
+        offset: const Offset(0, 9),
         child: Semantics(
           button: true,
           label: 'Create a new bill',
           child: GestureDetector(
             onTap: () => _newBill(context),
             child: Container(
-              width: 55,
-              height: 55,
+              width: 60.5,
+              height: 60.5,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.3)),
               child: Container(
                 decoration: const BoxDecoration(
                     shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])),
-                child: const Icon(Icons.add_rounded, color: Colors.white, size: 27),
+                child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
               ),
             ),
           ),
@@ -551,10 +551,11 @@ class _CNav extends StatelessWidget {
         child: InkResponse(
           onTap: () => go(i),
           radius: 38,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
             SizedBox(height: 28, child: Center(child: pic(c, sel))),
             const SizedBox(height: 3),
             Text(l, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: c)),
+            const SizedBox(height: 9),
           ]),
         ),
       ),
@@ -570,7 +571,7 @@ class _CNav extends StatelessWidget {
             boxShadow: [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]),
         padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
         child: SizedBox(
-          height: 66,
+          height: 70,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _one('Home', 0, _img('nav_home')),
             _one('Bills', 1, _img('nav_bill')),
@@ -582,7 +583,7 @@ class _CNav extends StatelessWidget {
                 child: const Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(
-                      padding: EdgeInsets.only(bottom: 10.5), child: Text('New Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
+                      padding: EdgeInsets.only(bottom: 9), child: Text('New C Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
                 ),
               ),
             ),
