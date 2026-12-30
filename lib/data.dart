@@ -603,9 +603,10 @@ const chargeNames = {
 class Pay {
   double a;
   String d;
-  Pay(this.a, this.d);
-  Map<String, dynamic> toJson() => {'a': a, 'd': d};
-  factory Pay.fromJson(Map m) => Pay(numOf(m['a']), (m['d'] ?? '').toString());
+  String m; // Cash or PhonePe, empty on older ones
+  Pay(this.a, this.d, [this.m = '']);
+  Map<String, dynamic> toJson() => {'a': a, 'd': d, if (m.isNotEmpty) 'm': m};
+  factory Pay.fromJson(Map m) => Pay(numOf(m['a']), (m['d'] ?? '').toString(), (m['m'] ?? '').toString());
 }
 
 class Totals {

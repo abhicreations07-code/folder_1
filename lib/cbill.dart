@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'biz.dart';
 import 'data.dart';
 import 'editor.dart';
+import 'printing.dart' show Segments;
 import 'ui.dart';
 
 /// C Bill Work: the shop's works for Kavali Municipality, kept apart from the ordinary bills.
@@ -838,14 +839,15 @@ class _WorkRowState extends State<_WorkRow> {
     final left = cDue(e), had = cPays(e);
     final t = TextEditingController(text: plain(left));
     t.selection = TextSelection(baseOffset: 0, extentOffset: t.text.length);
-    var d = todayStr(), clear = false;
+    var d = todayStr(), clear = false, how = 2; // the office pays into the bank most of the time
+    const ways = ['Cash', 'PhonePe', 'Bank'];
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) {
           final v = numOf(t.text), rest = left - v;
           return AlertDialog(
-            title: const Text('Amount received'),
+            title: const Text('Paid amount'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Due: ${inrC(left)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _red)),
@@ -858,6 +860,8 @@ class _WorkRowState extends State<_WorkRow> {
                     inputFormatters: [AmountFmt()],
                     decoration: const InputDecoration(labelText: 'Amount (₹)')),
                 const SizedBox(height: 12),
+                Segments(ways, how, (i) => set(() => how = i)),
+                const SizedBox(height: 14),
                 InkWell(
                   onTap: () async {
                     final x = await showDatePicker(context: c, initialDate: parseYmd(d), firstDate: DateTime(2015), lastDate: DateTime(2040));
@@ -907,10 +911,10 @@ class _WorkRowState extends State<_WorkRow> {
     final over = mounted ? Overlay.of(context, rootOverlay: true) : null, done = rest < .5 || clear;
     await _put([
       ...had,
-      {'d': d, 'a': plain(v)},
+      {'d': d, 'a': plain(v), 'm': ways[how]},
       if (clear && rest >= .5) {'d': d, 'a': plain(rest), 'k': 'cut'},
     ]);
-    if (over != null) donePopOn(over, done ? 'Due cleared' : 'Amount saved');
+    if (over != null) donePopOn(over, done ? 'Paid\nDue ₹0' : 'Amount saved');
   }
 
   Future<void> _away(int i) async {
@@ -961,7 +965,7 @@ class _WorkRowState extends State<_WorkRow> {
                     Wrap(spacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       if (d.isNotEmpty) Text(longDate(d), style: const TextStyle(fontSize: 13, height: 1.4, color: C.ink)),
                       if (widget.tag) Chip2(widget.s.name, widget.s.a.withAlpha(34), widget.s.b),
-                      full ? Chip2.paid(st) : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
+                      full ? Chip2.paid('Paid') : st == cStates[1] ? Chip2.prom(st) : Chip2.pend(st),
                     ]),
                   ]),
                 ),
@@ -994,7 +998,7 @@ class _WorkRowState extends State<_WorkRow> {
                       if (p.isEmpty) _line('Advance', 0),
                       for (final (i, x) in p.indexed) ...[
                         if (i > 0) thin,
-                        _line(x['k'] == 'cut' ? 'IT cut' : i == 0 && due > 0 ? 'Advance' : 'Received', numOf('${x['a'] ?? ''}'), day: '${x['d'] ?? ''}', c: _green, away: () => _away(i)),
+                        _line(x['k'] == 'cut' ? 'IT cut' : '${x['m'] ?? ''}'.isNotEmpty ? '${x['m']}' : i == 0 && due > 0 ? 'Advance' : 'Received', numOf('${x['a'] ?? ''}'), day: '${x['d'] ?? ''}', c: _green, away: () => _away(i)),
                       ],
                       // marked as received: the rest came in with that mark
                       if (full && all - listed > 0) ...[thin, _line('Received', all - listed, c: _green)],
@@ -1007,24 +1011,7 @@ class _WorkRowState extends State<_WorkRow> {
           if (due > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
-              child: SizedBox(
-                height: 44,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFFE4F4E9), foregroundColor: _green, padding: const EdgeInsets.symmetric(horizontal: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  onPressed: _add,
-                  child: Row(children: [
-                    const Icon(Icons.add_rounded, size: 20),
-                    const SizedBox(width: 6),
-                    const Text('Amount received', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Align(
-                            alignment: Alignment.centerRight,
-                            child: FittedBox(fit: BoxFit.scaleDown, child: Text('Due ${inrC(due)}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _red))))),
-                  ]),
-                ),
-              ),
+              child: PaidBar(due, inrC(due), _add),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
