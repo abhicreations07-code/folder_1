@@ -1081,7 +1081,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'g9_refresh');
     await t.pump(const Duration(seconds: 2));
-    expect(find.text('Up to date'), findsOneWidget);
+    expect(find.text('Updated'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));

@@ -36,7 +36,11 @@ import 'biz.dart';
 Future<void> refreshAll(BuildContext context) async {
   await Future.wait([cloud.sync(), Future.delayed(const Duration(milliseconds: 700))]);
   if (context.mounted) {
-    toast(context, !cloud.owner ? 'Up to date' : cloud.problem == null ? 'Refreshed' : cloud.problem!.msg);
+    if (cloud.owner && cloud.problem != null) {
+      toast(context, cloud.problem!.msg);
+    } else {
+      donePopOn(Overlay.of(context, rootOverlay: true), 'Updated', green: true);
+    }
   }
 }
 

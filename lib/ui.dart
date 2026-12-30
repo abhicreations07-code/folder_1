@@ -219,7 +219,7 @@ Future<bool> askDeleteBill(BuildContext context, String no) async =>
 
 /// A small box in the middle with a green tick; it goes away by itself and nothing has to be tapped.
 void donePop(BuildContext c, String m) => donePopOn(Overlay.of(c, rootOverlay: true), m);
-void donePopOn(OverlayState o, String m) {
+void donePopOn(OverlayState o, String m, {bool green = false}) {
   HapticFeedback.mediumImpact();
   late final OverlayEntry e;
   e = OverlayEntry(
@@ -231,7 +231,7 @@ void donePopOn(OverlayState o, String m) {
           curve: Curves.easeOutBack,
           builder: (_, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .8 + .2 * v, child: child)),
           child: Material(
-            color: Colors.white,
+            color: green ? const Color(0xFF15803D) : Colors.white, // the refresh: a green box
             elevation: 18,
             shadowColor: const Color(0x660B2A6B),
             borderRadius: BorderRadius.circular(26),
@@ -242,13 +242,13 @@ void donePopOn(OverlayState o, String m) {
                 Container(
                   width: 74,
                   height: 74,
-                  decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
-                  child: const Icon(Icons.check_rounded, size: 48, color: Colors.white),
+                  decoration: BoxDecoration(color: green ? Colors.white : const Color(0xFF16A34A), shape: BoxShape.circle),
+                  child: Icon(Icons.check_rounded, size: 48, color: green ? const Color(0xFF15803D) : Colors.white),
                 ),
                 const SizedBox(height: 16),
                 Text(m,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
+                    style: TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w800, color: green ? Colors.white : C.ink, letterSpacing: -.3)),
               ]),
             ),
           ),
