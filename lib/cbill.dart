@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'biz.dart';
 import 'data.dart';
 import 'editor.dart';
-import 'printing.dart' show Segments;
 import 'ui.dart';
 
 /// C Bill Work: the shop's works for Kavali Municipality, kept apart from the ordinary bills.
@@ -839,15 +838,18 @@ class _WorkRowState extends State<_WorkRow> {
     final left = cDue(e), had = cPays(e);
     final t = TextEditingController(text: plain(left));
     t.selection = TextSelection(baseOffset: 0, extentOffset: t.text.length);
-    var d = todayStr(), clear = false, how = 2; // the office pays into the bank most of the time
-    const ways = ['Cash', 'PhonePe', 'Bank'];
+    var d = todayStr(), how = 'Bank', clear = false; // the office pays into the bank most of the time
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) {
           final v = numOf(t.text), rest = left - v;
           return AlertDialog(
-            title: const Text('Paid amount'),
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            title: const Text('Paid amount', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.ink)),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Due: ${inrC(left)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _red)),
@@ -860,7 +862,7 @@ class _WorkRowState extends State<_WorkRow> {
                     inputFormatters: [AmountFmt()],
                     decoration: const InputDecoration(labelText: 'Amount (₹)')),
                 const SizedBox(height: 12),
-                Segments(ways, how, (i) => set(() => how = i)),
+                PayWays(const ['Cash', 'PhonePe', 'Bank'], how, (x) => set(() => how = x)),
                 const SizedBox(height: 14),
                 InkWell(
                   onTap: () async {
@@ -911,7 +913,7 @@ class _WorkRowState extends State<_WorkRow> {
     final over = mounted ? Overlay.of(context, rootOverlay: true) : null, done = rest < .5 || clear;
     await _put([
       ...had,
-      {'d': d, 'a': plain(v), 'm': ways[how]},
+      {'d': d, 'a': plain(v), 'm': how},
       if (clear && rest >= .5) {'d': d, 'a': plain(rest), 'k': 'cut'},
     ]);
     if (over != null) donePopOn(over, done ? 'Paid\nDue ₹0' : 'Amount saved');

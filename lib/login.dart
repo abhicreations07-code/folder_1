@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -140,32 +139,8 @@ Widget _round(String label, VoidCallback? f, Widget child) => Semantics(
       ]),
     );
 
-/// Google's own picture, put in by the build; its thin edge stays outside the circle.
-final _googleSign = Transform.scale(
-    scale: 1.34, child: Image.asset('assets/img/google.png', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()));
-
-/// Google login: only an email that is registered in the shop gets in. null = done, otherwise what went wrong ('' = nothing chosen).
-Future<String?> googleIn() async {
-  final g = GoogleSignIn(
-      scopes: const ['email'], serverClientId: '1022738899031-29ga95esgkdksj08evv2eh81r4msnmk8.apps.googleusercontent.com');
-  try {
-    await g.signOut(); // so that the account can be chosen
-    final a = await g.signIn();
-    if (a == null) return '';
-    final t = (await a.authentication).idToken;
-    if (t == null) return 'Google login did not finish. Use email and password.';
-    await cloud.google(t);
-    return null;
-  } on CloudErr catch (e) {
-    return e.msg;
-  } on PlatformException catch (e) {
-    return e.code == 'network_error'
-        ? 'No internet. Check and try again.'
-        : 'Google login is not switched on yet (${RegExp(r'\d+').firstMatch('${e.message}')?.group(0) ?? e.code}). Use email and password.';
-  }
-}
-
-/// What every opening of the app begins with: Login and Face Attendance, two large boxes, and Google.
+/// What every opening of the app begins with: a new phone chooses Owner or Staff and registers;
+/// after that only the login of that person is here, with the face or the finger.
 class HelloPage extends StatefulWidget {
   const HelloPage({super.key});
   @override
@@ -184,6 +159,7 @@ class _HelloPageState extends State<HelloPage> {
     // the owner's registration shows only while the shop has no owner, and never on a staff member's phone
     cloud.noOwner.addListener(_heard);
     if (!kIsWeb && cloud.role != 'staff') cloud.askOpen();
+    if (!kIsWeb) Finger.look();
   }
 
   void _heard() {
@@ -215,17 +191,17 @@ class _HelloPageState extends State<HelloPage> {
     await _mail(); // the other way in
   }
 
-  Future<void> _google() async {
-    setState(() => busy = true);
-    final e = await googleIn();
-    if (!mounted) return;
-    setState(() => busy = false);
-    if (e == null) return goStart(context);
-    if (e.isNotEmpty) toast(context, e);
+  Future<void> _touch() async {
+    if (await Finger.ask() && mounted) goStart(context);
   }
 
   /// Registering: photo, face and details. A phone that somebody is signed in on would be logged out by it, so that is said first.
   Future<void> _signUp(bool owner) async {
+    // the shop has its owner: on a new phone he only logs in, nobody can register in his place
+    if (owner && !noOwner && !cloud.owner) {
+      toast(context, 'The owner is registered already. Login with email once.');
+      return _mail();
+    }
     if (cloud.role != null && !(owner && cloud.owner)) {
       final ok = await showDialog<bool>(
         context: context,
@@ -315,10 +291,9 @@ class _HelloPageState extends State<HelloPage> {
         ),
       );
 
-  /// Registration: who it is from the list, then Register. The owner is in the list only while the shop has none.
+  /// Registration: who it is from the list, then Register.
   Widget _panel() {
-    final all = [if (noOwner || cloud.owner) 'Owner', 'Staff'];
-    if (!all.contains(as)) as = null;
+    final all = const ['Owner', 'Staff'];
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
@@ -402,7 +377,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 752 : 654)) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 700 : 578)) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -433,41 +408,36 @@ class _HelloPageState extends State<HelloPage> {
                     SizedBox(height: 28 + x * .9),
                     if (_known) ...[
                       Row(children: [
-                        _big(214 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
+                        _big(210 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
                       ]),
-                      const SizedBox(height: 14),
-                      Row(children: [
-                        _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
-                        const SizedBox(width: 12),
-                        _reg('Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context)),
-                      ]),
+                      // the finger opens only a phone where the person is signed in
+                      if (cloud.role != null)
+                        ValueListenableBuilder(
+                          valueListenable: Finger.ready,
+                          builder: (_, ok, __) => !ok
+                              ? const SizedBox()
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 14),
+                                  child: Row(children: [
+                                    _big(176 + x, 'Fingerprint', "Touch the phone's sensor", const Icon(Icons.fingerprint_rounded, size: 58, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _touch, 90),
+                                  ]),
+                                ),
+                        ),
+                      // attendance stands apart from the login
+                      if (cloud.role != 'owner') ...[
+                        const SizedBox(height: 14),
+                        Row(children: [_reg('Face Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context))]),
+                      ],
+                      const SizedBox(height: 8),
+                      _word('Login problem?', _mail),
                     ] else
                       Row(children: [
                         _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
                         const SizedBox(width: 14),
                         _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFE8EEFC), () => faceAttendance(context)),
                       ]),
-                    SizedBox(height: 24 + x * .6),
-                    // nobody is registered on this phone: that comes first
-                    if (!_known) ...[_panel(), SizedBox(height: 18 + x * .6)],
-                    SizedBox(
-                      height: 58,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: C.ink,
-                          side: const BorderSide(color: Color(0xFFD5DEEC), width: 1.2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                        ),
-                        onPressed: busy ? null : _google,
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          SizedBox(width: 27, height: 27, child: ClipOval(child: Transform.scale(scale: 1.5, child: _googleSign))),
-                          const SizedBox(width: 12),
-                          const Text('Continue with Google', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
-                        ]),
-                      ),
-                    ),
-                    if (_known) ...[SizedBox(height: 18 + x * .6), _panel()],
+                    // nobody is registered on this phone: that comes here
+                    if (!_known) ...[SizedBox(height: 24 + x * .6), _panel()],
                     SizedBox(height: 8 + x * .4),
                     ListenableBuilder(
                       listenable: Store.i,
@@ -561,20 +531,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> _google() async {
-    setState(() {
-      busy = true;
-      err = null;
-    });
-    final e = await googleIn();
-    if (!mounted) return;
-    setState(() {
-      busy = false;
-      err = e;
-    });
-    if (e == null) goStart(context);
-  }
-
   /// The owner's password comes back with his face on a phone he used before, the one of a staff member with the face.
   void _forgot() => showModalBottomSheet<void>(
         context: context,
@@ -654,8 +610,6 @@ class _LoginPageState extends State<LoginPage> {
                       if (!kIsWeb) ...[
                       const OrLine(),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        _round('Google', busy ? null : _google, _googleSign),
-                        const SizedBox(width: 34),
                         _round('Face', busy ? null : () => faceAttendance(context, open: true), const Center(child: ScanSign(size: 34))),
                       ]),
                       ],

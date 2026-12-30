@@ -118,7 +118,7 @@ jobs:
         # the places the parts come from sometimes refuse for a moment (429): try again a little later
         run: |
           for t in 1 2 3 4; do
-            flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$((13000 + ${{ github.run_number }})) --build-name=2.0.${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }} 2>&1 | tee ci-build.log
+            flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$((13000 + ${{ github.run_number }})) --build-name=$(sed -n "s/^const kVersion = '\(.*\)';/\1/p" lib/update.dart) --dart-define=BUILD=${{ github.run_number }} 2>&1 | tee ci-build.log
             test ${PIPESTATUS[0]} -eq 0 && exit 0
             grep -q "status code 429\|status code 5\|while downloading artifacts\|timed out\|Could not GET" ci-build.log || exit 1
             sleep $((t * 45))

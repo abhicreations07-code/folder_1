@@ -14,6 +14,9 @@ import 'ui.dart';
 /// The number of this build; 0 in a test build, which never asks for an update.
 const kBuild = int.fromEnvironment('BUILD');
 
+/// The version people read: one step more for every app that is given out. The build takes it from here.
+const kVersion = '1.0';
+
 /// Says which build everybody should have. It is changed only after a build was checked.
 const _url = 'https://raw.githubusercontent.com/abhicreations07-code/folder_1/maniraj-live/update.json';
 
@@ -24,6 +27,7 @@ class Updater with WidgetsBindingObserver {
   Updater._();
   bool splash = false; // the opening picture is on the screen
   int build = 0;
+  String ver = ''; // its version as people read it
   String _apk = '', _old = '';
   List<String> news = const [];
   bool _later = false, _open = false;
@@ -72,6 +76,7 @@ class Updater with WidgetsBindingObserver {
       if (r.statusCode != 200) return false;
       final m = jsonDecode(await r.transform(utf8.decoder).join()) as Map;
       build = (m['build'] as num).toInt();
+      ver = '${m['ver'] ?? m['build']}';
       _apk = '${m['apk']}';
       _old = '${m['old']}';
       news = [for (final x in (m['news'] as List?) ?? const []) '$x'];
@@ -195,7 +200,7 @@ class _UpdateBoxState extends State<_UpdateBox> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                 decoration: BoxDecoration(color: const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
-                child: Text('Version ${updater.build}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                child: Text('Version ${updater.ver.isEmpty ? updater.build : updater.ver}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
               ),
             ]),
           ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud.dart';
@@ -78,6 +79,27 @@ class AutoLock with WidgetsBindingObserver {
   }
 }
 
+/// The fingerprint that is kept in the phone. It only opens the app on a phone where the person is signed in;
+/// attendance is given with the face alone.
+class Finger {
+  static const _ch = MethodChannel('maniraj/files');
+  static final ready = ValueNotifier(false); // the phone has a sensor and a finger is saved in it
+
+  static Future<void> look() async {
+    try {
+      ready.value = await _ch.invokeMethod<bool>('canFinger') == true;
+    } catch (_) {}
+  }
+
+  static Future<bool> ask() async {
+    try {
+      return await _ch.invokeMethod<bool>('finger', {'title': 'Maniraj Flex login'}) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
 /// Is it the face of the person who is signed in on this phone? Works without internet.
 Future<bool> sameFace(BuildContext context) async {
   final mine = await AutoLock.i.face(), who = cloud.owner ? ownerName() : '${cloud.name ?? ''}';
@@ -106,9 +128,23 @@ class LockPage extends StatefulWidget {
 class _LockPageState extends State<LockPage> {
   bool open = false;
 
+  @override
+  void initState() {
+    super.initState();
+    Finger.look();
+  }
+
   Future<void> _scan() async {
     if (await AutoLock.i.face() == null) return _email();
     if (!mounted || !await sameFace(context) || !mounted) return;
+    _in();
+  }
+
+  Future<void> _touch() async {
+    if (await Finger.ask() && mounted) _in();
+  }
+
+  void _in() {
     setState(() => open = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.pop(context);
@@ -130,8 +166,27 @@ class _LockPageState extends State<LockPage> {
         back: false,
         name: who,
         onScan: _scan,
-        end: TextButton(
-            onPressed: _email, child: const Text('Email', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
+        end: Column(children: [
+          ValueListenableBuilder(
+            valueListenable: Finger.ready,
+            builder: (_, ok, __) => !ok
+                ? const SizedBox()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: C.nv,
+                          minimumSize: const Size(210, 54),
+                          side: const BorderSide(color: Color(0xFFC9D5EA), width: 1.2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                      onPressed: _touch,
+                      icon: const Icon(Icons.fingerprint_rounded, size: 27),
+                      label: const Text('Fingerprint', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+          ),
+          TextButton(onPressed: _email, child: const Text('Login problem?', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
+        ]),
       ),
     );
   }

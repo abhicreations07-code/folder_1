@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'editor.dart';
 import 'newbill.dart';
-import 'printing.dart' show Segments;
 import 'ui.dart';
 
 Store get st => Store.i;
@@ -387,7 +386,7 @@ Future<void> paySheet(BuildContext context, Bill b) {
                 inputFormatters: [AmountFmt()],
                 decoration: const InputDecoration(labelText: 'Paid amount (₹)', hintText: 'Leave empty if nothing')),
             const SizedBox(height: 14),
-            Segments(const ['Cash', 'PhonePe'], how == 'Cash' ? 0 : 1, (i) => set(() => how = i == 0 ? 'Cash' : 'PhonePe')),
+            PayWays(const ['Cash', 'PhonePe'], how, (x) => set(() => how = x)),
             const SizedBox(height: 16),
             date('Received on', got, '', () async {
               final d = await showDatePicker(
