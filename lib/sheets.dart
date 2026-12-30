@@ -84,10 +84,8 @@ class _BillRowState extends State<BillRow> {
           Text('of ${amt(t.grand)}', style: const TextStyle(fontSize: 12, color: C.mute))
         else
           (t.bal > 0 ? Chip2.due('Due ${amt(t.bal)}') : Chip2.paid('Paid')),
-      ]),
-      const SizedBox(width: 4),
-      // opens and closes this one
-      Semantics(
+        // under the amount: opens and closes this one
+        Semantics(
         button: true,
         label: open ? 'Close' : 'Details',
         child: InkResponse(
@@ -95,15 +93,19 @@ class _BillRowState extends State<BillRow> {
           radius: 24,
           onTap: () => setState(() => open = !open),
           child: SizedBox(
-            width: 32,
-            height: 40,
-            child: AnimatedRotation(
-                turns: open ? .5 : 0,
-                duration: const Duration(milliseconds: 220),
-                child: const Icon(Icons.keyboard_arrow_down_rounded, size: 29, color: C.nv)),
+            width: 40,
+            height: 30,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: const Icon(Icons.keyboard_arrow_down_rounded, size: 29, color: C.nv)),
+            ),
           ),
         ),
       ),
+      ]),
     ]);
     Widget line(String l, String v, Color c, [String day = '']) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
