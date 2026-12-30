@@ -97,18 +97,18 @@ int _fnv(String s) {
 }
 
 /// The sentence in the clear voice, made once on the server and kept on the phone; null when it cannot be had now.
-Future<File?> cloudSpeech(String t) async {
+Future<File?> cloudSpeech(String t, {bool male = false}) async {
   final tok = voiceToken();
   if (kIsWeb || _noCloudVoice || voiceBase.isEmpty || tok.isEmpty || t.trim().isEmpty) return null;
   final l = voiceLang == 'en' ? 'en' : 'te';
   try {
     final d = Directory('${(await getApplicationDocumentsDirectory()).path}/tts');
     if (!d.existsSync()) d.createSync(recursive: true);
-    final f = File('${d.path}/$l-${_fnv(t).toRadixString(16)}-${t.length}.mp3');
+    final f = File('${d.path}/$l${male ? 'm' : ''}-${_fnv(t).toRadixString(16)}-${t.length}.mp3');
     if (f.existsSync() && f.lengthSync() > 0) return f;
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
-      final rq = await c.getUrl(Uri.parse('$voiceBase/tts').replace(queryParameters: {'t': t, 'l': l}));
+      final rq = await c.getUrl(Uri.parse('$voiceBase/tts').replace(queryParameters: {'t': t, 'l': l, if (male) 'g': 'm'}));
       rq.headers.set('authorization', 'Bearer $tok');
       final r = await rq.close().timeout(const Duration(seconds: 10));
       if (r.statusCode == 503) _noCloudVoice = true;
@@ -129,7 +129,7 @@ Future<File?> cloudSpeech(String t) async {
 }
 
 /// Speak parts in order. Recorded clips play when present; the rest uses [tts].
-Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive}) async {
+Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive, bool male = false}) async {
   for (final p in parts) {
     if (alive != null && !alive()) return;
     final f = p.clip == null ? null : await clipFile(clipKey(p.clip!));
@@ -138,14 +138,17 @@ Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive}) 
       await playFile(f);
     } else if (txt.trim().isNotEmpty) {
       // the clear voice when there is internet; else the phone's own voice
-      final v = await cloudSpeech(txt);
+      final v = await cloudSpeech(txt, male: male);
       if (alive != null && !alive()) return;
       if (v != null) {
         await playFile(v);
         continue;
       }
       try {
+        // the phone has one voice: a man's is said a little lower
+        if (male) await tts.setPitch(.82);
         await tts.speak(txt);
+        if (male) await tts.setPitch(1.08);
       } catch (_) {}
     }
   }

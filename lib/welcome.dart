@@ -158,7 +158,8 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         if (lines[i].parts.isEmpty) continue;
         setState(() => cur = i);
         _show(i); // the next slide comes by itself
-        await playParts(lines[i].parts, tts, alive: () => alive);
+        // the first slide in a woman's voice, the second in a man's
+        await playParts(lines[i].parts, tts, alive: () => alive, male: _pageOf(i) == 1);
       }
     } catch (_) {}
     if (alive) {

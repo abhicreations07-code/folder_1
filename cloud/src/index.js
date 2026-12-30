@@ -254,7 +254,8 @@ const R = {
     if (!env.GOOGLE_TTS_KEY) throw new Err(503, 'No voice key yet.');
     const t = String(q.get('t') || '').trim().slice(0, 400), lang = q.get('l') === 'en' ? 'en-IN' : 'te-IN';
     if (!t) throw new Err(400, 'Nothing to say.');
-    const voice = `${lang}-Chirp3-HD-${env.TTS_VOICE || 'Aoede'}`;
+    // a woman's voice, or a man's for the second slide
+    const voice = `${lang}-Chirp3-HD-${q.get('g') === 'm' ? (env.TTS_VOICE_M || 'Charon') : (env.TTS_VOICE || 'Aoede')}`;
     const key = 'db/tts/' + (await sha(voice + '|' + t)).slice(0, 32) + '.mp3';
     const kept = await env.BUCKET.get(key);
     if (kept) return new Response(kept.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' } });
