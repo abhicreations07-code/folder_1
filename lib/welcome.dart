@@ -170,7 +170,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       child: Material(
         color: Colors.transparent,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 18),
+          margin: const EdgeInsets.symmetric(horizontal: 12),
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .82, maxWidth: 480),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -232,7 +232,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
                 child: Column(children: [
                   ..._sections(),
                 ]),
@@ -292,7 +292,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   Widget _box(int h, List<int> rows) {
     final l = lines[h], now = h == cur, count = l.head.trim();
     return Container(
-      margin: const EdgeInsets.fromLTRB(4, 3, 4, 8),
+      margin: const EdgeInsets.fromLTRB(2, 2, 2, 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
