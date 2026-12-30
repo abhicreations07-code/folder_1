@@ -666,7 +666,7 @@ class TwoStops extends ScrollPhysics {
     // a hard throw swings no further than a soft one
     final v = min(800.0, 150 + 3 * (to - position.pixels).abs());
     return ScrollSpringSimulation(
-        SpringDescription.withDampingRatio(mass: 1, stiffness: 170, ratio: .8), position.pixels, to, velocity.clamp(-v, v),
+        SpringDescription.withDampingRatio(mass: 1, stiffness: 170, ratio: .68), position.pixels, to, velocity.clamp(-v, v),
         tolerance: t);
   }
 
