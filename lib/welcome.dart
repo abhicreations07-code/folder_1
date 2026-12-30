@@ -231,7 +231,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     const Text('Hi Maniraj',
                         style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
                     const Text('Welcome',
-                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFB91C1C))),
+                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: C.ink)),
                     const SizedBox(height: 2),
                     Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
                         style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
@@ -398,7 +398,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
-                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: count.startsWith('₹') ? const Color(0xFF0C2670) : l.c)),
+                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: const Color(0xFFB91C1C))),
               ),
           ]),
         ),
