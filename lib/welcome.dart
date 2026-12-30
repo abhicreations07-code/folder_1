@@ -310,20 +310,20 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     );
   }
 
-  /// [solid]: orange, the opposite of the blue, with white letters; else white with blue letters and a thin line.
+  /// [solid]: sandalwood with dark brown letters; else white with blue letters and a thin line.
   Widget _barBtn(bool solid, IconData ic, String t, VoidCallback f) => SizedBox(
         height: 50,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: solid ? const LinearGradient(colors: [Color(0xFFFF8A3D), Color(0xFFEA580C)]) : null,
+            gradient: solid ? const LinearGradient(colors: [Color(0xFFF3DDBB), Color(0xFFDDB88C)]) : null,
             color: solid ? null : Colors.white,
             border: solid ? null : Border.all(color: const Color(0xFFC9D6F0), width: .8),
-            boxShadow: solid ? const [BoxShadow(color: Color(0x40EA580C), blurRadius: 12, offset: Offset(0, 5))] : null,
+            boxShadow: solid ? const [BoxShadow(color: Color(0x40B8895A), blurRadius: 12, offset: Offset(0, 5))] : null,
           ),
           child: TextButton.icon(
             style: TextButton.styleFrom(
-                foregroundColor: solid ? Colors.white : const Color(0xFF163A9E),
+                foregroundColor: solid ? const Color(0xFF5A3B1C) : const Color(0xFF163A9E),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
             icon: Icon(ic, size: 24),
