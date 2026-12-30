@@ -1091,23 +1091,23 @@ class _BillsTabState extends State<BillsTab> {
                     child: Text('Total billed in $yr',
                         style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B2434)))),
                 Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                       color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () => setState(() => yr--),
-                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
+                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 26)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 14.5)),
+                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 17)),
                     ),
                     IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () => setState(() => yr++),
-                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 22)),
+                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 26)),
                   ]),
                 ),
               ]),
@@ -1344,22 +1344,22 @@ class _DueTabState extends State<DueTab> {
                         style: const TextStyle(color: Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w500))),
                 // the year, as on All bills
                 Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () => setState(() => yr--),
-                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 22)),
+                        icon: const Icon(Icons.chevron_left_rounded, color: C.nv, size: 26)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 14.5)),
+                      child: Text('$yr', style: const TextStyle(fontWeight: FontWeight.w700, color: C.ink, fontSize: 17)),
                     ),
                     IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () => setState(() => yr++),
-                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 22)),
+                        icon: const Icon(Icons.chevron_right_rounded, color: C.nv, size: 26)),
                   ]),
                 ),
               ]),
