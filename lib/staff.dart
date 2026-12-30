@@ -1454,7 +1454,7 @@ class AttendanceCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(morning ? 'Morning' : 'Evening', style: const TextStyle(fontSize: 15.5, color: _soft)),
                           const SizedBox(height: 18),
-                          BigBtn('Scan face', onTap: scan),
+                          BigBtn('Scan face', color: const Color(0xFF0F2A78), onTap: scan),
                         ]),
                       ),
                     ),
