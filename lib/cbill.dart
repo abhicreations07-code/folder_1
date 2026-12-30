@@ -336,7 +336,7 @@ class _NewBillState extends State<_NewBill> with TickerProviderStateMixin {
                   Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(color: _yellow, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 8, offset: Offset(0, 3))]),
+                      decoration: const BoxDecoration(color: Color(0xFFC4F0D2), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 8, offset: Offset(0, 3))]),
                       child: const Icon(Icons.add_rounded, size: 29, color: _deep)),
                   const SizedBox(width: 13),
                   const Expanded(
