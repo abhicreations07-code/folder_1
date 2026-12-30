@@ -381,7 +381,6 @@ class PayDates extends StatelessWidget {
 Future<void> paySheet(BuildContext context, Bill b) {
   final t = b.t;
   var how = 'Cash', promise = b.promise, got = todayStr(); // how it was given, when the balance comes, and when this amount came
-  final note = TextEditingController(text: b.notes);
   final amt = TextEditingController();
   final ph = b.phoneDigits;
   final msg =
@@ -401,25 +400,54 @@ Future<void> paySheet(BuildContext context, Bill b) {
         ),
         const SizedBox(height: 14),
         StatefulBuilder(builder: (c, set) {
-          Widget date(String l, String v, String empty, VoidCallback f) => InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: f,
-                child: InputDecorator(
-                  decoration: InputDecoration(labelText: l, suffixIcon: const Icon(Icons.calendar_month_rounded, color: C.nv)),
-                  child: Text(v.isEmpty ? empty : fmtD(v), style: TextStyle(fontSize: 16, color: v.isEmpty ? C.mute : C.ink)),
+          Widget date(String l, String v, String empty, VoidCallback f) => Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E8F0))),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: f,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 9, 10, 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      const SizedBox(height: 3),
+                      Row(children: [
+                        Expanded(
+                          child: Text(v.isEmpty ? empty : fmtD(v),
+                              maxLines: 1,
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: v.isEmpty ? const Color(0xFF94A3B8) : C.ink)),
+                        ),
+                        const Icon(Icons.calendar_month_rounded, size: 19, color: Color(0xFF163A9E)),
+                      ]),
+                    ]),
+                  ),
                 ),
               );
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // the amount, big and clear, with the rupee sign in front
             TextField(
                 controller: amt,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [AmountFmt()],
                 onTap: () => amt.selection = TextSelection(baseOffset: 0, extentOffset: amt.text.length),
-                decoration: const InputDecoration(labelText: 'Paid amount (₹)', hintText: 'Leave empty if nothing')),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: C.ink),
+                decoration: InputDecoration(
+                  hintText: 'Paid amount',
+                  hintStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Padding(
+                      padding: EdgeInsets.only(left: 16, right: 8),
+                      child: Text('₹', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: Color(0xFF163A9E)))),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF163A9E), width: 1.4)),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF163A9E), width: 1.8)),
+                )),
             const SizedBox(height: 10),
             // the whole due in one tap
             Material(
-              color: const Color(0xFFEAF7EF),
+              color: const Color(0xFFEEF3FC),
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
@@ -427,70 +455,68 @@ Future<void> paySheet(BuildContext context, Bill b) {
                   final v = t.bal == t.bal.roundToDouble() ? t.bal.toStringAsFixed(0) : t.bal.toStringAsFixed(2);
                   amt.value = TextEditingValue(text: v, selection: TextSelection(baseOffset: 0, extentOffset: v.length));
                 },
-                child: Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFBFE6CD))),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                   child: Row(children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A)),
-                      child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
+                    const Icon(Icons.check_rounded, size: 20, color: Color(0xFF163A9E)),
+                    const SizedBox(width: 10),
                     const Expanded(
-                        child: Text('Full payment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF116631)))),
-                    Text(inr(t.bal), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF116631))),
+                        child: Text('Full payment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF163A9E)))),
+                    Text(inr(t.bal), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF163A9E))),
                   ]),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             PayWays(const ['Cash', 'PhonePe'], how, (x) => set(() => how = x)),
-            const SizedBox(height: 16),
-            date('Received on', got, '', () async {
-              final d = await showDatePicker(
-                  context: c, initialDate: parseYmd(got), firstDate: DateTime(2020), lastDate: DateTime.now());
-              if (d != null) set(() => got = ymd(d));
-            }),
-            const SizedBox(height: 14),
-            date('Balance will be paid on', promise, 'Tap to choose date', () async {
-              final d = await _askBalance(c, promise);
-              if (d != null) set(() => promise = d);
-            }),
+            const SizedBox(height: 12),
+            // the two days side by side
+            Row(children: [
+              Expanded(
+                child: date('Received on', got, '', () async {
+                  final d = await showDatePicker(
+                      context: c, initialDate: parseYmd(got), firstDate: DateTime(2020), lastDate: DateTime.now());
+                  if (d != null) set(() => got = ymd(d));
+                }),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: date('Balance on', promise, 'Choose date', () async {
+                  final d = await _askBalance(c, promise);
+                  if (d != null) set(() => promise = d);
+                }),
+              ),
+            ]),
           ]);
         }),
-        const SizedBox(height: 14),
-        TextField(
-            controller: note,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Details / notes', hintText: 'e.g. Will send by PhonePe on Sunday')),
         if (payLines(b).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: PayDates(b)),
         const SizedBox(height: 6),
         actBtn('Save', () async {
           final a = numOf(amt.text);
           // only a part was given: the day for the rest is asked, if it was not chosen yet
           if (a > 0 && t.bal - a > .5 && promise.isEmpty) promise = await _askBalance(context, '') ?? '';
-          final nb = b.copy()
-            ..promise = a > 0 && t.bal - a <= .5 ? '' : promise
-            ..notes = note.text;
+          final nb = b.copy()..promise = a > 0 && t.bal - a <= .5 ? '' : promise;
           if (a > 0) nb.pays.add(Pay(a, got, how));
           await st.put(nb);
           if (context.mounted) {
             Navigator.pop(context);
             a > 0 && t.bal - a <= .5 ? donePop(context, 'Paid\nDue ₹0') : toast(context, a > 0 ? 'Payment saved' : 'Saved');
           }
-        }, bg: C.save, outline: false),
+        }, bg: const Color(0xFF163A9E), outline: false),
         if (ph.isNotEmpty)
           Row(children: [
+            // WhatsApp in its own green with its own sign
             Expanded(
                 child: actBtn('WhatsApp', () => openUrl('https://wa.me/${waNum(ph)}?text=${Uri.encodeComponent(msg)}'),
-                    bg: const Color(0xFF25D366), fg: Colors.white, outline: false, icon: const WaIcon())),
+                    bg: const Color(0xFF25D366),
+                    fg: Colors.white,
+                    outline: false,
+                    icon: Image.asset('assets/img/wa_white.png', width: 22, height: 22))),
             const SizedBox(width: 8),
-            Expanded(child: actBtn('Call', () => openUrl('tel:$ph'))),
+            Expanded(
+                child: actBtn('Call', () => openUrl('tel:$ph'), icon: const Icon(Icons.call_rounded, size: 20, color: Color(0xFF163A9E)))),
           ]),
-        actBtn('Mark fully paid', () async {
+        actBtn('Mark fully paid', icon: const Icon(Icons.check_rounded, size: 20, color: Color(0xFF163A9E)), () async {
           final nb = b.copy()
             ..pays.add(Pay(t.bal, got, how))
             ..promise = '';

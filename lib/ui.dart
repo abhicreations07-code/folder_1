@@ -300,8 +300,12 @@ class PayWays extends StatelessWidget {
         ],
       ]);
 
-  Widget _one(String x, bool sel, (IconData, Color) k) => Material(
-        color: sel ? k.$2 : k.$2.withAlpha(16),
+  // the chosen one deep blue with white letters; the other white with grey letters
+  static const _blue = Color(0xFF163A9E), _grey = Color(0xFF475569);
+  Widget _one(String x, bool sel, (IconData, Color) k0) {
+    final k = (k0.$1, sel ? _blue : _grey);
+    return Material(
+        color: sel ? k.$2 : Colors.white,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           borderRadius: BorderRadius.circular(13),
@@ -310,7 +314,7 @@ class PayWays extends StatelessWidget {
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), border: Border.all(color: sel ? k.$2 : k.$2.withAlpha(90))),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), border: Border.all(color: sel ? k.$2 : const Color(0xFFE2E8F0))),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -322,6 +326,7 @@ class PayWays extends StatelessWidget {
           ),
         ),
       );
+  }
 }
 
 /// The money a customer gives is typed from here; when nothing is due it only says so.
@@ -521,10 +526,11 @@ class Trio extends StatelessWidget {
   const Trio(this.total, this.paid, this.bal, {super.key, this.l1 = 'Total'});
   @override
   Widget build(BuildContext context) {
-    Widget cell(String l, String v, [Color? c]) => Expanded(
+    // each box in a light colour of its own: blue, green, red
+    Widget cell(String l, String v, [Color? c, Color bg = const Color(0xFFEEF3FC)]) => Expanded(
           child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFF4F7FD), borderRadius: BorderRadius.circular(14)),
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l, style: const TextStyle(fontSize: 12, color: C.mute, fontWeight: FontWeight.w500)),
               const SizedBox(height: 2),
@@ -536,9 +542,9 @@ class Trio extends StatelessWidget {
     return Row(children: [
       cell(l1, _r(total)),
       const SizedBox(width: 8),
-      cell('Paid', _r(paid)),
+      cell('Paid', _r(paid), const Color(0xFF15803D), const Color(0xFFECFDF3)),
       const SizedBox(width: 8),
-      cell('Balance', _r(bal), const Color(0xFFB91C1C)),
+      cell('Balance', _r(bal), const Color(0xFFB91C1C), const Color(0xFFFEF2F2)),
     ]);
   }
 
