@@ -1423,11 +1423,12 @@ void main() {
     await t.pump(const Duration(seconds: 3));
     await shot(t, 'n0_face_in');
     expect(find.text('Fingerprint'), findsOneWidget);
-    expect(find.text('Face Attendance'), findsNothing);
+    expect(find.text('Email login'), findsOneWidget);
+    expect(find.text('Who are you?'), findsNothing);
     cloud.role = 'staff';
     await show(HelloPage(key: UniqueKey()), 'n0_staff_in');
     expect(find.text('Fingerprint'), findsOneWidget);
-    expect(find.text('Face Attendance'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
     await show(const LockPage(), 'n0_lock');
     cloud.role = null;
     await show(const CreateIdPage(), 'n0_staff');

@@ -185,7 +185,7 @@ class _LockPageState extends State<LockPage> {
                     ),
                   ),
           ),
-          TextButton(onPressed: _email, child: const Text('Login problem?', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
+          TextButton(onPressed: _email, child: const Text('Email login', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.v))),
         ]),
       ),
     );

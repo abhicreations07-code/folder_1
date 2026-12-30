@@ -377,7 +377,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 700 : 578)) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 660 : 578)) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -423,13 +423,13 @@ class _HelloPageState extends State<HelloPage> {
                                   ]),
                                 ),
                         ),
-                      // attendance stands apart from the login
-                      if (cloud.role != 'owner') ...[
-                        const SizedBox(height: 14),
-                        Row(children: [_reg('Face Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context))]),
-                      ],
-                      const SizedBox(height: 8),
-                      _word('Login problem?', _mail),
+                      // the email is always another way in; attendance stands apart from the login
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
+                        const SizedBox(width: 12),
+                        _reg('Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context)),
+                      ]),
                     ] else
                       Row(children: [
                         _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),

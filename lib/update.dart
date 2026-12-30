@@ -15,7 +15,7 @@ import 'ui.dart';
 const kBuild = int.fromEnvironment('BUILD');
 
 /// The version people read: one step more for every app that is given out. The build takes it from here.
-const kVersion = '1.0';
+const kVersion = '1.1';
 
 /// Says which build everybody should have. It is changed only after a build was checked.
 const _url = 'https://raw.githubusercontent.com/abhicreations07-code/folder_1/maniraj-live/update.json';
