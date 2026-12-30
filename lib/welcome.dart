@@ -130,10 +130,17 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   }
   bool talking = false, alive = true;
 
+  Timer? _turn;
+
   @override
   void initState() {
     super.initState();
     widget.speak ? _run() : cur = lines.length;
+    // the slides also turn by themselves when nothing is spoken
+    _turn = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (!mounted || talking || heads.length < 2 || !pages.hasClients) return;
+      pages.animateToPage((page + 1) % heads.length, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    });
   }
 
   Future<void> _setup() => setupTts(tts);
@@ -188,6 +195,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     alive = false;
     tts.stop();
     stopClips();
+    _turn?.cancel();
     wave.dispose();
     pages.dispose();
     super.dispose();
