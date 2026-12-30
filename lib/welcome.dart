@@ -316,10 +316,10 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   Widget _box(int h, List<int> rows) {
     final l = lines[h], now = h == cur, count = l.head.trim();
     return Container(
-      margin: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+      margin: const EdgeInsets.fromLTRB(4, 3, 4, 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(color: Color(0x170B2A6B), blurRadius: 14, offset: Offset(0, 4)),
           BoxShadow(color: Color(0x0A0B2A6B), blurRadius: 3, offset: Offset(0, 1)),
@@ -329,31 +329,31 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 250),
-          color: l.c.withValues(alpha: now ? .16 : .08),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          color: now ? l.c.withValues(alpha: .07) : Colors.white,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(children: [
             _Coin(l.ic, l.c, 32),
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(TextSpan(children: l.show),
-                  style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w700, color: C.ink)),
+                  style: const TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w600, color: C.ink)),
             ),
             if (now) ...[Icon(Icons.volume_up_rounded, size: 18, color: l.c), const SizedBox(width: 6)],
             if (count.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
-                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: l.c)),
+                decoration: BoxDecoration(color: const Color(0xFFF3F6FB), borderRadius: BorderRadius.circular(99)),
+                child: Text(count, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: l.c)),
               ),
           ]),
         ),
         if (rows.isEmpty)
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 11, 16, 12),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 9),
             child: Row(children: [
               Icon(Icons.check_rounded, size: 18, color: Color(0xFF15803D)),
               SizedBox(width: 6),
-              Text('ఏమీ లేవు', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF15803D))),
+              Text('ఏమీ లేవు', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF15803D))),
             ]),
           ),
         for (final j in rows) _person(j),
@@ -367,7 +367,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       color: now ? Color.alphaBlend(l.c.withValues(alpha: .06), Colors.white) : Colors.white,
-      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       foregroundDecoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF2F8)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -377,21 +377,21 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             child: Text.rich(TextSpan(children: l.show),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: C.ink)),
+                style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w500, color: C.ink)),
           ),
           if (now) ...[const SizedBox(width: 6), Icon(Icons.volume_up_rounded, size: 18, color: l.c)],
           if (l.amt != null) ...[
             const SizedBox(width: 10),
-            Text(l.amt!.$1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: l.amt!.$2)),
+            Text(l.amt!.$1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: l.amt!.$2)),
           ],
         ]),
         for (final (_, v, c) in l.under)
           Padding(
-            padding: const EdgeInsets.only(top: 6, left: 6),
+            padding: const EdgeInsets.only(top: 4, left: 6),
             child: Row(children: [
               const Icon(Icons.calendar_month_outlined, size: 16, color: Color(0xFF64748B)),
               const SizedBox(width: 12),
-              Text(v, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c)),
+              Text(v, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c)),
             ]),
           ),
         if (l.phone.trim().isNotEmpty)
@@ -399,11 +399,11 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             borderRadius: BorderRadius.circular(99),
             onTap: () => callNow(l.phone),
             child: Padding(
-              padding: const EdgeInsets.only(top: 7, right: 10),
+              padding: const EdgeInsets.only(top: 5, right: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const _Coin(Icons.call_rounded, Color(0xFF11824A), 28),
                 const SizedBox(width: 9),
-                Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: .3)),
+                Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, letterSpacing: .3)),
               ]),
             ),
           ),
