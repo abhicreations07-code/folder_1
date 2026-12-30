@@ -415,8 +415,8 @@ class _EstimatePageState extends State<EstimatePage> {
               Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
             ]),
             if (numOf(_c['gst']!.text) > 0) ...[
-              _sum('SGST ${pct('${numOf(_c['gst']!.text) / 2}')}%', _money(cHalves(v).$1)),
-              _sum('CGST ${pct('${numOf(_c['gst']!.text) / 2}')}%', _money(cHalves(v).$2)),
+              _sum('SGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$1)),
+              _sum('CGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$2)),
             ],
             const Divider(height: 20, color: C.line),
             _sum('Total bill value', _money(estTotal(v)), big: true),
@@ -449,7 +449,9 @@ class _EstimatePageState extends State<EstimatePage> {
           ]),
           _box([
             _name('Quotation notice'),
-            _two(_date('Quotation date', 'nd'), _date('Last date', 'ld')),
+            _date('Quotation date', 'nd'),
+            const SizedBox(height: 12),
+            _date('Last date for quotations', 'ld'),
           ]),
           for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
             _box([

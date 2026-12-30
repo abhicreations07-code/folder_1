@@ -112,7 +112,7 @@ Future<Uint8List> buildCBillPdf(Map e, {int style = 1}) async {
 
   final d = v('d'), it = pct(v('it').isEmpty ? '1' : v('it')), net = cNet(e);
   final what = await _txt(cCharge(e), b - 20, size: 10.4);
-  final service = await _txt(v('hs'), b - 20, size: 10);
+  final service = await _txt(v('hs').isEmpty ? 'Commissioner, Kavali Municipality' : v('hs'), b - 20, size: 10);
   final head = await _txt('BILL FOR CONTINGENT CHARGES\nOF THE OFFICE OF THE ${(v('town').isEmpty ? 'KAVALI MUNICIPALITY' : v('town')).toUpperCase()}', a + b - 24, size: nice ? 11.2 : 10.8, bold: true, mid: true, c: strong);
   final got = numOf(v('al')), out = numOf(v('ex'));
   pw.Widget line(String l, String s) => pw.Padding(
@@ -322,6 +322,9 @@ String cWorkOf(String s) => s
     .replaceFirst(RegExp(r'\s*చేయుట[\s–-]*$'), '')
     .trim();
 
+/// Half of the GST as it is written: 2.5
+String cHalf(double g) => '${g / 2}'.replaceFirst(RegExp(r'\.0$'), '');
+
 /// The state's and the centre's halves of the GST.
 (double, double) cHalves(Map e) {
   final g = estGst(e), a = (g * 50).roundToDouble() / 100;
@@ -417,7 +420,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
     final side = pw.BorderSide(width: .5, color: _dark);
     pw.Widget cell(pw.Widget x) => pw.Container(height: billH / 2, alignment: pw.Alignment.center, child: x);
     pw.Widget n(double x) => pw.Text(x > 0 ? _rs(x) : '', style: pw.TextStyle(font: _b, fontSize: 10.6, color: _ink));
-    final names = ['బిల్లు విలువ', 'SGST ${pct('${gst / 2}')}%', 'CGST ${pct('${gst / 2}')}%', 'GST ${pct('$gst')}%', 'మొత్తం బిల్లు విలువ'];
+    final names = ['బిల్లు విలువ', 'SGST ${cHalf(gst)}%', 'CGST ${cHalf(gst)}%', 'GST ${pct('$gst')}%', 'మొత్తం బిల్లు విలువ'];
     return pw.Table(
       columnWidths: {for (var i = 0; i < 5; i++) i: pw.FixedColumnWidth(w[i])},
       border: pw.TableBorder(left: side, top: side, right: side, bottom: side, horizontalInside: side, verticalInside: side),
