@@ -1114,7 +1114,7 @@ void main() {
       sw.add(x0 - t.getTopLeft(find.text('C BILL-Work')).dx);
     }
     debugPrint('SWIPE ${[for (var i = 0; i < 90; i += 3) sw[i].round()].join(' ')}');
-    expect(sw.reduce((a, b) => a > b ? a : b) - sw.last, inInclusiveRange(1, 16)); // a light swing, then still
+    expect(sw.reduce((a, b) => a > b ? a : b) - sw.last, inInclusiveRange(-6, 6)); // it stays at the margin, only the picture stretches
     expect((sw.last - sw[80]).abs(), lessThan(1));
     await shot(t, 'hs_b');
     await t.drag(find.text('Pending').first, const Offset(300, 0));

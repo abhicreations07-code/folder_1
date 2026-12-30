@@ -939,23 +939,46 @@ class TickPhoto extends StatelessWidget {
 /// A person inside the scan frame: the sign for face attendance.
 class ScanSign extends StatelessWidget {
   final double size;
-  final bool thin;
-  const ScanSign({super.key, this.size = 104, this.thin = false});
+  const ScanSign({super.key, this.size = 104});
+  static const _blue = Color(0xFF2B5CC9);
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: FittedBox(
-          child: SizedBox(
-            width: 220,
-            height: 220,
-            child: CustomPaint(
-              painter: _FramePainter(C.nv, null, thin ? 5 : 6.5),
-              child: Icon(thin ? Icons.person_outline_rounded : Icons.person_rounded, size: thin ? 142 : 158, weight: thin ? 300 : null, color: C.nv),
-            ),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    // the same light lines everywhere; a small sign needs them a little stronger to be seen
+    final line = size < 60 ? 11.0 : size < 100 ? 6.6 : 5.4;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: FittedBox(
+        child: SizedBox(width: 220, height: 220, child: CustomPaint(painter: _FramePainter(_blue, null, line), foregroundPainter: _PersonPainter(_blue, line))),
+      ),
+    );
+  }
+}
+
+/// A head and shoulders in the same fine line as the frame round them.
+class _PersonPainter extends CustomPainter {
+  final Color c;
+  final double w;
+  const _PersonPainter(this.c, this.w);
+  @override
+  void paint(Canvas v, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = w
+      ..color = c;
+    v.drawCircle(const Offset(110, 80), 27, p);
+    v.drawPath(
+        Path()
+          ..moveTo(58, 166)
+          ..cubicTo(58, 137, 80, 124, 110, 124)
+          ..cubicTo(140, 124, 162, 137, 162, 166),
+        p);
+  }
+
+  @override
+  bool shouldRepaint(_PersonPainter o) => o.c != c || o.w != w;
 }
 
 /// The big round sign: a white disc with a green line that goes slowly round it, like the scan itself.

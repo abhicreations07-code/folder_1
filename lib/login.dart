@@ -942,7 +942,7 @@ class SquareScan extends StatelessWidget {
                   child: Column(children: [
                     Expanded(
                         child: Center(
-                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122, thin: true)))),
+                            child: FittedBox(child: shots?.pic != null ? TickPhoto(shots!.pic!, size: 150) : const ScanSign(size: 122)))),
                     const SizedBox(height: 12),
                     Text(shots == null ? title : 'Face taken',
                         style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.3)),
