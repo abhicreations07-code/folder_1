@@ -292,6 +292,21 @@ Future<pw.Widget> _te(List<Object> parts, double width,
       : pic;
 }
 
+/// Who gets a copy of the work order: the officer of the category and the commissioner, until it is changed.
+const _officer = {
+  'town': 'పట్టణ ప్రణాళికా అధికారి',
+  'revenue': 'రెవెన్యూ అధికారి',
+  'sanitary': 'శానిటరీ ఇన్స్పెక్టర్',
+  'admin': 'మేనేజర్',
+  'engg': 'మున్సిపల్ ఇంజనీర్',
+  'mbook': 'మున్సిపల్ ఇంజనీర్',
+};
+String cCopies(String sec) => [_officer[sec] ?? _officer['revenue']!, 'కమీషనరు'].map((x) => '$x గారి టేబుల్‌నకు సమాచార నిమిత్తము').join('\n');
+String cTo(Map e) {
+  final f = '${e['f1'] ?? ''}'.trim();
+  return f.isEmpty || f == cFirm ? 'M/s Maniraj Flex Printing, Kavali వారికి.' : 'M/s $f వారికి.';
+}
+
 /// The number of the file, letter by letter as it was typed; the word before it only if it is not typed.
 String cRoc(Map e, String word) {
   final x = '${e['roc'] ?? ''}'.trim();
@@ -527,7 +542,9 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await gap(2),
       await te(['టుః-'], 80, head: true, just: false, under: true, c: strong, height: 1.5),
       await gap(3),
-      await te(['$en వారికి.'], full, just: false),
+      await te([v('wt').isEmpty ? cTo(e) : v('wt')], full, just: false),
+      for (final x in '${e['nk'] ?? cCopies(v('sec'))}'.split('\n'))
+        if (x.trim().isNotEmpty) await te(['నకలు : ${x.trim()}'], full, just: false),
     ],
   ];
 

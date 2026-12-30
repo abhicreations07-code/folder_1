@@ -63,18 +63,20 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final (k, d) in [
       ('name', ''), ('gst', '5'), ('note', ''), //
       ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', _sign('${e['sec']}')), ('s2', 'Commissioner'),
-      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72']) (k, ''),
+      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72', 'wt']) (k, ''),
       ('it', '1'), ('f1', cFirm),
     ])
       k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k)) ? d : '${e[k]}')
   };
   // the references, one box for each
   late var sk = _refs('${e['ref'] ?? ''}');
+  late var nk = _refs('${e['nk'] ?? cCopies('${e['sec']}')}'); // copies of the work order
   final _gone = <TextEditingController>[];
   List<TextEditingController> _refs(String s) => [
         for (final x in s.split('\n')) TextEditingController(text: x.trim().replaceFirst(RegExp(r'^\d+[.)]\s+'), '')),
       ];
-  String get refs => [for (final x in sk) x.text.replaceAll('\n', ' ').trim()].where((x) => x.isNotEmpty).join('\n');
+  String _join(List<TextEditingController> l) => [for (final x in l) x.text.replaceAll('\n', ' ').trim()].where((x) => x.isNotEmpty).join('\n');
+  String get refs => _join(sk);
   void _setRefs(String s) {
     _gone.addAll(sk);
     sk = _refs(s);
@@ -89,7 +91,7 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final x in lines) {
       x.dispose();
     }
-    for (final x in [..._c.values, ...sk, ..._gone]) {
+    for (final x in [..._c.values, ...sk, ...nk, ..._gone]) {
       x.dispose();
     }
     super.dispose();
@@ -99,6 +101,7 @@ class _EstimatePageState extends State<EstimatePage> {
         ...e,
         for (final x in _c.entries) x.key: x.value.text.trim(),
         'ref': refs,
+        'nk': _join(nk),
         'items': [for (final x in lines) if (!x.empty) x.map],
       };
 
@@ -216,6 +219,21 @@ class _EstimatePageState extends State<EstimatePage> {
         if (open.contains(k))
           for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
       ]);
+
+  /// One more line in a list.
+  Widget _add(String s, List<TextEditingController> l) => SizedBox(
+        height: 44,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+              backgroundColor: const Color(0xFFEFF5FF), foregroundColor: const Color(0xFF163A9E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          onPressed: () => setState(() {
+            l.add(TextEditingController());
+            dirty = true;
+          }),
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: Text(s, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+        ),
+      );
 
   Widget _name(String s) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)));
 
@@ -343,6 +361,10 @@ class _EstimatePageState extends State<EstimatePage> {
                 _c['tw']!.text = '';
               }
               if (_c['s1']!.text.trim() == _sign('${e['sec']}')) _c['s1']!.text = _sign(x);
+              if (_join(nk) == cCopies('${e['sec']}')) {
+                _gone.addAll(nk);
+                nk = _refs(cCopies(x));
+              }
               e['sec'] = x;
             }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
@@ -421,19 +443,7 @@ class _EstimatePageState extends State<EstimatePage> {
               // on the paper the second one is the date of the note
               if (i == 0) Padding(padding: const EdgeInsets.only(bottom: 11), child: _date('Suchika 2: Note file date', 'nfd')),
             ],
-            SizedBox(
-              height: 44,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFFEFF5FF), foregroundColor: const Color(0xFF163A9E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                onPressed: () => setState(() {
-                  sk.add(TextEditingController());
-                  dirty = true;
-                }),
-                icon: const Icon(Icons.add_rounded, size: 20),
-                label: const Text('Add suchika', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-              ),
-            ),
+            _add('Add suchika', sk),
             const SizedBox(height: 12),
             _f(_c['ev']!, 'Estimate value (lakhs)', num: true, hint: '0.95'),
           ]),
@@ -454,6 +464,26 @@ class _EstimatePageState extends State<EstimatePage> {
           _box([
             _name('Work order'),
             _date('Work order date', 'wd'),
+            const SizedBox(height: 12),
+            _f(_c['wt']!, 'To (టు)', lines: 3, hint: cTo(v)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < nk.length; i++)
+              Padding(
+                key: ObjectKey(nk[i]),
+                padding: const EdgeInsets.only(bottom: 11),
+                child: Row(children: [
+                  Expanded(child: _f(nk[i], 'Copy ${i + 1} (నకలు)', lines: 3)),
+                  IconButton(
+                      tooltip: 'Remove copy',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() {
+                            _gone.add(nk.removeAt(i));
+                            dirty = true;
+                          }),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 21, color: C.red)),
+                ]),
+              ),
+            _add('Add copy', nk),
           ]),
           _box([
             _name('Work bill'),
