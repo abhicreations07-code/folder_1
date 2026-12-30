@@ -40,8 +40,8 @@ List<_Line> _lines() {
   final t = todayStr();
   final work = st.bills.where((b) => b.dDate == t && !b.done && !b.estimate).toList();
   String nm(Bill b) => b.cName.trim().isEmpty ? 'కస్టమర్' : b.cName.trim();
-  // one colour all through: the deep blue of the app; the amounts in red letters
-  const red = Color(0xFFB91C1C), brown = Color(0xFF163A9E);
+  // two colours all through: red and white
+  const red = Color(0xFFB91C1C), brown = Color(0xFFB91C1C);
   _Line head(IconData ic, Color c, String title, String right, String say, List<P> parts) =>
       _Line(ic, c, [TextSpan(text: title)], say, parts, head: right.isEmpty ? ' ' : right);
   _Line who(Bill b, Color c, {(String, Color)? amt, List<(String, String, Color)> under = const [], List<P> parts = const []}) =>
@@ -203,7 +203,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           margin: const EdgeInsets.symmetric(horizontal: 12),
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .82, maxWidth: 480),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F7FB),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(26),
             boxShadow: const [BoxShadow(color: Color(0x40081A52), blurRadius: 30, offset: Offset(0, 14))],
           ),
@@ -218,8 +218,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)],
-                    stops: [0, .55, 1]),
+                    colors: [Color(0xFFDC2626), Color(0xFF991B1B)]),
               ),
               child: Stack(clipBehavior: Clip.none, children: [
                 Row(children: [
@@ -234,10 +233,10 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     const Text('Hi Maniraj',
                         style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
                     const Text('Welcome',
-                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFDCE6FF))),
+                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFFEE2E2))),
                     const SizedBox(height: 2),
                     Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
-                        style: const TextStyle(fontSize: 13, color: Color(0xFFC9D4F2))),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFFFEE2E2))),
                   ]),
                 ),
                 GestureDetector(
@@ -285,7 +284,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                       width: k == page ? 20 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                          color: k == page ? const Color(0xFF163A9E) : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(9)),
+                          color: k == page ? const Color(0xFFB91C1C) : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(9)),
                     ),
                 ]),
               ),
@@ -313,20 +312,21 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     );
   }
 
-  /// [solid]: the deep blue of the top, white letters; else a soft blue with deep blue letters. One family of colours.
+  /// Two colours only, red and white: [solid] red with white letters; else white with red letters and a thin line.
   Widget _barBtn(bool solid, IconData ic, String t, VoidCallback f) => SizedBox(
         height: 52,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: solid
-                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D47B8), Color(0xFF0C2670), Color(0xFF051238)])
+                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFDC2626), Color(0xFF991B1B)])
                 : null,
-            color: solid ? null : const Color(0xFFE6EDFB),
+            color: solid ? null : Colors.white,
+            border: solid ? null : Border.all(color: const Color(0xFFFCA5A5), width: .8),
           ),
           child: TextButton.icon(
             style: TextButton.styleFrom(
-                foregroundColor: solid ? Colors.white : const Color(0xFF163A9E),
+                foregroundColor: solid ? Colors.white : const Color(0xFFB91C1C),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: f,
             icon: Icon(ic, size: 24),
@@ -430,7 +430,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           // the man sign of the bills, without a round
-          Image.asset('assets/img/nav_user.png', width: 18, height: 18, color: const Color(0xFF163A9E), filterQuality: FilterQuality.medium),
+          Image.asset('assets/img/nav_user.png', width: 18, height: 18, color: const Color(0xFFB91C1C), filterQuality: FilterQuality.medium),
           const SizedBox(width: 10),
           Expanded(
             child: Text.rich(TextSpan(children: l.show),
@@ -460,7 +460,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
             child: Padding(
               padding: const EdgeInsets.only(top: 5, right: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const _Coin(Icons.call_rounded, Color(0xFF163A9E), 28),
+                const _Coin(Icons.call_rounded, Color(0xFFB91C1C), 28),
                 ),
                 const SizedBox(width: 9),
                 Text(l.phone.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, letterSpacing: .3)),
