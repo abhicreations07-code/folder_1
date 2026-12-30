@@ -215,28 +215,26 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
               padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
               // the deep blue of the home page, lighter at the top
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFDC2626), Color(0xFF991B1B)]),
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: Color(0xFFF1F3F6))),
               ),
               child: Stack(clipBehavior: Clip.none, children: [
                 Row(children: [
                 Container(
                   padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x40FFFFFF)),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFDE2E2)),
                   child: const OwnerAvatar(size: 52, plain: true),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Hi Maniraj',
-                        style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white)),
+                        style: TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4, color: C.ink)),
                     const Text('Welcome',
-                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFFEE2E2))),
+                        style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFFB91C1C))),
                     const SizedBox(height: 2),
                     Text('${_teDays[n.weekday - 1]}, ${n.day} ${_teMonths[n.month - 1]} ${n.year}',
-                        style: const TextStyle(fontSize: 13, color: Color(0xFFFEE2E2))),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
                   ]),
                 ),
                 GestureDetector(
@@ -246,14 +244,14 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                        color: const Color(0x26FFFFFF),
+                        color: const Color(0xFFFEF2F2),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0x59FFFFFF), width: 1.2)),
+                        border: Border.all(color: const Color(0xFFFCA5A5), width: .8)),
                     child: AnimatedBuilder(
                       animation: wave,
                       builder: (_, __) => Icon(
                           talking && wave.value > .5 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
-                          color: Colors.white,
+                          color: const Color(0xFFB91C1C),
                           size: 24),
                     ),
                   ),
