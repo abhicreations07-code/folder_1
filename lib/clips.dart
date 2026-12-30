@@ -104,8 +104,11 @@ Future<File?> cloudSpeech(String t, {bool male = false}) async {
   try {
     final d = Directory('${(await getApplicationDocumentsDirectory()).path}/tts');
     if (!d.existsSync()) d.createSync(recursive: true);
-    final f = File('${d.path}/$l${male ? 'm' : ''}-${_fnv(t).toRadixString(16)}-${t.length}.mp3');
-    if (f.existsSync() && f.lengthSync() > 0) return f;
+    final base = '${d.path}/$l${male ? 'm' : ''}-${_fnv(t).toRadixString(16)}-${t.length}';
+    for (final x in ['mp3', 'wav']) {
+      final k = File('$base.$x');
+      if (k.existsSync() && k.lengthSync() > 0) return k;
+    }
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
       final rq = await c.getUrl(Uri.parse('$voiceBase/tts').replace(queryParameters: {'t': t, 'l': l, if (male) 'g': 'm'}));
@@ -118,6 +121,7 @@ Future<File?> cloudSpeech(String t, {bool male = false}) async {
         bytes.addAll(x);
       }
       if (bytes.isEmpty) return null;
+      final f = File('$base.${(r.headers.contentType?.subType ?? '').contains('wav') ? 'wav' : 'mp3'}');
       await f.writeAsBytes(bytes, flush: true);
       return f;
     } finally {

@@ -21,3 +21,7 @@ directory = "./public"
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "maniraj"
+
+# Cloudflare's own AI: the clear voice of the reminders (see GET /tts)
+[ai]
+binding = "AI"

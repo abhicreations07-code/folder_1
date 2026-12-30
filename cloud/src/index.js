@@ -247,29 +247,47 @@ const PARTS = new Set(['workers', 'bills', 'shop', 'biz_labour', 'biz_rent', 'bi
 
 const R = {
   'GET /ping': async () => json({ ok: true, app: 'maniraj' }),
-  // A clear Telugu voice (Google Cloud, Chirp 3 HD) for the owner's and the staff's spoken reminders.
-  // Only for somebody signed in; each sentence is made once and kept in the bucket, so it is paid for once.
+  // A clear Telugu voice for the spoken reminders: Cloudflare's own AI (Gemini voice) on this account, or
+  // Google Cloud's Chirp 3 HD when a Google key is set. Only for somebody signed in; each sentence is made once
+  // and kept in the bucket, so it is paid for once.
   'GET /tts': async (req, env, b, q) => {
     await who(req, env, 'owner').catch(() => who(req, env, 'staff'));
-    if (!env.GOOGLE_TTS_KEY) throw new Err(503, 'No voice key yet.');
-    const t = String(q.get('t') || '').trim().slice(0, 400), lang = q.get('l') === 'en' ? 'en-IN' : 'te-IN';
+    const t = String(q.get('t') || '').trim().slice(0, 400), en = q.get('l') === 'en', male = q.get('g') === 'm';
     if (!t) throw new Err(400, 'Nothing to say.');
-    // a woman's voice, or a man's for the second slide
-    const voice = `${lang}-Chirp3-HD-${q.get('g') === 'm' ? (env.TTS_VOICE_M || 'Charon') : (env.TTS_VOICE || 'Aoede')}`;
-    const key = 'db/tts/' + (await sha(voice + '|' + t)).slice(0, 32) + '.mp3';
+    const how = env.GOOGLE_TTS_KEY ? 'g' : env.AI ? 'cf' : '';
+    if (!how) throw new Err(503, 'No voice yet.');
+    const name = male ? (env.TTS_VOICE_M || 'Charon') : (env.TTS_VOICE || 'Aoede');
+    const key = 'db/tts/' + (await sha(how + '|' + name + '|' + (en ? 'en' : 'te') + '|' + t)).slice(0, 32);
     const kept = await env.BUCKET.get(key);
-    if (kept) return new Response(kept.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' } });
-    const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + encodeURIComponent(env.GOOGLE_TTS_KEY), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ input: { text: t }, voice: { languageCode: lang, name: voice }, audioConfig: { audioEncoding: 'MP3' } }),
-    });
-    if (!r.ok) { console.log('tts', r.status, (await r.text()).slice(0, 300)); throw new Err(502, 'Voice is not ready.'); }
-    const mp3 = Uint8Array.from(atob((await r.json()).audioContent || ''), (c) => c.charCodeAt(0));
-    if (!mp3.length) throw new Err(502, 'Voice is not ready.');
-    await env.BUCKET.put(key, mp3, { httpMetadata: { contentType: 'audio/mpeg' } });
-    return new Response(mp3, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' } });
+    const send = (body, type) => new Response(body, { headers: { 'content-type': type, 'cache-control': 'private, max-age=31536000' } });
+    if (kept) return send(kept.body, kept.httpMetadata?.contentType || 'audio/mpeg');
+    let bytes, type;
+    const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+    if (how === 'g') {
+      const lang = en ? 'en-IN' : 'te-IN';
+      const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + encodeURIComponent(env.GOOGLE_TTS_KEY), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ input: { text: t }, voice: { languageCode: lang, name: `${lang}-Chirp3-HD-${name}` }, audioConfig: { audioEncoding: 'MP3' } }),
+      });
+      if (!r.ok) { console.log('tts', r.status, (await r.text()).slice(0, 300)); throw new Err(502, 'Voice is not ready.'); }
+      bytes = b64((await r.json()).audioContent || ''); type = 'audio/mpeg';
+    } else {
+      let out;
+      try {
+        out = await env.AI.run('google/gemini-3.8-flash-lite-tts', { text: (en ? 'Say clearly in Indian English: ' : 'Say clearly in Telugu: ') + t, voice: name });
+      } catch (e) { console.log('tts cf', String(e).slice(0, 300)); throw new Err(502, 'Voice is not ready.'); }
+      const a = out?.audio ?? out?.result?.audio;
+      if (typeof a === 'string' && /^https?:/.test(a)) { const r = await fetch(a); if (!r.ok) throw new Err(502, 'Voice is not ready.'); bytes = new Uint8Array(await r.arrayBuffer()); }
+      else if (typeof a === 'string') bytes = b64(a);
+      else if (out instanceof ReadableStream || out instanceof ArrayBuffer) bytes = new Uint8Array(await new Response(out).arrayBuffer());
+      type = 'audio/wav';
+    }
+    if (!bytes || !bytes.length) throw new Err(502, 'Voice is not ready.');
+    await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
+    return send(bytes, type);
   },
+
 
   'GET /open': async (req, env) => json({ owner: !!(await shop(env)).owner }),
 
