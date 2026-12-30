@@ -233,31 +233,7 @@ class _BillRowState extends State<BillRow> {
             more,
             // the money that came in is typed here, wherever a bill with a balance stands
             if (t.bal > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: SizedBox(
-                  height: 44,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFFE4F4E9),
-                        foregroundColor: const Color(0xFF116631),
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                    onPressed: () => paySheet(context, b),
-                    child: Row(children: [
-                      const Icon(Icons.add_rounded, size: 20),
-                      const SizedBox(width: 6),
-                      const Text('Amount received', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: Align(
-                              alignment: Alignment.centerRight,
-                              child: FittedBox(
-                                  fit: BoxFit.scaleDown, child: Text('Due ${amt(t.bal)}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: red))))),
-                    ]),
-                  ),
-                ),
-              ),
+              Padding(padding: const EdgeInsets.only(top: 10), child: PaidBar(t.bal, amt(t.bal), () => paySheet(context, b))),
           ]),
         ),
       ),
@@ -313,7 +289,7 @@ Future<void> billSheet(BuildContext context, Bill b) {
           openEditor(context, bill: b);
         }, outline: false),
         if (t.bal > 0)
-          actBtn('Add payment', () {
+          actBtn('Paid amount', () {
             Navigator.pop(context);
             paySheet(context, b);
           }),
@@ -409,7 +385,7 @@ Future<void> paySheet(BuildContext context, Bill b) {
                 controller: amt,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [AmountFmt()],
-                decoration: const InputDecoration(labelText: 'Amount received now (₹)', hintText: 'Leave empty if nothing')),
+                decoration: const InputDecoration(labelText: 'Paid amount (₹)', hintText: 'Leave empty if nothing')),
             const SizedBox(height: 14),
             Segments(const ['Cash', 'PhonePe'], how == 'Cash' ? 0 : 1, (i) => set(() => how = i == 0 ? 'Cash' : 'PhonePe')),
             const SizedBox(height: 16),

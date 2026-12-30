@@ -788,14 +788,28 @@ void main() {
     Navigator.of(t.element(find.byType(EditorPage))).pop();
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    await tapT(t, 'Amount received');
+    await tapT(t, 'Paid amount');
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'x4_pay');
-    await type(t, 'Amount received now (₹)', '100');
+    await type(t, 'Paid amount (₹)', '100');
     await tapT(t, 'Save');
     await t.pump(const Duration(seconds: 3));
     expect(Store.i.byId('q1')!.pays.length, 2);
     expect(Store.i.byId('q1')!.promise, addDays(d, 5));
+    await page(EditorPage(bill: Store.i.byId('q1')!, isNew: false, view: true));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'x6_view');
+    await t.tap(find.text('Paid amount'));
+    await t.pump(const Duration(seconds: 1));
+    await tapT(t, 'PhonePe');
+    await type(t, 'Paid amount (₹)', plain(Store.i.byId('q1')!.t.bal));
+    await shot(t, 'x7_pay');
+    await tapT(t, 'Save');
+    await t.pump(const Duration(seconds: 3));
+    expect(Store.i.byId('q1')!.t.bal, 0);
+    expect(Store.i.byId('q1')!.pays.last.m, 'PhonePe');
+    expect(find.text('Due ₹0'), findsOneWidget);
+    await shot(t, 'x8_paid');
     await t.runAsync(() => Store.i.put(Store.i.byId('q1')!.copy()..pays = []..promise = ''));
     await page(Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => EditorPage(bill: Store.i.byId('q2')!.copy(), isNew: false))), child: const Text('open')))));
     await tapT(t, 'open');
@@ -1028,7 +1042,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Road work ward 5');
     await t.pump(const Duration(seconds: 1));
-    for (final (b, a) in [('Amount received', '20000'), ('Amount received', '10000')]) {
+    for (final (b, a) in [('Paid amount', '20000'), ('Paid amount', '10000')]) {
       await tapT(t, b);
       await t.pump(const Duration(seconds: 1));
       await type(t, 'Amount (₹)', a);
@@ -1039,7 +1053,7 @@ void main() {
     expect(find.text('₹24,000'), findsWidgets);
     expect(cGot(cWorks('engg').first), 30000);
     await shot(t, 'c9_open');
-    await tapT(t, 'Amount received');
+    await tapT(t, 'Paid amount');
     await t.pump(const Duration(seconds: 1));
     await type(t, 'Amount (₹)', '23460');
     await t.tap(find.byType(CheckboxListTile));
@@ -1051,7 +1065,7 @@ void main() {
     expect(cDue(cWorks('engg').first), 0);
     expect(cGot(cWorks('engg').first), 53460);
     expect(cWorks('engg').first['st'], cStates[2]);
-    expect(find.text('Amount received'), findsNothing);
+    expect(find.text('Paid amount'), findsNothing);
     await shot(t, 'cg_zero');
     await tapT(t, 'Road work ward 5');
     await t.pump(const Duration(seconds: 1));

@@ -593,7 +593,7 @@ class _Table extends StatelessWidget {
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       if (b.t.bal > 0)
                         IconButton(
-                            tooltip: 'Add payment',
+                            tooltip: 'Paid amount',
                             visualDensity: VisualDensity.compact,
                             onPressed: () => paySheet(context, b),
                             icon: const Icon(Icons.add_card_rounded, size: 19, color: _blue)),

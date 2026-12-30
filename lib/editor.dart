@@ -19,6 +19,7 @@ import 'mic.dart';
 import 'newbill.dart';
 import 'pdfbill.dart';
 import 'printing.dart';
+import 'sheets.dart' show paySheet;
 import 'staff.dart';
 import 'ui.dart';
 
@@ -204,7 +205,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
       });
 
   // ---- nothing typed is lost: kept on the phone every two seconds, and when the app is left ----
-  late final String _start;
+  late String _start;
   String _kept = '';
   bool _closed = false;
   Timer? _auto;
@@ -545,6 +546,25 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver, _S
       ('', 'full', 'Full bill', '', b.t.grand),
       for (final k in l) (k, k, kinds[k]!, '', b.only(k).t.grand),
     ]);
+  }
+
+  /// The bill is shown to the customer and paid at once: it is typed here, and the paper changes with it.
+  @override
+  Widget? _paidBar() {
+    final x = Store.i.byId(b.id);
+    if (x == null || b.estimate || x.estimate || x.t.grand <= 0) return null;
+    return PaidBar(x.t.bal, inrC(x.t.bal), () async {
+      final same = !_dirty;
+      await paySheet(context, x);
+      final y = Store.i.byId(b.id)?.copy();
+      if (y == null || !mounted) return;
+      setState(() {
+        b.pays = y.pays;
+        b.promise = y.promise;
+        b.notes = y.notes;
+        if (same) _start = jsonEncode(b.toJson());
+      });
+    });
   }
 
   Widget _preview() => Container(
@@ -2067,10 +2087,12 @@ Future<String?> whichBill(BuildContext context, String sub, List<(String, String
 
 /// Download, WhatsApp and share: the same for one bill and for bills put together.
 mixin _Sending<T extends StatefulWidget> on State<T> {
+  Widget? _paidBar() => null;
   Widget _sendBar() => Container(
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
         padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (_paidBar() case final x?) ...[x, const SizedBox(height: 10)],
                 Row(children: [
                   Expanded(
                       child: _pdfBtn(const Icon(Icons.download_rounded, size: 21), 'Download PDF', C.nv, () => _keep(jpg: false))),

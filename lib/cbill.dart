@@ -847,7 +847,7 @@ class _WorkRowState extends State<_WorkRow> {
         builder: (c, set) {
           final v = numOf(t.text), rest = left - v;
           return AlertDialog(
-            title: const Text('Amount received'),
+            title: const Text('Paid amount'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Due: ${inrC(left)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _red)),
@@ -1011,24 +1011,7 @@ class _WorkRowState extends State<_WorkRow> {
           if (due > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
-              child: SizedBox(
-                height: 44,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFFE4F4E9), foregroundColor: _green, padding: const EdgeInsets.symmetric(horizontal: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  onPressed: _add,
-                  child: Row(children: [
-                    const Icon(Icons.add_rounded, size: 20),
-                    const SizedBox(width: 6),
-                    const Text('Amount received', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Align(
-                            alignment: Alignment.centerRight,
-                            child: FittedBox(fit: BoxFit.scaleDown, child: Text('Due ${inrC(due)}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _red))))),
-                  ]),
-                ),
-              ),
+              child: PaidBar(due, inrC(due), _add),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(15, 0, 15, 14),

@@ -281,6 +281,42 @@ String waNum(String phone) {
   return p.length == 10 ? '91$p' : p;
 }
 
+/// The money a customer gives is typed from here; when nothing is due it only says so.
+class PaidBar extends StatelessWidget {
+  final double due;
+  final String text; // the due as it is written on that page
+  final VoidCallback on;
+  const PaidBar(this.due, this.text, this.on, {super.key});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 44,
+        child: TextButton(
+          style: TextButton.styleFrom(
+              backgroundColor: const Color(0xFFE4F4E9),
+              foregroundColor: const Color(0xFF116631),
+              disabledForegroundColor: const Color(0xFF116631),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          onPressed: due > 0 ? on : null,
+          child: Row(children: [
+            Icon(due > 0 ? Icons.add_rounded : Icons.check_circle_rounded, size: 20),
+            const SizedBox(width: 6),
+            Text(due > 0 ? 'Paid amount' : 'Paid', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Due $text',
+                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: due > 0 ? const Color(0xFFB91C1C) : const Color(0xFF116631)))),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
 class SecTitle extends StatelessWidget {
   final String t;
   final Widget? trailing;
