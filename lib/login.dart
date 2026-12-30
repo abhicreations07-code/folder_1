@@ -192,6 +192,9 @@ class _HelloPageState extends State<HelloPage> {
   }
 
   Future<void> _touch() async {
+    await Finger.look();
+    if (!mounted) return;
+    if (!Finger.ready.value) return toast(context, 'First add your fingerprint in the phone settings');
     if (await Finger.ask() && mounted) goStart(context);
   }
 
@@ -255,36 +258,6 @@ class _HelloPageState extends State<HelloPage> {
                     child: Text(t, style: TextStyle(fontSize: tile > 88 ? 23 : 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
                 const SizedBox(height: 3),
                 Text(sub, style: const TextStyle(fontSize: 13, height: 1.2, color: Color(0xFF526077))),
-              ]),
-            ),
-          ),
-        ),
-      );
-
-  Widget _reg(String t, IconData ic, Color c, Color tint, VoidCallback f) => Expanded(
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          elevation: 5,
-          shadowColor: const Color(0x330B2A6B),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: busy ? null : f,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)),
-                  child: Icon(ic, size: 22, color: c),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)))),
               ]),
             ),
           ),
@@ -377,7 +350,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 660 : 578)) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 648 : 578)) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -410,26 +383,30 @@ class _HelloPageState extends State<HelloPage> {
                       Row(children: [
                         _big(210 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
                       ]),
-                      // the finger opens only a phone where the person is signed in
-                      if (cloud.role != null)
-                        ValueListenableBuilder(
-                          valueListenable: Finger.ready,
-                          builder: (_, ok, __) => !ok
-                              ? const SizedBox()
-                              : Padding(
-                                  padding: const EdgeInsets.only(top: 14),
-                                  child: Row(children: [
-                                    _big(176 + x, 'Fingerprint', "Touch the phone's sensor", const Icon(Icons.fingerprint_rounded, size: 58, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _touch, 90),
-                                  ]),
-                                ),
-                        ),
-                      // the email is always another way in; attendance stands apart from the login
                       const SizedBox(height: 14),
+                      // the three ways in: face, finger, email. The finger opens only a phone where the person is signed in
                       Row(children: [
-                        _reg('Email login', Icons.mail_outline_rounded, C.nv, const Color(0xFFE8EEFC), _mail),
-                        const SizedBox(width: 12),
-                        _reg('Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context)),
+                        if (cloud.role != null) ...[
+                          _big(164 + x, 'Fingerprint', 'Touch the sensor', const Icon(Icons.fingerprint_rounded, size: 52, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _touch, 78),
+                          const SizedBox(width: 14),
+                        ],
+                        _big(164 + x, 'Email', 'Mail, password', const Icon(Icons.mail_outline_rounded, size: 42, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _mail, 78),
                       ]),
+                      // attendance stands apart from the login
+                      SizedBox(height: 20 + x * .4),
+                      SizedBox(
+                        height: 58,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFE9EEF8), foregroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                          onPressed: busy ? null : () => faceAttendance(context),
+                          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(Icons.how_to_reg_outlined, size: 24),
+                            SizedBox(width: 10),
+                            Text('Face Attendance', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      ),
                     ] else
                       Row(children: [
                         _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
