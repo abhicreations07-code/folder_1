@@ -71,7 +71,10 @@ List<_Line> _lines() {
     l.add(head(Icons.account_balance_wallet_rounded, red, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
         [P('${due.length} మంది నుండి మొత్తం ${_rs(sum)} రావాలి.', null, '${due.length} people have to pay ${sum.round()} rupees.')]));
     for (final b in due.take(60)) {
-      l.add(who(b, red, amt: (inrC(b.t.bal), red), under: [if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink)]));
+      l.add(who(b, red, amt: (inrC(b.t.bal), red), under: [if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink)], parts: [
+        P(nm(b)),
+        P('గారు ${_rs(b.t.bal)} ఇవ్వాలి.', null, 'has to pay ${b.t.bal.round()} rupees.'),
+      ]));
     }
   }
   return l;
@@ -102,6 +105,28 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   late final List<_Line> lines = _lines();
   late final AnimationController wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
   int cur = -1; // -1 = greeting
+  final pages = PageController();
+  int page = 0;
+  /// The first line of each slide: deliveries, then the money to come.
+  late final List<int> heads = [for (var i = 0; i < lines.length; i++) if (lines[i].head.isNotEmpty) i];
+  int _pageOf(int i) {
+    var p = 0;
+    for (var k = 0; k < heads.length; k++) {
+      if (heads[k] <= i) p = k;
+    }
+    return p;
+  }
+
+  final _keys = <int, GlobalKey>{};
+  void _show(int i) {
+    // the name that is read stays in sight
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _keys[i]?.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 350), alignment: .3);
+    });
+    final p = _pageOf(i);
+    if (p != page && pages.hasClients) pages.animateToPage(p, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+  }
   bool talking = false, alive = true;
 
   @override
@@ -124,6 +149,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
       for (var i = 0; i < lines.length && alive; i++) {
         if (lines[i].parts.isEmpty) continue;
         setState(() => cur = i);
+        _show(i); // the next slide comes by itself
         await playParts(lines[i].parts, tts, alive: () => alive);
       }
     } catch (_) {}
@@ -132,6 +158,8 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         talking = false;
         cur = lines.length;
       });
+      // at the end: whom to call, said by voice
+      if (mounted && dueBills().any((b) => b.cPhone.trim().isNotEmpty)) await askWhoToCall(context, dueBills());
     }
   }
 
@@ -160,6 +188,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
     tts.stop();
     stopClips();
     wave.dispose();
+    pages.dispose();
     super.dispose();
   }
 
@@ -230,14 +259,33 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 Expanded(child: Container(height: 1, color: const Color(0xFFE6EBF3))),
               ]),
             ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
-                child: Column(children: [
-                  ..._sections(),
-                ]),
+            // two slides: today's deliveries, then the money to come; each list one by one
+            SizedBox(
+              height: _slideHeight(context),
+              child: PageView(
+                controller: pages,
+                onPageChanged: (p) => setState(() => page = p),
+                children: [
+                  for (final w in _sections())
+                    SingleChildScrollView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 2), child: w),
+                ],
               ),
             ),
+            if (heads.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 2),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var k = 0; k < heads.length; k++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: k == page ? 20 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                          color: k == page ? const Color(0xFF163A9E) : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(9)),
+                    ),
+                ]),
+              ),
             if (dueBills().any((b) => b.cPhone.trim().isNotEmpty))
               Listener(
                 onPointerDown: (_) {
@@ -272,6 +320,18 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
         ),
       ),
     );
+  }
+
+  /// As tall as the longer slide, but never more than half the screen.
+  double _slideHeight(BuildContext context) {
+    var most = 1;
+    for (var k = 0; k < heads.length; k++) {
+      final end = k + 1 < heads.length ? heads[k + 1] : lines.length;
+      final n = [for (var j = heads[k] + 1; j < end; j++) if (lines[j].person) j].length;
+      if (n > most) most = n;
+    }
+    final h = 72.0 + most * 80;
+    return h.clamp(150.0, MediaQuery.of(context).size.height * .5);
   }
 
   /// Each heading with its names in a box of its own.
@@ -341,6 +401,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   Widget _person(int i) {
     final l = lines[i], now = i == cur;
     return AnimatedContainer(
+      key: _keys.putIfAbsent(i, () => GlobalKey()),
       duration: const Duration(milliseconds: 250),
       color: now ? Color.alphaBlend(l.c.withValues(alpha: .06), Colors.white) : Colors.white,
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),

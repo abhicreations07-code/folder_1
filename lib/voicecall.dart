@@ -84,7 +84,7 @@ Future<void> askWhoToCall(BuildContext context, List<Bill> from) async {
   final l = from.where((b) => b.cPhone.trim().isNotEmpty).toList();
   if (l.isEmpty) return toast(context, 'No mobile numbers in these bills');
   try {
-    await speakTe(voiceIsEnglish ? 'Who should I call? Say the name.' : 'ఎవరికి కాల్ చేయాలో పేరు చెప్పండి. నేను కాల్ చేస్తాను.')
+    await speakTe(voiceIsEnglish ? 'Who should I call? Say the name.' : 'ఎవరికి కాల్ చేయమంటారు? పేరు చెప్పండి.')
         .timeout(const Duration(seconds: 9), onTimeout: () {});
   } catch (_) {}
   if (!context.mounted) return;
