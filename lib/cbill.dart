@@ -474,6 +474,8 @@ class _CBillPageState extends State<CBillPage> {
         child: Scaffold(
           backgroundColor: const Color(0xFFFDFEFF),
           appBar: _bar('C BILL-Work', sign: true),
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+          floatingActionButton: const _Plus(),
           bottomNavigationBar: _CNav(tab, (i) => setState(() => tab = i)),
           body: ListenableBuilder(
             listenable: bz,
@@ -501,6 +503,35 @@ class _CBillPageState extends State<CBillPage> {
                   ),
               ]);
             }),
+          ),
+        ),
+      );
+}
+
+void _newBill(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const EstimatePage()));
+
+/// The round button of the home page, with a blue line round it.
+class _Plus extends StatelessWidget {
+  const _Plus();
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+        offset: const Offset(0, 5),
+        child: Semantics(
+          button: true,
+          label: 'Create a new bill',
+          child: GestureDetector(
+            onTap: () => _newBill(context),
+            child: Container(
+              width: 55,
+              height: 55,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF2F63FF), width: 1.7)),
+              child: Container(
+                decoration: const BoxDecoration(
+                    shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])),
+                child: const Icon(Icons.add_rounded, color: Colors.white, size: 27),
+              ),
+            ),
           ),
         ),
       );
@@ -544,7 +575,6 @@ class _CNav extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
             boxShadow: [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]),
         padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
         child: SizedBox(
@@ -552,20 +582,15 @@ class _CNav extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _one('Home', 0, _img('nav_home')),
             _one('Bills', 1, _img('nav_bill')),
-            // the same green and yellow as the New Bill box
+            // under the round button that stands over the bar, as on the home page
             Expanded(
-              child: Center(
-                child: Semantics(
-                  button: true,
-                  label: 'Create a new bill',
-                  child: GestureDetector(
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EstimatePage())),
-                    child: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: const BoxDecoration(color: Color(0xFF065A31), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x4D033B20), blurRadius: 10, offset: Offset(0, 4))]),
-                        child: const Icon(Icons.add_rounded, size: 31, color: Color(0xFFF9C82E))),
-                  ),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _newBill(context),
+                child: const Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                      padding: EdgeInsets.only(bottom: 10.5), child: Text('New Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
                 ),
               ),
             ),
