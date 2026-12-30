@@ -1124,7 +1124,8 @@ class _BillsTabState extends State<BillsTab> {
               ]),
             ]),
           ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+        const _ListHead('Month wise Bills'),
         if (yb.isEmpty)
           Container(
             padding: const EdgeInsets.all(26),
@@ -1297,7 +1298,7 @@ class DueTab extends StatelessWidget {
                   const Text('Balance to collect',
                       style: TextStyle(color: Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 2),
-                  Text(inr0(tot), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 28, fontWeight: FontWeight.w800)),
+                  Text(inrC(tot), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 28, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text(
                       due.isEmpty
@@ -1316,24 +1317,35 @@ class DueTab extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 14),
-        if (due.any((b) => b.cPhone.trim().isNotEmpty)) ...[CallBox(due), const SizedBox(height: 14)],
         if (due.isEmpty)
           Container(
               padding: const EdgeInsets.all(26),
               decoration: cardDeco(18),
               child: const Text('All clear — no customer owes money right now.',
                   textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: C.ink)))
-        else
-          Container(
-            decoration: cardDeco(18),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [
-              for (var i = 0; i < due.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: C.line),
-                BillRow(due[i], due: true, flat: true),
-              ]
-            ]),
-          ),
+        else ...[
+          const _ListHead('Month wise Dues'),
+          // like All bills: each bill in a box of its own, month by month, the newest month first
+          for (final m in (due.map((b) => b.billDate.length >= 7 ? b.billDate.substring(0, 7) : '').toSet().toList()..sort((a, b) => b.compareTo(a)))) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+              child: Row(children: [
+                Text(m.isEmpty ? 'No date' : '${monFull[int.parse(m.substring(5, 7)) - 1]} ${m.substring(0, 4)}',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink)),
+                const SizedBox(width: 8),
+                const Expanded(child: Divider(color: C.line)),
+                const SizedBox(width: 8),
+                Text(inrC(due.where((b) => b.billDate.startsWith(m)).fold<double>(0, (s, b) => s + b.t.bal)),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+              ]),
+            ),
+            for (final b in due.where((b) => m.isEmpty ? b.billDate.length < 7 : b.billDate.startsWith(m)))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Container(decoration: cardDeco(16), clipBehavior: Clip.antiAlias, child: BillRow(b, due: true, flat: true, commas: true)),
+              ),
+          ],
+        ],
       ],
     );
   }
@@ -2409,4 +2421,16 @@ Future<void> changeOwnerPassword(BuildContext context) async {
       );
     }),
   );
+}
+
+
+/// A heading over a list: the words, then a thin line to the end.
+class _ListHead extends StatelessWidget {
+  final String t;
+  const _ListHead(this.t);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
+        child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: -.3)),
+      );
 }

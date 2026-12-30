@@ -52,7 +52,7 @@ String nice(String s) {
   return '${d.day} ${monShort[d.month - 1]}';
 }
 
-String _group(int n) => n.toString(); // most screens: no commas
+String _group(int n) => _groupC(n); // 30 Dec 2026: commas on every amount (₹37,285)
 
 /// Indian commas: 1,25,000
 String _groupC(int n) {
