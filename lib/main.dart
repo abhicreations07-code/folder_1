@@ -1,12 +1,5 @@
-import 'package:printing/printing.dart';
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
-import 'package:image/image.dart' as im;
-import 'dart:typed_data';
-import 'face.dart';
 import 'package:animations/animations.dart';
 import 'dart:async';
-import 'dart:convert';
-import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -20,18 +13,12 @@ import 'login.dart';
 import 'screens.dart';
 import 'sheets.dart';
 import 'ui.dart';
+import 'workers.dart';
 import 'avatar.dart';
 import 'welcome.dart';
 import 'notify.dart';
 import 'pc.dart';
 import 'update.dart';
-import 'editor.dart';
-import 'printing.dart';
-import 'pdfbill.dart';
-import 'newbill.dart';
-import 'join.dart';
-import 'livemap.dart';
-import 'trip.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,13 +30,11 @@ Future<void> main() async {
   final today = todayStr();
   firstOpenToday = sp.getString('openDay') != today;
   if (firstOpenToday) await sp.setString('openDay', today);
-  
-  smokeN = (sp.getInt('sn') ?? 0) + 1;
-  await sp.setInt('sn', smokeN);
+  updater.splash = firstOpenToday;
   runApp(const ManirajApp());
-  if (smokeN == 1) faceCheck();
   cloud.start();
   updater.start();
+  AutoLock.i.begin();
 }
 
 bool firstOpenToday = true;
@@ -64,7 +49,7 @@ class ManirajApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
         builder: (c, child) => PcFrame(child!),
-        home: smokePage(),
+        home: firstOpenToday ? const Splash() : const HelloPage(),
       );
 }
 
@@ -454,7 +439,7 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: Stack(clipBehavior: Clip.none, children: [
         Container(
           // straight from side to side
-          decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]),
+          decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]), // no line
           child: SafeArea(
             top: false,
             child: SizedBox(
@@ -468,7 +453,7 @@ class _ShellState extends State<Shell> {
                     onTap: () => openEditor(context),
                     child: const Align(
                       alignment: Alignment.bottomCenter,
-                      child: Padding(padding: EdgeInsets.only(bottom: 15), child: Text('New Bill', style: _navName)),
+                      child: Padding(padding: EdgeInsets.only(bottom: 11), child: Text('New Bill', style: _navName)),
                     ),
                   ),
                 ),
@@ -502,6 +487,10 @@ class _ShellState extends State<Shell> {
     final n = DateTime.now();
     final d = todayStr();
     final hm = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}';
+    if (hm == '10:30' && cloud.owner && n.weekday != DateTime.sunday && _spoken.add('staff$d')) {
+      final no = ws.list.where((w) => w.code.isNotEmpty && w.came(d) == null && w.att[d] == null).map((w) => w.name).toList();
+      if (no.isNotEmpty && mounted) toast(context, 'Not come yet: ${no.join(', ')}');
+    }
     for (final b in Store.i.bills) {
       if (b.done || b.dDate != d || b.dTime != hm || _spoken.contains(b.id)) continue;
       _spoken.add(b.id);
@@ -510,24 +499,29 @@ class _ShellState extends State<Shell> {
     }
   }
 
-  static const _navName = TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w400, color: Color(0xFF475569));
+  static const _navName = TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFF334155));
 
   /// One place of the bottom bar: the picture and always its name under it.
   Widget _nav(String pic, String l, int i) {
-    final sel = tab == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF475569);
+    final sel = tab == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF334155);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => go(i),
         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
           // the owner's own pictures
-          SizedBox(
-            height: 26,
-            child: Image.asset('assets/img/$pic.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium),
+          // a small light box behind the picture of the place where one is
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 50,
+            height: 31,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: sel ? const Color(0xFFDCE8FE) : const Color(0x00DCE8FE), borderRadius: BorderRadius.circular(13)),
+            child: Image.asset('assets/img/$pic.png', width: 25, height: 25, color: c, filterQuality: FilterQuality.medium),
           ),
-          const SizedBox(height: 4),
-          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w600, color: c) : _navName),
-          const SizedBox(height: 15),
+          const SizedBox(height: 3),
+          Text(l, style: sel ? _navName.copyWith(fontWeight: FontWeight.w700, color: c) : _navName),
+          const SizedBox(height: 11),
         ]),
       ),
     );
@@ -565,122 +559,4 @@ class _TeluguTitle extends StatelessWidget {
           ),
         ]);
   }
-}
-
-Bill smokeBill() {
-  // bills saved by the earlier app must keep their total
-  for (final m in [
-    {'id': 'a', 'design': '300', 'dQty': '2', 'dName': 'B (Star Flex)', 'dSize': '8 x 4', 'iron': '100', 'other': '50',
-      'items': [{'d': 'Flex Banner', 'sz': '10 x 6', 'r': '900', 'q': '1', 'u': 'pc', 'm': 'A'}, {'d': 'Star Flex', 'sz': '8 x 4', 'r': '640', 'q': '2', 'u': 'pc', 'm': 'B'}],
-      'charges': [{'t': 'Sticks rent', 'q': '10', 'r': '20', 'd': '2', 'm': 'B'}, {'t': 'Transport', 'q': '2', 'r': '75'}, {'t': 'Fitting', 'q': '1', 'r': '400', 'm': 'A (Flex Banner)'}]},
-    {'id': 'b', 'flexOn': false, 'design': '500', 'items': [{'d': 'x', 'sz': '1 x 1', 'r': '5', 'u': 'pc'}], 'charges': [{'t': 'Rent', 'q': '3', 'r': '10'}]},
-    {'id': 'c', 'flexOn': false, 'offOn': true, 'design': '250', 'items': [{'d': 'Cards', 'k': 'offset', 'r': '2', 'q': '1000'}]},
-  ]) {
-    final b = Bill.fromJson(m);
-    final a = b.t.sub;
-    b.tidy();
-    final c = b.copy();
-    print('RES ${m['id']} $a ${b.t.sub} ${c.t.sub} items=${c.items.map((i) => '${i.dz}/${i.dp}/${i.ch.map((x) => x.t)}').toList()} bill=${c.charges.map((x) => x.t).toList()}');
-  }
-  final b = Store.i.newBill();
-  Store.i.shop.pay = 'payment instructions\nTEST NAME\nA/c 000000000000\nIFSC code TEST0000000\nTEST BANK\nTEST BRANCH.';
-  b.occasion = 'Birthday';
-  b.cName = 'Ravi Kumar'; b.cPhone = '9000000000'; b.adv = '500';
-  b.items
-    ..clear()
-    ..add(Item(d: 'Flex Banner', sz: '10 x 5', r: '500', q: '1', m: 'Birthday - Ravi', dp: '300', ch: [Charge(r: '1500'), Charge(t: 'Sticks rent', q: '10', r: '20', d: '2')]))
-    ..add(Item(d: 'Star Flex', sz: '8 x 4', r: '640', q: '2', m: 'షాప్ ఓపెనింగ్ - సాయి', ch: [Charge(t: 'Gumming', q: '2', r: '100'), Charge(t: 'Transport', r: '200')]));
-  b.items.add(Item(k: 'offset', d: 'Bill Books', m: 'Sri Sai Medicals', sz: 'A4', q: '10', r: '180', o: {'copy': '1 + 1', 'sets': '50', 'no': '101', 'col': 'Single colour'}));
-  b.items.add(Item(k: 'mic', d: micName, m: 'షాప్ ఓపెనింగ్ - సాయి', o: {'voice':'Male','mins':'2','vr':'500','pf':'MP3','pq':'1','pr':'300','ad':'3','ar':'700','sides':'3','sr':'500','s1z':'4 x 3','s1r':'300','s1d':'200','s2z':'4 x 3','s2r':'300','bat':'150','drv':'200','fuel':'500'}, ch: [Charge(t:'Fitting', r:'300')]));
-  b.micOn = true;
-  b.items.add(Item(k: 'auto', d: autoName, m: 'Sri Sai Medicals', o: {'aq':'2','ad':'3','sr':'500','sides':'2','s1z':'4 x 3','s1r':'300','s2z':'4 x 3','s2r':'300'}));
-  b.autoOn = true;
-  b.items.add(Item(k: 'led', d: 'LED Work', m: 'Sri Sai', o: {'type': 'LED letters', 'sz': '10 x 3', 'q': '1', 'r': '12000', 'des': '500'}, ch: [Charge(t: 'Extra fitting', r: '500', m: 'Clamps')]));
-  b.items.add(Item(k: 'cutout', d: 'Cutout Work', m: 'Ravi', o: {'type': 'Photo cutout', 'made': 'Vinyl,Iron', 'sz': '6 x 3', 'q': '2', 'r': '1500', 'wel': '400', 'pq': '4', 'pd': '3', 'pr': '20'}));
-  b.items.add(Item(k: 'placard', d: 'Placards', m: 'School', o: {'type': 'Sun board', 'sz': '1.5 x 1', 'q': '50', 'r': '60'}));
-  b.items.add(Item(k: 'selfie', d: 'Selfie Booth', m: 'Sita wedding', o: {'sz': '8 x 8', 'days': '1', 'on Iron frame': '1', 'it Iron frame': '1500'}));
-  b.works.addAll(['led', 'cutout', 'placard', 'selfie']);
-  b.offOn = true;
-  b.charges.clear();
-  return b;
-}
-
-Widget smokeJoin() {
-  final b = smokeBill();
-  Bill part(String k, String no, int c, String adv) => b.only(k)..id = 's$no'..billNo = no..created = c..adv = adv;
-  final f = part('flex', '101', 1, '1000');
-  f.items.first..q = '3'..ch = [Charge(t: 'Fitting', q: '2', r: '300'), Charge(t: 'Fitting', q: '1', r: '500', sz: '20 x 10')];
-  Store.i.bills..clear()..addAll([f, part('offset', '103', 2, ''), part('mic', '104', 3, '2000'), part('led', '98', 0, '')]);
-  return const JoinPage();
-}
-
-int smokeN = 0;
-Future<void> faceCheck() async {
-  try {
-    await FaceNet.load();
-    final src = im.decodeImage((await rootBundle.load('assets/img/owner.jpg')).buffer.asUint8List())!;
-    const w = 480, h = 640;
-    final p = im.copyResizeCropSquare(src, size: 480), out = Uint8List(w * h * 3 ~/ 2)..fillRange(w * h, w * h * 3 ~/ 2, 128);
-    for (var y = 0; y < 480; y++) {
-      for (var x = 0; x < 480; x++) {
-        final c = p.getPixel(x, y), l = .299 * c.r + .587 * c.g + .114 * c.b;
-        out[(y + 80) * w + x] = l.round();
-        if (y.isEven && x.isEven) {
-          final o = w * h + ((y + 80) ~/ 2) * w + x;
-          out[o] = (128 + .713 * (c.r - l)).round().clamp(0, 255);
-          out[o + 1] = (128 + .564 * (c.b - l)).round().clamp(0, 255);
-        }
-      }
-    }
-    final f = CamFrame(out, w, h, 0);
-    final det = FaceDetector(options: FaceDetectorOptions(enableClassification: true, enableLandmarks: true, minFaceSize: .25, performanceMode: FaceDetectorMode.fast));
-    final l = await det.processImage(InputImage.fromBytes(bytes: out, metadata: InputImageMetadata(size: const Size(480, 640), rotation: InputImageRotation.rotation0deg, format: InputImageFormat.nv21, bytesPerRow: w)));
-    debugPrint('FACE found ${l.length}');
-    for (final x in l) {
-      final m = FaceNet.marks(x);
-      debugPrint('FACE box ${x.boundingBox} yaw ${x.headEulerAngleY} roll ${x.headEulerAngleZ} eyes ${x.leftEyeOpenProbability} ${x.rightEyeOpenProbability} marks ${m != null}');
-      if (m != null) debugPrint('FACE numbers ${FaceNet.of(f, m).take(4).toList()}');
-    }
-  } catch (e) {
-    debugPrint('FACE failed $e');
-  }
-}
-
-Widget smokeMap() {
-  final t0 = DateTime.now().millisecondsSinceEpoch;
-  final way = <List>[[t0 - 5400000, 14.9132, 79.9929, 1], [t0 - 5300000, 14.9160, 79.9925], [t0 - 5200000, 14.9190, 79.9920], [t0 - 4000000, 14.9190, 79.9920], [t0 - 3900000, 14.9132, 79.9929],
-    [t0 - 300000, 14.9132, 79.9929, 1], [t0 - 200000, 14.9140, 79.9905], [t0 - 100000, 14.9150, 79.9880], [t0 - 50000, 14.9155, 79.9870]];
-  cloud.fake = (p, b) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (!p.startsWith('/owner')) print('TRIPAPI $p ${jsonEncode(b)}');
-    if (p == '/trip' && b == null) return {'now': now, 'shop': {'lat': 14.9132, 'lng': 79.9929}, 'trips': [{'id': 'b', 'place': 'Ravi', 'lat': 14.93, 'lng': 79.97, 'on': true, 'start': t0}]};
-    if (p.startsWith('/trip')) return {'on': true, 'trip': {}};
-    final s = int.parse(Uri.parse('http://x$p').queryParameters['since'] ?? '0');
-    final l = [...way, for (var i = 1; i < (now - t0) ~/ 5000; i++) [t0 + i * 5000, 14.9155 + i * .0002, 79.9870 - i * .0003]];
-    return {'now': now, 'last': {'t': now}, 'km': 3.4, 'pts': [for (final x in l) if ((x[0] as int) > s) x],
-      'trips': [{'id': 'a', 'place': 'School', 'lat': 14.919, 'lng': 79.992, 'start': t0 - 5400000, 'back': t0 - 3900000}, {'id': 'b', 'place': 'Ravi Kumar', 'lat': 14.9300, 'lng': 79.9700, 'start': t0 - 300000, 'on': true}]};
-  };
-  Track.i.start('b').then((e) => print('TRIPSTART $e'), onError: (e) => print('TRIPSTART ERR $e'));
-  return const LiveMapPage(id: '101', name: 'Suresh', phone: '9000000001', shop: {'lat': 14.9132, 'lng': 79.9929});
-}
-
-Widget smokePage() {
-  smokeJoin();
-  for (final b in Store.i.bills.toList()) {
-    Store.i.bills.add(b.copy()..id = '${b.id}t'..billNo = '${numOf(b.billNo).round() + 10}'..cName = 'శ్రీ సాయి మెడికల్స్');
-  }
-  return switch (smokeN) {
-    2 => smokeMap(),
-    3 => const PinPage(title: 'Put the pin on the place', name: 'Ravi Kumar', at: LatLng(14.9200, 79.9900), from: LatLng(14.9132, 79.9929), button: 'Send here'),
-    4 => const Shell(),
-    5 => EditorPage(isNew: true, bill: Store.i.newBill(), kind: 'flex'),
-    6 => const PrintingPage(),
-    7 => Scaffold(body: FutureBuilder(
-        future: () async {
-          final pdf = await buildStatementPdf(Store.i.bills, Store.i.shop, '2026-12-01', '2026-12-28');
-          return (await Printing.raster(pdf, pages: const [0], dpi: 130).first).toPng();
-        }(),
-        builder: (_, x) => x.hasError ? Text('${x.error}') : x.data == null ? const SizedBox() : Center(child: Image.memory(x.data!)))),
-    _ => const Shell(),
-  };
 }

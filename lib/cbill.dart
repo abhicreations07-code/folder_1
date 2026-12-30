@@ -555,10 +555,10 @@ class _CNav extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              width: 48,
-              height: 28,
+              width: 50,
+              height: 31,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: sel ? const Color(0xFFE1EBFE) : const Color(0x00E1EBFE), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: sel ? const Color(0xFFDCE8FE) : const Color(0x00DCE8FE), borderRadius: BorderRadius.circular(13)),
               child: pic(c),
             ),
             const SizedBox(height: 3),
@@ -569,7 +569,7 @@ class _CNav extends StatelessWidget {
     );
   }
 
-  static Widget Function(Color) _img(String k) => (c) => Image.asset('assets/img/$k.png', width: 21, height: 21, color: c, filterQuality: FilterQuality.medium);
+  static Widget Function(Color) _img(String k) => (c) => Image.asset('assets/img/$k.png', width: 25, height: 25, color: c, filterQuality: FilterQuality.medium);
 
   @override
   Widget build(BuildContext context) => Container(
@@ -595,7 +595,7 @@ class _CNav extends StatelessWidget {
               ),
             ),
             _one('Due', 2, _img('nav_wallet')),
-            _one('Received', 3, (c) => Icon(Icons.task_alt_rounded, size: 22, color: c)),
+            _one('Received', 3, (c) => Icon(Icons.task_alt_rounded, size: 25, color: c)),
           ]),
         ),
       );
