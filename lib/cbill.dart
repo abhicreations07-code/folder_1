@@ -34,11 +34,22 @@ double _amt(Iterable<Map> l) => l.fold(0.0, (s, e) => s + numOf('${e['amt'] ?? '
 /// What has come in for one bill, as {'d': day, 'a': amount}: the first is the advance.
 List<Map<String, dynamic>> cPays(Map e) => [for (final x in (e['pays'] as List? ?? const [])) if (x is Map) Map<String, dynamic>.from(x)];
 
+/// What was cut from the bill (income tax): it does not come in, and is not due.
+double cCut(Map e) => cPays(e).where((x) => x['k'] == 'cut').fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
+
 /// All of it when the bill is marked as received, otherwise what was paid so far.
 double cGot(Map e) {
-  final all = numOf('${e['amt'] ?? ''}'), p = cPays(e).fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
-  return e['st'] == cStates[2] ? all : p > all ? all : p;
+  final all = numOf('${e['amt'] ?? ''}') - cCut(e), p = cPays(e).where((x) => x['k'] != 'cut').fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
+  return e['st'] == cStates[2] || p > all ? all : p;
 }
+
+/// What is still to come.
+double cDue(Map e) {
+  final d = numOf('${e['amt'] ?? ''}') - cCut(e) - cGot(e);
+  return d < .5 ? 0 : d;
+}
+
+double _due(Iterable<Map> l) => l.fold(0.0, (s, e) => s + cDue(e));
 
 const _town = 'కావలి మునిసిపాలిటీ';
 
@@ -115,7 +126,7 @@ class CBillHome extends StatelessWidget {
                       // the same small lines as on the box at the top of the page
                       for (final (c, words) in [
                         (const Color(0xFF116631), 'Received: ${inrC(got)}'),
-                        (const Color(0xFFC81E1E), 'Due: ${inrC(all - got)}'),
+                        (const Color(0xFFC81E1E), 'Due: ${inrC(_due(l))}'),
                       ])
                         Padding(
                           padding: EdgeInsets.zero,
@@ -170,7 +181,7 @@ Widget _money(List<Map<String, dynamic>> l) {
             ),
             for (final (c, words) in [
               (const Color(0xFF116631), 'Received: ${inrC(got)}'),
-              (const Color(0xFFC81E1E), 'Due: ${inrC(all - got)}'),
+              (const Color(0xFFC81E1E), 'Due: ${inrC(_due(l))}'),
             ])
               Row(children: [
                 Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
@@ -457,7 +468,7 @@ class _CBillPageState extends State<CBillPage> {
                     fit: BoxFit.scaleDown,
                     child: Text(inrC(_amt(l)), style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: s.b))),
                 const SizedBox(height: 3),
-                for (final (c, w) in [(const Color(0xFF116631), 'Received: ${inrC(got)}'), (const Color(0xFFC81E1E), 'Due: ${inrC(_amt(l) - got)}')])
+                for (final (c, w) in [(const Color(0xFF116631), 'Received: ${inrC(got)}'), (const Color(0xFFC81E1E), 'Due: ${inrC(_due(l))}')])
                   FittedBox(fit: BoxFit.scaleDown, child: Text(w, style: TextStyle(fontSize: 11, height: 1.4, fontWeight: FontWeight.w500, color: c))),
               ]),
             ),
@@ -601,11 +612,10 @@ class _CList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double due(Map e) => numOf('${e['amt'] ?? ''}') - cGot(e);
-    final l = [for (final e in cWorks()) if (tab == 1 || (tab == 2 ? due(e) > 0 : cGot(e) > 0)) e];
+    final l = [for (final e in cWorks()) if (tab == 1 || (tab == 2 ? cDue(e) > 0 : cGot(e) > 0)) e];
     final (name, sum, color, none) = switch (tab) {
       1 => ('All Bills', l.fold(0.0, (s, e) => s + numOf('${e['amt'] ?? ''}')), const Color(0xFF0F2A78), 'No bills yet'),
-      2 => ('Due', l.fold(0.0, (s, e) => s + due(e)), const Color(0xFFC81E1E), 'Nothing is due'),
+      2 => ('Due', l.fold(0.0, (s, e) => s + cDue(e)), const Color(0xFFC81E1E), 'Nothing is due'),
       _ => ('Received', l.fold(0.0, (s, e) => s + cGot(e)), const Color(0xFF116631), 'Nothing received yet'),
     };
     return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
@@ -816,57 +826,90 @@ class _WorkRowState extends State<_WorkRow> {
         ]),
       );
 
-  Future<void> _put(List<Map<String, dynamic>> p) => bz.put('cbill', {...e, 'pays': p});
+  /// Nothing left: the bill is received. Something is taken away again: it is due again.
+  Future<void> _put(List<Map<String, dynamic>> p) {
+    final left = numOf('${e['amt'] ?? ''}') - p.fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
+    final st = left < .5 ? cStates[2] : e['st'] == cStates[2] ? cStates[1] : e['st'];
+    return bz.put('cbill', {...e, 'pays': p, 'st': st});
+  }
 
   Future<void> _add() async {
-    final t = TextEditingController(), left = numOf('${e['amt'] ?? ''}') - cGot(e), had = cPays(e);
-    var d = todayStr();
+    final left = cDue(e), had = cPays(e);
+    final t = TextEditingController(text: plain(left));
+    t.selection = TextSelection(baseOffset: 0, extentOffset: t.text.length);
+    var d = todayStr(), clear = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: Text(had.isEmpty ? 'Advance received' : 'Payment received'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Balance: ${inrC(left)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _red)),
-            const SizedBox(height: 14),
-            TextField(
-                controller: t,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [AmountFmt()],
-                decoration: const InputDecoration(labelText: 'Amount (₹)')),
-            const SizedBox(height: 12),
-            InkWell(
-              onTap: () async {
-                final x = await showDatePicker(context: c, initialDate: parseYmd(d), firstDate: DateTime(2015), lastDate: DateTime(2040));
-                if (x != null) set(() => d = ymd(x));
-              },
-              child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Date', suffixIcon: Icon(Icons.calendar_month_rounded, size: 20, color: C.nv)), child: Text(fmtD(d), style: const TextStyle(fontSize: 15, color: C.ink))),
+        builder: (c, set) {
+          final v = numOf(t.text), rest = left - v;
+          return AlertDialog(
+            title: const Text('Amount received'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Due: ${inrC(left)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _red)),
+                const SizedBox(height: 14),
+                TextField(
+                    controller: t,
+                    autofocus: true,
+                    onChanged: (_) => set(() {}),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [AmountFmt()],
+                    decoration: const InputDecoration(labelText: 'Amount (₹)')),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    final x = await showDatePicker(context: c, initialDate: parseYmd(d), firstDate: DateTime(2015), lastDate: DateTime(2040));
+                    if (x != null) set(() => d = ymd(x));
+                  },
+                  child: InputDecorator(
+                      decoration: const InputDecoration(labelText: 'Date', suffixIcon: Icon(Icons.calendar_month_rounded, size: 20, color: C.nv)),
+                      child: Text(fmtD(d), style: const TextStyle(fontSize: 15, color: C.ink))),
+                ),
+                if (v > 0 && rest >= .5) ...[
+                  const SizedBox(height: 6),
+                  // less came in because the tax was cut: nothing more is to come
+                  CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                      value: clear,
+                      onChanged: (x) => set(() => clear = x == true),
+                      title: Text('${inrC(rest)} is IT cut, clear the due', style: const TextStyle(fontSize: 14, color: C.ink))),
+                ],
+                const SizedBox(height: 10),
+                Text('Balance after this: ${inrC(rest < .5 || clear ? 0 : rest)}',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: rest < .5 || clear ? _green : C.ink)),
+              ]),
             ),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: C.red))),
-            FilledButton(
-                onPressed: () {
-                  final v = numOf(t.text);
-                  if (v <= 0) {
-                    toast(c, 'Type the amount');
-                  } else if (v > left + .5) {
-                    toast(c, 'More than the balance ${inrC(left)}');
-                  } else {
-                    Navigator.pop(c, true);
-                  }
-                },
-                child: const Text('Save')),
-          ],
-        ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: C.red))),
+              FilledButton(
+                  onPressed: () {
+                    if (v <= 0) {
+                      toast(c, 'Type the amount');
+                    } else if (rest < -.5) {
+                      toast(c, 'More than the due ${inrC(left)}');
+                    } else {
+                      Navigator.pop(c, true);
+                    }
+                  },
+                  child: const Text('Save')),
+            ],
+          );
+        },
       ),
     );
-    final v = t.text.trim();
+    final v = numOf(t.text), rest = left - v;
     WidgetsBinding.instance.addPostFrameCallback((_) => t.dispose());
     if (ok != true) return;
-    await _put([...had, {'d': d, 'a': v}]);
+    final over = mounted ? Overlay.of(context, rootOverlay: true) : null, done = rest < .5 || clear;
+    await _put([
+      ...had,
+      {'d': d, 'a': plain(v)},
+      if (clear && rest >= .5) {'d': d, 'a': plain(rest), 'k': 'cut'},
+    ]);
+    if (over != null) donePopOn(over, done ? 'Due cleared' : 'Amount saved');
   }
 
   Future<void> _away(int i) async {
@@ -883,7 +926,7 @@ class _WorkRowState extends State<_WorkRow> {
 
   @override
   Widget build(BuildContext context) {
-    final st = '${e['st'] ?? cStates[0]}', d = '${e['d'] ?? ''}', all = numOf('${e['amt'] ?? ''}'), got = cGot(e), p = cPays(e), full = st == cStates[2];
+    final st = '${e['st'] ?? cStates[0]}', d = '${e['d'] ?? ''}', all = numOf('${e['amt'] ?? ''}'), due = cDue(e), p = cPays(e), full = st == cStates[2];
     final listed = p.fold(0.0, (s, x) => s + numOf('${x['a'] ?? ''}'));
     const thin = Divider(height: 1, thickness: 1, color: Color(0xFFDCE5F3));
     return Container(
@@ -950,29 +993,38 @@ class _WorkRowState extends State<_WorkRow> {
                       if (p.isEmpty) _line('Advance', 0),
                       for (final (i, x) in p.indexed) ...[
                         if (i > 0) thin,
-                        _line(i == 0 ? 'Advance' : 'Paid', numOf('${x['a'] ?? ''}'), day: '${x['d'] ?? ''}', c: _green, away: () => _away(i)),
+                        _line(x['k'] == 'cut' ? 'IT cut' : i == 0 && due > 0 ? 'Advance' : 'Received', numOf('${x['a'] ?? ''}'), day: '${x['d'] ?? ''}', c: _green, away: () => _away(i)),
                       ],
                       // marked as received: the rest came in with that mark
                       if (full && all - listed > 0) ...[thin, _line('Received', all - listed, c: _green)],
                       thin,
-                      _line('Balance', all - got, c: all - got > 0 ? _red : _green, big: true),
-                      if (all - got > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10, top: 2),
-                          child: SizedBox(
-                            height: 40,
-                            width: double.infinity,
-                            child: TextButton.icon(
-                                style: TextButton.styleFrom(
-                                    backgroundColor: const Color(0xFFE4F4E9), foregroundColor: _green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                                onPressed: _add,
-                                icon: const Icon(Icons.add_rounded, size: 19),
-                                label: Text(p.isEmpty ? 'Add advance' : 'Add payment', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                          ),
-                        ),
+                      _line('Balance', due, c: due > 0 ? _red : _green, big: true),
                     ]),
                   ),
           ),
+          // the money that comes in is typed here, without opening anything
+          if (due > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(15, 0, 15, 10),
+              child: SizedBox(
+                height: 44,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                      backgroundColor: const Color(0xFFE4F4E9), foregroundColor: _green, padding: const EdgeInsets.symmetric(horizontal: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: _add,
+                  child: Row(children: [
+                    const Icon(Icons.add_rounded, size: 20),
+                    const SizedBox(width: 6),
+                    const Text('Amount received', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(fit: BoxFit.scaleDown, child: Text('Due ${inrC(due)}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _red))))),
+                  ]),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
             child: Row(children: [

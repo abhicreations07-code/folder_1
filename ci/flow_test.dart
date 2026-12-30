@@ -930,9 +930,6 @@ void main() {
     await tapT(t, 'Work detail boards');
     await t.pump(const Duration(seconds: 1));
     await type(t, 'ROC No.', 'ROC 1390/2026/G1');
-    await type(t, 'Suchika 1 (GO No)', 'G.O.Ms.No.142');
-    await tapT(t, 'Add suchika');
-    await type(t, 'Suchika 3', 'Second one');
     await type(t, 'Description of work', 'SASA Awareness flexie boards (Flexie, frame, poles, labour and transport)');
     await type(t, 'Qty', '4');
     await type(t, 'L ft', '15');
@@ -943,12 +940,16 @@ void main() {
     t.view.physicalSize = const Size(1080, 4200);
     await t.pump();
     await shot(t, 'c5_form');
-    t.view.physicalSize = const Size(1080, 8200);
+    t.view.physicalSize = const Size(1080, 9600);
     await t.pump();
     for (final x in ['C Bill (Form 72)']) {
       await t.tap(find.text(x));
       await t.pump(const Duration(milliseconds: 400));
     }
+    await type(t, 'Suchika 1 (GO No)', 'G.O.Ms.No.142');
+    await tapT(t, 'Add suchika');
+    await type(t, 'Suchika 3', 'Second one');
+    await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'c8_all');
     for (final x in ['C Bill (Form 72)']) {
       await t.tap(find.text(x));
@@ -1027,7 +1028,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await tapT(t, 'Road work ward 5');
     await t.pump(const Duration(seconds: 1));
-    for (final (b, a) in [('Add advance', '20000'), ('Add payment', '10000')]) {
+    for (final (b, a) in [('Amount received', '20000'), ('Amount received', '10000')]) {
       await tapT(t, b);
       await t.pump(const Duration(seconds: 1));
       await type(t, 'Amount (₹)', a);
@@ -1035,9 +1036,23 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 1));
     }
-    expect(find.text('₹26,700'), findsOneWidget);
+    expect(find.text('₹24,000'), findsWidgets);
     expect(cGot(cWorks('engg').first), 30000);
     await shot(t, 'c9_open');
+    await tapT(t, 'Amount received');
+    await t.pump(const Duration(seconds: 1));
+    await type(t, 'Amount (₹)', '23460');
+    await t.tap(find.byType(CheckboxListTile));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'cf_got');
+    await tapT(t, 'Save');
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 3));
+    expect(cDue(cWorks('engg').first), 0);
+    expect(cGot(cWorks('engg').first), 53460);
+    expect(cWorks('engg').first['st'], cStates[2]);
+    expect(find.text('Amount received'), findsNothing);
+    await shot(t, 'cg_zero');
     await tapT(t, 'Road work ward 5');
     await t.pump(const Duration(seconds: 1));
     t.view.physicalSize = const Size(1080, 1500);
