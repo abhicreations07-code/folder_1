@@ -419,7 +419,7 @@ class SecTitle extends StatelessWidget {
         child: Row(children: [
           Expanded(
               child: Text(t,
-                  style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: Color(0xFF0B1220)))),
+                  style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w600, letterSpacing: -.1, color: Color(0xFF0B1220)))),
           if (trailing != null) trailing!,
         ]),
       );

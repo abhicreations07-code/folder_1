@@ -2430,7 +2430,7 @@ class _ListHead extends StatelessWidget {
   const _ListHead(this.t);
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-        child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink, letterSpacing: -.3)),
+        padding: const EdgeInsets.fromLTRB(2, 6, 2, 12),
+        child: Text(t, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w600, letterSpacing: -.1, color: Color(0xFF0B1220))),
       );
 }

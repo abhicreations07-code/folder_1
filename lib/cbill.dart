@@ -260,7 +260,7 @@ AppBar _bar(String t, {bool sign = false}) => AppBar(
 Widget _title(String t, [Widget? end]) => Padding(
       padding: EdgeInsets.fromLTRB(18, 24, 16, 12),
       child: Row(children: [
-        Expanded(child: Text(t, style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
+        Expanded(child: Text(t, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w600, letterSpacing: -.1, color: C.ink))),
         if (end != null) end,
       ]),
     );
