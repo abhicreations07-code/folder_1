@@ -947,8 +947,8 @@ class SquareScan extends StatelessWidget {
                     Text(shots == null ? title : 'Face taken',
                         style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.3)),
                     const SizedBox(height: 16),
-                    // one plain dark blue, white letters
-                    BigBtn(shots == null ? 'Scan face' : 'Scan again', color: const Color(0xFF0F2A78), onTap: onTap),
+                    // one plain blue, no shading, white letters
+                    BigBtn(shots == null ? 'Scan face' : 'Scan again', onTap: onTap),
                   ]),
                 ),
               ),
