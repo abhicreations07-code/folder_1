@@ -1265,13 +1265,17 @@ class DueTab extends StatefulWidget {
 
 class _DueTabState extends State<DueTab> {
   int yr = DateTime.now().year;
+  String q = '';
   final _opened = <String>{}, _shut = <String>{};
 
   @override
   Widget build(BuildContext context) {
     final cm = todayStr().substring(0, 7);
     final all = st.bills.where((b) => b.t.bal > 0).toList();
-    final due = all.where((b) => b.billDate.startsWith('$yr')).toList();
+    final qq = q.trim().toLowerCase();
+    final due = all
+        .where((b) => b.billDate.startsWith('$yr') && (qq.isEmpty || '${b.cName} ${b.cPhone} ${b.billNo}'.toLowerCase().contains(qq)))
+        .toList();
     final tot = due.fold<double>(0, (s, b) => s + b.t.bal);
     final ppl = due.map((b) => b.custKey).toSet().length;
     return ListView(
@@ -1282,7 +1286,42 @@ class _DueTabState extends State<DueTab> {
             left: -16,
             right: -16,
             top: -14,
-            height: 14 + 60,
+            height: 14 + 28,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C2468), Color(0xFF081A52)]),
+                borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(1000, 12)),
+              ),
+            ),
+          ),
+          // search, as on All bills
+          Container(
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 3))]),
+            child: TextField(
+              onChanged: (v) => setState(() => q = v),
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                hintText: 'Search name, mobile or bill no.',
+                prefixIcon: const Icon(Icons.search_rounded, color: C.mute),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: -16,
+            right: -16,
+            top: -14,
+            height: 0,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C2468), Color(0xFF081A52)]),
@@ -1341,7 +1380,7 @@ class _DueTabState extends State<DueTab> {
           Container(
               padding: const EdgeInsets.all(26),
               decoration: cardDeco(18),
-              child: Text('All clear — no money pending in $yr.',
+              child: Text(q.trim().isEmpty ? 'All clear — no money pending in $yr.' : 'No bills found',
                   textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, color: C.ink))),
         for (var mi = 12; mi >= 1; mi--) ..._month(due, mi, cm),
       ],
@@ -1354,7 +1393,7 @@ class _DueTabState extends State<DueTab> {
     if (mb.isEmpty) return [];
     final md = mb.fold<double>(0, (s, b) => s + b.t.bal);
     final ppl = mb.map((b) => b.custKey).toSet().length;
-    final open = key == cm ? !_shut.contains(key) : _opened.contains(key);
+    final open = q.trim().isNotEmpty || (key == cm ? !_shut.contains(key) : _opened.contains(key));
     return [
       GestureDetector(
         onTap: () => setState(() {
