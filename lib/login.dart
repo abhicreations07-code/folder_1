@@ -264,6 +264,41 @@ class _HelloPageState extends State<HelloPage> {
         ),
       );
 
+  /// One of the small squares under the face.
+  Widget _square(String t, IconData ic, Color c, VoidCallback f) => Expanded(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 18, offset: Offset(0, 8))],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(24),
+                onTap: busy ? null : f,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(color: const Color(0xFFE8EEFC), borderRadius: BorderRadius.circular(18)),
+                    child: Icon(ic, size: 31, color: c),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                        child: Text(t, style: const TextStyle(fontSize: 14.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.2, color: C.ink))),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
   /// Registration: who it is from the list, then Register.
   Widget _panel() {
     final all = const ['Owner', 'Staff'];
@@ -350,7 +385,7 @@ class _HelloPageState extends State<HelloPage> {
         body: LayoutBuilder(
           builder: (_, box) {
             // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 648 : 578)) / 6.5).clamp(0.0, 34.0);
+            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 610 : 578)) / 6.5).clamp(0.0, 34.0);
             return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
@@ -380,33 +415,19 @@ class _HelloPageState extends State<HelloPage> {
                     Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
                     SizedBox(height: 28 + x * .9),
                     if (_known) ...[
-                      Row(children: [
-                        _big(210 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
-                      ]),
+                      _FaceHero(262 + x * 1.6, busy ? null : _faceIn),
                       const SizedBox(height: 14),
-                      // the three ways in: face, finger, email. The finger opens only a phone where the person is signed in
+                      // three squares of one size: finger, email and, apart from the login, the attendance
                       Row(children: [
+                        // the finger opens only a phone where the person is signed in
                         if (cloud.role != null) ...[
-                          _big(164 + x, 'Fingerprint', 'Touch the sensor', const Icon(Icons.fingerprint_rounded, size: 52, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _touch, 78),
-                          const SizedBox(width: 14),
+                          _square('Fingerprint', Icons.fingerprint_rounded, const Color(0xFF2A5BD0), _touch),
+                          const SizedBox(width: 12),
                         ],
-                        _big(164 + x, 'Email', 'Mail, password', const Icon(Icons.mail_outline_rounded, size: 42, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _mail, 78),
+                        _square('Email', Icons.mail_outline_rounded, const Color(0xFF2A5BD0), _mail),
+                        const SizedBox(width: 12),
+                        _square('Attendance', Icons.how_to_reg_outlined, const Color(0xFF2A5BD0), () => faceAttendance(context)),
                       ]),
-                      // attendance stands apart from the login
-                      SizedBox(height: 20 + x * .4),
-                      SizedBox(
-                        height: 58,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFE9EEF8), foregroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                          onPressed: busy ? null : () => faceAttendance(context),
-                          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(Icons.how_to_reg_outlined, size: 24),
-                            SizedBox(width: 10),
-                            Text('Face Attendance', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                          ]),
-                        ),
-                      ),
                     ] else
                       Row(children: [
                         _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
@@ -435,6 +456,111 @@ class _HelloPageState extends State<HelloPage> {
       ),
     );
   }
+}
+
+/// The face login: a large box, soft rings that go out from the face, and a fine light that goes over it.
+class _FaceHero extends StatefulWidget {
+  final double height;
+  final VoidCallback? on;
+  const _FaceHero(this.height, this.on);
+  @override
+  State<_FaceHero> createState() => _FaceHeroState();
+}
+
+class _FaceHeroState extends State<_FaceHero> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: const [
+            BoxShadow(color: Color(0x330B2A6B), blurRadius: 30, offset: Offset(0, 14)),
+            BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.on,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              RepaintBoundary(
+                child: SizedBox(
+                  width: 176,
+                  height: 176,
+                  child: AnimatedBuilder(animation: _c, builder: (_, __) => CustomPaint(painter: _HeroPainter(_c.value))),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text('Face login', style: TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.5, color: C.ink)),
+              const SizedBox(height: 3),
+              const Text('Tap and look at the camera', style: TextStyle(fontSize: 13.5, height: 1.2, color: Color(0xFF526077))),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _HeroPainter extends CustomPainter {
+  final double t;
+  const _HeroPainter(this.t);
+  @override
+  void paint(Canvas c, Size z) {
+    final m = z.center(Offset.zero);
+    const r = 60.0;
+    // two rings go out and fade
+    for (final p in [t, (t + .5) % 1]) {
+      c.drawCircle(m, r + 28 * p, Paint()..color = const Color(0xFF2F62E0).withAlpha((46 * (1 - p)).round()));
+    }
+    final round = Rect.fromCircle(center: m, radius: r);
+    c.drawCircle(
+        m,
+        r,
+        Paint()
+          ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3E74F2), Color(0xFF163A9E), Color(0xFF0A2468)], stops: [0, .55, 1])
+              .createShader(round));
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3.4
+      ..color = Colors.white;
+    // the four corners
+    const h = 34.0, k = 13.0, e = 9.0;
+    for (final (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]) {
+      c.drawPath(
+          Path()
+            ..moveTo(m.dx + x * h, m.dy + y * (h - k))
+            ..lineTo(m.dx + x * h, m.dy + y * (h - e))
+            ..quadraticBezierTo(m.dx + x * h, m.dy + y * h, m.dx + x * (h - e), m.dy + y * h)
+            ..lineTo(m.dx + x * (h - k), m.dy + y * h),
+          line);
+    }
+    // the person
+    c.drawCircle(m.translate(0, -8.5), 9.5, line);
+    c.drawPath(
+        Path()
+          ..moveTo(m.dx - 18, m.dy + 21)
+          ..cubicTo(m.dx - 16, m.dy + 4, m.dx + 16, m.dy + 4, m.dx + 18, m.dy + 21),
+        line);
+    // the light goes down and up again
+    final s = t < .5 ? t * 2 : 2 - t * 2, y = m.dy - 29 + 58 * Curves.easeInOut.transform(s);
+    c.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(m.dx, y), width: 78, height: 2.4), const Radius.circular(2)),
+        Paint()
+          ..shader = const LinearGradient(colors: [Color(0x007FE3FF), Color(0xFF9BEBFF), Color(0x007FE3FF)]).createShader(Rect.fromCenter(center: Offset(m.dx, y), width: 78, height: 3)));
+  }
+
+  @override
+  bool shouldRepaint(_HeroPainter o) => o.t != t;
 }
 
 /// The blue top of the opening page: it ends in a very light curve.

@@ -1441,7 +1441,7 @@ void main() {
     cloud.role = 'staff';
     await show(HelloPage(key: UniqueKey()), 'n0_staff_in');
     expect(find.text('Fingerprint'), findsOneWidget);
-    expect(find.text('Face Attendance'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
     await show(const LockPage(), 'n0_lock');
     cloud.role = null;
     await show(const CreateIdPage(), 'n0_staff');
