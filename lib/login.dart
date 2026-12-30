@@ -4,13 +4,12 @@ import 'package:flutter/services.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'avatar.dart';
 import 'cloud.dart';
 import 'data.dart';
 import 'face.dart';
 import 'lock.dart';
 import 'main.dart';
-import 'printing.dart' show softBox;
+import 'screens.dart' show homeBlue, homeBlue2;
 import 'staff.dart';
 import 'trip.dart';
 import 'ui.dart';
@@ -225,263 +224,286 @@ class _HelloPageState extends State<HelloPage> {
             builder: (_) => owner ? const OwnerPage() : const CreateIdPage()));
   }
 
-  /// One of the two square boxes that stand half on the blue.
-  Widget _big(double h, String t, String sub, Widget sign, Color tint, VoidCallback f, [double tile = 88]) => Expanded(
-        child: Container(
-          height: h,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: const [
-              BoxShadow(color: Color(0x290B2A6B), blurRadius: 26, offset: Offset(0, 12)),
-              BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 4, offset: Offset(0, 1)),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(28),
-              onTap: busy ? null : f,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(
-                  width: tile,
-                  height: tile,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(26)),
-                  child: sign,
-                ),
-                const SizedBox(height: 14),
-                FittedBox(
-                    child: Text(t, style: TextStyle(fontSize: tile > 88 ? 23 : 17.5, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.3, color: C.ink))),
-                const SizedBox(height: 3),
-                Text(sub, style: const TextStyle(fontSize: 13, height: 1.2, color: Color(0xFF526077))),
-              ]),
-            ),
-          ),
-        ),
-      );
+  static const _navy = Color(0xFF0C2670);
 
-  Widget _reg(String t, IconData ic, Color c, Color tint, VoidCallback f) => Expanded(
-        child: Material(
+  /// The person who signed in on this phone before: name, job and photo.
+  (String, String, ImageProvider?) _me() {
+    if (cloud.owner) {
+      final ph = Store.i.shop.photo;
+      return (ownerName(), 'Owner', ph != null ? MemoryImage(ph) : const AssetImage('assets/img/av_owner.png'));
+    }
+    if (cloud.role == 'staff') {
+      final w = cloud.id == null ? null : ws.byCode(cloud.id!);
+      final ph = w?.photo;
+      return (
+        (cloud.name ?? w?.name ?? '').trim(),
+        (w?.role ?? '').trim().isEmpty ? 'Staff' : w!.role.trim(),
+        ph != null ? MemoryImage(ph) : const AssetImage('assets/img/av_staff.png')
+      );
+    }
+    return ('', '', null);
+  }
+
+  String _hi() {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  }
+
+  /// The white box that stands half on the blue, like the home page.
+  Widget _card(Widget child, {EdgeInsets pad = const EdgeInsets.fromLTRB(18, 20, 18, 20)}) => Container(
+        decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          elevation: 5,
-          shadowColor: const Color(0x330B2A6B),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: busy ? null : f,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)),
-                  child: Icon(ic, size: 22, color: c),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)))),
-              ]),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [BoxShadow(color: Color(0x260B2A6B), blurRadius: 20, offset: Offset(0, 8))],
+        ),
+        child: Padding(padding: pad, child: child),
+      );
+
+  /// A round photo with a light outline.
+  Widget _ring(double size, Widget child) => Container(
+        width: size + 18,
+        height: size + 18,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF2F6FE)),
+        child: Container(
+          width: size + 3,
+          height: size + 3,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+              shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFFD6E2FB), width: 1.5)),
+          child: ClipOval(child: child),
+        ),
+      );
+
+  Widget _outline(IconData ic, String t, VoidCallback f) => Expanded(
+        child: SizedBox(
+          height: 52,
+          child: OutlinedButton.icon(
+            onPressed: busy ? null : f,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _navy,
+              side: const BorderSide(color: Color(0xFFDCE5F5), width: 1.2),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
+            icon: Icon(ic, size: 22),
+            label: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
           ),
         ),
       );
 
-  /// Registration: who it is from the list, then Register.
-  Widget _panel() {
-    final all = const ['Owner', 'Staff'];
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFE9EEF8), borderRadius: BorderRadius.circular(26)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget _thin() => Container(
+        height: 1,
+        width: 150,
+        margin: const EdgeInsets.symmetric(vertical: 16),
+        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x33C3D0E6), Color(0xFFC3D0E6), Color(0x33C3D0E6)])),
+      );
+
+  Widget _deepBtn(String t, VoidCallback f) => Container(
+        height: 54,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [homeBlue, homeBlue2, Color(0xFF051238)]),
+          boxShadow: const [BoxShadow(color: Color(0x551D4ED8), blurRadius: 18, offset: Offset(0, 8), spreadRadius: -6)],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: busy ? null : f,
+            child: Center(child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white))),
+          ),
+        ),
+      );
+
+  /// Somebody signed in here before: his photo; a tap on it is the face login.
+  Widget _knownCard() {
+    final (name, job, pic) = _me();
+    return _card(Column(children: [
+      Text(_hi(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+      const SizedBox(height: 14),
+      GestureDetector(
+        onTap: busy ? null : _faceIn,
+        child: _ring(
+            142,
+            pic != null
+                ? Image(image: pic, fit: BoxFit.cover, width: 142, height: 142)
+                : Container(color: const Color(0xFFF1F4F9), alignment: Alignment.center, child: const ScanSign(size: 70))),
+      ),
+      const SizedBox(height: 16),
+      if (name.isNotEmpty)
+        Text(name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.ink, letterSpacing: -.3)),
+      if (job.isNotEmpty) ...[
+        const SizedBox(height: 2),
+        Text(job, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+      ],
+      const SizedBox(height: 8),
+      Text(name.isEmpty ? 'Tap to login with face' : 'Tap photo to login',
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: _navy)),
+      _thin(),
+      ValueListenableBuilder(
+        valueListenable: Finger.ready,
+        builder: (_, ok, __) => Row(children: [
+          if (ok && cloud.role != null) ...[_outline(Icons.fingerprint_rounded, 'Fingerprint', _touch), const SizedBox(width: 12)],
+          _outline(Icons.mail_outline_rounded, 'Email', _mail),
+        ]),
+      ),
+    ]));
+  }
+
+  /// Nobody is on this phone yet: who it is, then Register.
+  Widget _regCard() => _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Center(child: Text('Register', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569)))),
+        const SizedBox(height: 14),
+        Center(
+          child: _ring(
+              100,
+              Container(
+                  color: const Color(0xFFF1F4F9),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.person_outline_rounded, size: 52, color: Color(0xFFA7B8DD)))),
+        ),
+        const SizedBox(height: 18),
         const Padding(
-          padding: EdgeInsets.fromLTRB(4, 0, 4, 11),
-          child: Text('Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, letterSpacing: -.2)),
+          padding: EdgeInsets.only(left: 2, bottom: 8),
+          child: Text('Who are you?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
         ),
         Row(children: [
-          Expanded(
-            child: SizedBox(
-              height: 54,
-              // the list opens right under the box, never over it
-              child: LayoutBuilder(
-                builder: (_, bx) => PopupMenuButton<String>(
-                  enabled: !busy,
-                  tooltip: '',
-                  position: PopupMenuPosition.under,
-                  offset: const Offset(0, 6),
-                  color: Colors.white,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 10,
-                  shadowColor: const Color(0x550B2A6B),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  constraints: BoxConstraints(minWidth: bx.maxWidth, maxWidth: bx.maxWidth),
-                  onSelected: (v) => setState(() => as = v),
-                  itemBuilder: (_) => [
-                    for (final t in all)
-                      PopupMenuItem(
-                        value: t,
-                        height: 50,
-                        child: Row(children: [
-                          Icon(t == 'Owner' ? Icons.storefront_outlined : Icons.badge_outlined, size: 21, color: C.nv),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink))),
-                          if (as == t) const Icon(Icons.check_rounded, size: 20, color: C.v),
-                        ]),
-                      ),
-                  ],
-                  child: Container(
-                    height: 54,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                        color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD5DEEC), width: 1.2)),
-                    child: Row(children: [
-                      Expanded(
-                          child: Text(as ?? 'Who are you?',
-                              style: TextStyle(fontSize: as == null ? 15 : 15.5, fontWeight: as == null ? FontWeight.w400 : FontWeight.w500, color: as == null ? const Color(0xFF526077) : C.ink))),
-                      const Icon(Icons.keyboard_arrow_down_rounded, color: C.nv),
-                    ]),
+          for (final (i, t) in const [(0, 'Owner'), (1, 'Staff')]) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: GestureDetector(
+                onTap: busy ? null : () => setState(() => as = t),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: as == t ? _navy : Colors.white,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: as == t ? _navy : const Color(0xFFE2E8F0), width: 1.2),
                   ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(t == 'Owner' ? Icons.storefront_outlined : Icons.badge_outlined,
+                        size: 19, color: as == t ? Colors.white : const Color(0xFF475569)),
+                    const SizedBox(width: 8),
+                    Text(t,
+                        style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: as == t ? FontWeight.w600 : FontWeight.w500,
+                            color: as == t ? Colors.white : const Color(0xFF475569))),
+                  ]),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            height: 54,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: C.nv,
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-              onPressed: busy ? null : () => as == null ? toast(context, 'Choose owner or staff') : _signUp(as == 'Owner'),
-              child: const Text('Register', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-            ),
-          ),
+          ],
         ]),
-      ]),
-    );
-  }
+        const SizedBox(height: 18),
+        _deepBtn('Register', () => as == null ? toast(context, 'Choose owner or staff') : _signUp(as == 'Owner')),
+        const SizedBox(height: 14),
+        Center(
+          child: TextButton(
+            onPressed: busy ? null : _mail,
+            child: const Text('Login', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _navy)),
+          ),
+        ),
+      ]));
+
+  Widget _attCard() => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: busy ? null : () => faceAttendance(context),
+          child: _card(
+            Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: const Color(0xFFF2F6FE), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.schedule_rounded, size: 22, color: _navy),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Attendance', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.ink)),
+                  SizedBox(height: 2),
+                  Text('Face scan · in and out', style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                ]),
+              ),
+              const Text('Mark ›', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _navy)),
+            ]),
+            pad: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     if (kIsWeb) return const LoginPage();
-    final top = MediaQuery.of(context).padding.top;
+    final top = MediaQuery.of(context).padding.top, bottom = MediaQuery.of(context).padding.bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F9FD),
-        body: LayoutBuilder(
-          builder: (_, box) {
-            // a tall phone: the space left over is shared out between the parts
-            final x = ((box.maxHeight - top - MediaQuery.of(context).padding.bottom - (_known ? 700 : 578)) / 6.5).clamp(0.0, 34.0);
-            return SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Stack(children: [
-                Positioned(left: 0, right: 0, top: 0, height: top + 318 + x * 3.3, child: const CustomPaint(painter: _HelloTop())),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, top + 22 + x * .8, 20, MediaQuery.of(context).padding.bottom + 14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Center(
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        OwnerAvatar(size: 50),
-                        SizedBox(width: 12),
-                        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('మణిరాజ్', style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 29, height: 1, color: Colors.white)),
-                          SizedBox(height: 4),
-                          Text('FLEX & OFFSET',
-                              style: TextStyle(fontSize: 9.3, height: 1.1, letterSpacing: 1.9, fontWeight: FontWeight.w600, color: Color(0xFFDCE6FF))),
-                        ]),
-                      ]),
-                    ),
-                    SizedBox(height: 26 + x),
-                    Text('Welcome',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 29, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -.6)),
-                    const SizedBox(height: 4),
-                    Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Color(0xFFDCE6FF))),
-                    SizedBox(height: 28 + x * .9),
-                    if (_known) ...[
-                      Row(children: [
-                        _big(210 + x * 1.2, 'Face login', 'Look at the camera', const ScanSign(size: 84), const Color(0xFFE8EEFC), _faceIn, 124),
-                      ]),
-                      // the finger opens only a phone where the person is signed in
-                      if (cloud.role != null)
-                        ValueListenableBuilder(
-                          valueListenable: Finger.ready,
-                          builder: (_, ok, __) => !ok
-                              ? const SizedBox()
-                              : Padding(
-                                  padding: const EdgeInsets.only(top: 14),
-                                  child: Row(children: [
-                                    _big(176 + x, 'Fingerprint', "Touch the phone's sensor", const Icon(Icons.fingerprint_rounded, size: 58, color: Color(0xFF2A5BD0)), const Color(0xFFE8EEFC), _touch, 90),
-                                  ]),
-                                ),
-                        ),
-                      // attendance stands apart from the login
-                      if (cloud.role != 'owner') ...[
-                        const SizedBox(height: 14),
-                        Row(children: [_reg('Face Attendance', Icons.how_to_reg_outlined, C.nv, const Color(0xFFE8EEFC), () => faceAttendance(context))]),
-                      ],
-                      const SizedBox(height: 8),
-                      _word('Login problem?', _mail),
-                    ] else
-                      Row(children: [
-                        _big(186 + x * 1.2, 'Login', 'Email, password', const Icon(Icons.lock_person_outlined, size: 46, color: C.nv), const Color(0xFFE8EEFC), _mail),
-                        const SizedBox(width: 14),
-                        _big(186 + x * 1.2, 'Face Attendance', 'In and out', const ScanSign(size: 54), const Color(0xFFE8EEFC), () => faceAttendance(context)),
-                      ]),
-                    // nobody is registered on this phone: that comes here
-                    if (!_known) ...[SizedBox(height: 24 + x * .6), _panel()],
-                    SizedBox(height: 8 + x * .4),
-                    ListenableBuilder(
-                      listenable: Store.i,
-                      builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
-                          ? _word('Open without login', () async {
-                              await cloud.openPlain();
-                              if (context.mounted) goStart(context);
-                            })
-                          : const SizedBox(),
-                    ),
-                  ]),
-                ),
-              ]),
+        backgroundColor: Colors.white,
+        body: Stack(children: [
+          // the blue top of the home page, straight at its foot, down to the middle of the white box
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: top + 236,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [homeBlue, homeBlue2, Color(0xFF051238)],
+                      stops: [0, .38, 1])),
             ),
-            );
-          },
-        ),
+          ),
+          SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16, top + 14, 16, bottom + 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 72,
+                child: Row(children: [
+                  const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('మణిరాజ్', style: TextStyle(fontFamily: 'Ramabhadra', fontSize: 29, height: 1, color: Colors.white)),
+                    SizedBox(height: 4),
+                    Text('FLEX & OFFSET',
+                        style: TextStyle(fontSize: 9.3, height: 1.1, letterSpacing: 1.9, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ]),
+                  const Spacer(),
+                  Image.asset('assets/img/splash_logo.png', height: 34, fit: BoxFit.contain),
+                ]),
+              ),
+              const SizedBox(height: 18),
+              _known ? _knownCard() : _regCard(),
+              // attendance stands apart from the login; the owner does not mark it
+              if (cloud.role != 'owner') ...[const SizedBox(height: 14), _attCard()],
+              const SizedBox(height: 10),
+              ListenableBuilder(
+                listenable: Store.i,
+                builder: (_, __) => cloud.role == null && (cloud.hadApp || Store.i.bills.isNotEmpty)
+                    ? _word('Open without login', () async {
+                        await cloud.openPlain();
+                        if (context.mounted) goStart(context);
+                      })
+                    : const SizedBox(),
+              ),
+              if (_known) ...[
+                const SizedBox(height: 4),
+                Text(longDay(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
+              ],
+            ]),
+          ),
+        ]),
       ),
     );
   }
-}
-
-/// The blue top of the opening page: it ends in a very light curve.
-class _HelloTop extends CustomPainter {
-  const _HelloTop();
-  @override
-  void paint(Canvas c, Size z) {
-    final p = Path()
-      ..lineTo(0, z.height - 26)
-      ..quadraticBezierTo(z.width / 2, z.height, z.width, z.height - 26)
-      ..lineTo(z.width, 0)
-      ..close();
-    c.save();
-    c.clipPath(p);
-    c.drawRect(
-        Offset.zero & z,
-        Paint()
-          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D45B8), Color(0xFF0B2A6B), Color(0xFF051238)], stops: [0, .55, 1])
-              .createShader(Offset.zero & z));
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_HelloTop o) => false;
 }
 
 /// Behind the Login box: email and password, Google or the face. Who it is, owner or staff, the server knows.

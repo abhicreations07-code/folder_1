@@ -315,7 +315,7 @@ class _HomeTabState extends State<HomeTab> {
             animation: _sc,
             builder: (_, child) => Opacity(opacity: _up, child: child),
             child: const DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x1A0B2A6B), blurRadius: 7, offset: Offset(0, 3))])),
+                decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x140B2A6B), blurRadius: 12, spreadRadius: -4, offset: Offset(0, 6))])),
           ),
         ),
       ),
