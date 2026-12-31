@@ -166,6 +166,15 @@ class Catalog {
       icon: 'assets/icons/padyalu.png', label: 'Padyaalu',
       items: _songs('పద్యాలు', 'rose', ['వేమన పద్యం 1', 'వేమన పద్యం 2', 'వేమన పద్యం 3', 'సుమతీ శతకం 1', 'సుమతీ శతకం 2', 'సుమతీ శతకం 3', 'భాస్కర శతకం 1', 'భాస్కర శతకం 2', 'భాస్కర శతకం 3']),
     ),
+    // కథలు, మంచి మాటలు — ఇవి కూడా MP3 (వినేవి); admin లో పాటల లాగే upload
+    Section(
+      key: 'AC|కథలు', name: 'కథలు', emoji: '📖', color: 'green', label: 'Stories',
+      items: _songs('కథలు', 'green', ['దాహం వేసిన కాకి', 'కుందేలు – తాబేలు', 'సింహం – ఎలుక', 'నక్క – ద్రాక్షపళ్ళు', 'బంగారు గుడ్డు బాతు', 'చీమ – మిడత']),
+    ),
+    Section(
+      key: 'AC|మంచి మాటలు', name: 'మంచి మాటలు', emoji: '💛', color: 'plum', label: 'Good words',
+      items: _songs('మంచి మాటలు', 'plum', ['నిజమే చెప్పాలి', 'పెద్దలను గౌరవించాలి', 'పంచుకుని తినాలి', 'శుభ్రంగా ఉండాలి', 'ధన్యవాదాలు చెప్పాలి', 'అందరికీ సహాయం చేయాలి']),
+    ),
   ];
 
   static final List<Section> pp1 = [
@@ -250,6 +259,18 @@ class Catalog {
   /// అన్ని విభాగాలు (Admin లో జరపడం / మార్చడం కోసం)
   static List<Section> get allSections => [...audio, ...videos, ...extraVideos, ...pp1, ...pp2, ...library];
   static bool isAudio(Section s) => audio.any((a) => a.key == s.key);
+
+  /// Home పైన 5 boxes: పాటలు, Rhymes, పద్యాలు, కథలు, మంచి మాటలు (ప్రత్యేక పాటలు కాదు)
+  static List<(String, String, Section)> get home5 {
+    Section k(String key) => audio.firstWhere((a) => a.key == key);
+    return [
+      ('♪', 'పాటలు', k('AC|తెలుగు పాటలు')),
+      ('ABC', 'Rhymes', k('AC|English Rhymes')),
+      ('ప', 'పద్యాలు', k('AC|పద్యాలు')),
+      ('క', 'కథలు', k('AC|కథలు')),
+      ('మ', 'మంచి మాటలు', k('AC|మంచి మాటలు')),
+    ];
+  }
 }
 
 class Plan {

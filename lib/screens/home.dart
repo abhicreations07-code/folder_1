@@ -45,18 +45,15 @@ class _HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
+  int _box = 0; // ఏ box ఎంచుకున్నారు
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     final w = MediaQuery.of(context).size.width;
-    final rowW = (w - 28 - 10) / 3;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    return LayoutBuilder(builder: (context, box) {
-    // తెరవగానే Pre Primary 1 వరకు సరిగ్గా కనిపించాలి; మిగతావి scroll లో
-    double? bannerH;
-    if (_firstH != null && box.maxHeight.isFinite) {
-      bannerH = (box.maxHeight - _firstH! - 14).clamp(w * .55 + top, w * 1.35 + top);
-    }
+    final boxes = Catalog.home5;
+    final sec = boxes[_box.clamp(0, boxes.length - 1)].$3;
+    final tileW = (w - 14 - 3 * 5) / 3.1; // Chinnari లాగా: 3 పూర్తిగా, 4వది కొంచెం
     return ColoredBox(
       color: C.bg,
       child: RefreshIndicator(
@@ -72,111 +69,113 @@ class _HomeTabState extends State<HomeTab> {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            BannerCarousel(top: top, height: bannerH),
-            Column(key: _firstKey, mainAxisSize: MainAxisSize.min, children: [
-              // పై 4 MP3 బాక్సులు
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                child: Row(children: [
-                  for (var i = 0; i < Catalog.audio.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 9), // చిన్నారి class boxes లాగా
-                    Expanded(child: Mp3Tile(Catalog.audio[i], onTap: () => openAudioList(context, i))),
-                  ],
-                ]),
+            BannerCarousel(top: top),
+            const SizedBox(height: 18),
+            // Chinnari తరగతి boxes లాగా — పెద్ద అక్షరం, కింద పేరు
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(children: [
+                for (var i = 0; i < boxes.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 9),
+                  Expanded(child: _pick(i, boxes[i].$1, boxes[i].$2)),
+                ],
+              ]),
+            ),
+            // box మారితే మెత్తగా fade
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, if (cur != null) cur]),
+              child: Column(
+                key: ValueKey(_box),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RowHeader(sec.name, top: 20, onAll: () => openAudioList(context, Catalog.audio.indexOf(sec))),
+                  _grid2(context, sec, tileW),
+                ],
               ),
-              RowHeader('Pre Primary 1', top: 12), // మధ్య గీత లేదు — boxes కొంచెం పైకి
-              _row3(context, Catalog.pp1, rowW, (i) => openSection(context, Catalog.pp1[i])),
-            ]),
-            RowHeader('Pre Primary 2'),
-            _pp2Row(context, (w - 14 - 15) / 3.1),
-            RowHeader('Library', onAll: () => openSections(context, 'Library', Catalog.library)),
-            _scrollRow(context, Catalog.library, (w - 14 - 15) / 3.1, 'PDF'), // tabs లేకుండా అన్నీ ఒకే వరుసలో
-            RowHeader('Sing & Dance', onAll: () => openSections(context, 'Sing & Dance', Catalog.videos)),
-            _scrollRow(context, Catalog.videos, (w - 14 - 15) / 3.1, 'వీడియో'),
+            ),
             const SizedBox(height: 24),
           ],
         ),
       ),
     );
-    });
   }
 
-  Widget _row3(BuildContext context, List<Section> list, double w, void Function(int) onTap) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(children: [
-        for (var i = 0; i < list.length && i < 3; i++) ...[
-          if (i > 0) const SizedBox(width: 5),
-          SizedBox(
-            width: w,
-            child: Tile(
-              itemKey: list[i].key,
-              title: list[i].name,
-              color: list[i].color,
-              emoji: list[i].emoji,
-              lock: list[i].lock && !Store.I.premium,
-              play: !list[i].lock,
-              emojiSize: 46,
-              onTap: () => onTap(i),
-            ),
+  Widget _pick(int i, String big, String label) {
+    final on = i == _box;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _box = i),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            color: on ? Colors.white : const Color(0xFF1C2333),
+            gradient: on ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xFF1C2333), Color.lerp(const Color(0xFF1C2333), Colors.black, .18)!]),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: on ? Colors.white : const Color(0x14FFFFFF), width: 1.2),
+            boxShadow: [BoxShadow(color: on ? const Color(0x33000000) : const Color(0x59000000), blurRadius: 12, offset: const Offset(0, 4))],
           ),
-        ],
-      ]),
-    );
-  }
-
-  /// Pre Primary 2 — 3 boxes, పక్కనే Spoken English, GK వీడియోలు
-  Widget _pp2Row(BuildContext context, double w) {
-    final list = [...Catalog.pp2, ...Catalog.extraVideos];
-    return SizedBox(
-      height: w * 10 / 7,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: list.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 5),
-        itemBuilder: (_, i) {
-          final s = list[i];
-          final vid = i >= Catalog.pp2.length;
-          return SizedBox(
-            width: w,
-            child: Tile(
-              itemKey: s.key,
-              title: s.name,
-              color: s.color,
-              emoji: s.emoji,
-              tag: vid ? 'వీడియో' : null,
-              lock: s.lock && !Store.I.premium,
-              play: !s.lock,
-              emojiSize: 46,
-              onTap: () => openSection(context, s),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(big,
+                  style: TextStyle(
+                      fontFamily: big.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F) ? 'Ramabhadra' : null,
+                      color: on ? const Color(0xFF0A0F1E) : const Color(0xFFF2F4F8),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      height: 1.0)),
             ),
-          );
-        },
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1,
+                  style: TextStyle(color: on ? const Color(0xBF0A0F1E) : const Color(0xFF9AA3B2), fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.0)),
+            ),
+          ]),
+        ),
       ),
     );
   }
 
-  Widget _scrollRow(BuildContext context, List<Section> list, double w, String? tag) {
+  /// రెండు వరుసలు — రెండూ కలిసి పక్కకి swipe; పైన 1 2 3…, కింద తర్వాతివి
+  Widget _grid2(BuildContext context, Section sec, double w) {
+    final items = Store.I.itemsOf(sec);
+    final h = w * 10 / 7;
+    if (items.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Text('ఇంకా ఏమీ లేవు — Admin లో upload చేయండి', style: TextStyle(color: Color(0xFF9AA3B2), fontSize: 12.5)),
+      );
+    }
+    final cols = (items.length + 1) ~/ 2;
+    Widget tile(int i) => SizedBox(
+          width: w,
+          height: h,
+          child: Tile(
+            itemKey: items[i].key,
+            title: items[i].title,
+            color: items[i].color,
+            emoji: items[i].emoji,
+            glyph: items[i].glyph,
+            onTap: () => Navigator.push(context, playerRoute(PlayerPage(section: sec, start: i))),
+          ),
+        );
     return SizedBox(
-      height: w * 10 / 7,
+      height: h * 2 + 5,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: list.length,
+        itemCount: cols,
         separatorBuilder: (_, __) => const SizedBox(width: 5),
-        itemBuilder: (_, i) => SizedBox(
-          width: w,
-          child: Tile(
-            itemKey: list[i].key,
-            title: list[i].name,
-            color: list[i].color,
-            emoji: list[i].emoji,
-            tag: tag,
-            emojiSize: 46,
-            onTap: () => openSection(context, list[i]),
-          ),
-        ),
+        itemBuilder: (_, k) => Column(children: [
+          tile(k),
+          const SizedBox(height: 5),
+          k + cols < items.length ? tile(k + cols) : SizedBox(width: w, height: h),
+        ]),
       ),
     );
   }
