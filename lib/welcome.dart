@@ -28,7 +28,60 @@ class _Line {
       {this.phone = '', this.head = '', this.under = const [], this.amt, this.person = false});
 }
 
-String _rs(double v) => '${v.round()} రూపాయలు';
+/// An amount said the way people say it: 1200 = "పన్నెండు వందల రూపాయలు", 10350 = "పది వేల మూడు వందల యాభై రూపాయలు";
+/// never "ఒక వెయ్యి".
+String _rs(double v) {
+  final n = v.round();
+  if (n == 1) return 'ఒక్క రూపాయి';
+  var w = teNum(n);
+  // "పన్నెండు వందలు" + రూపాయలు = "పన్నెండు వందల రూపాయలు"
+  for (final (x, y) in const [('వందలు', 'వందల'), ('వేలు', 'వేల'), ('లక్షలు', 'లక్షల'), ('కోట్లు', 'కోట్ల')]) {
+    if (w.endsWith(x)) w = w.substring(0, w.length - x.length) + y;
+  }
+  return '$w రూపాయలు';
+}
+
+const _u = ['సున్నా', 'ఒకటి', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు', 'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది', 'పది', 'పదకొండు', 'పన్నెండు',
+  'పదమూడు', 'పద్నాలుగు', 'పదిహేను', 'పదహారు', 'పదిహేడు', 'పద్దెనిమిది', 'పందొమ్మిది'];
+const _t = ['', '', 'ఇరవై', 'ముప్పై', 'నలభై', 'యాభై', 'అరవై', 'డెబ్బై', 'ఎనభై', 'తొంభై'];
+
+String _two(int n) => n < 20 ? _u[n] : (n % 10 == 0 ? _t[n ~/ 10] : '${_t[n ~/ 10]} ${_u[n % 10]}');
+// before వేల / లక్షల / వందల: "ఒకటి" becomes "ఒక్క" (ఇరవై ఒక్క వేలు)
+String _pre(int n) {
+  final w = _two(n);
+  return w.endsWith('ఒకటి') ? '${w.substring(0, w.length - 4)}ఒక్క' : w;
+}
+
+String _hund(int n) {
+  // 0..999
+  if (n < 100) return _two(n);
+  final h = n ~/ 100, r = n % 100;
+  if (r == 0) return h == 1 ? 'వంద' : '${_pre(h)} వందలు';
+  return '${h == 1 ? 'నూట' : '${_pre(h)} వందల'} ${_two(r)}';
+}
+
+String teNum(int n) {
+  if (n < 0) return 'మైనస్ ${teNum(-n)}';
+  if (n < 1000) return _hund(n);
+  // 1100..1999 as hundreds: పన్నెండు వందల ఇరవై
+  if (n >= 1100 && n < 2000) {
+    final h = n ~/ 100, r = n % 100;
+    return r == 0 ? '${_two(h)} వందలు' : '${_two(h)} వందల ${_two(r)}';
+  }
+  if (n < 100000) {
+    final k = n ~/ 1000, r = n % 1000;
+    final head = k == 1 ? 'వెయ్యి' : (r == 0 ? '${_pre(k)} వేలు' : '${_pre(k)} వేల');
+    return r == 0 ? head : '$head ${_hund(r)}';
+  }
+  if (n < 10000000) {
+    final l = n ~/ 100000, r = n % 100000;
+    final head = l == 1 ? 'లక్ష' : (r == 0 ? '${_pre(l)} లక్షలు' : '${_pre(l)} లక్షల');
+    return r == 0 ? head : '$head ${teNum(r)}';
+  }
+  final c = n ~/ 10000000, r = n % 10000000;
+  final head = c == 1 ? 'కోటి' : (r == 0 ? '${teNum(c)} కోట్లు' : '${teNum(c)} కోట్ల');
+  return r == 0 ? head : '$head ${teNum(r)}';
+}
 
 /// Bills with a balance, the promised days first.
 List<Bill> dueBills() => st.bills.where((b) => !b.estimate && b.t.bal > 0).toList()
@@ -58,8 +111,7 @@ List<_Line> _lines() {
     for (final b in work) {
       final bal = b.t.bal;
       l.add(who(b, brown, amt: bal > 0 ? (inr0(bal), red) : null, parts: [
-        P(nm(b)),
-        const P('గారికి బోర్డు ఇవ్వాలి.', 'give_board', 'board to be delivered.'),
+        P('ఈరోజు మీరు ${nm(b)} గారికి డెలివరీ ఇవ్వాలి.', null, 'Deliver to ${nm(b)} today.'),
         if (bal > 0) P('${_rs(bal)} రావాలి.', null, '${bal.round()} rupees to collect.'),
       ]));
     }
