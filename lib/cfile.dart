@@ -475,7 +475,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       await gap(4),
       await title('సమర్పితముః-'),
       await gap(6),
-      await body(['తేది. ', day('nd'), ' నాటి కొటేషన్ నోటీసునకు గాను ఈ దిగువ తెలిపిన కొటేషన్లు రాబడినవి.']),
+      await body(['తేది. ', day(v('ld').isEmpty ? 'nd' : 'ld'), ' నాటి కొటేషన్ నోటీసునకు గాను ఈ దిగువ తెలిపిన కొటేషన్లు రాబడినవి.']), // the last date of the quotations
       pw.Padding(
         padding: const pw.EdgeInsets.only(left: 36),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
