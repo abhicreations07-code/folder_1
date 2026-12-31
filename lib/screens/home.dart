@@ -89,7 +89,7 @@ class _HomeTabState extends State<HomeTab> {
                 key: ValueKey(_box),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RowHeader(sec.name, top: 20, onAll: () => openAudioList(context, Catalog.audio.indexOf(sec))),
+                  RowHeader(sec.name, top: 8, onAll: () => openAudioList(context, Catalog.audio.indexOf(sec))),
                   _grid2(context, sec, tileW),
                 ],
               ),
