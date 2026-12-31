@@ -196,7 +196,6 @@ class _DeckCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final img = it.image;
     final te = it.title.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F);
-    Widget pic() => Image(image: img!, fit: BoxFit.fitWidth, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink());
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 16, spreadRadius: -4, offset: Offset(5, 0))]),
       child: ClipRRect(
@@ -207,14 +206,8 @@ class _DeckCard extends StatelessWidget {
             if (img == null)
               const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF233A6B), Color(0xFF0E1630)], begin: Alignment.topLeft, end: Alignment.bottomRight)))
             else
-              // బొమ్మ వెడల్పు మొత్తం — పేరు పక్కల కట్ కాదు. card కంటే పొట్టి బొమ్మ (1000×1000, 1000×1080) అయితే
-              // కింద అదే బొమ్మ తలకిందులుగా — fade లో అంచు కనిపించదు
-              OverflowBox(
-                alignment: Alignment.topCenter,
-                minHeight: 0,
-                maxHeight: double.infinity,
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [pic(), Transform.flip(flipY: true, child: pic())]),
-              ),
+              // Bujji Badi బొమ్మలు చతురస్రం — Chinnari లాగా card మొత్తం నిండేలా (కింద తలకిందుల బొమ్మ లేదు)
+              Image(image: img, fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
             // Hotstar banner నుంచి కొలిచిన fade, అచ్చంగా అవే విలువలు: 32% దగ్గర మొదలై, 60% దగ్గర సగం; button వెనుక పూర్తి నలుపు కాదు, poster కొద్దిగా కనిపించాలి
             const DecoratedBox(
               decoration: BoxDecoration(
