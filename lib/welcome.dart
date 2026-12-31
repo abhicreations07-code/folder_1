@@ -60,6 +60,12 @@ String _hund(int n) {
   return '${h == 1 ? 'నూట' : '${_pre(h)} వందల'} ${_two(r)}';
 }
 
+/// people, the way it is said: ఒకరి నుండి, ఇద్దరి నుండి, ముగ్గురి నుండి … పది మంది నుండి
+String teFrom(int n) {
+  const w = {1: 'ఒకరి', 2: 'ఇద్దరి', 3: 'ముగ్గురి', 4: 'నలుగురి', 5: 'ఐదుగురి', 6: 'ఆరుగురి', 7: 'ఏడుగురి'};
+  return w[n] ?? '${teNum(n)} మంది';
+}
+
 String teNum(int n) {
   if (n < 0) return 'మైనస్ ${teNum(-n)}';
   if (n < 1000) return _hund(n);
@@ -107,7 +113,7 @@ List<_Line> _lines() {
         [const P('ఈరోజు డెలివరీలు ఏమీ లేవు.', 'no_delivery', 'No deliveries today.')]));
   } else {
     l.add(head(Icons.local_shipping_rounded, brown, 'ఈరోజు డెలివరీలు', '${work.length}', 'ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.',
-        [P('ఈరోజు మీరు ${work.length} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
+        [P(work.length == 1 ? 'ఈరోజు మీరు ఒక్క డెలివరీ ఇవ్వాలి.' : 'ఈరోజు మీరు ${teNum(work.length)} డెలివరీలు ఇవ్వాలి.', 'deliveries', 'You have ${work.length} deliveries today.')]));
     for (final b in work) {
       final bal = b.t.bal;
       l.add(who(b, brown, amt: bal > 0 ? (inr0(bal), red) : null, parts: [
@@ -127,11 +133,11 @@ List<_Line> _lines() {
   if (due.isNotEmpty) {
     final sum = due.fold(0.0, (s, b) => s + b.t.bal);
     l.add(head(Icons.account_balance_wallet_rounded, brown, 'డబ్బులు రావాల్సినవి', inrC(sum), '',
-        [P('${due.length} మంది నుండి మొత్తం ${_rs(sum)} రావాలి.', null, '${due.length} people have to pay ${sum.round()} rupees.')]));
+        [P('${teFrom(due.length)} నుండి మొత్తం ${_rs(sum)} రావాలి.', null, '${due.length} people have to pay ${sum.round()} rupees.')]));
     for (final b in due.take(60)) {
       l.add(who(b, red, amt: (inrC(b.t.bal), red), under: [if (b.promise.isNotEmpty) ('Date', longDate(b.promise), C.ink)], parts: [
-        P(nm(b)),
-        P('గారు ${_rs(b.t.bal)} ఇవ్వాలి.', null, 'has to pay ${b.t.bal.round()} rupees.'),
+        // the name and గారు in one breath
+        P('${nm(b)} గారు ${_rs(b.t.bal)} ఇవ్వాలి.', null, '${nm(b)} has to pay ${b.t.bal.round()} rupees.'),
       ]));
     }
   }

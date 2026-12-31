@@ -27,6 +27,7 @@ import 'ui.dart';
 import 'voicecall.dart';
 import 'update.dart';
 import 'welcome.dart';
+import 'piper.dart' show piperSheet;
 import 'clips.dart';
 import 'workers.dart';
 import 'biz.dart';
@@ -1846,6 +1847,9 @@ class _ProfileTabState extends State<ProfileTab> {
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.record_voice_over_outlined, 'Voice language', 'Telugu or English',
                   () => voiceSheet(context)),
+              const Divider(height: 1, indent: 66, color: C.line),
+              tile(Icons.graphic_eq_rounded, 'Telugu voice', 'Piper voice on the phone · test it here',
+                  () => piperSheet(context)),
               const Divider(height: 1, indent: 66, color: C.line),
               tile(Icons.mic_none_rounded, 'Recorded voice', 'Upload your own female voice recordings',
                   () => clipsSheet(context)),
