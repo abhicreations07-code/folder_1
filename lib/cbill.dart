@@ -555,7 +555,7 @@ class _CNav extends StatelessWidget {
   const _CNav(this.at, this.go);
 
   Widget _one(String l, int i, Widget Function(Color, bool) pic) {
-    final sel = at == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF475569);
+    final sel = at == i, c = sel ? const Color(0xFF163A9E) : const Color(0xFF334155);
     return Expanded(
       child: Semantics(
         button: true,
@@ -566,8 +566,8 @@ class _CNav extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
             SizedBox(height: 28, child: Center(child: pic(c, sel))),
             const SizedBox(height: 3),
-            Text(l, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: c)),
-            const SizedBox(height: 9),
+            Text(l, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.2, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: c)),
+            const SizedBox(height: 11),
           ]),
         ),
       ),
@@ -580,10 +580,10 @@ class _CNav extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
             color: Colors.white,
-            boxShadow: [BoxShadow(color: Color(0x1F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]),
+            boxShadow: [BoxShadow(color: Color(0x0F0B2A6B), blurRadius: 16, offset: Offset(0, -3))]),
         padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
         child: SizedBox(
-          height: 70,
+          height: 71,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _one('Home', 0, _img('nav_home')),
             _one('Bills', 1, _img('nav_bill')),
@@ -595,7 +595,7 @@ class _CNav extends StatelessWidget {
                 child: const Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(
-                      padding: EdgeInsets.only(bottom: 9), child: Text('New C-Bill', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w500, color: Color(0xFF475569)))),
+                      padding: EdgeInsets.only(bottom: 11), child: Text('New C-Bill', style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w500, color: Color(0xFF334155)))),
                 ),
               ),
             ),
