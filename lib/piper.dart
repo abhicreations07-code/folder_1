@@ -172,10 +172,26 @@ int _fnv(String s) {
 }
 
 /// The Telugu sentence in the Piper voice, made on the phone and kept; null when the voices are not here yet.
-Future<File?> piperSpeech(String t, {bool male = false}) async {
+/// Guard: the voice is used in the popup only after a test in Profile played well,
+/// and it is switched off by itself if it ever closed the app.
+Future<File?> piperSpeech(String t, {bool male = false, bool test = false}) async {
   if (kIsWeb || t.trim().isEmpty) return null;
   try {
     final b = await _base();
+    final trying = File('${b.path}/trying'), off = File('${b.path}/off'), works = File('${b.path}/works');
+    if (_to == null && trying.existsSync()) {
+      trying.deleteSync();
+      off.writeAsStringSync('1');
+    }
+    if (off.existsSync()) {
+      piperState.value = 'Voice stopped: it closed the app last time. Press Download again to retry.';
+      return null;
+    }
+    if (!test && !works.existsSync()) {
+      if (_ready(b, 'maya') && _ready(b, 'venkatesh')) piperState.value = 'Ready · press Female or Male once to switch it on';
+      unawaited(preparePiper());
+      return null;
+    }
     final v = male ? 'venkatesh' : 'maya';
     if (!_ready(b, v)) {
       unawaited(preparePiper());
@@ -183,14 +199,21 @@ Future<File?> piperSpeech(String t, {bool male = false}) async {
     }
     final d = Directory('${b.path}/said');
     if (!d.existsSync()) d.createSync();
-    final f = File('${d.path}/v3$v-${_fnv(t).toRadixString(16)}-${t.length}.wav');
+    final f = File('${d.path}/v4$v-${_fnv(t).toRadixString(16)}-${t.length}.wav');
     if (f.existsSync() && f.lengthSync() > 100) return f;
+    if (!works.existsSync()) trying.writeAsStringSync('1');
     final w = await _worker(b.path);
     final rp = ReceivePort();
     w.send([t, male, f.path, rp.sendPort]);
     final r = await rp.first.timeout(const Duration(seconds: 25)) as String;
     rp.close();
-    if (r != 'ok') piperState.value = 'Voice error: $r';
+    if (r == 'ok') {
+      if (trying.existsSync()) trying.deleteSync();
+      works.writeAsStringSync('1');
+      piperState.value = 'Ready · on';
+    } else {
+      piperState.value = 'Voice error: $r';
+    }
     return r == 'ok' && f.existsSync() ? f : null;
   } catch (e) {
     piperState.value = 'Voice error: $e';
@@ -225,7 +248,7 @@ Future<void> piperSheet(BuildContext context) async {
         Future<void> test(bool male) async {
           if (busy) return;
           set(() => busy = true);
-          final f = await piperSpeech(male ? 'నమస్తే అభిషేక్ గారు, పన్నెండు వందల ఇరవై రూపాయలు రావాలి.' : 'ఈరోజు మీరు ముగ్గురికి డెలివరీ ఇవ్వాలి.', male: male);
+          final f = await piperSpeech(male ? 'నమస్తే అభిషేక్ గారు, పన్నెండు వందల ఇరవై రూపాయలు రావాలి.' : 'ఈరోజు మీరు ముగ్గురికి డెలివరీ ఇవ్వాలి.', male: male, test: true);
           if (f != null) await playFile(f);
           set(() => busy = false);
         }
@@ -255,7 +278,7 @@ Future<void> piperSheet(BuildContext context) async {
               ValueListenableBuilder<String>(
                 valueListenable: piperState,
                 builder: (_, v, __) {
-                  final ok = v == 'Ready';
+                  final ok = v.startsWith('Ready');
                   final bad = v.startsWith('Not') || v.startsWith('Voice error');
                   return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(ok ? Icons.check_circle_rounded : bad ? Icons.error_outline_rounded : Icons.downloading_rounded,
