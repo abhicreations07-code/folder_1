@@ -3,6 +3,9 @@ on:
   push:
     branches: [maniraj]
     paths: ['.github/workflows/piper-test.yml']
+  workflow_run:
+    workflows: ['Piper voices for the app']
+    types: [completed]
   workflow_dispatch:
 jobs:
   check:
@@ -12,7 +15,7 @@ jobs:
         run: |
           pip install -q sherpa-onnx soundfile
           python -c "import sherpa_onnx; print('sherpa-onnx', sherpa_onnx.__version__)"
-          B=https://github.com/${{ github.repository }}/releases/download/piper-voices
+          B=https://github.com/${{ github.repository }}/releases/download/piper-voices2
           for n in espeak-ng-data piper-maya piper-venkatesh; do curl -fsSL -o $n.zip $B/$n.zip; done
           unzip -q espeak-ng-data.zip; mkdir maya venkatesh; unzip -q piper-maya.zip -d maya; unzip -q piper-venkatesh.zip -d venkatesh
           ls maya; head -3 maya/tokens.txt; wc -l maya/tokens.txt

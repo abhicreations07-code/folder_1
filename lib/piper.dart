@@ -11,7 +11,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as so;
 
 /// Piper Telugu voices that speak on the phone itself, without internet:
 /// maya (female) and venkatesh (male). Fetched once (about 130 MB) and kept.
-const _rel = 'https://github.com/abhicreations07-code/folder_1/releases/download/piper-voices';
+const _rel = 'https://github.com/abhicreations07-code/folder_1/releases/download/piper-voices2';
 
 Directory? _root;
 bool _fetching = false;
@@ -20,7 +20,7 @@ bool _fetching = false;
 final piperState = ValueNotifier<String>('');
 
 Future<Directory> _base() async =>
-    _root ??= Directory('${(await getApplicationDocumentsDirectory()).path}/piper');
+    _root ??= Directory('${(await getApplicationDocumentsDirectory()).path}/piper2');
 
 bool _ready(Directory b, String v) =>
     File('${b.path}/$v/model.onnx').existsSync() &&
