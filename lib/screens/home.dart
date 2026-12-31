@@ -123,7 +123,7 @@ class _HomeTabState extends State<HomeTab> {
                   style: TextStyle(
                       fontFamily: big.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F) ? 'Ramabhadra' : null,
                       color: on ? const Color(0xFF0A0F1E) : const Color(0xFFF2F4F8),
-                      fontSize: 24,
+                      fontSize: big.length > 2 ? 19 : 24, // ABC కొంచెం చిన్నగా
                       fontWeight: FontWeight.w800,
                       height: 1.0)),
             ),
