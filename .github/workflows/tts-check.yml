@@ -6,30 +6,38 @@ on:
 permissions:
   contents: write
 jobs:
-  piper:
+  parler:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     steps:
-      - name: Piper Telugu samples
+      - name: Indic Parler-TTS Telugu samples
         run: |
-          pip install -q piper-tts
-          mkdir -p out v
-          T="నమస్కారం మణిరాజ్ గారు. ఈరోజు మీరు రెండు డెలివరీలు ఇవ్వాలి. అభిషేక్ గారు వెయ్యి రెండు వందల ఇరవై రూపాయలు ఇవ్వాలి."
-          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN
-          for n in maya padmavathi venkatesh google; do
-            for q in medium high low x_low; do
-              f=te_IN-$n-$q
-              if curl -fsSL -o v/$f.onnx $B/$n/$q/$f.onnx && curl -fsSL -o v/$f.onnx.json $B/$n/$q/$f.onnx.json; then
-                echo "$T" | piper -m v/$f.onnx -f out/$f.wav && ls -la out/$f.wav && du -h v/$f.onnx
-                break
-              fi
-            done
-          done
-          ls -la out
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q git+https://github.com/huggingface/parler-tts.git soundfile
+          mkdir -p out
+          cat > s.py <<'PY'
+          import torch, soundfile as sf
+          from parler_tts import ParlerTTSForConditionalGeneration
+          from transformers import AutoTokenizer
+          m = "ai4bharat/indic-parler-tts"
+          model = ParlerTTSForConditionalGeneration.from_pretrained(m)
+          tok = AutoTokenizer.from_pretrained(m)
+          dtok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+          text = "నమస్కారం మణిరాజ్ గారు. ఈరోజు మీరు రెండు డెలివరీలు ఇవ్వాలి. అభిషేక్ గారు వెయ్యి రెండు వందల ఇరవై రూపాయలు ఇవ్వాలి."
+          for name, d in [("lalitha", "Lalitha speaks in a clear, warm and pleasant voice at a moderate pace. The recording is of very high quality with no background noise."),
+                          ("prakash", "Prakash speaks in a clear, confident voice at a moderate pace. The recording is of very high quality with no background noise.")]:
+              di = dtok(d, return_tensors="pt"); pi = tok(text, return_tensors="pt")
+              with torch.no_grad():
+                  a = model.generate(input_ids=di.input_ids, attention_mask=di.attention_mask, prompt_input_ids=pi.input_ids, prompt_attention_mask=pi.attention_mask)
+              sf.write(f"out/{name}.wav", a.cpu().numpy().squeeze(), model.config.sampling_rate)
+              print("done", name, flush=True)
+          PY
+          python s.py
+          cd out && for f in *.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 96k "parler-${f%.wav}.mp3"; done; ls -la
       - name: Keep the samples as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get install -y -qq ffmpeg >/dev/null
-          cd out && for f in *.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 96k "piper-$(echo $f | sed 's/te_IN-//; s/-medium.wav//').mp3"; done; ls -la
-          gh release delete voice-samples -R ${{ github.repository }} -y --cleanup-tag 2>/dev/null || true
-          gh release create voice-samples -R ${{ github.repository }} --target ${{ github.sha }} --title "Telugu voice samples" --notes "Piper samples" --latest=false piper-*.mp3
+          gh release delete voice-samples2 -R ${{ github.repository }} -y --cleanup-tag 2>/dev/null || true
+          gh release create voice-samples2 -R ${{ github.repository }} --target ${{ github.sha }} --title "Telugu voice samples 2" --notes "Indic Parler samples" --latest=false out/parler-*.mp3
