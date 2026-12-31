@@ -81,6 +81,7 @@ class _HomeTabState extends State<HomeTab> {
                 ],
               ]),
             ),
+            const SizedBox(height: 10), // Chinnari లాగా boxes కింద gap
             // box మారితే మెత్తగా fade
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
