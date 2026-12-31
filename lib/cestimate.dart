@@ -158,17 +158,19 @@ class _EstimatePageState extends State<EstimatePage> {
             e[k] = ymd(x);
             dirty = true;
             // as in the office's papers: the work starts on this day, the papers come before it
-            if (k == 'from') {
-              String back(int d) => ymd(x.subtract(Duration(days: d)));
-              e['nfd'] = back(5); // note file (సూచిక 2)
-              e['nd'] = back(5); // quotation notice
-              e['ld'] = back(4); // last date for quotations
-              e['qd'] = back(4); // our quotation
-              e['f2d'] = back(4); // second quotation
-              e['wd'] = back(3); // work order (commissioner's orders)
+            if (k == 'from' || k == 'nfd') {
+              // the note file comes 5 days before the work; each paper a day after the one before it
+              final n = k == 'from' ? x.subtract(const Duration(days: 5)) : x;
+              String day(int d) => ymd(n.add(Duration(days: d)));
+              e['nfd'] = day(0); // note file (సూచిక 2)
+              e['nd'] = day(0); // quotation notice
+              e['qd'] = day(1); // vendor 1 quotation
+              e['f2d'] = day(2); // vendor 2 quotation
+              e['ld'] = day(3); // last date for quotations
+              e['wd'] = day(4); // work order, after the last date
             }
           });
-          if (k == 'from') toast(context, 'Note file, quotation and work order dates set — you can change them');
+          if (k == 'from' || k == 'nfd') toast(context, 'Quotation and work order dates set — you can change them');
         }
       },
       child: InputDecorator(
@@ -411,7 +413,7 @@ class _EstimatePageState extends State<EstimatePage> {
             if (one) _date('Work date', 'from') else _two(_date('Work from', 'from'), _date('To', 'to')),
             const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Choosing the work date fills the note file, quotation and work order dates by itself.',
+                child: Text('Choosing the work date (or the note file date) fills the quotation and work order dates by itself.',
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569)))),
           ]),
           for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
