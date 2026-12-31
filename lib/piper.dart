@@ -6,6 +6,7 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'clips.dart' show playFile;
+import 'te_names.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as so;
 
@@ -176,6 +177,7 @@ int _fnv(String s) {
 /// and it is switched off by itself if it ever closed the app.
 Future<File?> piperSpeech(String t, {bool male = false, bool test = false}) async {
   if (kIsWeb || t.trim().isEmpty) return null;
+  t = teluguNames(t); // English-typed names said in Telugu
   try {
     final b = await _base();
     final trying = File('${b.path}/trying'), off = File('${b.path}/off'), works = File('${b.path}/works');
@@ -199,7 +201,7 @@ Future<File?> piperSpeech(String t, {bool male = false, bool test = false}) asyn
     }
     final d = Directory('${b.path}/said');
     if (!d.existsSync()) d.createSync();
-    final f = File('${d.path}/v4$v-${_fnv(t).toRadixString(16)}-${t.length}.wav');
+    final f = File('${d.path}/v5$v-${_fnv(t).toRadixString(16)}-${t.length}.wav');
     if (f.existsSync() && f.lengthSync() > 100) return f;
     if (!works.existsSync()) trying.writeAsStringSync('1');
     final w = await _worker(b.path);

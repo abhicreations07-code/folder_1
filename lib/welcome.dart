@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'avatar.dart';
+import 'piper.dart' show piperSpeech;
 import 'clips.dart';
 import 'data.dart';
 import 'sheets.dart';
@@ -615,10 +616,16 @@ Future<void> speakParts(List<P> parts) async {
   await playParts(parts, _voice);
 }
 
-Future<void> speakTe(String text) async {
+Future<void> speakTe(String text, {bool phone = false}) async {
   if (!_voiceReady) {
     await setupTts(_voice);
     _voiceReady = true;
+  }
+  // the same Piper voice as the popup; the phone's voice only when Piper is not on
+  final f = phone || voiceLang != 'te' ? null : await piperSpeech(text);
+  if (f != null) {
+    await playFile(f);
+    return;
   }
   try {
     await _voice.speak(text);
@@ -688,7 +695,7 @@ Future<void> voiceSheet(BuildContext context) async {
                   voiceLang = k;
                   _voiceReady = false;
                   set(() => sel = k);
-                  speakTe(sample);
+                  speakTe(sample, phone: true);
                 },
                 leading: Icon(sel == k ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                     color: sel == k ? C.v : C.mute),
@@ -700,7 +707,7 @@ Future<void> voiceSheet(BuildContext context) async {
                     voiceLang = k;
                     _voiceReady = false;
                     set(() => sel = k);
-                    speakTe(sample);
+                    speakTe(sample, phone: true);
                   },
                 ),
               ),
