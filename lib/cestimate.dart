@@ -83,6 +83,7 @@ class _EstimatePageState extends State<EstimatePage> {
   }
 
   bool dirty = false, own = false;
+  int tab = 0; // Bill details, PDF view
   late bool one = '${e['from'] ?? ''}'.isNotEmpty && '${e['to'] ?? ''}'.isEmpty; // the work of a single day
   late final open = <String>{if (widget.at.isNotEmpty) widget.at}; // the boxes that are open
 
@@ -156,7 +157,18 @@ class _EstimatePageState extends State<EstimatePage> {
           setState(() {
             e[k] = ymd(x);
             dirty = true;
+            // as in the office's papers: the work starts on this day, the papers come before it
+            if (k == 'from') {
+              String back(int d) => ymd(x.subtract(Duration(days: d)));
+              e['nfd'] = back(5); // note file (సూచిక 2)
+              e['nd'] = back(5); // quotation notice
+              e['ld'] = back(4); // last date for quotations
+              e['qd'] = back(4); // our quotation
+              e['f2d'] = back(4); // second quotation
+              e['wd'] = back(3); // work order (commissioner's orders)
+            }
           });
+          if (k == 'from') toast(context, 'Note file, quotation and work order dates set — you can change them');
         }
       },
       child: InputDecorator(
@@ -352,7 +364,18 @@ class _EstimatePageState extends State<EstimatePage> {
           titleSpacing: 0,
           elevation: 0,
         ),
-        body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Segments(const ['Bill details', 'PDF view'], tab, (i) {
+              FocusScope.of(context).unfocus();
+              setState(() => tab = i);
+            }),
+          ),
+          Expanded(
+            child: tab == 1
+                ? _CPaperPane(_asEstimate(v, '${v['sec'] ?? ''}'), key: ValueKey(jsonEncode(v)))
+                : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
           _box([
             _drop('Category', '${e['sec']}', keys, (x) {
               // the list of works belongs to the category
@@ -385,7 +408,11 @@ class _EstimatePageState extends State<EstimatePage> {
                   }
                 })),
             const SizedBox(height: 12),
-            if (one) _date('Date', 'from') else _two(_date('From', 'from'), _date('To', 'to')),
+            if (one) _date('Work date', 'from') else _two(_date('Work from', 'from'), _date('To', 'to')),
+            const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Choosing the work date fills the note file, quotation and work order dates by itself.',
+                    style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569)))),
           ]),
           for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
           SizedBox(
@@ -449,7 +476,7 @@ class _EstimatePageState extends State<EstimatePage> {
           ]),
           _box([
             _name('Quotation notice'),
-            _date('Quotation date', 'nd'),
+            _date('Quotation notice date', 'nd'),
             const SizedBox(height: 12),
             _date('Last date for quotations', 'ld'),
           ]),
@@ -457,7 +484,7 @@ class _EstimatePageState extends State<EstimatePage> {
             _box([
               _f(_c['f$i']!, 'Vendor name $i', lines: 2),
               const SizedBox(height: 12),
-              _two(_f(_c['f${i}a']!, 'Value (₹)', num: true, hint: i == 1 ? inrC(cBase(v)) : null), _date('Date', d)),
+              _two(_f(_c['f${i}a']!, 'Value (₹)', num: true, hint: i == 1 ? inrC(cBase(v)) : null), _date('Quotation date', d)),
               if (i == 2 && cNotLowest(v))
                 const Padding(
                     padding: EdgeInsets.only(top: 10),
@@ -546,6 +573,8 @@ class _EstimatePageState extends State<EstimatePage> {
                 });
               },
             ),
+        ]),
+          ),
         ]),
         bottomNavigationBar: Builder(
           builder: (c) => submitBar(
@@ -863,4 +892,93 @@ class _ZoomPngState extends State<_ZoomPng> with SingleTickerProviderStateMixin 
           ),
         ),
       ]);
+}
+
+
+/// The papers of the work as they are printed, inside the C Bill form.
+class _CPaperPane extends StatefulWidget {
+  final Map<String, dynamic> e;
+  const _CPaperPane(this.e, {super.key});
+  @override
+  State<_CPaperPane> createState() => _CPaperPaneState();
+}
+
+class _CPaperPaneState extends State<_CPaperPane> {
+  static int _last = 0; // the paper shown before stays chosen
+  int paper = _last;
+  List<Uint8List>? pages;
+  bool bad = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _make();
+  }
+
+  Future<void> _make() async {
+    try {
+      final was = paper;
+      final pdf = await switch (paper) {
+        1 => buildCBillPdf(widget.e, style: 2),
+        2 => buildNotePdf(widget.e, style: 2),
+        _ => buildEstimatePdf(widget.e, style: 2),
+      };
+      final l = <Uint8List>[];
+      await for (final p in Printing.raster(pdf, dpi: 200)) {
+        l.add(await p.toPng());
+      }
+      if (mounted && was == paper) setState(() => pages = l);
+    } catch (_) {
+      if (mounted) setState(() => bad = true);
+    }
+  }
+
+  void _turn(int i) {
+    if (paper == i) return;
+    setState(() {
+      paper = _last = i;
+      pages = null;
+      bad = false;
+    });
+    _make();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: const Color(0xFFE6ECF6),
+        child: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn)),
+          Expanded(
+            child: bad
+                ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
+                : pages == null
+                    ? const Center(child: CircularProgressIndicator(color: C.nv))
+                    : ListView(padding: const EdgeInsets.all(12), children: [
+                        for (var i = 0; i < pages!.length; i++)
+                          GestureDetector(
+                            onTap: () => Navigator.push(context,
+                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu'][paper]))),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              decoration: const BoxDecoration(
+                                  color: Colors.white, boxShadow: [BoxShadow(color: Color(0x290B2A6B), blurRadius: 14, offset: Offset(0, 4))]),
+                              child: Stack(children: [
+                                Image.memory(pages![i], fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium),
+                                Positioned(
+                                  right: 8,
+                                  bottom: 8,
+                                  child: Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: const BoxDecoration(color: C.nv, shape: BoxShape.circle),
+                                    child: const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 22),
+                                  ),
+                                ),
+                              ]),
+                            ),
+                          ),
+                      ]),
+          ),
+        ]),
+      );
 }
