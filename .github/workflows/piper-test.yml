@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Load the voices the app downloads and speak one sentence
         run: |
-          pip install -q sherpa-onnx soundfile
+          pip install -q "sherpa-onnx<2" soundfile
           python -c "import sherpa_onnx; print('sherpa-onnx', sherpa_onnx.__version__)"
           B=https://github.com/${{ github.repository }}/releases/download/piper-voices2
           for n in espeak-ng-data piper-maya piper-venkatesh; do curl -fsSL -o $n.zip $B/$n.zip; done
