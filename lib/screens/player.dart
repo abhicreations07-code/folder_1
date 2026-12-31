@@ -578,6 +578,18 @@ class _PlayerPageState extends State<PlayerPage> {
             // Instagram లాగా: రంగుల round లో Chinnari logo, పక్కన తెలుగు title, కింద దగ్గరగా subtitle
             Padding(
               padding: const EdgeInsets.only(right: 58),
+              // వెనకాల blur box (frosted glass)
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(7, 7, 14, 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0x2E000000),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0x26FFFFFF)),
+                    ),
               child: Row(children: [
                 Container(
                   width: 50,
@@ -608,6 +620,9 @@ class _PlayerPageState extends State<PlayerPage> {
                   ),
                 ),
               ]),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             SeekBar(
