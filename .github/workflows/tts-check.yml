@@ -1,0 +1,41 @@
+name: TTS check
+on:
+  push:
+    branches: [maniraj]
+    paths: ['.github/workflows/tts-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACC: 5c6cb28ea18e7562875545cff61a7be1
+    steps:
+      - name: Voices kept in the bucket
+        run: |
+          curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/accounts/$ACC/r2/buckets/maniraj/objects?prefix=db/tts/&per_page=20" | head -c 1500; echo
+      - name: Try the Cloudflare Gemini voice in Telugu
+        run: |
+          mkdir -p out
+          for v in Aoede Charon; do
+            curl -s -X POST -H "Authorization: Bearer $CF" -H "content-type: application/json" \
+              "https://api.cloudflare.com/client/v4/accounts/$ACC/ai/run/google/gemini-3.8-flash-lite-tts" \
+              -d "{\"text\":\"Say clearly in Telugu: నమస్కారం. ఈరోజు మీరు రెండు డెలివరీలు ఇవ్వాలి. Abhishek గారు 1220 రూపాయలు ఇవ్వాలి.\",\"voice\":\"$v\"}" -o out/$v.json -w "%{http_code} %{content_type}\n"
+            head -c 600 out/$v.json; echo
+            python3 - "$v" <<'PY'
+          import json,base64,sys
+          v=sys.argv[1]
+          try:
+            j=json.load(open(f'out/{v}.json'))
+            r=j.get('result',j)
+            a=r.get('audio') if isinstance(r,dict) else None
+            if isinstance(a,str) and not a.startswith('http'):
+              open(f'out/{v}.wav','wb').write(base64.b64decode(a)); print('saved',v)
+            else: print('no audio field', str(r)[:300])
+          except Exception as e: print('not json', e)
+          PY
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tts
+          path: out/
