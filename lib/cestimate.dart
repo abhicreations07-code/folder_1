@@ -689,18 +689,178 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
             : pages == null
                 ? const Center(child: CircularProgressIndicator(color: C.nv))
-                : InteractiveViewer(
-                    maxScale: 5,
-                    child: ListView(padding: const EdgeInsets.all(12), children: [
-                      for (final p in pages!)
-                        Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x290B2A6B), blurRadius: 14, offset: Offset(0, 4))]),
-                            child: Image.memory(p, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)),
-                    ]),
-                  ),
+                : ListView(padding: const EdgeInsets.all(12), children: [
+                    for (var i = 0; i < pages!.length; i++)
+                      GestureDetector(
+                        onTap: () => Navigator.push(
+                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu'][paper]))),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: const BoxDecoration(
+                              color: Colors.white, boxShadow: [BoxShadow(color: Color(0x290B2A6B), blurRadius: 14, offset: Offset(0, 4))]),
+                          child: Stack(children: [
+                            Image.memory(pages![i], fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium),
+                            Positioned(
+                              right: 8,
+                              bottom: 8,
+                              child: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: const BoxDecoration(color: C.nv, shape: BoxShape.circle),
+                                child: const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 22),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                  ]),
           ),
         ]),
         bottomNavigationBar: _sendBar(),
       );
+}
+
+
+/// One page full screen: pinch, double tap or the button to zoom; swipe for the next page.
+class _ZoomPages extends StatefulWidget {
+  final List<Uint8List> pages;
+  final int start;
+  final String title;
+  const _ZoomPages(this.pages, this.start, this.title);
+  @override
+  State<_ZoomPages> createState() => _ZoomPagesState();
+}
+
+class _ZoomPagesState extends State<_ZoomPages> {
+  late final _pc = PageController(initialPage: widget.start);
+  late int at = widget.start;
+  bool zoomed = false;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFE6ECF6),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0F2A78),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Text(
+              widget.pages.length > 1 ? '${widget.title} · page ${at + 1} of ${widget.pages.length}' : widget.title,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+        ),
+        body: PageView.builder(
+          controller: _pc,
+          physics: zoomed ? const NeverScrollableScrollPhysics() : null,
+          itemCount: widget.pages.length,
+          onPageChanged: (i) => setState(() {
+            at = i;
+            zoomed = false;
+          }),
+          itemBuilder: (_, i) => _ZoomPng(widget.pages[i], onZoom: (z) {
+            if (z != zoomed) setState(() => zoomed = z);
+          }),
+        ),
+      );
+}
+
+class _ZoomPng extends StatefulWidget {
+  final Uint8List png;
+  final ValueChanged<bool> onZoom;
+  const _ZoomPng(this.png, {required this.onZoom});
+  @override
+  State<_ZoomPng> createState() => _ZoomPngState();
+}
+
+class _ZoomPngState extends State<_ZoomPng> with SingleTickerProviderStateMixin {
+  final _tc = TransformationController();
+  late final _an = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))..addListener(_step);
+  Animation<Matrix4>? _to;
+  Offset _at = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _tc.addListener(() => widget.onZoom(_tc.value.getMaxScaleOnAxis() > 1.05));
+  }
+
+  void _step() {
+    if (_to != null) _tc.value = _to!.value;
+  }
+
+  @override
+  void dispose() {
+    _an.dispose();
+    _tc.dispose();
+    super.dispose();
+  }
+
+  void _double() {
+    const k = 2.6;
+    final big = _tc.value.getMaxScaleOnAxis() > 1.05;
+    final end = big
+        ? Matrix4.identity()
+        : (Matrix4.identity()
+          ..setEntry(0, 0, k)
+          ..setEntry(1, 1, k)
+          ..setEntry(0, 3, -_at.dx * (k - 1))
+          ..setEntry(1, 3, -_at.dy * (k - 1)));
+    _to = Matrix4Tween(begin: _tc.value, end: end).animate(CurvedAnimation(parent: _an, curve: Curves.easeOutCubic));
+    _an.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(
+          child: GestureDetector(
+            onDoubleTapDown: (d) => _at = d.localPosition,
+            onDoubleTap: _double,
+            child: InteractiveViewer(
+              transformationController: _tc,
+              minScale: 1,
+              maxScale: 6,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                        color: Colors.white, boxShadow: [BoxShadow(color: Color(0x330B2A6B), blurRadius: 12, offset: Offset(0, 4))]),
+                    child: Image.memory(widget.png, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 16,
+          bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
+          child: Material(
+            color: C.nv,
+            shape: const CircleBorder(),
+            elevation: 3,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                final z = context.size ?? Size.zero;
+                _at = Offset(z.width / 2, z.height * .4);
+                _double();
+              },
+              child: ListenableBuilder(
+                listenable: _tc,
+                builder: (_, __) => Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Icon(_tc.value.getMaxScaleOnAxis() > 1.05 ? Icons.zoom_out_rounded : Icons.zoom_in_rounded,
+                      color: Colors.white, size: 26),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
 }
