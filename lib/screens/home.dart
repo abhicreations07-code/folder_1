@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../data.dart';
+import '../deck.dart';
 import '../ui.dart';
 import 'lists.dart';
 import 'player.dart';
@@ -314,98 +315,54 @@ class _BannerCarouselState extends State<BannerCarousel> {
     );
   }
 
+  bool _isVideo(int idx) {
+    final b = Store.I.banners[idx];
+    final go = b['go'] as String?;
+    if (go != null) return go.startsWith('story');
+    final key = b['item'] as String?;
+    final sec = key == null ? null : Store.I.sectionOf(key);
+    return sec != null && !Catalog.isAudio(sec);
+  }
+
+  ImageProvider? _imgOf(int idx) {
+    final b = Store.I.banners[idx];
+    final custom = Store.I.bannerImg['$idx'] as String?;
+    final asset = b['asset'] as String?;
+    if (custom != null && File(custom).existsSync()) return FileImage(File(custom));
+    if (asset != null) return AssetImage(asset);
+    final it = b['item'] == null ? null : Store.I.itemByKey(b['item'] as String);
+    final t = it == null ? null : Store.I.thumb(it.key);
+    if (t != null && File(t).existsSync()) return FileImage(File(t));
+    return null;
+  }
+
+  // Chinnari లాంటి banners: ముందు పెద్ద card, వెనుక పేర్చిన cards, కింద Hotstar లాంటి fade, Listen Now బటన్
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
     final on = _on;
-    final small = w * .093;
-    final gap = w * .022;
-    final big = w - small * 2 - gap * 2;
-    // తెరవగానే Pre Primary 1 boxes పూర్తిగా కనిపించేలా — banner ఎత్తు మిగిలిన చోటుకి సరిపోతుంది
-    final h = big * 1.10;
-    final lefts = [-small - gap, 0.0, small + gap, small + gap * 2 + big, w + gap];
-    final rights = [-gap, small, small + gap + big, w, w + gap + small];
-    double lerpAt(List<double> xs, double t) {
-      final u = (t + 2).clamp(0.0, 4.0);
-      final i = u.floor().clamp(0, 3);
-      final f = u - i;
-      return xs[i] + (xs[i + 1] - xs[i]) * f;
-    }
-
-    return Column(children: [
-      SizedBox(height: widget.top),
-      const _TopBar(),
-      if (on.isNotEmpty)
-        SizedBox(
-          height: h,
-          child: Stack(children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _pc,
-                builder: (_, __) {
-                  final v = (_pc.hasClients && _pc.position.haveDimensions) ? (_pc.page ?? _base.toDouble()) : _base.toDouble();
-                  final first = v.floor() - 2;
-                  final kids = <Widget>[];
-                  for (var p = first; p <= first + 5; p++) {
-                    final t = p - v;
-                    if (t <= -2 || t >= 2) continue;
-                    final l = lerpAt(lefts, t), r = lerpAt(rights, t);
-                    final cw = r - l;
-                    if (cw <= 0.5) continue;
-                    final idx = on[((p % on.length) + on.length) % on.length];
-                    kids.add(Positioned(
-                      left: l,
-                      width: cw,
-                      top: 0,
-                      bottom: 0,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(cw < 40 ? 8 : 12),
-                        child: Stack(fit: StackFit.expand, children: [
-                          OverflowBox(minWidth: big, maxWidth: big, alignment: Alignment.center, child: _content(idx, big)),
-                          IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .28 * t.abs().clamp(0.0, 1.0)))),
-                        ]),
-                      ),
-                    ));
-                  }
-                  return Stack(clipBehavior: Clip.none, children: kids);
-                },
-              ),
+    if (on.isEmpty) return SizedBox(height: widget.top);
+    return Padding(
+      padding: EdgeInsets.only(top: widget.top + 6),
+      child: BannerDeck(
+        key: ValueKey(on.join(',')),
+        bg: C.bg,
+        items: [
+          for (final i in on)
+            DeckItem(
+              image: _imgOf(i),
+              title: (Store.I.banners[i]['title'] as String?) ?? '',
+              sub: _subOf(i),
+              button: _isVideo(i) ? 'Watch Now' : 'Listen Now',
+              icon: _isVideo(i) ? Icons.play_arrow_rounded : Icons.headphones_rounded,
+              titleSize: 27,
+              onTap: () => _open(i),
             ),
-            Positioned.fill(
-              child: NotificationListener<ScrollStartNotification>(
-                onNotification: (n) {
-                  if (n.dragDetails != null) _startTimer();
-                  return false;
-                },
-                child: PageView.builder(
-                  controller: _pc,
-                  physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-                  itemBuilder: (_, p) => GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (d) {
-                      final x = d.localPosition.dx;
-                      if (x < small + gap / 2) {
-                        _pc.previousPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
-                        _startTimer();
-                      } else if (x > small + gap * 1.5 + big) {
-                        _pc.nextPage(duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
-                        _startTimer();
-                      } else {
-                        _open(on[((p % on.length) + on.length) % on.length]);
-                      }
-                    },
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
-    ]);
+        ],
+      ),
+    );
   }
 }
 
-/// హోమ్ పైభాగం: యాప్ పేరు + search + notification
 class _TopBar extends StatelessWidget {
   const _TopBar();
   @override
