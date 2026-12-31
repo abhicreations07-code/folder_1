@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'clips.dart' show voiceBase, voiceToken;
+import 'piper.dart' show preparePiper;
 import 'cloud.dart';
 import 'data.dart';
 import 'lock.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
   runApp(const ManirajApp());
   cloud.start();
   updater.start();
+  preparePiper(); // Telugu voices on the phone, fetched once
   AutoLock.i.begin();
 }
 

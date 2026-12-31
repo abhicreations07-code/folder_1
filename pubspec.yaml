@@ -29,6 +29,8 @@ dependencies:
   flutter_litert: ^4.1.0
   maplibre_gl: ^0.28.0
   geolocator: ^14.0.0
+  sherpa_onnx: ^1.12.0
+  archive: '>=3.6.0 <5.0.0'
 
 dev_dependencies:
   flutter_lints: ^4.0.0

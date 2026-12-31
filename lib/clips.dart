@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
+import 'piper.dart';
 import 'ui.dart';
 
 /// Fixed sentences that can be replaced with the user's own recorded voice.
@@ -141,8 +142,8 @@ Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive, b
     if (f != null) {
       await playFile(f);
     } else if (txt.trim().isNotEmpty) {
-      // the clear voice when there is internet; else the phone's own voice
-      final v = await cloudSpeech(txt, male: male);
+      // Piper on the phone (Telugu); else the server voice when there is internet; else the phone's own voice
+      final v = (voiceLang == 'te' ? await piperSpeech(txt, male: male) : null) ?? await cloudSpeech(txt, male: male);
       if (alive != null && !alive()) return;
       if (v != null) {
         await playFile(v);
