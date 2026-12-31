@@ -137,13 +137,20 @@ Future<File?> cloudSpeech(String t, {bool male = false}) async {
 Future<void> playParts(List<P> parts, FlutterTts tts, {bool Function()? alive, bool male = false}) async {
   for (final p in parts) {
     if (alive != null && !alive()) return;
-    final f = p.clip == null ? null : await clipFile(clipKey(p.clip!));
     final txt = voiceLang == 'en' && p.en != null ? p.en! : p.text;
+    // Telugu: the whole popup in one Piper voice; a recording only when Piper is not here yet
+    final pv = voiceLang == 'te' && txt.trim().isNotEmpty ? await piperSpeech(txt, male: male) : null;
+    if (alive != null && !alive()) return;
+    if (pv != null) {
+      await playFile(pv);
+      continue;
+    }
+    final f = p.clip == null ? null : await clipFile(clipKey(p.clip!));
     if (f != null) {
       await playFile(f);
     } else if (txt.trim().isNotEmpty) {
       // Piper on the phone (Telugu); else the server voice when there is internet; else the phone's own voice
-      final v = (voiceLang == 'te' ? await piperSpeech(txt, male: male) : null) ?? await cloudSpeech(txt, male: male);
+      final v = await cloudSpeech(txt, male: male);
       if (alive != null && !alive()) return;
       if (v != null) {
         await playFile(v);
