@@ -89,7 +89,7 @@ class _HomeTabState extends State<HomeTab> {
                 key: ValueKey(_box),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RowHeader(sec.name, top: 8, onAll: () => openAudioList(context, Catalog.audio.indexOf(sec))),
+                  RowHeader(sec.name, top: 12, onAll: () => openAudioList(context, Catalog.audio.indexOf(sec))),
                   _grid2(context, sec, tileW),
                 ],
               ),
@@ -121,7 +121,6 @@ class _HomeTabState extends State<HomeTab> {
               fit: BoxFit.scaleDown,
               child: Text(big,
                   style: TextStyle(
-                      fontFamily: big.runes.any((c) => c >= 0x0C00 && c <= 0x0C7F) ? 'Ramabhadra' : null,
                       color: on ? const Color(0xFF0A0F1E) : const Color(0xFFF2F4F8),
                       fontSize: big.length > 2 ? 19 : 24, // ABC కొంచెం చిన్నగా
                       fontWeight: FontWeight.w800,
