@@ -596,11 +596,12 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  // రెండు lines icon అంత ఎత్తులో: title icon పైకి, class line icon కిందకి సమానంగా
+                  // రెండు lines icon మధ్యలో, మధ్య చిన్న gap
                   child: SizedBox(
                     height: 50,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                     MarqueeText(s.title, key: ValueKey('r${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 19, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
+                    const SizedBox(height: 3),
                     Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  ·  ${kSecShort[_items[i].sec]}',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12, height: 1.15, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
                   ]),
