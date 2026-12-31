@@ -95,7 +95,7 @@ class ThumbBox extends StatelessWidget {
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: Stack(fit: StackFit.expand, children: [
-          Image.file(File(t), fit: BoxFit.cover, cacheWidth: 600),
+          Image.file(File(t), fit: BoxFit.cover, cacheWidth: 600, gaplessPlayback: true), // మారేటప్పుడు blink కాకుండా
           if (overlay != null) overlay!,
         ]),
       );
@@ -406,17 +406,7 @@ void toast(BuildContext context, String msg) {
 }
 
 /// పేజీ transition — చిన్నారి లాగా: పైన మెల్లగా fade + కొంచెం zoom (slide లేదు)
-Route<T> slideRoute<T>(Widget page) {
-  return PageRouteBuilder<T>(
-    transitionDuration: const Duration(milliseconds: 280),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (_, __, ___) => page,
-    transitionsBuilder: (_, a, __, child) {
-      final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-      return FadeTransition(opacity: c, child: ScaleTransition(scale: Tween(begin: .965, end: 1.0).animate(c), child: child));
-    },
-  );
-}
+Route<T> slideRoute<T>(Widget page) => MaterialPageRoute<T>(builder: (_) => page); // Chinnari లాగానే: theme లోని fade + zoom, పాత page కింద కనిపిస్తూనే
 
 /// Player — చిన్నారి / Hotstar లాగా కింద నుంచి పైకి వస్తుంది
 Route<T> playerRoute<T>(Widget page) => PageRouteBuilder<T>(
