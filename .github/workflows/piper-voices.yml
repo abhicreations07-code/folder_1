@@ -1,0 +1,38 @@
+name: Piper voices for the app
+on:
+  push:
+    branches: [maniraj]
+    paths: ['.github/workflows/piper-voices.yml', 'ci/piper_meta.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the voice files
+        run: |
+          pip install -q onnx
+          mkdir -p out w
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN
+          for n in maya venkatesh; do
+            f=te_IN-$n-medium
+            mkdir -p w/$n
+            curl -fsSL -o w/$n/model.onnx $B/$n/medium/$f.onnx
+            curl -fsSL -o w/$n/model.json $B/$n/medium/$f.onnx.json
+            python ci/piper_meta.py w/$n/model.onnx w/$n/model.json w/$n/tokens.txt
+            (cd w/$n && zip -q -9 ../../out/piper-$n.zip model.onnx tokens.txt)
+          done
+          # espeak-ng data (Telugu sounds) as sherpa-onnx ships it
+          curl -fsSL -o e.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.tar.bz2
+          tar xjf e.tar.bz2
+          ls espeak-ng-data | head; ls espeak-ng-data | grep -i "^te" || true
+          zip -q -9 -r out/espeak-ng-data.zip espeak-ng-data
+          ls -la out
+      - name: Keep them as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete piper-voices -R ${{ github.repository }} -y --cleanup-tag 2>/dev/null || true
+          gh release create piper-voices -R ${{ github.repository }} --target ${{ github.sha }} --title "Piper Telugu voices" --notes "maya (female), venkatesh (male) for sherpa-onnx" --latest=false out/*.zip
