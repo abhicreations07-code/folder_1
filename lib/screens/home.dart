@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data.dart';
+import '../main.dart' show shellKey;
 import '../deck.dart';
 import '../ui.dart';
 import 'lists.dart';
@@ -35,6 +37,7 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     Store.I.addListener(_r);
+    _sc.addListener(() => _shade.value = (_sc.offset / 90).clamp(0.0, 1.0));
   }
 
   void _r() => mounted ? setState(() {}) : null;
@@ -42,10 +45,14 @@ class _HomeTabState extends State<HomeTab> {
   @override
   void dispose() {
     Store.I.removeListener(_r);
+    _sc.dispose();
+    _shade.dispose();
     super.dispose();
   }
 
   int _box = 0; // ఏ box ఎంచుకున్నారు
+  final _sc = ScrollController();
+  final _shade = ValueNotifier<double>(0); // scroll అయితే పైన bar కి నీడ
 
   @override
   Widget build(BuildContext context) {
@@ -59,17 +66,18 @@ class _HomeTabState extends State<HomeTab> {
       child: RefreshIndicator(
         color: C.deepBlue,
         backgroundColor: Colors.white,
-        edgeOffset: top,
-        displacement: top + 30,
+        edgeOffset: top + 58,
+        displacement: 30,
         onRefresh: () async {
           await Future.delayed(const Duration(milliseconds: 700));
           Store.I.touch();
         },
         child: ListView(
-          padding: EdgeInsets.zero,
+          controller: _sc,
+          padding: EdgeInsets.only(top: top + 58),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            BannerCarousel(top: top),
+            const BannerCarousel(top: 0),
             const SizedBox(height: 18),
             // Chinnari తరగతి boxes లాగా — పెద్ద అక్షరం, కింద పేరు
             Padding(
@@ -99,6 +107,58 @@ class _HomeTabState extends State<HomeTab> {
           ],
         ),
       ),
+    ).withHeader(_header(context, top));
+  }
+
+  // Chinnari లాగా పైన: Bujji Badi పేరు, కుడివైపు icons; scroll అయినా అక్కడే
+  Widget _header(BuildContext context, double top) {
+    Widget round(IconData ic, VoidCallback onTap) => Pressable(
+          onTap: onTap,
+          child: SizedBox(width: 38, height: 38, child: Icon(ic, size: 23, color: C.text)),
+        );
+    return ValueListenableBuilder<double>(
+      valueListenable: _shade,
+      builder: (_, v, child) => Container(
+        padding: EdgeInsets.fromLTRB(16, top + 12, 12, 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
+            Color.lerp(C.bg, const Color(0xFF0E1630), v)!,
+            Color.lerp(C.bg, const Color(0xF20A0F1E), v)!,
+          ]),
+          border: Border(bottom: BorderSide(color: Color.fromRGBO(255, 255, 255, .07 * v))),
+          boxShadow: [BoxShadow(color: Color.fromRGBO(0, 0, 0, .45 * v), blurRadius: 18, offset: const Offset(0, 6))],
+        ),
+        child: child,
+      ),
+      child: Row(children: [
+        const Text('Bujji Badi', style: TextStyle(color: C.text, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 0)),
+        const Spacer(),
+        round(Icons.download_rounded, () => Navigator.push(context, slideRoute(const DownloadsPage()))),
+        ListenableBuilder(
+          listenable: Store.I,
+          builder: (context, _) => Stack(clipBehavior: Clip.none, children: [
+            round(Icons.notifications_rounded, () => Navigator.push(context, slideRoute(const NotificationsPage()))),
+            if (Store.I.unreadNotes > 0)
+              Positioned(right: 8, top: 8, child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle))),
+          ]),
+        ),
+        round(Icons.share_rounded, () => Share.share('Bujji Badi — Telugu songs, rhymes, padyalu and stories for little kids.')),
+        const SizedBox(width: 2),
+        Pressable(
+          onTap: () => shellKey.currentState?.goTab(context, 3),
+          child: Container(
+            width: 31,
+            height: 31,
+            margin: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsets.all(1.5),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0x99E8A33D), Color(0x99E53958)])),
+            child: Container(
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: C.card2),
+              child: Icon(Icons.person_rounded, size: 17, color: C.text.withOpacity(.7)),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -398,3 +458,8 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+
+extension _WithHeader on Widget {
+  /// పేజీ మీద పైన bar నిలిచి ఉండేలా
+  Widget withHeader(Widget header) => Stack(children: [this, Positioned(top: 0, left: 0, right: 0, child: header)]);
+}
