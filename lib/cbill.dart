@@ -536,10 +536,10 @@ class _Plus extends StatelessWidget {
               width: 60.5,
               height: 60.5,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF14934F), width: 1.3)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: C.red, width: 1.7)),
               child: Container(
                 decoration: const BoxDecoration(
-                    shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1FAE5E), Color(0xFF0E7A3F)])),
+                    shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F63FF), C.nv])),
                 child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
               ),
             ),
