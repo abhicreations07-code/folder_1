@@ -166,8 +166,9 @@ class _EstimatePageState extends State<EstimatePage> {
               e['nd'] = day(0); // quotation notice
               e['qd'] = day(1); // vendor 1 quotation
               e['f2d'] = day(2); // vendor 2 quotation
-              e['ld'] = day(3); // last date for quotations
-              e['wd'] = day(4); // work order, after the last date
+              e['ld'] = day(2); // last date for quotations (page 3)
+              e['od'] = day(3); // quotations taken up (page 2)
+              e['wd'] = day(4); // work order
             }
           });
           if (k == 'from' || k == 'nfd') toast(context, 'Quotation and work order dates set — you can change them');
@@ -481,6 +482,8 @@ class _EstimatePageState extends State<EstimatePage> {
             _date('Quotation notice date', 'nd'),
             const SizedBox(height: 12),
             _date('Last date for quotations', 'ld'),
+            const SizedBox(height: 12),
+            _date('Quotations received date (page 2)', 'od'),
           ]),
           for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
             _box([
