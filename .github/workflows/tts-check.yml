@@ -29,6 +29,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
           cd out && for f in *.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 96k "piper-$(echo $f | sed 's/te_IN-//; s/-medium.wav//').mp3"; done; ls -la
           gh release delete voice-samples -R ${{ github.repository }} -y --cleanup-tag 2>/dev/null || true
           gh release create voice-samples -R ${{ github.repository }} --target ${{ github.sha }} --title "Telugu voice samples" --notes "Piper samples" --latest=false piper-*.mp3
