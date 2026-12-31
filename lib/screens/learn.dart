@@ -1336,8 +1336,8 @@ class _VideoPageState extends State<_VideoPage> {
           bottom: bottom + 38,
           child: Row(children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 52,
+              height: 52,
               padding: const EdgeInsets.all(2.5),
               decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
               child: Container(
@@ -1346,17 +1346,19 @@ class _VideoPageState extends State<_VideoPage> {
                 child: Container(
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                   alignment: Alignment.center,
-                  child: Image.asset('assets/icons/logo_full.png', width: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  child: Image.asset('assets/icons/logo_full.png', width: 33, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              child: SizedBox(
+                height: 52,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Text(widget.l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
-                const SizedBox(height: 4),
                 Text(_subtitle(widget.l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12, height: 1.1, fontWeight: FontWeight.w400, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
               ]),
+              ),
             ),
           ]),
         ),

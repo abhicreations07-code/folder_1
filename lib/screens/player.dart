@@ -580,8 +580,8 @@ class _PlayerPageState extends State<PlayerPage> {
               padding: const EdgeInsets.only(right: 58),
               child: Row(children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 50,
+                  height: 50,
                   padding: const EdgeInsets.all(2.5),
                   decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5), Color(0xFFFEDA75)])),
                   child: Container(
@@ -590,18 +590,21 @@ class _PlayerPageState extends State<PlayerPage> {
                     child: Container(
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                       alignment: Alignment.center,
-                      child: Image.asset('assets/icons/logo_full.png', width: 27, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                      child: Image.asset('assets/icons/logo_full.png', width: 32, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  // రెండు lines icon అంత ఎత్తులో: title icon పైకి, class line icon కిందకి సమానంగా
+                  child: SizedBox(
+                    height: 50,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     MarqueeText(s.title, key: ValueKey('r${s.id}'), style: const TextStyle(fontFamily: kRam, color: Colors.white, fontSize: 19, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 8)])),
-                    const SizedBox(height: 5), // title కి తగలకుండా కొంచెం gap
                     Text(s.subtitle.isNotEmpty ? s.subtitle : '${clsName(_items[i].cls)}  ·  ${kSecShort[_items[i].sec]}',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 12, height: 1.15, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
                   ]),
+                  ),
                 ),
               ]),
             ),
