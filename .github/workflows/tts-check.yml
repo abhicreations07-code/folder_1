@@ -3,6 +3,8 @@ on:
   push:
     branches: [maniraj]
     paths: ['.github/workflows/tts-check.yml']
+permissions:
+  contents: write
 jobs:
   piper:
     runs-on: ubuntu-latest
@@ -23,7 +25,10 @@ jobs:
             done
           done
           ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: piper
-          path: out/
+      - name: Keep the samples as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && for f in *.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 96k "piper-$(echo $f | sed 's/te_IN-//; s/-medium.wav//').mp3"; done; ls -la
+          gh release delete voice-samples -R ${{ github.repository }} -y --cleanup-tag 2>/dev/null || true
+          gh release create voice-samples -R ${{ github.repository }} --target ${{ github.sha }} --title "Telugu voice samples" --notes "Piper samples" --latest=false piper-*.mp3
