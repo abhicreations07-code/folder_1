@@ -1,0 +1,106 @@
+Analyzing folder_1...                                           
+
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/avatar.dart:1:1 • deprecated_member_use
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart'. Try removing the import directive • lib/billfile.dart:2:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/biz.dart:3:1 • deprecated_member_use
+   info • The import of 'package:flutter/services.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive • lib/biz.dart:4:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/cbill.dart:2:1 • deprecated_member_use
+   info • Use 'const' for final variables initialized to a constant value. Try replacing 'final' with 'const' • lib/cbill.dart:497:15 • prefer_const_declarations
+  error • Expected to find ']' • lib/cestimate.dart:552:13 • expected_token
+   info • Unnecessary use of string interpolation. Try replacing the string literal with the variable name • lib/cestimate.dart:741:80 • unnecessary_string_interpolations
+  error • Expected an identifier • lib/cestimate.dart:851:11 • missing_identifier
+  error • Expected to find ')' • lib/cestimate.dart:851:11 • expected_token
+  error • Expected to find ',' • lib/cestimate.dart:851:11 • expected_token
+  error • Expected an identifier • lib/cestimate.dart:878:9 • missing_identifier
+  error • Expected to find ')' • lib/cestimate.dart:878:9 • expected_token
+  error • Expected to find ';' • lib/cestimate.dart:878:10 • expected_token
+warning • Dead code. Try removing the code, or fixing the code before it so that it can be reached • lib/cestimate.dart:878:11 • dead_code
+  error • Expected an identifier • lib/cestimate.dart:878:11 • missing_identifier
+  error • Unexpected text ';'. Try removing the text • lib/cestimate.dart:878:11 • unexpected_token
+warning • The label 'bottomNavigationBar' isn't used. Try removing the label, or using it in either a 'break' or 'continue' statement • lib/cestimate.dart:879:9 • unused_label
+  error • Expected to find ';' • lib/cestimate.dart:908:9 • expected_token
+  error • Expected an identifier • lib/cestimate.dart:908:10 • missing_identifier
+  error • Expected to find ';' • lib/cestimate.dart:908:10 • expected_token
+  error • Unexpected text ';'. Try removing the text • lib/cestimate.dart:908:10 • unexpected_token
+  error • Expected an identifier • lib/cestimate.dart:909:7 • missing_identifier
+  error • Expected to find ';' • lib/cestimate.dart:909:7 • expected_token
+  error • Unexpected text ';'. Try removing the text • lib/cestimate.dart:909:7 • unexpected_token
+  error • Expected an identifier • lib/cestimate.dart:909:8 • missing_identifier
+  error • Expected to find ';' • lib/cestimate.dart:909:8 • expected_token
+  error • Unexpected text ';'. Try removing the text • lib/cestimate.dart:909:8 • unexpected_token
+  error • Expected an identifier • lib/cestimate.dart:910:5 • missing_identifier
+  error • Unexpected text ';'. Try removing the text • lib/cestimate.dart:910:5 • unexpected_token
+   info • Unnecessary empty statement. Try removing the empty statement or restructuring the code • lib/cestimate.dart:910:6 • empty_statements
+warning • The declaration '_flowers' isn't referenced. Try removing the declaration of '_flowers' • lib/cfile.dart:234:7 • unused_element
+warning • The value of the local variable 'nice' isn't used. Try removing the variable or using it • lib/cfile.dart:353:9 • unused_local_variable
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/clips.dart:6:1 • deprecated_member_use
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart'. Try removing the import directive • lib/data.dart:3:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/editor.dart:2:1 • deprecated_member_use
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart'. Try removing the import directive • lib/editor.dart:11:8 • unnecessary_import
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes. Try adding 'const' before the literal • lib/editor.dart:428:18 • prefer_const_literals_to_create_immutables
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/editor.dart:676:11 • deprecated_member_use
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/editor.dart:782:19 • deprecated_member_use
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/editor.dart:1013:11 • deprecated_member_use
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/editor.dart:1176:11 • deprecated_member_use
+   info • The type parameter 'T' shadows a type parameter from the enclosing mixin. Try renaming one of the type parameters • lib/editor.dart:2164:19 • avoid_shadowing_type_parameters
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart'. Try removing the import directive • lib/face.dart:3:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/face.dart:7:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/join.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/livemap.dart:8:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/lock.dart:3:1 • deprecated_member_use
+warning • Unused import: 'data.dart'. Try removing the import directive • lib/lock.dart:8:8 • unused_import
+   info • The parameter name 's' doesn't match the name 'state' in the overridden method. Try changing the name to 'state' • lib/lock.dart:60:53 • avoid_renaming_method_parameters
+   info • Unnecessary use of string interpolation. Try replacing the string literal with the variable name • lib/lock.dart:105:75 • unnecessary_string_interpolations
+   info • Unnecessary use of string interpolation. Try replacing the string literal with the variable name • lib/lock.dart:162:45 • unnecessary_string_interpolations
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/login.dart:2:1 • deprecated_member_use
+warning • Unused import: 'package:shared_preferences/shared_preferences.dart'. Try removing the import directive • lib/login.dart:5:8 • unused_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/main.dart:5:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/mic.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/newbill.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/pc.dart:4:1 • deprecated_member_use
+   info • The imported package 'vector_math' isn't a dependency of the importing package. Try adding a dependency for 'vector_math' in the 'pubspec.yaml' file • lib/pdfbill.dart:8:8 • depend_on_referenced_packages
+   info • 'x' is deprecated and shouldn't be used. Use left instead. Try replacing the use of the deprecated member with the replacement • lib/pdfbill.dart:135:31 • deprecated_member_use
+   info • 'y' is deprecated and shouldn't be used. Use bottom instead. Try replacing the use of the deprecated member with the replacement • lib/pdfbill.dart:136:31 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/piper.dart:7:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/printing.dart:3:1 • deprecated_member_use
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart'. Try removing the import directive • lib/screens.dart:5:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens.dart:9:1 • deprecated_member_use
+warning • Unused import: 'voicecall.dart'. Try removing the import directive • lib/screens.dart:27:8 • unused_import
+warning • The value of the local variable 'mx' isn't used. Try removing the variable or using it • lib/screens.dart:93:11 • unused_local_variable
+warning • The value of the local variable 'urgent' isn't used. Try removing the variable or using it • lib/screens.dart:99:11 • unused_local_variable
+warning • The declaration '_greet' isn't referenced. Try removing the declaration of '_greet' • lib/screens.dart:329:10 • unused_element
+warning • The declaration '_todayLong' isn't referenced. Try removing the declaration of '_todayLong' • lib/screens.dart:334:10 • unused_element
+warning • The declaration '_leg' isn't referenced. Try removing the declaration of '_leg' • lib/screens.dart:339:10 • unused_element
+warning • The declaration '_DateStrip' isn't referenced. Try removing the declaration of '_DateStrip' • lib/screens.dart:349:7 • unused_element
+warning • The declaration '_Action' isn't referenced. Try removing the declaration of '_Action' • lib/screens.dart:393:7 • unused_element
+warning • A value for optional parameter 'primary' isn't ever given. Try removing the unused parameter • lib/screens.dart:399:44 • unused_element_parameter
+warning • A value for optional parameter 'badge' isn't ever given. Try removing the unused parameter • lib/screens.dart:399:66 • unused_element_parameter
+warning • The declaration '_NewBillCard' isn't referenced. Try removing the declaration of '_NewBillCard' • lib/screens.dart:448:7 • unused_element
+warning • The declaration '_TodayDeliveries' isn't referenced. Try removing the declaration of '_TodayDeliveries' • lib/screens.dart:495:7 • unused_element
+warning • The declaration '_ShopTitle' isn't referenced. Try removing the declaration of '_ShopTitle' • lib/screens.dart:1960:7 • unused_element
+warning • A value for optional parameter 'size' isn't ever given. Try removing the unused parameter • lib/screens.dart:1962:26 • unused_element_parameter
+warning • The declaration '_MonthGlance' isn't referenced. Try removing the declaration of '_MonthGlance' • lib/screens.dart:2023:7 • unused_element
+warning • The declaration 'pill' isn't referenced. Try removing the declaration of 'pill' • lib/screens.dart:2163:32 • unused_element
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/sheets.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/staff.dart:6:1 • deprecated_member_use
+warning • Unused import: 'main.dart'. Try removing the import directive • lib/staff.dart:15:8 • unused_import
+warning • Returning a 'Future' without 'await' inside a try block. Try adding an 'await' • lib/staff.dart:629:9 • unawaited_return_in_try_block
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/trip.dart:5:1 • deprecated_member_use
+warning • Unused import: 'package:animations/animations.dart'. Try removing the import directive • lib/ui.dart:4:8 • unused_import
+   info • The import of 'package:flutter/physics.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive • lib/ui.dart:5:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/ui.dart:8:1 • deprecated_member_use
+warning • Dead code. Try removing the code, or fixing the code before it so that it can be reached • lib/ui.dart:724:15 • dead_code
+warning • Dead code. Try removing the code, or fixing the code before it so that it can be reached • lib/ui.dart:724:36 • dead_code
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/update.dart:6:1 • deprecated_member_use
+   info • The parameter name 's' doesn't match the name 'state' in the overridden method. Try changing the name to 'state' • lib/update.dart:46:53 • avoid_renaming_method_parameters
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/voicecall.dart:3:1 • deprecated_member_use
+warning • Unused import: 'dart:math'. Try removing the import directive • lib/welcome.dart:2:8 • unused_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/welcome.dart:3:1 • deprecated_member_use
+warning • The declaration '_ring' isn't referenced. Try removing the declaration of '_ring' • lib/welcome.dart:409:10 • unused_element
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart'. Try removing the import directive • lib/workers.dart:3:8 • unnecessary_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/workers.dart:4:1 • deprecated_member_use
+   info • 'translate' is deprecated and shouldn't be used. Use translateByVector3, translateByVector4, or translateByDouble instead. Try replacing the use of the deprecated member with the replacement • lib/workers.dart:361:36 • deprecated_member_use
+   info • 'translate' is deprecated and shouldn't be used. Use translateByVector3, translateByVector4, or translateByDouble instead. Try replacing the use of the deprecated member with the replacement • lib/workers.dart:375:9 • deprecated_member_use
+   info • 'scale' is deprecated and shouldn't be used. Use scaleByVector3, scaleByVector4, or scaleByDouble instead. Try replacing the use of the deprecated member with the replacement • lib/workers.dart:376:9 • deprecated_member_use
+
+102 issues found. (ran in 12.2s)
