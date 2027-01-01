@@ -1,10 +1,11 @@
 {
- "build": 530,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-530/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-530/Maniraj.apk",
+ "build": 535,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-535/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-535/Maniraj.apk",
  "news": [
-  "C Bill: Vendor 3 removed, dates in the old order",
-  "Categories: Town Planning (G1), Revenue (A1), Sanitary (F1), Administration (C1), Engineering (E1)"
+  "ROC: number, then year to choose, then /G1 (Town Planning)",
+  "Ward: single ward or From - To wards",
+  "Vendor 1 and 2 dates always after the quotation notice, within 3 days"
  ],
  "ver": "1.0"
 }
