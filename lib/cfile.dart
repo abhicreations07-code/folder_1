@@ -422,20 +422,31 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       child: pw.SizedBox(width: 190, child: pw.Column(children: [await te(['కమీషనరు'], 190, mid: true, just: false, height: 1.5), await te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.5)])));
 
   // how the value of the bill is made up
-  const billH = 46.0;
+  final billH = gst > 0 ? 86.0 : 44.0; // the amount lines on page 2
+  // the amounts of the bill as lines in the matter, no box: name on the left, amount in one column
   Future<pw.Widget> bill() async {
-    const w = [96.0, 88.0, 88.0, 88.0, _w - 360];
-    final side = pw.BorderSide(width: .5, color: _dark);
-    pw.Widget cell(pw.Widget x) => pw.Container(height: billH / 2, alignment: pw.Alignment.center, child: x);
-    pw.Widget n(double x) => pw.Text(x > 0 ? _rs(x) : '', style: pw.TextStyle(font: _b, fontSize: 10.6, color: _ink));
-    final names = ['బిల్లు విలువ', 'SGST ${cHalf(gst)}%', 'CGST ${cHalf(gst)}%', 'GST ${pct('$gst')}%', 'మొత్తం బిల్లు విలువ'];
-    return pw.Table(
-      columnWidths: {for (var i = 0; i < 5; i++) i: pw.FixedColumnWidth(w[i])},
-      border: pw.TableBorder(left: side, top: side, right: side, bottom: side, horizontalInside: side, verticalInside: side),
-      children: [
-        pw.TableRow(children: [for (var i = 0; i < 5; i++) cell(await te([names[i]], w[i] - 6, size: 11, just: false, mid: true, count: false, height: 1.4))]),
-        pw.TableRow(children: [for (final x in [estSub(e), sg, cg, estGst(e), estTotal(e)]) cell(n(x))]),
-      ],
+    final l = <(String, double)>[
+      ('బిల్లు విలువ', estSub(e)),
+      if (gst > 0) ('SGST ${cHalf(gst)}%', sg),
+      if (gst > 0) ('CGST ${cHalf(gst)}%', cg),
+      ('మొత్తం బిల్లు విలువ', estTotal(e)),
+    ];
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(left: 36),
+      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        for (final (k, x) in l)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 2),
+            child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+              pw.SizedBox(width: 170, child: await te([k], 166, size: 12.5, count: false, height: 1.4)),
+              pw.Text(':  ', style: pw.TextStyle(font: _b, fontSize: 11.5, color: _ink)),
+              pw.SizedBox(
+                width: 110,
+                child: pw.Text(x > 0 ? _rs(x) : '', textAlign: pw.TextAlign.right, style: pw.TextStyle(font: _b, fontSize: 11.5, color: _ink)),
+              ),
+            ]),
+          ),
+      ]),
     );
   }
 
