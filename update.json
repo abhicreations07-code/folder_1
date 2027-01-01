@@ -1,1 +1,11 @@
-{"build": 524, "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-524/Maniraj.apk", "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-524/Maniraj.apk", "news": ["C Bill: note file and quotation notice dates on separate lines", "No English help lines under the boxes"], "ver": "1.0"}
+{
+ "build": 525,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-525/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-525/Maniraj.apk",
+ "news": [
+  "C Bill: 3 quotations with L1, Comparative Statement, Completion Certificate",
+  "Dates skip Sundays, 2nd Saturdays and AP holidays",
+  "Work photos in All papers PDF; GSTIN, PAN, bank on Form 72"
+ ],
+ "ver": "1.0"
+}
