@@ -880,13 +880,13 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
   final line = PdfColor.fromHex('#C9D2DE'), head = PdfColor.fromHex('#1F4E9E'), zebra = PdfColor.fromHex('#F4F7FC');
   String amt(double v) => v == 0 ? '' : _rs(v).replaceAll('₹', '').trim();
   pw.Widget c(String t, {pw.TextAlign a = pw.TextAlign.left, pw.TextStyle? st}) =>
-      pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5), child: pw.Text(t, textAlign: a, style: st ?? _t(8.8)));
+      pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5), child: pw.Text(t, textAlign: a, style: st ?? _t(9.6, f: _F.m)));
   pw.Widget kv(String k, String v) => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 3),
         child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.SizedBox(width: 92, child: pw.Text(k, style: _t(9, c: _g5))),
-          pw.Text(':  ', style: _t(9, c: _g5)),
-          pw.Expanded(child: pw.Text(v, style: _t(9.4, f: _F.s))),
+          pw.SizedBox(width: 92, child: pw.Text(k, style: _t(9.6, f: _F.m, c: _ink))),
+          pw.Text(':  ', style: _t(9.6, f: _F.m, c: _ink)),
+          pw.Expanded(child: pw.Text(v, style: _t(10, f: _F.b))),
         ]),
       );
   final doc = pw.Document(title: 'Maniraj account statement $from to $to', author: 'Maniraj Flex Printing');
@@ -898,8 +898,8 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
     footer: (ctx) => pw.Container(
       margin: const pw.EdgeInsets.only(top: 8),
       child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        pw.Text('This is a computer generated statement from the Maniraj app.', style: _t(7.8, c: _g5)),
-        pw.Text('Page ${ctx.pageNumber} of ${ctx.pagesCount}', style: _t(7.8, c: _g5)),
+        pw.Text('This is a computer generated statement from the Maniraj app.', style: _t(8.4, f: _F.m, c: _ink)),
+        pw.Text('Page ${ctx.pageNumber} of ${ctx.pagesCount}', style: _t(8.4, f: _F.m, c: _ink)),
       ]),
     ),
     build: (_) => [
@@ -907,7 +907,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.Text('MANIRAJ FLEX PRINTING', style: _t(17, f: _F.x, c: _brand)),
-            pw.Text(shop.addr, style: _t(8.6, c: _g5)),
+            pw.Text(shop.addr, style: _t(9.4, f: _F.m, c: _ink)),
           ]),
         ),
         pw.Text('ACCOUNT STATEMENT', style: _t(13, f: _F.x, c: head, ls: .8)),
@@ -938,7 +938,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
         children: [
           pw.TableRow(decoration: pw.BoxDecoration(color: zebra), children: [
             for (final h in ['Opening balance', 'Total debits (bills)', 'Total credits (received)', 'Closing balance (due)'])
-              c(h, a: pw.TextAlign.center, st: _t(8.4, c: _g5)),
+              c(h, a: pw.TextAlign.center, st: _t(9, f: _F.s, c: _ink)),
           ]),
           pw.TableRow(children: [
             for (final v in [0.0, dr, cr, dr - cr]) c(_rs(v), a: pw.TextAlign.center, st: _t(10.5, f: _F.b, c: _ink)),
@@ -964,7 +964,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
               ('Txn Date', pw.TextAlign.left), ('Description', pw.TextAlign.left), ('Bill No', pw.TextAlign.center), //
               ('Debit', pw.TextAlign.right), ('Credit', pw.TextAlign.right), ('Balance', pw.TextAlign.right),
             ])
-              c(h, a: a, st: _t(8.6, f: _F.b, c: PdfColors.white)),
+              c(h, a: a, st: _t(9.4, f: _F.b, c: PdfColors.white)),
           ]),
           for (final r in rows)
             () {
@@ -972,25 +972,25 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
               i++;
               return pw.TableRow(decoration: i.isEven ? pw.BoxDecoration(color: zebra) : null, children: [
                 c(fmtD(r.$1)),
-                c(r.$2, st: _t(8.6)),
+                c(r.$2, st: _t(9.4, f: _F.m)),
                 c(r.$3, a: pw.TextAlign.center),
                 c(amt(r.$4), a: pw.TextAlign.right),
                 c(amt(r.$5), a: pw.TextAlign.right),
-                c(_rs(bal).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(8.8, f: _F.s)),
+                c(_rs(bal).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(9.6, f: _F.b)),
               ]);
             }(),
           pw.TableRow(decoration: pw.BoxDecoration(color: zebra), children: [
             c(''),
-            c('Total', st: _t(9.2, f: _F.b)),
+            c('Total', st: _t(10, f: _F.b)),
             c(''),
-            c(amt(dr), a: pw.TextAlign.right, st: _t(9.2, f: _F.b)),
-            c(amt(cr), a: pw.TextAlign.right, st: _t(9.2, f: _F.b)),
-            c(_rs(dr - cr).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(9.2, f: _F.b)),
+            c(amt(dr), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
+            c(amt(cr), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
+            c(_rs(dr - cr).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
           ]),
         ],
       ),
       pw.SizedBox(height: 8),
-      pw.Text('Balance = bill amounts (debit) less money received (credit). All amounts in Rupees.', style: _t(8, c: _g5)),
+      pw.Text('Balance = bill amounts (debit) less money received (credit). All amounts in Rupees.', style: _t(8.8, f: _F.m, c: _ink)),
     ],
   ));
   return doc.save();
