@@ -583,6 +583,10 @@ class _EstimatePageState extends State<EstimatePage> {
             ],
             _add('Add suchika', sk),
             const SizedBox(height: 12),
+            // page 1: "పురపాలక సంఘ ___ నిధుల నుండి ఖర్చు చేయుటకు"
+            _drop('Fund (నిధులు)', '${e['fund'] ?? ''}'.isEmpty ? 'సాధారణ' : '${e['fund']}', const ['సాధారణ', 'ప్రత్యేక', '15వ ఆర్థిక సంఘ'], (x) => e['fund'] = x,
+                names: const ['Municipal general funds (సాధారణ)', 'Municipal special funds (ప్రత్యేక)', '15th Finance Commission funds']),
+            const SizedBox(height: 12),
             // on the paper its suchika 2 is the commissioner's word of this day
             _date('Note file date (సమర్పితము, page 1)', 'nfd'),
             const SizedBox(height: 12),

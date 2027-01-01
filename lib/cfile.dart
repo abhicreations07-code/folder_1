@@ -223,7 +223,7 @@ const _teSize = 13.0, _teHeight = 1.5;
 
 /// One paragraph in Telugu, drawn by the phone, both edges straight.
 Future<pw.Widget> _te(List<Object> parts, double width,
-    {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool dry = false}) async {
+    {double size = _teSize, double first = 0, bool just = false, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool dry = false}) async {
   const k = 4.5;
   final ink = ui.Color((c ?? _ink).toInt());
   ui.TextStyle st(bool bold) => ui.TextStyle(
@@ -371,7 +371,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
   // between the parts are opened. The lines stand equally close on all four pages
   var dry = true, text = 0.0, gaps = 0.0, lineBy = 1.0, gapBy = 1.0;
   Future<pw.Widget> te(List<Object> parts, double width,
-      {double size = _teSize, double first = 0, bool just = true, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool count = true}) async {
+      {double size = _teSize, double first = 0, bool just = false, bool mid = false, bool head = false, bool under = false, bool bold = false, PdfColor? c, double height = _teHeight, bool count = true}) async {
     final x = await _te(parts, width, size: size, first: first, just: just, mid: mid, head: head, under: under, bold: bold, c: c, height: height * lineBy, dry: dry);
     if (dry && count) text += (x as pw.SizedBox).height!;
     return x;
