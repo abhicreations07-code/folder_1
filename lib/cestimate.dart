@@ -63,7 +63,7 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final (k, d) in [
       ('name', ''), ('gst', '5'), ('note', ''), //
       ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', _sign('${e['sec']}')), ('s2', 'Commissioner'),
-      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72', 'wt']) (k, ''),
+      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'f3', 'f3a', 'bn', 'who', 'c72', 'wt', 'pan', 'cert']) (k, ''),
       ('it', '1'), ('f1', cFirm),
     ])
       k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k)) ? d : '${e[k]}')
@@ -152,7 +152,21 @@ class _EstimatePageState extends State<EstimatePage> {
       borderRadius: BorderRadius.circular(12),
       onTap: () async {
         FocusScope.of(context).unfocus();
-        final x = await showDatePicker(context: context, initialDate: v.isEmpty ? DateTime.now() : parseYmd(v), firstDate: DateTime(2015), lastDate: DateTime(2040));
+        // the office's papers only on working days: Sundays, second Saturdays and AP holidays are greyed out
+        final paper = k != 'from' && k != 'to';
+        var start = v.isEmpty ? DateTime.now() : parseYmd(v);
+        if (paper) {
+          while (apOff(start)) {
+            start = start.add(const Duration(days: 1));
+          }
+        }
+        final x = await showDatePicker(
+            context: context,
+            initialDate: start,
+            firstDate: DateTime(2015),
+            lastDate: DateTime(2040),
+            selectableDayPredicate: paper ? (d) => !apOff(d) : null,
+            helpText: paper ? 'Holidays are greyed out' : null);
         if (x != null && mounted) {
           setState(() {
             e[k] = ymd(x);
@@ -160,13 +174,16 @@ class _EstimatePageState extends State<EstimatePage> {
             // as in the office's papers: the work starts on this day, the papers come before it,
             // each on a working day (no Sunday, second Saturday or AP general holiday)
             if (k == 'from') {
-              final wd = _workBefore(x), od = _workBefore(wd), ld = _workBefore(od), qd = _workBefore(ld), nf = _workBefore(qd);
+              // about a week before the work, one working day after another (the audit wants them in order):
+              // note file, quotation notice, the three quotations, the commissioner's approval, the work order
+              final wd = _workBefore(x), od = _workBefore(wd), q3 = _workBefore(od), q2 = _workBefore(q3), q1 = _workBefore(q2), nd = _workBefore(q1), nf = _workBefore(nd);
               e['nfd'] = ymd(nf); // note file (సూచిక 2)
-              e['nd'] = ymd(nf); // quotation notice
-              e['qd'] = ymd(qd); // vendor 1 quotation
-              e['f2d'] = ymd(ld); // vendor 2 quotation
-              e['ld'] = ymd(ld); // last date for quotations (page 3)
-              e['od'] = ymd(od); // quotations taken up (page 2)
+              e['nd'] = ymd(nd); // quotation notice
+              e['qd'] = ymd(q1); // vendor 1 quotation
+              e['f2d'] = ymd(q2); // vendor 2 quotation
+              e['f3d'] = ymd(q3); // vendor 3 quotation
+              e['ld'] = ymd(q3); // last date for quotations
+              e['od'] = ymd(od); // quotations taken up, lowest approved (page 2)
               e['wd'] = ymd(wd); // work order
             }
             // our bill and the C Bill come on the working day after the work ends
@@ -177,11 +194,13 @@ class _EstimatePageState extends State<EstimatePage> {
             }
             if (k == 'd') e['dAuto'] = '';
             if (k == 'nfd' || k == 'nd') {
-              // the vendors' quotations come one working day after another from the quotation notice
-              final qd = _workAfter(x), ld = _workAfter(qd), od = _workAfter(ld), wd = _workAfter(od);
-              if (k == 'nfd') e['nd'] = ymd(x);
+              // the notice the next working day; the quotations one working day after another from it
+              final nd = k == 'nfd' ? _workAfter(x) : x;
+              final qd = _workAfter(nd), q2 = _workAfter(qd), ld = _workAfter(q2), od = _workAfter(ld), wd = _workAfter(od);
+              if (k == 'nfd') e['nd'] = ymd(nd);
               e['qd'] = ymd(qd);
-              e['f2d'] = ymd(ld);
+              e['f2d'] = ymd(q2);
+              e['f3d'] = ymd(ld);
               e['ld'] = ymd(ld);
               e['od'] = ymd(od);
               e['wd'] = ymd(wd);
@@ -258,6 +277,24 @@ class _EstimatePageState extends State<EstimatePage> {
   String _nice(String k) => '${e[k] ?? ''}'.isEmpty ? 'date not set' : nice('${e[k]}');
 
   /// One paper of the office file: it opens when touched; what is typed here fills that paper.
+  Future<void> _addPhoto(ImageSource from) async {
+    try {
+      final x = await ImagePicker().pickImage(source: from, maxWidth: 1600, imageQuality: 85);
+      if (x == null) return;
+      final d = Directory('${(await getApplicationDocumentsDirectory()).path}/cbill_photos');
+      await d.create(recursive: true);
+      final f = File('${d.path}/${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await f.writeAsBytes(await x.readAsBytes());
+      if (!mounted) return;
+      setState(() {
+        e['photos'] = [...cPhotos(e), f.path].join('\n');
+        dirty = true;
+      });
+    } catch (_) {
+      if (mounted) toast(context, 'Could not add the photo');
+    }
+  }
+
   Widget _paper(String k, String name, int pdf, List<String> sub, List<Widget> l) => _more(k, name, '', [
         ...l,
         Align(
@@ -515,8 +552,9 @@ class _EstimatePageState extends State<EstimatePage> {
               ('Quotation notice', 'nd'),
               ('Vendor 1 quotation', 'qd'),
               ('Vendor 2 quotation', 'f2d'),
+              ('Vendor 3 quotation', 'f3d'),
               ('Last date for quotations', 'ld'),
-              ('Quotations received', 'od'),
+              ('Quotations received · L1 approved', 'od'),
               ('Work order', 'wd'),
               ('Work', 'from'),
               ('Our bill / C Bill date', 'd'),
@@ -630,19 +668,20 @@ class _EstimatePageState extends State<EstimatePage> {
             const SizedBox(height: 12),
             _date('Last date for quotations', 'ld'),
                     ]),
-          _paper('p2', '3 · Quotations (Vendor 1, Vendor 2)', 2, [_nice('od'), '${_c['f1']!.text.trim().isEmpty ? 'Vendor 1' : _c['f1']!.text.trim().split('\n').first}'], [
+          _paper('p2', '3 · Quotations (3 vendors)', 2, [_nice('od'), '${_c['f1']!.text.trim().isEmpty ? 'Vendor 1' : _c['f1']!.text.trim().split('\n').first}'], [
             _date('Quotations received date (page 2)', 'od'),
-            for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
+            for (final (i, d) in [(1, 'qd'), (2, 'f2d'), (3, 'f3d')])
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Vendor $i', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+              Text(i == 1 ? 'Vendor 1 (our shop)' : 'Vendor $i', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
               const SizedBox(height: 10),
               _f(_c['f$i']!, 'Vendor name $i', lines: 2),
               const SizedBox(height: 12),
               _two(_f(_c['f${i}a']!, 'Value (₹)', num: true, hint: i == 1 ? inrC(cBase(v)) : null), _date('Quotation date', d)),
-              if (i == 2 && cNotLowest(v))
+              if (i == 3 && cNotLowest(v))
                 const Padding(
                     padding: EdgeInsets.only(top: 10),
-                    child: Text('Vendor 2 is not higher than vendor 1, but page 2 says vendor 1 is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red))),
+                    child: Text('Another vendor is not higher than ours, but page 2 says ours is the lowest (L1).', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red))),
+              const SizedBox(height: 14),
             ]),
           ]),
           _paper('p4', '4 · Work order (పని ఉత్తర్వులు)', 2, [_nice('wd'), 'to and copies'], [
@@ -687,6 +726,45 @@ class _EstimatePageState extends State<EstimatePage> {
             _f(_c['who']!, 'Payable to', words: true, lines: 2),
             const SizedBox(height: 12),
             _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
+          ]),
+          _paper('p7', '6 · Work photos & certificate', 6, const [], [
+            const Text('Before / after photos (last pages of All papers)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final p in cPhotos(e))
+                Stack(children: [
+                  ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: kIsWeb ? const SizedBox(width: 96, height: 96) : Image.file(File(p), width: 96, height: 96, fit: BoxFit.cover)),
+                  Positioned(
+                    right: 2,
+                    top: 2,
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        e['photos'] = cPhotos(e).where((x) => x != p).join('\n');
+                        dirty = true;
+                      }),
+                      child: Container(
+                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                          padding: const EdgeInsets.all(3),
+                          child: const Icon(Icons.close_rounded, size: 17, color: C.red)),
+                    ),
+                  ),
+                ]),
+              for (final (icon, from) in [(Icons.photo_camera_outlined, ImageSource.camera), (Icons.photo_library_outlined, ImageSource.gallery)])
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _addPhoto(from),
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCBD3E0), width: 1.2)),
+                    child: Icon(icon, size: 28, color: C.nv),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 16),
+            _f(_c['cert']!, 'Completion certificate words', hint: 'Empty: made by itself', words: true, lines: 5),
           ]),
           _box([
             _drop('Work status', '${e['ws'] ?? 'Pending'}', const ['Pending', 'Completed'], (x) => e['ws'] = x),
@@ -803,6 +881,8 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
         2 => buildNotePdf(e, style: 2),
         3 => buildOfficeBillPdf(e),
         4 => buildAllPapersPdf(e),
+        5 => buildComparePdf(e),
+        6 => buildCertPdf(e),
         _ => buildEstimatePdf(e, style: 2),
       };
 
@@ -820,13 +900,13 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   @override
   String _fileOf(String kind) {
     final n = '${e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers', 'Comparative', 'Certificate'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]); // every page as its own photo
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers', 'Comparative', 'Certificate'][paper]); // every page as its own photo
       return null;
     }
     return '';
@@ -848,7 +928,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                 style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF163A9E), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () async {
                   if (widget.look) return Navigator.pop(context);
-                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1', 'p5', 'p1'][paper])));
+                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1', 'p5', 'p1', 'p2', 'p7'][paper])));
                   if (!context.mounted) return;
                   if (x == 'gone') return Navigator.pop(context);
                   final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
@@ -866,7 +946,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           ],
         ),
         body: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'], paper, _turn)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _PaperTabs(paper, _turn)),
           Expanded(
             child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
@@ -876,7 +956,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                     for (var i = 0; i < pages!.length; i++)
                       GestureDetector(
                         onTap: () => Navigator.push(
-                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'][paper]))),
+                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, _paperNames[paper]))),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: const BoxDecoration(
@@ -1084,6 +1164,8 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
         2 => buildNotePdf(widget.e, style: 2),
         3 => buildOfficeBillPdf(widget.e),
         4 => buildAllPapersPdf(widget.e),
+        5 => buildComparePdf(widget.e),
+        6 => buildCertPdf(widget.e),
         _ => buildEstimatePdf(widget.e, style: 2),
       };
       final l = <Uint8List>[];
@@ -1102,19 +1184,21 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
         2 => buildNotePdf(widget.e, style: 2),
         3 => buildOfficeBillPdf(widget.e),
         4 => buildAllPapersPdf(widget.e),
+        5 => buildComparePdf(widget.e),
+        6 => buildCertPdf(widget.e),
         _ => buildEstimatePdf(widget.e, style: 2),
       };
 
   @override
   String _fileOf(String kind) {
     final n = '${widget.e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers', 'Comparative', 'Certificate'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]);
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers', 'Comparative', 'Certificate'][paper]);
       return null;
     }
     return '';
@@ -1134,7 +1218,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
   Widget build(BuildContext context) => Container(
         color: const Color(0xFFE6ECF6),
         child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'], paper, _turn)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _PaperTabs(paper, _turn)),
           Expanded(
             child: bad
                 ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
@@ -1144,7 +1228,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
                         for (var i = 0; i < pages!.length; i++)
                           GestureDetector(
                             onTap: () => Navigator.push(context,
-                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'][paper]))),
+                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, _paperNames[paper]))),
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 12),
                               decoration: const BoxDecoration(
@@ -1238,10 +1322,68 @@ Future<Uint8List> buildOfficeBillPdf(Map e) {
 }
 
 
+const _paperNames = ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All', 'Compare', 'Certificate'];
+
+/// The papers in the order of the file; scrolls sideways when the phone is narrow.
+class _PaperTabs extends StatelessWidget {
+  static const order = [2, 5, 0, 6, 3, 1, 4]; // note, comparative, estimate, certificate, our bill, C Bill, all
+  final int at;
+  final ValueChanged<int> on;
+  const _PaperTabs(this.at, this.on);
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final i in order)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => on(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 42,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                      color: i == at ? const Color(0xFFEDF3FF) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: i == at ? const Color(0xFF7FA3EE) : const Color(0xFFE3E7EE), width: 1.4)),
+                  child: Text(_paperNames[i], style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.ink)),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// The work photos kept with the bill (before / after).
+List<String> cPhotos(Map e) => [for (final x in '${e['photos'] ?? ''}'.split('\n')) if (x.trim().isNotEmpty) x.trim()];
+
+Future<List<Uint8List>> _photoBytes(Map e) async {
+  final l = <Uint8List>[];
+  if (kIsWeb) return l;
+  for (final p in cPhotos(e)) {
+    try {
+      final f = File(p);
+      if (await f.exists()) l.add(await f.readAsBytes());
+    } catch (_) {}
+  }
+  return l;
+}
+
 /// Every paper of the work in one PDF, in the order the file goes: the Telugu note pages,
-/// the estimate, our bill and the C Bill (Form 72).
+/// the comparative statement, the estimate, the completion certificate, our bill, the C Bill (Form 72) and the photos.
 Future<Uint8List> buildAllPapersPdf(Map e) async {
-  final parts = [await buildNotePdf(e, style: 2), await buildEstimatePdf(e, style: 2), await buildOfficeBillPdf(e), await buildCBillPdf(e, style: 2)];
+  final photos = await _photoBytes(e);
+  final parts = [
+    await buildNotePdf(e, style: 2),
+    await buildComparePdf(e),
+    await buildEstimatePdf(e, style: 2),
+    await buildCertPdf(e),
+    await buildOfficeBillPdf(e),
+    await buildCBillPdf(e, style: 2),
+    if (photos.isNotEmpty) await buildPhotosPdf(e, photos),
+  ];
   final doc = pdfw.Document(title: 'C Bill papers');
   for (final one in parts) {
     await for (final p in Printing.raster(one, dpi: 200)) {

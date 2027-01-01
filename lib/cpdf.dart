@@ -369,3 +369,158 @@ Future<Uint8List> _second(Map e) async {
   ));
   return doc.save();
 }
+
+// ---------- the comparative statement and the completion certificate (English, black on white) ----------
+
+String _firmEn(String s) => s.trim().isEmpty ? '' : s.trim() == cFirm ? 'M/s Maniraj Flex Printing, Kavali' : s.trim();
+String _dmy(String ymdS) {
+  if (ymdS.isEmpty) return '';
+  final d = DateTime.tryParse(ymdS);
+  return d == null ? ymdS : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+}
+
+Future<pw.Widget> _plainHead(Map e, String title) async {
+  final town = '${e['town'] ?? ''}'.trim().isEmpty ? 'KAVALI MUNICIPALITY' : '${e['town']}'.trim();
+  return pw.Column(children: [
+    pw.Text(town.toUpperCase(), style: pw.TextStyle(font: _x, fontSize: 15, color: _dark)),
+    pw.SizedBox(height: 4),
+    pw.Text(title, style: pw.TextStyle(font: _b, fontSize: 12.5, color: _dark, letterSpacing: .6)),
+    pw.SizedBox(height: 10),
+    pw.Container(height: .8, color: _dark),
+    pw.SizedBox(height: 12),
+  ]);
+}
+
+Future<pw.Widget> _kv(String k, String v) async => pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 5),
+      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.SizedBox(width: 150, child: pw.Text(k, style: pw.TextStyle(font: _r, fontSize: 10.6, color: _ink))),
+        pw.Text(':  ', style: pw.TextStyle(font: _r, fontSize: 10.6, color: _ink)),
+        pw.Expanded(child: await _txt(v.isEmpty ? '-' : v, _w - 160, size: 10.6, bold: true)),
+      ]),
+    );
+
+Future<List<pw.Widget>> _signs(Map e) async => [
+      for (final s in ['${e['s1'] ?? ''}'.trim().isEmpty ? 'Town Planning Officer' : '${e['s1']}', '${e['s2'] ?? ''}'.trim().isEmpty ? 'Commissioner' : '${e['s2']}'])
+        pw.SizedBox(
+          width: 190,
+          child: pw.Column(children: [
+            await _txt(s, 190, size: 10.6, bold: true, mid: true),
+            pw.SizedBox(height: 2),
+            await _txt('${e['town'] ?? ''}'.trim().isEmpty ? 'Kavali Municipality' : '${e['town']}', 190, size: 10, mid: true),
+          ]),
+        ),
+    ];
+
+/// Three quotations side by side; the lowest is L1 and is recommended.
+Future<Uint8List> buildComparePdf(Map e) async {
+  await _fonts();
+  String v(String k) => '${e[k] ?? ''}'.trim();
+  final base = '${e['wg'] ?? '1'}' == '1' ? estTotal(e) : estSub(e);
+  final firms = <(String, String, double)>[
+    (_firmEn(v('f1').isEmpty ? cFirm : v('f1')), v('qd'), numOf(v('f1a')) > 0 ? numOf(v('f1a')) : base),
+    if (v('f2').isNotEmpty || numOf(v('f2a')) > 0) (v('f2'), v('f2d'), numOf(v('f2a'))),
+    if (v('f3').isNotEmpty || numOf(v('f3a')) > 0) (v('f3'), v('f3d'), numOf(v('f3a'))),
+  ];
+  final order = [...firms]..sort((a, b) => (a.$3 <= 0 ? double.infinity : a.$3).compareTo(b.$3 <= 0 ? double.infinity : b.$3));
+  String rank((String, String, double) f) => f.$3 <= 0 ? '-' : 'L${order.indexOf(f) + 1}';
+  final l1 = order.isEmpty ? null : order.first;
+  pw.Widget cell(pw.Widget c, {pw.Alignment a = pw.Alignment.centerLeft}) =>
+      pw.Container(padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 7), alignment: a, child: c);
+  pw.Widget t(String s, {bool b = false}) => pw.Text(s, style: pw.TextStyle(font: b ? _b : _r, fontSize: 10.4, color: _ink));
+  final rows = <pw.TableRow>[
+    pw.TableRow(decoration: const pw.BoxDecoration(color: PdfColor(.92, .92, .92)), children: [
+      cell(t('Sl.No', b: true), a: pw.Alignment.center),
+      cell(t('Name of the firm', b: true)),
+      cell(t('Date of quotation', b: true), a: pw.Alignment.center),
+      cell(t('Quoted amount (Rs.)', b: true), a: pw.Alignment.centerRight),
+      cell(t('Rank', b: true), a: pw.Alignment.center),
+    ]),
+    for (var i = 0; i < firms.length; i++)
+      pw.TableRow(children: [
+        cell(t('${i + 1}'), a: pw.Alignment.center),
+        cell(await _txt(firms[i].$1.isEmpty ? '-' : firms[i].$1, 200, size: 10.4)),
+        cell(t(_dmy(firms[i].$2)), a: pw.Alignment.center),
+        cell(t(firms[i].$3 > 0 ? _rs(firms[i].$3) : '-', b: true), a: pw.Alignment.centerRight),
+        cell(t(rank(firms[i]), b: rank(firms[i]) == 'L1'), a: pw.Alignment.center),
+      ]),
+  ];
+  final doc = pw.Document(title: 'Comparative statement');
+  final signs = await _signs(e);
+  final body = <pw.Widget>[
+    await _plainHead(e, 'COMPARATIVE STATEMENT OF QUOTATIONS'),
+    await _kv('Name of the work', v('name')),
+    await _kv('ROC No.', v('roc')),
+    await _kv('Quotation notice date', _dmy(v('nd'))),
+    await _kv('Quotations opened on', _dmy(v('od'))),
+    pw.SizedBox(height: 10),
+    pw.Table(
+      border: pw.TableBorder.all(color: _hair, width: .7),
+      columnWidths: const {0: pw.FixedColumnWidth(40), 1: pw.FlexColumnWidth(), 2: pw.FixedColumnWidth(86), 3: pw.FixedColumnWidth(104), 4: pw.FixedColumnWidth(48)},
+      children: rows,
+    ),
+    pw.SizedBox(height: 14),
+    if (l1 != null && l1.$3 > 0)
+      await _txt('${l1.$1} is the lowest (L1) at Rs. ${_rs(l1.$3)} (${words(l1.$3)} Rupees Only) and is recommended for approval.', _w, size: 10.8),
+    pw.SizedBox(height: 80),
+    pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: signs),
+  ];
+  doc.addPage(pw.Page(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.fromLTRB(62, 54, 62, 44), build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: body)));
+  return doc.save();
+}
+
+/// The officer certifies that the work was done well and is worth the amount.
+Future<Uint8List> buildCertPdf(Map e) async {
+  await _fonts();
+  String v(String k) => '${e[k] ?? ''}'.trim();
+  final us = _firmEn(v('f1').isEmpty ? cFirm : v('f1'));
+  final amt = '${e['wg'] ?? '1'}' == '1' ? estTotal(e) : estSub(e);
+  final from = _dmy(v('from')), to = _dmy(v('to'));
+  final when = to.isEmpty || to == from ? 'on $from' : 'from $from to $to';
+  final text = v('cert').isNotEmpty
+      ? v('cert')
+      : 'Certified that the work "${v('name')}" entrusted to $us vide work order ROC No. ${v('roc').isEmpty ? '-' : v('roc')} dated ${_dmy(v('wd'))} '
+          'has been completed satisfactorily $when as per the specifications. The materials supplied are of good quality and the work is worth '
+          'the amount of Rs. ${_rs(amt)} (${words(amt)} Rupees Only).';
+  final signs = await _signs(e);
+  final doc = pw.Document(title: 'Work completion certificate');
+  final body = <pw.Widget>[
+    await _plainHead(e, 'WORK COMPLETION CERTIFICATE'),
+    pw.SizedBox(height: 10),
+    await _txt(text, _w, size: 11.6),
+    pw.SizedBox(height: 16),
+    await _kv('Date of completion', to.isEmpty ? from : to),
+    pw.SizedBox(height: 90),
+    pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: signs),
+  ];
+  doc.addPage(pw.Page(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.fromLTRB(62, 54, 62, 44), build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: body)));
+  return doc.save();
+}
+
+/// The work photos, two to a page, under the name of the work.
+Future<Uint8List> buildPhotosPdf(Map e, List<Uint8List> photos) async {
+  await _fonts();
+  final doc = pw.Document(title: 'Work photos');
+  for (var i = 0; i < photos.length; i += 2) {
+    final two = photos.sublist(i, i + 2 > photos.length ? photos.length : i + 2);
+    final head = await _plainHead(e, 'PHOTOGRAPHS OF THE WORK');
+    final name = await _kv('Name of the work', '${e['name'] ?? ''}'.trim());
+    doc.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(50, 50, 50, 40),
+      build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        head,
+        name,
+        pw.SizedBox(height: 10),
+        for (final p in two)
+          pw.Expanded(
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 12),
+              child: pw.Center(child: pw.Image(pw.MemoryImage(p), fit: pw.BoxFit.contain)),
+            ),
+          ),
+      ]),
+    ));
+  }
+  return doc.save();
+}
