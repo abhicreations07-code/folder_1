@@ -258,7 +258,7 @@ class _EstimatePageState extends State<EstimatePage> {
   String _nice(String k) => '${e[k] ?? ''}'.isEmpty ? 'date not set' : nice('${e[k]}');
 
   /// One paper of the office file: it opens when touched; what is typed here fills that paper.
-  Widget _paper(String k, String name, int pdf, List<String> sub, List<Widget> l) => _more(k, name, sub.where((x) => x.isNotEmpty).join('  ·  '), [
+  Widget _paper(String k, String name, int pdf, List<String> sub, List<Widget> l) => _more(k, name, '', [
         ...l,
         Align(
           alignment: Alignment.centerRight,
@@ -553,11 +553,6 @@ class _EstimatePageState extends State<EstimatePage> {
               ),
             ]),
           ]),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 6, 4, 10),
-            child: Text('Papers — already filled. Open one only to change it.',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
-          ),
           _paper('p1', '1 · Note file (సమర్పితము)', 2, [_nice('nfd'), 'సూచికలు, estimate value'], [
             for (var i = 0; i < sk.length; i++) ...[
               Padding(
@@ -698,8 +693,6 @@ class _EstimatePageState extends State<EstimatePage> {
             const SizedBox(height: 12),
             _drop('Bill status', '${e['st']}', cStates, (x) => e['st'] = x),
             // these are for the shop only, never on the paper
-            const Padding(
-                padding: EdgeInsets.fromLTRB(2, 7, 2, 0), child: Text('Shown only in the app, not on the PDF', style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)))),
             const SizedBox(height: 12),
             _f(_c['note']!, 'Notes', words: true, lines: 3),
           ]),
