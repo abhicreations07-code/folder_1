@@ -515,9 +515,11 @@ class _EstimatePageState extends State<EstimatePage> {
           _box([
             _name('Filled by themselves'),
             for (final (l, k) in [
-              ('Note file / quotation notice', 'nfd'),
+              ('Note file', 'nfd'),
+              ('Quotation notice', 'nd'),
               ('Vendor 1 quotation', 'qd'),
-              ('Vendor 2 quotation · last date', 'ld'),
+              ('Vendor 2 quotation', 'f2d'),
+              ('Last date for quotations', 'ld'),
               ('Quotations received', 'od'),
               ('Work order', 'wd'),
               ('Work', 'from'),
