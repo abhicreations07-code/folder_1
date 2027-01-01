@@ -602,7 +602,7 @@ class _EstimatePageState extends State<EstimatePage> {
         ]),
           ),
         ]),
-        bottomNavigationBar: Builder(
+        bottomNavigationBar: tab == 1 ? null : Builder(
           builder: (c) => submitBar(
             c,
             Row(children: [
@@ -679,6 +679,28 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
       };
 
   /// The other papers of the same work.
+  @override
+  Future<Uint8List> _pdfOf(String kind) => switch (paper) {
+        1 => buildCBillPdf(widget.e, style: 2),
+        2 => buildNotePdf(widget.e, style: 2),
+        _ => buildEstimatePdf(widget.e, style: 2),
+      };
+
+  @override
+  String _fileOf(String kind) {
+    final n = '${widget.e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return '${const ['Estimate', 'C-Bill', 'Telugu'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+  }
+
+  @override
+  Future<String?> _askKind(String what) async {
+    if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]);
+      return null;
+    }
+    return '';
+  }
+
   void _turn(int i) {
     if (paper == i) return;
     setState(() {
@@ -698,7 +720,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      toast(context, 'This bill has ${pages!.length} pages. Use Download PDF.');
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]); // every page as its own photo
       return null;
     }
     return '';
@@ -714,12 +736,6 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           titleSpacing: 0,
           elevation: 0,
           actions: [
-            if (pages != null)
-              IconButton(
-                tooltip: 'Download JPG',
-                icon: const Icon(Icons.download_rounded),
-                onPressed: () => _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]),
-              ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: TextButton.icon(
@@ -942,7 +958,7 @@ class _CPaperPane extends StatefulWidget {
   State<_CPaperPane> createState() => _CPaperPaneState();
 }
 
-class _CPaperPaneState extends State<_CPaperPane> {
+class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
   static int _last = 0; // the paper shown before stays chosen
   int paper = _last;
   List<Uint8List>? pages;
@@ -987,21 +1003,6 @@ class _CPaperPaneState extends State<_CPaperPane> {
         color: const Color(0xFFE6ECF6),
         child: Column(children: [
           Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn)),
-          if (pages != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              child: SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  onPressed: () => _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]),
-                  icon: const Icon(Icons.download_rounded, size: 20),
-                  label: Text(pages!.length > 1 ? 'Download JPG (${pages!.length} pages)' : 'Download JPG',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ),
-            ),
           Expanded(
             child: bad
                 ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
@@ -1033,6 +1034,7 @@ class _CPaperPaneState extends State<_CPaperPane> {
                           ),
                       ]),
           ),
+          if (pages != null) _sendBar(),
         ]),
       );
 }
