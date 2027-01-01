@@ -19,7 +19,7 @@ Map<String, dynamic> _asEstimate(Map<String, dynamic>? old, String sec) {
     e['gst'] = '0';
   }
   e['items'] = [for (final x in estItems(e)) Map<String, dynamic>.from(x)];
-  return e;
+  return cKeepOrder(e);
 }
 
 String _money(double v) => v == v.roundToDouble() ? inrC(v) : '${inrC(v.truncateToDouble())}.${v.toStringAsFixed(2).split('.').last}';
@@ -221,6 +221,7 @@ class _EstimatePageState extends State<EstimatePage> {
         // the office's papers only on working days: Sundays, second Saturdays and AP holidays are greyed out
         final paper = k != 'from' && k != 'to';
         var start = v.isEmpty ? DateTime.now() : parseYmd(v);
+        if ((k == 'qd' || k == 'f2d') && '${e['nd'] ?? ''}'.isNotEmpty && !start.isAfter(parseYmd('${e['nd']}'))) start = parseYmd('${e['nd']}').add(const Duration(days: 1));
         if (paper) {
           while (apOff(start)) {
             start = start.add(const Duration(days: 1));
@@ -229,7 +230,7 @@ class _EstimatePageState extends State<EstimatePage> {
         final x = await showDatePicker(
             context: context,
             initialDate: start,
-            firstDate: DateTime(2015),
+            firstDate: (k == 'qd' || k == 'f2d') && '${e['nd'] ?? ''}'.isNotEmpty ? parseYmd('${e['nd']}').add(const Duration(days: 1)) : DateTime(2015),
             lastDate: DateTime(2040),
             selectableDayPredicate: paper ? (d) => !apOff(d) : null,
             helpText: paper ? 'Holidays are greyed out' : null);
@@ -267,6 +268,7 @@ class _EstimatePageState extends State<EstimatePage> {
               e['od'] = ymd(od);
               e['wd'] = ymd(wd);
             }
+            cKeepOrder(e);
           });
           if (apOff(x) && k != 'from' && k != 'to') {
             toast(context, '${nice(ymd(x))} is ${apOffName(x)} — offices are closed');
@@ -1467,6 +1469,28 @@ Future<Uint8List> buildAllPapersPdf(Map e) async {
   return doc.save();
 }
 
+
+/// The quotations always after the notice and within 3 days of it (vendor 1, then vendor 2 = last date),
+/// then the quotations taken up and the work order, each on a later working day.
+Map<String, dynamic> cKeepOrder(Map<String, dynamic> e) {
+  DateTime? d(String k) => '${e[k] ?? ''}'.isEmpty ? null : DateTime.tryParse('${e[k]}');
+  final nd = d('nd');
+  if (nd == null) return e;
+  bool bad(DateTime? x, DateTime after) => x == null || !x.isAfter(after) || x.difference(nd).inDays > 3 || apOff(x);
+  var q1 = d('qd');
+  if (bad(q1, nd)) q1 = _workAfter(nd);
+  var q2 = d('f2d');
+  if (bad(q2, q1!)) q2 = _workAfter(q1);
+  e['qd'] = ymd(q1);
+  e['f2d'] = ymd(q2!);
+  e['ld'] = ymd(q2);
+  var od = d('od');
+  if (od == null || !od.isAfter(q2)) od = _workAfter(q2);
+  e['od'] = ymd(od);
+  final wd = d('wd');
+  if (wd == null || !wd.isAfter(od)) e['wd'] = ymd(_workAfter(od));
+  return e;
+}
 
 /// AP general holidays (G.O.Rt.No.2115/2024, 2276/2025 with 613/2026, 2231/2026) that are not Sundays.
 const _apHolidays = {
