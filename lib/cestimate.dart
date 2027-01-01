@@ -698,6 +698,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
         1 => buildCBillPdf(e, style: 2),
         2 => buildNotePdf(e, style: 2),
         3 => buildOfficeBillPdf(e),
+        4 => buildAllPapersPdf(e),
         _ => buildEstimatePdf(e, style: 2),
       };
 
@@ -715,13 +716,13 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   @override
   String _fileOf(String kind) {
     final n = '${e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]); // every page as its own photo
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]); // every page as its own photo
       return null;
     }
     return '';
@@ -743,7 +744,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                 style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF163A9E), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () async {
                   if (widget.look) return Navigator.pop(context);
-                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1', 'p5'][paper])));
+                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1', 'p5', 'p1'][paper])));
                   if (!context.mounted) return;
                   if (x == 'gone') return Navigator.pop(context);
                   final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
@@ -761,7 +762,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           ],
         ),
         body: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill'], paper, _turn)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'], paper, _turn)),
           Expanded(
             child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
@@ -771,7 +772,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                     for (var i = 0; i < pages!.length; i++)
                       GestureDetector(
                         onTap: () => Navigator.push(
-                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill'][paper]))),
+                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'][paper]))),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: const BoxDecoration(
@@ -978,6 +979,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
         1 => buildCBillPdf(widget.e, style: 2),
         2 => buildNotePdf(widget.e, style: 2),
         3 => buildOfficeBillPdf(widget.e),
+        4 => buildAllPapersPdf(widget.e),
         _ => buildEstimatePdf(widget.e, style: 2),
       };
       final l = <Uint8List>[];
@@ -995,19 +997,20 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
         1 => buildCBillPdf(widget.e, style: 2),
         2 => buildNotePdf(widget.e, style: 2),
         3 => buildOfficeBillPdf(widget.e),
+        4 => buildAllPapersPdf(widget.e),
         _ => buildEstimatePdf(widget.e, style: 2),
       };
 
   @override
   String _fileOf(String kind) {
     final n = '${widget.e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]);
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill', 'All-Papers'][paper]);
       return null;
     }
     return '';
@@ -1027,7 +1030,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
   Widget build(BuildContext context) => Container(
         color: const Color(0xFFE6ECF6),
         child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill'], paper, _turn)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'], paper, _turn)),
           Expanded(
             child: bad
                 ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
@@ -1037,7 +1040,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
                         for (var i = 0; i < pages!.length; i++)
                           GestureDetector(
                             onTap: () => Navigator.push(context,
-                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill'][paper]))),
+                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill', 'All'][paper]))),
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 12),
                               decoration: const BoxDecoration(
@@ -1128,4 +1131,23 @@ Future<Uint8List> buildOfficeBillPdf(Map e) {
   final f = '${e['from'] ?? ''}', t = '${e['to'] ?? ''}';
   final dates = f.isEmpty ? null : t.isEmpty || t == f ? nice(f) : '${nice(f)}  to  ${nice(t)}';
   return buildBillPdf(b, Store.i.shop, office: true, to: const ['Municipal Commissioner', 'Kavali, SPSR Nellore - 524201'], dates: dates ?? '—');
+}
+
+
+/// Every paper of the work in one PDF, in the order the file goes: the Telugu note pages,
+/// the estimate, our bill and the C Bill (Form 72).
+Future<Uint8List> buildAllPapersPdf(Map e) async {
+  final parts = [await buildNotePdf(e, style: 2), await buildEstimatePdf(e, style: 2), await buildOfficeBillPdf(e), await buildCBillPdf(e, style: 2)];
+  final doc = pdfw.Document(title: 'C Bill papers');
+  for (final one in parts) {
+    await for (final p in Printing.raster(one, dpi: 200)) {
+      final png = await p.toPng();
+      doc.addPage(pdfw.Page(
+        pageFormat: pdfx.PdfPageFormat.a4,
+        margin: pdfw.EdgeInsets.zero,
+        build: (_) => pdfw.Image(pdfw.MemoryImage(png), fit: pdfw.BoxFit.fill),
+      ));
+    }
+  }
+  return doc.save();
 }

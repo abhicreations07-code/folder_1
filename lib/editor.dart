@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart' as pdfx;
+import 'package:pdf/widgets.dart' as pdfw;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
