@@ -1,11 +1,10 @@
 {
- "build": 535,
- "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-535/Maniraj.apk",
- "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-535/Maniraj.apk",
+ "build": 536,
+ "apk": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-536/Maniraj.apk",
+ "old": "https://github.com/abhicreations07-code/folder_1/releases/download/maniraj-build-536/Maniraj.apk",
  "news": [
-  "ROC: number, then year to choose, then /G1 (Town Planning)",
-  "Ward: single ward or From - To wards",
-  "Vendor 1 and 2 dates always after the quotation notice, within 3 days"
+  "C Bill PDF view: Download all papers — one PDF",
+  "ROC year to choose, ward From - To, vendor dates after the notice"
  ],
  "ver": "1.0"
 }
