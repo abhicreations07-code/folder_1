@@ -587,8 +587,45 @@ class _EstimatePageState extends State<EstimatePage> {
             _add('Add suchika', sk),
             const SizedBox(height: 12),
             // page 1: "పురపాలక సంఘ ___ నిధుల నుండి ఖర్చు చేయుటకు"
-            _drop('Fund (నిధులు)', '${e['fund'] ?? ''}'.isEmpty ? 'సాధారణ' : '${e['fund']}', const ['సాధారణ', 'ప్రత్యేక', '15వ ఆర్థిక సంఘ'], (x) => e['fund'] = x,
-                names: const ['Municipal general funds (సాధారణ)', 'Municipal special funds (ప్రత్యేక)', '15th Finance Commission funds']),
+            () {
+              const fixed = ['సాధారణ', 'ప్రత్యేక', '15వ ఆర్థిక సంఘ'];
+              final cur = '${e['fund'] ?? ''}'.isEmpty ? 'సాధారణ' : '${e['fund']}';
+              final own = !fixed.contains(cur);
+              return _drop('Fund (నిధులు)', cur, [...fixed, if (own) cur, '+'], (x) {
+                if (x != '+') {
+                  e['fund'] = x;
+                  return;
+                }
+                final t = TextEditingController(text: own ? cur : '');
+                showDialog<String>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: const Text('Type the fund'),
+                    content: TextField(
+                        controller: t,
+                        autofocus: true,
+                        decoration: const InputDecoration(hintText: 'e.g. మున్సిపల్ సాధారణ / SFC', helperText: 'PDF: పురపాలక సంఘ ___ నిధుల నుండి')),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+                      FilledButton(onPressed: () => Navigator.pop(d, t.text.trim()), child: const Text('OK')),
+                    ],
+                  ),
+                ).then((v) {
+                  if (v != null && v.isNotEmpty && mounted) {
+                    setState(() {
+                      e['fund'] = v;
+                      dirty = true;
+                    });
+                  }
+                });
+              }, names: [
+                'Municipal general funds (సాధారణ)',
+                'Municipal special funds (ప్రత్యేక)',
+                '15th Finance Commission funds',
+                if (own) cur,
+                '+ Type your own',
+              ]);
+            }(),
             const SizedBox(height: 12),
             // on the paper its suchika 2 is the commissioner's word of this day
             _date('Note file date (సమర్పితము, page 1)', 'nfd'),
