@@ -1038,7 +1038,7 @@ class _CPaperPaneState extends State<_CPaperPane> {
 }
 
 
-Uint8List _toJpg(Uint8List png) {
+Uint8List _pngToJpg(Uint8List png) {
   final im = img.decodePng(png)!;
   final flat = img.Image(width: im.width, height: im.height)..clear(img.ColorRgb8(255, 255, 255));
   img.compositeImage(flat, im);
@@ -1051,7 +1051,7 @@ Future<void> _saveJpgs(BuildContext c, List<Uint8List> pngs, String name) async 
   final stamp = DateTime.now().millisecondsSinceEpoch % 100000;
   final files = <(String, Uint8List)>[];
   for (var i = 0; i < pngs.length; i++) {
-    final j = await compute(_toJpg, pngs[i]);
+    final j = await compute(_pngToJpg, pngs[i]);
     final n = '${name.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '').trim()}${pngs.length > 1 ? ' ${i + 1}' : ''} $stamp.jpg';
     files.add((n, j));
   }
