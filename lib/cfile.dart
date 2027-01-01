@@ -441,7 +441,7 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       child: pw.SizedBox(width: 190, child: pw.Column(children: [await te(['కమీషనరు'], 190, mid: true, just: false, height: 1.5), await te(['కావలి పురపాలక సంఘము'], 190, mid: true, just: false, height: 1.5)])));
 
   // how the value of the bill is made up
-  final billH = gst > 0 ? 94.0 : 50.0; // the amount lines on page 2
+  final billH = 52.0; // the amount lines on page 2
   // the amounts of the bill as lines in the matter, no box: name on the left, amount in one column
   Future<pw.Widget> bill() async {
     final l = <(String, double)>[
@@ -450,29 +450,31 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
       if (gst > 0) ('CGST ${cHalf(gst)}%', cg),
       ('మొత్తం బిల్లు విలువ', estTotal(e)),
     ];
-    // a straight table: the names in one column, every amount right under the other
+    // one straight table, side by side: the names in the top row, each amount right under its name
     final line = pw.BorderSide(width: .6, color: _ink);
+    final w = (full - 36) / l.length;
     return pw.Padding(
       padding: const pw.EdgeInsets.only(left: 36),
       child: pw.Table(
         border: pw.TableBorder(left: line, right: line, top: line, bottom: line, horizontalInside: line, verticalInside: line),
-        columnWidths: const {0: pw.FixedColumnWidth(200), 1: pw.FixedColumnWidth(120)},
+        columnWidths: {for (var i = 0; i < l.length; i++) i: pw.FixedColumnWidth(w)},
         children: [
-          for (final (i, (k, x)) in l.indexed)
-            pw.TableRow(children: [
+          pw.TableRow(children: [
+            for (final (k, _) in l)
+              pw.Container(
+                height: 24,
+                alignment: pw.Alignment.center,
+                child: await te([k], w - 8, size: 11.5, count: false, height: 1.2, mid: true, bold: true),
+              ),
+          ]),
+          pw.TableRow(children: [
+            for (final (_, x) in l)
               pw.Container(
                 height: 22,
-                padding: const pw.EdgeInsets.symmetric(horizontal: 8),
-                alignment: pw.Alignment.centerLeft,
-                child: await te([k], 184, size: 12, count: false, height: 1.2, just: false),
+                alignment: pw.Alignment.center,
+                child: pw.Text(x > 0 ? _rs(x) : '', style: pw.TextStyle(font: _b, fontSize: 11.5, color: _ink)),
               ),
-              pw.Container(
-                height: 22,
-                padding: const pw.EdgeInsets.symmetric(horizontal: 8),
-                alignment: pw.Alignment.centerRight,
-                child: pw.Text(x > 0 ? _rs(x) : '', style: pw.TextStyle(font: _b, fontSize: i == l.length - 1 ? 12 : 11.5, color: _ink)),
-              ),
-            ]),
+          ]),
         ],
       ),
     );
