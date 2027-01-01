@@ -75,11 +75,12 @@ class _EstimatePageState extends State<EstimatePage> {
   };
   // Town Planning: "/2027/G1" stands fixed after the box, only the number is typed
   bool get _town => '${e['sec']}' == 'town';
-  String get _rocTail {
-    final d = '${e['nfd'] ?? ''}'.isNotEmpty ? '${e['nfd']}' : '${e['from'] ?? ''}';
-    final y = DateTime.tryParse(d)?.year ?? DateTime.now().year;
-    return '/$y/G1';
+  int get _rocYear {
+    final had = RegExp(r'/\s*(\d{4})\s*/\s*g\s*1\s*$', caseSensitive: false).firstMatch('${e['roc'] ?? ''}');
+    return int.tryParse('${e['rocY'] ?? ''}') ?? int.tryParse(had?.group(1) ?? '') ?? DateTime.now().year;
   }
+
+  String get _rocTail => '/$_rocYear/G1';
 
   static String _rocBare(String s) => s
       .trim()
@@ -93,6 +94,43 @@ class _EstimatePageState extends State<EstimatePage> {
     if (t.isEmpty) return '';
     return _town ? '$t$_rocTail' : t;
   }
+
+  /// The number typed, and right after it the year to choose and /G1.
+  Widget _rocTown() => InputDecorator(
+        decoration: const InputDecoration(labelText: 'ROC No.', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+        child: Row(children: [
+          IntrinsicWidth(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44),
+              child: TextField(
+                controller: _c['roc'],
+                onChanged: _ch,
+                textCapitalization: TextCapitalization.characters,
+                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink),
+                decoration: const InputDecoration.collapsed(hintText: '1390'),
+              ),
+            ),
+          ),
+          PopupMenuButton<int>(
+            tooltip: 'Year',
+            onSelected: (y) => setState(() {
+              e['rocY'] = '$y';
+              dirty = true;
+            }),
+            itemBuilder: (_) => [
+              for (var y = DateTime.now().year + 1; y >= DateTime.now().year - 3; y--) PopupMenuItem(value: y, child: Text('$y', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('/$_rocYear', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.nv, decoration: TextDecoration.underline)),
+                const Icon(Icons.arrow_drop_down_rounded, size: 22, color: C.nv),
+              ]),
+            ),
+          ),
+          const Text('/G1', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: C.ink)),
+        ]),
+      );
 
   // the references, one box for each
   late var sk = _refs('${e['ref'] ?? ''}');
@@ -510,18 +548,7 @@ class _EstimatePageState extends State<EstimatePage> {
               e['sec'] = x;
             }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
-            TextField(
-              controller: _c['roc'],
-              onChanged: _ch,
-              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink),
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                labelText: 'ROC No.',
-                hintText: _town ? '1390' : 'ROC 1390/2027/A1',
-                suffixText: _town ? _rocTail : null,
-                suffixStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-              ),
+            if (_town) _rocTown() else _f(_c['roc']!, 'ROC No.', hint: 'ROC 1390/2027/A1'),
             ),
             const SizedBox(height: 12),
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
