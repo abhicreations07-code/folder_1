@@ -157,21 +157,32 @@ class _EstimatePageState extends State<EstimatePage> {
           setState(() {
             e[k] = ymd(x);
             dirty = true;
-            // as in the office's papers: the work starts on this day, the papers come before it
-            if (k == 'from' || k == 'nfd') {
-              // the note file comes 5 days before the work; each paper a day after the one before it
-              final n = k == 'from' ? x.subtract(const Duration(days: 5)) : x;
-              String day(int d) => ymd(n.add(Duration(days: d)));
-              e['nfd'] = day(0); // note file (సూచిక 2)
-              e['nd'] = day(0); // quotation notice
-              e['qd'] = day(1); // vendor 1 quotation
-              e['f2d'] = day(2); // vendor 2 quotation
-              e['ld'] = day(2); // last date for quotations (page 3)
-              e['od'] = day(3); // quotations taken up (page 2)
-              e['wd'] = day(4); // work order
+            // as in the office's papers: the work starts on this day, the papers come before it,
+            // each on a working day (no Sunday, second Saturday or AP general holiday)
+            if (k == 'from') {
+              final wd = _workBefore(x), od = _workBefore(wd), ld = _workBefore(od), qd = _workBefore(ld), nf = _workBefore(qd);
+              e['nfd'] = ymd(nf); // note file (సూచిక 2)
+              e['nd'] = ymd(nf); // quotation notice
+              e['qd'] = ymd(qd); // vendor 1 quotation
+              e['f2d'] = ymd(ld); // vendor 2 quotation
+              e['ld'] = ymd(ld); // last date for quotations (page 3)
+              e['od'] = ymd(od); // quotations taken up (page 2)
+              e['wd'] = ymd(wd); // work order
+            } else if (k == 'nfd') {
+              final qd = _workAfter(x), ld = _workAfter(qd), od = _workAfter(ld), wd = _workAfter(od);
+              e['nd'] = ymd(x);
+              e['qd'] = ymd(qd);
+              e['f2d'] = ymd(ld);
+              e['ld'] = ymd(ld);
+              e['od'] = ymd(od);
+              e['wd'] = ymd(wd);
             }
           });
-          if (k == 'from' || k == 'nfd') toast(context, 'Quotation and work order dates set — you can change them');
+          if (apOff(x) && k != 'from' && k != 'to') {
+            toast(context, '${nice(ymd(x))} is ${apOffName(x)} — offices are closed');
+          } else if (k == 'from' || k == 'nfd') {
+            toast(context, 'Dates set on working days (Sundays, 2nd Saturdays, holidays skipped) — you can change them');
+          }
         }
       },
       child: InputDecorator(
@@ -1150,4 +1161,43 @@ Future<Uint8List> buildAllPapersPdf(Map e) async {
     }
   }
   return doc.save();
+}
+
+
+/// AP general holidays (G.O.Rt.No.2115/2024, 2276/2025 with 613/2026, 2231/2026) that are not Sundays.
+const _apHolidays = {
+  // 2025
+  '2025-01-13', '2025-01-14', '2025-01-15', '2025-02-26', '2025-03-14', '2025-03-31', '2025-04-05', '2025-04-14', '2025-04-18',
+  '2025-06-07', '2025-08-08', '2025-08-15', '2025-08-16', '2025-08-27', '2025-09-05', '2025-09-30', '2025-10-02', '2025-10-20', '2025-12-25',
+  // 2026
+  '2026-01-14', '2026-01-15', '2026-01-16', '2026-01-26', '2026-03-03', '2026-03-19', '2026-03-21', '2026-03-27', '2026-04-03',
+  '2026-04-14', '2026-05-27', '2026-06-25', '2026-08-15', '2026-08-21', '2026-08-25', '2026-09-04', '2026-09-14', '2026-10-02',
+  '2026-10-20', '2026-12-25',
+  // 2027
+  '2027-01-14', '2027-01-15', '2027-01-16', '2027-01-26', '2027-03-06', '2027-03-10', '2027-03-22', '2027-03-26', '2027-04-05',
+  '2027-04-07', '2027-04-14', '2027-04-15', '2027-05-17', '2027-06-16', '2027-08-13', '2027-08-24', '2027-09-04', '2027-10-02',
+  '2027-10-07', '2027-10-09', '2027-10-29', '2027-12-25',
+};
+
+bool _secondSat(DateTime d) => d.weekday == DateTime.saturday && d.day >= 8 && d.day <= 14;
+
+/// A day the municipal office is closed.
+bool apOff(DateTime d) => d.weekday == DateTime.sunday || _secondSat(d) || _apHolidays.contains(ymd(d));
+String apOffName(DateTime d) => d.weekday == DateTime.sunday ? 'a Sunday' : _secondSat(d) ? 'the second Saturday' : 'a government holiday';
+
+/// The working day before / after this day.
+DateTime _workBefore(DateTime d) {
+  var x = d.subtract(const Duration(days: 1));
+  while (apOff(x)) {
+    x = x.subtract(const Duration(days: 1));
+  }
+  return x;
+}
+
+DateTime _workAfter(DateTime d) {
+  var x = d.add(const Duration(days: 1));
+  while (apOff(x)) {
+    x = x.add(const Duration(days: 1));
+  }
+  return x;
 }
