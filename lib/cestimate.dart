@@ -66,8 +66,34 @@ class _EstimatePageState extends State<EstimatePage> {
       for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72', 'wt', 'pan', 'cert']) (k, ''),
       ('it', '1'), ('f1', cFirm),
     ])
-      k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k)) ? d : '${e[k]}')
+      k: TextEditingController(
+          text: k == 'roc' && _town
+              ? _rocBare('${e[k] ?? ''}')
+              : '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k))
+                  ? d
+                  : '${e[k]}')
   };
+  // Town Planning: "/2027/G1" stands fixed after the box, only the number is typed
+  bool get _town => '${e['sec']}' == 'town';
+  String get _rocTail {
+    final d = '${e['nfd'] ?? ''}'.isNotEmpty ? '${e['nfd']}' : '${e['from'] ?? ''}';
+    final y = DateTime.tryParse(d)?.year ?? DateTime.now().year;
+    return '/$y/G1';
+  }
+
+  static String _rocBare(String s) => s
+      .trim()
+      .replaceFirst(RegExp(r'^(roc|r\.o\.c)\.?\s*(no\.?)?\s*[:.-]?\s*', caseSensitive: false), '')
+      .replaceFirst(RegExp(r'/\s*\d{4}\s*/\s*g\s*1\s*$', caseSensitive: false), '')
+      .trim();
+
+  /// The ROC as it goes on the papers: capitals, no extra spaces, the fixed end in Town Planning.
+  String get _roc {
+    var t = _rocBare(_c['roc']!.text).replaceAll(RegExp(r'\s+'), ' ').toUpperCase();
+    if (t.isEmpty) return '';
+    return _town ? '$t$_rocTail' : t;
+  }
+
   // the references, one box for each
   late var sk = _refs('${e['ref'] ?? ''}');
   late var nk = _refs('${e['nk'] ?? cCopies('${e['sec']}')}'); // copies of the work order
@@ -101,6 +127,7 @@ class _EstimatePageState extends State<EstimatePage> {
   Map<String, dynamic> get now => {
         ...e,
         for (final x in _c.entries) x.key: x.value.text.trim(),
+        'roc': _roc,
         'ref': refs,
         'nk': _join(nk),
         'items': [for (final x in lines) if (!x.empty) x.map],
@@ -482,7 +509,19 @@ class _EstimatePageState extends State<EstimatePage> {
               e['sec'] = x;
             }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
-            _f(_c['roc']!, 'ROC No.', hint: 'ROC 1390/2026/G1'),
+            TextField(
+              controller: _c['roc'],
+              onChanged: _ch,
+              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink),
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: 'ROC No.',
+                hintText: _town ? '1390' : 'ROC 1390/2027/A1',
+                suffixText: _town ? _rocTail : null,
+                suffixStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+              ),
+            ),
             const SizedBox(height: 12),
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             if ('${e['sec']}'.isNotEmpty) ...[const SizedBox(height: 12), ..._topic()],
