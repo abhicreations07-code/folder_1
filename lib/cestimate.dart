@@ -110,6 +110,7 @@ class _EstimatePageState extends State<EstimatePage> {
 
   bool dirty = false, own = false;
   int tab = 0; // Bill details, PDF view
+  late bool wards = '${e['w2'] ?? ''}'.trim().isNotEmpty; // from one ward to another
   late bool one = '${e['from'] ?? ''}'.isNotEmpty && '${e['to'] ?? ''}'.isEmpty; // the work of a single day
   late final open = <String>{if (widget.at.isNotEmpty) widget.at}; // the boxes that are open
 
@@ -526,7 +527,15 @@ class _EstimatePageState extends State<EstimatePage> {
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             if ('${e['sec']}'.isNotEmpty) ...[const SizedBox(height: 12), ..._topic()],
             const SizedBox(height: 12),
-            _f(_c['w1']!, 'Ward', hint: '12  లేదా  3 నుండి 8 వార్డుల'), // ఒకే box — ఏదైనా type చేయొచ్చు
+            Segments(const ['Single ward', 'From - To wards'], wards ? 1 : 0, (i) => setState(() {
+                  wards = i == 1;
+                  if (!wards && _c['w2']!.text.isNotEmpty) {
+                    _c['w2']!.clear();
+                    dirty = true;
+                  }
+                })),
+            const SizedBox(height: 12),
+            if (wards) _two(_f(_c['w1']!, 'From ward', hint: '3'), _f(_c['w2']!, 'To ward', hint: '8')) else _f(_c['w1']!, 'Ward', hint: '12'),
           ]),
           _box([
             _name('Working dates'),
