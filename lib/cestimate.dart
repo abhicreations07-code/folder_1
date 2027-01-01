@@ -235,6 +235,25 @@ class _EstimatePageState extends State<EstimatePage> {
           for (final x in l) Padding(padding: const EdgeInsets.only(top: 12), child: x),
       ]);
 
+  String _nice(String k) => '${e[k] ?? ''}'.isEmpty ? 'date not set' : nice('${e[k]}');
+
+  /// One paper of the office file: it opens when touched; what is typed here fills that paper.
+  Widget _paper(String k, String name, int pdf, List<String> sub, List<Widget> l) => _more(k, name, sub.where((x) => x.isNotEmpty).join('  ·  '), [
+        ...l,
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              _CPaperPaneState._last = pdf;
+              setState(() => tab = 1);
+            },
+            icon: const Icon(Icons.picture_as_pdf_outlined, size: 19),
+            label: const Text('See it in the PDF', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ]);
+
   /// One more line in a list.
   Widget _add(String s, List<TextEditingController> l) => SizedBox(
         height: 44,
@@ -417,42 +436,7 @@ class _EstimatePageState extends State<EstimatePage> {
                 child: Text('Choosing the work date (or the note file date) fills the quotation and work order dates by itself.',
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569)))),
           ]),
-          for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
-          SizedBox(
-            height: 48,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFEFF5FF),
-                  foregroundColor: const Color(0xFF163A9E),
-                  side: const BorderSide(color: Color(0xFF163A9E), width: 1.3),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              onPressed: () => setState(() {
-                lines.add(_Line({}));
-                dirty = true;
-              }),
-              icon: const Icon(Icons.add_rounded, size: 21),
-              label: const Text('Add item', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _box([
-            _sum('Sub - Total', inrC(estSub(v))),
-            Row(children: [
-              const Text('GST', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
-              const SizedBox(width: 12),
-              SizedBox(width: 74, child: _f(_c['gst']!, '%', num: true)),
-              const Spacer(),
-              Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
-            ]),
-            if (numOf(_c['gst']!.text) > 0) ...[
-              _sum('SGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$1)),
-              _sum('CGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$2)),
-            ],
-            const Divider(height: 20, color: C.line),
-            _sum('Total bill value', _money(estTotal(v)), big: true),
-          ]),
-          _box([
-            _name('Note file'),
+          _paper('p1', '1 · Note file (సమర్పితము)', 2, [_nice('nfd'), 'సూచికలు, estimate value'], [
             for (var i = 0; i < sk.length; i++) ...[
               Padding(
                 key: ObjectKey(sk[i]),
@@ -476,17 +460,18 @@ class _EstimatePageState extends State<EstimatePage> {
             _add('Add suchika', sk),
             const SizedBox(height: 12),
             _f(_c['ev']!, 'Estimate value (lakhs)', num: true, hint: '0.95'),
-          ]),
-          _box([
-            _name('Quotation notice'),
+                    ]),
+          _paper('p3', '2 · Quotation notice (కొటేషన్ నోటీసు)', 2, [_nice('nd'), 'last date ${_nice('ld')}'], [
             _date('Quotation notice date', 'nd'),
             const SizedBox(height: 12),
             _date('Last date for quotations', 'ld'),
-            const SizedBox(height: 12),
+                    ]),
+          _paper('p2', '3 · Quotations (Vendor 1, Vendor 2)', 2, [_nice('od'), '${_c['f1']!.text.trim().isEmpty ? 'Vendor 1' : _c['f1']!.text.trim().split('\n').first}'], [
             _date('Quotations received date (page 2)', 'od'),
-          ]),
-          for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
-            _box([
+            for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Vendor $i', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
+              const SizedBox(height: 10),
               _f(_c['f$i']!, 'Vendor name $i', lines: 2),
               const SizedBox(height: 12),
               _two(_f(_c['f${i}a']!, 'Value (₹)', num: true, hint: i == 1 ? inrC(cBase(v)) : null), _date('Quotation date', d)),
@@ -495,8 +480,8 @@ class _EstimatePageState extends State<EstimatePage> {
                     padding: EdgeInsets.only(top: 10),
                     child: Text('Vendor 2 is not higher than vendor 1, but page 2 says vendor 1 is the lowest.', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red))),
             ]),
-          _box([
-            _name('Work order'),
+          ]),
+          _paper('p4', '4 · Work order (పని ఉత్తర్వులు)', 2, [_nice('wd'), 'to and copies'], [
             _date('Work order date', 'wd'),
             const SizedBox(height: 12),
             _f(_c['wt']!, 'To (టు)', lines: 3, hint: cTo(v)),
@@ -518,9 +503,44 @@ class _EstimatePageState extends State<EstimatePage> {
                 ]),
               ),
             _add('Add copy', nk),
+                    ]),
+          _paper('p5', '5 · Estimate', 0, ['${lines.where((x) => !x.empty).length} item(s)', _money(estTotal(v))], [
+            for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
+          SizedBox(
+            height: 48,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                  backgroundColor: const Color(0xFFEFF5FF),
+                  foregroundColor: const Color(0xFF163A9E),
+                  side: const BorderSide(color: Color(0xFF163A9E), width: 1.3),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              onPressed: () => setState(() {
+                lines.add(_Line({}));
+                dirty = true;
+              }),
+              icon: const Icon(Icons.add_rounded, size: 21),
+              label: const Text('Add item', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _sum('Sub - Total', inrC(estSub(v))),
+            Row(children: [
+              const Text('GST', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+              const SizedBox(width: 12),
+              SizedBox(width: 74, child: _f(_c['gst']!, '%', num: true)),
+              const Spacer(),
+              Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
+            ]),
+            if (numOf(_c['gst']!.text) > 0) ...[
+              _sum('SGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$1)),
+              _sum('CGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$2)),
+            ],
+            const Divider(height: 20, color: C.line),
+            _sum('Total bill value', _money(estTotal(v)), big: true),
           ]),
-          _box([
-            _name('Work bill'),
+          ]),
+          _paper('p6', '6 · C Bill (Form 72)', 1, [_nice('d'), _money(cNet(v))], [
             _two(_f(_c['bn']!, 'Work bill No.'), _date('Bill date', 'd', clear: false)),
             const SizedBox(height: 14),
             const Text('C Bill amount', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
@@ -533,6 +553,12 @@ class _EstimatePageState extends State<EstimatePage> {
             _sum('C Bill', _money(cBase(v))),
             _sum('IT ${pct(_c['it']!.text)}%', '- ${_money(cIt(v))}'),
             _sum('Net amount', _money(cNet(v)), big: true),
+                      const SizedBox(height: 6),
+            _f(_c['it']!, 'IT %', num: true),
+            const SizedBox(height: 12),
+            _f(_c['who']!, 'Payable to', words: true, lines: 2),
+            const SizedBox(height: 12),
+            _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
           ]),
           _box([
             _drop('Work status', '${e['ws'] ?? 'Pending'}', const ['Pending', 'Completed'], (x) => e['ws'] = x),
@@ -543,11 +569,6 @@ class _EstimatePageState extends State<EstimatePage> {
                 padding: EdgeInsets.fromLTRB(2, 7, 2, 0), child: Text('Shown only in the app, not on the PDF', style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)))),
             const SizedBox(height: 12),
             _f(_c['note']!, 'Notes', words: true, lines: 3),
-          ]),
-          _more('cb', 'C Bill (Form 72)', 'The amount, work and dates come by themselves', [
-            _f(_c['it']!, 'IT %', num: true),
-            _f(_c['who']!, 'Payable to', words: true, lines: 2),
-            _f(_c['c72']!, 'Description', hint: 'Empty: made by itself', words: true, lines: 6),
           ]),
           // the words of the form itself
           _more('hd', 'Heading and signatures', '', [
@@ -699,7 +720,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                 style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF163A9E), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () async {
                   if (widget.look) return Navigator.pop(context);
-                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['', 'cb', 'te'][paper])));
+                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1'][paper])));
                   if (!context.mounted) return;
                   if (x == 'gone') return Navigator.pop(context);
                   final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
