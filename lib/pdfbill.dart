@@ -863,143 +863,134 @@ String billFileName(Bill b, [String kind = '']) {
 /// The shop's bills of a period, one line for each, as many pages as it needs. Only what was billed: nothing about money
 /// that came or did not come, and the heading says so.
 Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String to) async {
+  // laid out like a bank account statement: every bill a debit, every payment a credit, a running balance
   await _F.load();
   String works(Bill b) => b.used.map((k) => kinds[k]!).join(', ');
-  final tel = <String, (Uint8List, double, double)?>{};
+  final rows = <(String, String, String, double, double)>[]; // date, narration, ref, debit, credit
   for (final b in l) {
-    final n = b.cName.trim();
-    if (!tel.containsKey(n)) tel[n] = await _teluguLine(n, 170, big: true);
+    final t = b.t, n = b.cName.trim().isEmpty ? 'Cash customer' : b.cName.trim(), w = works(b);
+    rows.add((b.billDate, 'BILL  $n${w.isEmpty ? '' : ' / $w'}', b.billNo, t.grand, 0));
+    if (t.adv > 0) rows.add((b.billDate, 'ADVANCE  $n${b.pMode.isEmpty ? '' : ' / ${b.pMode.toUpperCase()}'}', b.billNo, 0, t.adv));
+    for (final p in b.pays) {
+      if (p.a > 0) rows.add((p.d.isEmpty ? b.billDate : p.d, 'RECEIVED  $n${p.m.isEmpty ? '' : ' / ${p.m.toUpperCase()}'}', b.billNo, 0, p.a));
+    }
   }
-  final ts = {for (final b in l) b: b.t};
-  double sum(double Function(Totals) f) => ts.values.fold(0.0, (s, t) => s + f(t));
-  final work = sum((t) => t.sub), gst = sum((t) => t.gst), all = sum((t) => t.grand);
-  final pale = PdfColor.fromHex('#EAF0FF'), thin = PdfColor.fromHex('#DDE4F0');
-  pw.Widget cell(pw.Widget w, pw.Alignment a, {double v = 6}) =>
-      pw.Container(padding: pw.EdgeInsets.symmetric(horizontal: 6, vertical: v), alignment: a, child: w);
-  // an empty text cannot be fitted: it breaks the whole page
-  pw.Widget fit(String s, pw.TextStyle st) => s.isEmpty ? pw.SizedBox() : pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Text(s, style: st));
-  pw.Widget head(String s, pw.Alignment a) => cell(fit(s, _t(8.4, f: _F.b, c: PdfColors.white, ls: .4)), a, v: 7);
-  const lt = pw.Alignment.centerLeft, rt = pw.Alignment.centerRight, ct = pw.Alignment.center;
-  pw.Widget box(String l, String v, {bool dark = false}) => pw.Expanded(
-        child: pw.Container(
-          decoration: pw.BoxDecoration(color: dark ? _nv : null, border: dark ? null : pw.Border(right: pw.BorderSide(color: _vl, width: .8))),
-          padding: const pw.EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Text(l, style: _t(9, c: dark ? PdfColors.white : _g5)),
-            pw.SizedBox(height: 2),
-            fit(v, _t(14, f: _F.b, c: dark ? PdfColors.white : _nv)),
-          ]),
-        ),
+  rows.sort((x, y) => x.$1.compareTo(y.$1));
+  final dr = rows.fold(0.0, (s, r) => s + r.$4), cr = rows.fold(0.0, (s, r) => s + r.$5);
+  final line = PdfColor.fromHex('#C9D2DE'), head = PdfColor.fromHex('#1F4E9E'), zebra = PdfColor.fromHex('#F4F7FC');
+  String amt(double v) => v == 0 ? '' : _rs(v).replaceAll('₹', '').trim();
+  pw.Widget c(String t, {pw.TextAlign a = pw.TextAlign.left, pw.TextStyle? st}) =>
+      pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5), child: pw.Text(t, textAlign: a, style: st ?? _t(8.8)));
+  pw.Widget kv(String k, String v) => pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 3),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.SizedBox(width: 92, child: pw.Text(k, style: _t(9, c: _g5))),
+          pw.Text(':  ', style: _t(9, c: _g5)),
+          pw.Expanded(child: pw.Text(v, style: _t(9.4, f: _F.s))),
+        ]),
       );
-  final doc = pw.Document(title: 'Maniraj statement $from to $to', author: 'Maniraj Flex Printing');
-  var last = '';
+  final doc = pw.Document(title: 'Maniraj account statement $from to $to', author: 'Maniraj Flex Printing');
+  var bal = 0.0, i = 0;
   doc.addPage(pw.MultiPage(
     maxPages: 600,
     pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.fromLTRB(25, 0, 25, 18),
-    header: (c) => c.pageNumber == 1
-        ? pw.SizedBox()
-        : pw.Padding(
-            padding: const pw.EdgeInsets.only(top: 24, bottom: 9),
-            child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-              pw.Text('MANIRAJ FLEX PRINTING', style: _t(11, f: _F.x, c: _brand)),
-              pw.Text('Statement of bills, ${fmtD(from)} to ${fmtD(to)}', style: _t(9.5, f: _F.s)),
-            ])),
-    footer: (c) => pw.Container(
-      margin: const pw.EdgeInsets.only(top: 10),
-      padding: const pw.EdgeInsets.only(top: 6),
-      decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _vl, width: .8))),
+    margin: const pw.EdgeInsets.fromLTRB(30, 28, 30, 22),
+    footer: (ctx) => pw.Container(
+      margin: const pw.EdgeInsets.only(top: 8),
       child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        pw.Text('Made from the bills in the Maniraj app', style: _t(8, c: _g5)),
-        pw.Text('Made on ${fmtD(todayStr())}  ·  Page ${c.pageNumber} of ${c.pagesCount}', style: _t(8, c: _g5)),
+        pw.Text('This is a computer generated statement from the Maniraj app.', style: _t(7.8, c: _g5)),
+        pw.Text('Page ${ctx.pageNumber} of ${ctx.pagesCount}', style: _t(7.8, c: _g5)),
       ]),
     ),
     build: (_) => [
-      _shopHead(shop, gst: true),
-      pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 13, bottom: 10),
-        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text('STATEMENT OF BILLS', style: _t(14.5, f: _F.x, c: _nv, ls: .9)),
-          pw.Text('${fmtD(from)} to ${fmtD(to)}', style: _t(11.5, f: _F.s)),
-        ]),
-      ),
-      pw.Container(
-        decoration: pw.BoxDecoration(border: pw.Border.all(color: _vl, width: .8), borderRadius: pw.BorderRadius.circular(7)),
-        child: pw.ClipRRect(
-          horizontalRadius: 6.5,
-          verticalRadius: 6.5,
-          child: pw.Row(children: [
-            box('Total bills', '${l.length}'),
-            box('Work amount', _rs(work)),
-            box('GST', _rs(gst)),
-            box('Total bill amount', _rs(all), dark: true),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+        pw.Expanded(
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text('MANIRAJ FLEX PRINTING', style: _t(17, f: _F.x, c: _brand)),
+            pw.Text(shop.addr, style: _t(8.6, c: _g5)),
           ]),
         ),
+        pw.Text('ACCOUNT STATEMENT', style: _t(13, f: _F.x, c: head, ls: .8)),
+      ]),
+      pw.SizedBox(height: 6),
+      pw.Container(height: 1.4, color: head),
+      pw.SizedBox(height: 10),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Expanded(
+            child: pw.Column(children: [
+          kv('Account name', 'MANIRAJ FLEX PRINTING'),
+          kv('Proprietor', shop.owner),
+          kv('Mobile', shop.phone),
+          if (shop.gstin.isNotEmpty) kv('GSTIN', shop.gstin),
+        ])),
+        pw.SizedBox(width: 16),
+        pw.Expanded(
+            child: pw.Column(children: [
+          kv('Statement from', fmtD(from)),
+          kv('Statement to', fmtD(to)),
+          kv('Statement date', fmtD(todayStr())),
+          kv('Bills', '${l.length}'),
+        ])),
+      ]),
+      pw.SizedBox(height: 10),
+      pw.Table(
+        border: pw.TableBorder.all(color: line, width: .7),
+        children: [
+          pw.TableRow(decoration: pw.BoxDecoration(color: zebra), children: [
+            for (final h in ['Opening balance', 'Total debits (bills)', 'Total credits (received)', 'Closing balance (due)'])
+              c(h, a: pw.TextAlign.center, st: _t(8.4, c: _g5)),
+          ]),
+          pw.TableRow(children: [
+            for (final v in [0.0, dr, cr, dr - cr]) c(_rs(v), a: pw.TextAlign.center, st: _t(10.5, f: _F.b, c: _ink)),
+          ]),
+        ],
       ),
       pw.SizedBox(height: 12),
       pw.Table(
+        border: pw.TableBorder(
+            horizontalInside: pw.BorderSide(color: line, width: .5),
+            top: pw.BorderSide(color: line, width: .7),
+            bottom: pw.BorderSide(color: line, width: .7),
+            left: pw.BorderSide(color: line, width: .7),
+            right: pw.BorderSide(color: line, width: .7),
+            verticalInside: pw.BorderSide(color: line, width: .5)),
         columnWidths: const {
-          0: pw.FixedColumnWidth(68), 1: pw.FixedColumnWidth(48), 2: pw.FlexColumnWidth(), 3: pw.FixedColumnWidth(74), //
-          4: pw.FixedColumnWidth(58), 5: pw.FixedColumnWidth(88),
+          0: pw.FixedColumnWidth(58), 1: pw.FlexColumnWidth(), 2: pw.FixedColumnWidth(44), //
+          3: pw.FixedColumnWidth(68), 4: pw.FixedColumnWidth(68), 5: pw.FixedColumnWidth(74),
         },
-        defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
         children: [
-          pw.TableRow(repeat: true, decoration: pw.BoxDecoration(color: _nv), children: [
-            head('DATE', lt), head('BILL NO', ct), head('CUSTOMER', lt), head('WORK', rt), head('GST', rt), head('BILL AMOUNT', rt), //
+          pw.TableRow(repeat: true, decoration: pw.BoxDecoration(color: head), children: [
+            for (final (h, a) in [
+              ('Txn Date', pw.TextAlign.left), ('Description', pw.TextAlign.left), ('Bill No', pw.TextAlign.center), //
+              ('Debit', pw.TextAlign.right), ('Credit', pw.TextAlign.right), ('Balance', pw.TextAlign.right),
+            ])
+              c(h, a: a, st: _t(8.6, f: _F.b, c: PdfColors.white)),
           ]),
-          for (final b in l)
+          for (final r in rows)
             () {
-              final t = ts[b]!, first = b.billDate != last, n = b.cName.trim(), p = tel[n], w = works(b);
-              last = b.billDate;
-              return pw.TableRow(
-                  decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: first ? _vl : thin, width: .7))),
-                  children: [
-                    cell(pw.Text(fmtD(b.billDate), style: _t(9.4, c: first ? _ink : _g5)), lt),
-                    cell(fit(b.billNo, _t(9.6, f: _F.m)), ct),
-                    cell(
-                        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                          if (p != null)
-                            pw.Image(pw.MemoryImage(p.$1), width: p.$2, height: p.$3)
-                          else
-                            pw.Text(n.isEmpty ? 'Cash customer' : n, style: _t(10, f: _F.s), maxLines: 1),
-                          if (w.isNotEmpty) pw.Text(w, style: _t(8.4, c: _g5), maxLines: 1),
-                        ]),
-                        lt,
-                        v: 4),
-                    cell(fit(_rs(t.sub), _t(9.8, f: _F.m)), rt),
-                    cell(fit(t.gst > 0 ? _rs(t.gst) : '', _t(9.8, f: _F.m)), rt),
-                    cell(fit(_rs(t.grand), _t(11, f: _F.b, c: _nv)), rt),
-                  ]);
+              bal += r.$4 - r.$5;
+              i++;
+              return pw.TableRow(decoration: i.isEven ? pw.BoxDecoration(color: zebra) : null, children: [
+                c(fmtD(r.$1)),
+                c(r.$2, st: _t(8.6)),
+                c(r.$3, a: pw.TextAlign.center),
+                c(amt(r.$4), a: pw.TextAlign.right),
+                c(amt(r.$5), a: pw.TextAlign.right),
+                c(_rs(bal).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(8.8, f: _F.s)),
+              ]);
             }(),
-          pw.TableRow(
-              decoration: pw.BoxDecoration(color: pale, border: pw.Border(top: pw.BorderSide(color: _nv, width: 1))),
-              children: [
-                cell(pw.Text('Total', style: _t(11, f: _F.b, c: _nv)), lt, v: 8),
-                cell(fit('${l.length}', _t(11, f: _F.b, c: _nv)), ct, v: 8),
-                cell(pw.Text(l.length == 1 ? 'bill' : 'bills', style: _t(11, f: _F.b, c: _nv)), lt, v: 8),
-                cell(fit(_rs(work), _t(11, f: _F.b, c: _nv)), rt, v: 8),
-                cell(fit(gst > 0 ? _rs(gst) : '', _t(11, f: _F.b, c: _nv)), rt, v: 8),
-                cell(fit(_rs(all), _t(13, f: _F.x, c: _nv)), rt, v: 8),
-              ]),
+          pw.TableRow(decoration: pw.BoxDecoration(color: zebra), children: [
+            c(''),
+            c('Total', st: _t(9.2, f: _F.b)),
+            c(''),
+            c(amt(dr), a: pw.TextAlign.right, st: _t(9.2, f: _F.b)),
+            c(amt(cr), a: pw.TextAlign.right, st: _t(9.2, f: _F.b)),
+            c(_rs(dr - cr).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(9.2, f: _F.b)),
+          ]),
         ],
       ),
-      pw.Container(
-        alignment: pw.Alignment.centerRight,
-        padding: const pw.EdgeInsets.only(top: 20),
-        child: pw.SizedBox(
-          width: 200,
-          child: pw.Column(children: [
-            pw.RichText(
-                text: pw.TextSpan(text: 'For ', style: _t(10, f: _F.m), children: [
-              pw.TextSpan(text: 'MANIRAJ FLEX PRINTING', style: _t(10, f: _F.b, c: _nv)),
-            ])),
-            pw.SizedBox(height: 46), // signed and sealed by hand
-            pw.Container(height: .9, color: _g5),
-            pw.SizedBox(height: 4),
-            pw.Text('Proprietor signature and seal', style: _t(10, f: _F.s)),
-          ]),
-        ),
-      ),
+      pw.SizedBox(height: 8),
+      pw.Text('Balance = bill amounts (debit) less money received (credit). All amounts in Rupees.', style: _t(8, c: _g5)),
     ],
   ));
   return doc.save();
