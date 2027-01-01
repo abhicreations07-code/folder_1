@@ -420,7 +420,6 @@ Future<Uint8List> buildComparePdf(Map e) async {
   final firms = <(String, String, double)>[
     (_firmEn(v('f1').isEmpty ? cFirm : v('f1')), v('qd'), numOf(v('f1a')) > 0 ? numOf(v('f1a')) : base),
     if (v('f2').isNotEmpty || numOf(v('f2a')) > 0) (v('f2'), v('f2d'), numOf(v('f2a'))),
-    if (v('f3').isNotEmpty || numOf(v('f3a')) > 0) (v('f3'), v('f3d'), numOf(v('f3a'))),
   ];
   final order = [...firms]..sort((a, b) => (a.$3 <= 0 ? double.infinity : a.$3).compareTo(b.$3 <= 0 ? double.infinity : b.$3));
   String rank((String, String, double) f) => f.$3 <= 0 ? '-' : 'L${order.indexOf(f) + 1}';

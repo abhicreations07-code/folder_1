@@ -63,7 +63,7 @@ double cNet(Map e) => cBase(e) - cIt(e);
 /// The other firm asked for less, although the file calls this shop's price the lowest.
 bool cNotLowest(Map e) {
   final us = numOf('${e['f1a'] ?? ''}') > 0 ? numOf('${e['f1a']}') : cBase(e);
-  return [for (final k in ['f2a', 'f3a']) numOf('${e[k] ?? ''}')].any((x) => x > 0 && x <= us);
+  return [for (final k in ['f2a']) numOf('${e[k] ?? ''}')].any((x) => x > 0 && x <= us);
 }
 
 /// 2026-27 for a day of that money year.
@@ -511,8 +511,6 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           await te(['1. తేది. ', day('qd', 76), ' న గల $us వారి ', rs(first, 86), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
           await te(['2. తేది. ', day('f2d', 70), ' న గల ', if (v('f2').isEmpty) const _F('', 96) else v('f2'), ' వారి ', rs(numOf(v('f2a')), 72), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
-          if (v('f3').isNotEmpty || numOf(v('f3a')) > 0)
-            await te(['3. తేది. ', day('f3d', 70), ' న గల ', if (v('f3').isEmpty) const _F('', 96) else v('f3'), ' వారి ', rs(numOf(v('f3a')), 72), ' లు కొటేషను.'], full - 36, size: 12.5, just: false),
         ]),
       ),
       await gap(12),

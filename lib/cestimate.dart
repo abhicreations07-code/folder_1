@@ -63,7 +63,7 @@ class _EstimatePageState extends State<EstimatePage> {
     for (final (k, d) in [
       ('name', ''), ('gst', '5'), ('note', ''), //
       ('town', 'KAVALI MUNICIPALITY'), ('title', 'DETAILED CUM ABSTRACT ESTIMATE'), ('s1', _sign('${e['sec']}')), ('s2', 'Commissioner'),
-      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'f3', 'f3a', 'bn', 'who', 'c72', 'wt', 'pan', 'cert']) (k, ''),
+      for (final k in ['tw', 'w1', 'w2', 'roc', 'ev', 'f1a', 'f2', 'f2a', 'bn', 'who', 'c72', 'wt', 'pan', 'cert']) (k, ''),
       ('it', '1'), ('f1', cFirm),
     ])
       k: TextEditingController(text: '${e[k] ?? ''}'.isEmpty && !((k == 'gst' || k == 'it') && e.containsKey(k)) ? d : '${e[k]}')
@@ -174,17 +174,15 @@ class _EstimatePageState extends State<EstimatePage> {
             // as in the office's papers: the work starts on this day, the papers come before it,
             // each on a working day (no Sunday, second Saturday or AP general holiday)
             if (k == 'from') {
-              // about a week before the work, one working day after another (the audit wants them in order):
-              // note file, quotation notice, the three quotations, the commissioner's approval, the work order
-              final wd = _workBefore(x), od = _workBefore(wd), q3 = _workBefore(od), q2 = _workBefore(q3), q1 = _workBefore(q2), nd = _workBefore(q1), nf = _workBefore(nd);
-              e['nfd'] = ymd(nf); // note file (సూచిక 2)
-              e['nd'] = ymd(nd); // quotation notice
-              e['qd'] = ymd(q1); // vendor 1 quotation
-              e['f2d'] = ymd(q2); // vendor 2 quotation
-              e['f3d'] = ymd(q3); // vendor 3 quotation
-              e['ld'] = ymd(q3); // last date for quotations
-              e['od'] = ymd(od); // quotations taken up, lowest approved (page 2)
-              e['wd'] = ymd(wd); // work order
+              // back from the work, one working day each: work order, quotations received, vendor 2 (last date), vendor 1, note file / notice
+              final wd = _workBefore(x), od = _workBefore(wd), ld = _workBefore(od), qd = _workBefore(ld), nd = _workBefore(qd);
+              e['wd'] = ymd(wd);
+              e['od'] = ymd(od);
+              e['ld'] = ymd(ld);
+              e['f2d'] = ymd(ld);
+              e['qd'] = ymd(qd);
+              e['nd'] = ymd(nd);
+              e['nfd'] = ymd(nd);
             }
             // our bill and the C Bill come on the working day after the work ends
             if ((k == 'from' || k == 'to') && ('${e['d'] ?? ''}'.isEmpty || e['dAuto'] == '1' || (widget.old == null && e['dAuto'] == null))) {
@@ -194,13 +192,11 @@ class _EstimatePageState extends State<EstimatePage> {
             }
             if (k == 'd') e['dAuto'] = '';
             if (k == 'nfd' || k == 'nd') {
-              // the notice the next working day; the quotations one working day after another from it
-              final nd = k == 'nfd' ? _workAfter(x) : x;
-              final qd = _workAfter(nd), q2 = _workAfter(qd), ld = _workAfter(q2), od = _workAfter(ld), wd = _workAfter(od);
-              if (k == 'nfd') e['nd'] = ymd(nd);
+              // the vendors' quotations come one working day after another from the quotation notice
+              final qd = _workAfter(x), ld = _workAfter(qd), od = _workAfter(ld), wd = _workAfter(od);
+              if (k == 'nfd') e['nd'] = ymd(x);
               e['qd'] = ymd(qd);
-              e['f2d'] = ymd(q2);
-              e['f3d'] = ymd(ld);
+              e['f2d'] = ymd(ld);
               e['ld'] = ymd(ld);
               e['od'] = ymd(od);
               e['wd'] = ymd(wd);
@@ -552,7 +548,6 @@ class _EstimatePageState extends State<EstimatePage> {
               ('Quotation notice', 'nd'),
               ('Vendor 1 quotation', 'qd'),
               ('Vendor 2 quotation', 'f2d'),
-              ('Vendor 3 quotation', 'f3d'),
               ('Last date for quotations', 'ld'),
               ('Quotations received · L1 approved', 'od'),
               ('Work order', 'wd'),
@@ -668,16 +663,16 @@ class _EstimatePageState extends State<EstimatePage> {
             const SizedBox(height: 12),
             _date('Last date for quotations', 'ld'),
                     ]),
-          _paper('p2', '3 · Quotations (3 vendors)', 2, [_nice('od'), '${_c['f1']!.text.trim().isEmpty ? 'Vendor 1' : _c['f1']!.text.trim().split('\n').first}'], [
+          _paper('p2', '3 · Quotations (Vendor 1, Vendor 2)', 2, [_nice('od'), '${_c['f1']!.text.trim().isEmpty ? 'Vendor 1' : _c['f1']!.text.trim().split('\n').first}'], [
             _date('Quotations received date (page 2)', 'od'),
-            for (final (i, d) in [(1, 'qd'), (2, 'f2d'), (3, 'f3d')])
+            for (final (i, d) in [(1, 'qd'), (2, 'f2d')])
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(i == 1 ? 'Vendor 1 (our shop)' : 'Vendor $i', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: C.nv)),
               const SizedBox(height: 10),
               _f(_c['f$i']!, 'Vendor name $i', lines: 2),
               const SizedBox(height: 12),
               _two(_f(_c['f${i}a']!, 'Value (₹)', num: true, hint: i == 1 ? inrC(cBase(v)) : null), _date('Quotation date', d)),
-              if (i == 3 && cNotLowest(v))
+              if (i == 2 && cNotLowest(v))
                 const Padding(
                     padding: EdgeInsets.only(top: 10),
                     child: Text('Another vendor is not higher than ours, but page 2 says ours is the lowest (L1).', style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: C.red))),
