@@ -1511,10 +1511,10 @@ Map<String, dynamic> cKeepOrder(Map<String, dynamic> e) {
   e['f2d'] = ymd(q2!);
   e['ld'] = ymd(q2);
   var od = d('od');
-  if (od == null || !od.isAfter(q2)) od = _workAfter(q2);
+  if (od == null || !od.isAfter(q2) || apOff(od)) od = _workAfter(q2);
   e['od'] = ymd(od);
   final wd = d('wd');
-  if (wd == null || !wd.isAfter(od)) e['wd'] = ymd(_workAfter(od));
+  if (wd == null || !wd.isAfter(od) || apOff(wd)) e['wd'] = ymd(_workAfter(od));
   return e;
 }
 
