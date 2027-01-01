@@ -714,6 +714,12 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           titleSpacing: 0,
           elevation: 0,
           actions: [
+            if (pages != null)
+              IconButton(
+                tooltip: 'Download JPG',
+                icon: const Icon(Icons.download_rounded),
+                onPressed: () => _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: TextButton.icon(
@@ -808,6 +814,13 @@ class _ZoomPagesState extends State<_ZoomPages> {
           title: Text(
               widget.pages.length > 1 ? '${widget.title} · page ${at + 1} of ${widget.pages.length}' : widget.title,
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+          actions: [
+            IconButton(
+              tooltip: 'Download this page as JPG',
+              icon: const Icon(Icons.download_rounded),
+              onPressed: () => _saveJpgs(context, [widget.pages[at]], widget.pages.length > 1 ? '${widget.title} page ${at + 1}' : widget.title),
+            ),
+          ],
         ),
         body: PageView.builder(
           controller: _pc,
@@ -974,6 +987,21 @@ class _CPaperPaneState extends State<_CPaperPane> {
         color: const Color(0xFFE6ECF6),
         child: Column(children: [
           Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn)),
+          if (pages != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: () => _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]),
+                  icon: const Icon(Icons.download_rounded, size: 20),
+                  label: Text(pages!.length > 1 ? 'Download JPG (${pages!.length} pages)' : 'Download JPG',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
           Expanded(
             child: bad
                 ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
@@ -1007,4 +1035,34 @@ class _CPaperPaneState extends State<_CPaperPane> {
           ),
         ]),
       );
+}
+
+
+Uint8List _toJpg(Uint8List png) {
+  final im = img.decodePng(png)!;
+  final flat = img.Image(width: im.width, height: im.height)..clear(img.ColorRgb8(255, 255, 255));
+  img.compositeImage(flat, im);
+  return Uint8List.fromList(img.encodeJpg(flat, quality: 92));
+}
+
+/// The pages as JPG photos in Download / Maniraj; if the phone does not allow it, they are shared.
+Future<void> _saveJpgs(BuildContext c, List<Uint8List> pngs, String name) async {
+  toast(c, 'Making JPG…');
+  final stamp = DateTime.now().millisecondsSinceEpoch % 100000;
+  final files = <(String, Uint8List)>[];
+  for (var i = 0; i < pngs.length; i++) {
+    final j = await compute(_toJpg, pngs[i]);
+    final n = '${name.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '').trim()}${pngs.length > 1 ? ' ${i + 1}' : ''} $stamp.jpg';
+    files.add((n, j));
+  }
+  try {
+    final dir = Directory('/storage/emulated/0/Download/Maniraj');
+    await dir.create(recursive: true);
+    for (final (n, b) in files) {
+      await File('${dir.path}/$n').writeAsBytes(b, flush: true);
+    }
+    if (c.mounted) toast(c, files.length > 1 ? '${files.length} JPG saved in Download / Maniraj' : 'JPG saved in Download / Maniraj');
+  } catch (_) {
+    await Share.shareXFiles([for (final (n, b) in files) XFile.fromData(b, mimeType: 'image/jpeg', name: n)]);
+  }
 }
