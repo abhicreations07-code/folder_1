@@ -168,7 +168,15 @@ class _EstimatePageState extends State<EstimatePage> {
               e['ld'] = ymd(ld); // last date for quotations (page 3)
               e['od'] = ymd(od); // quotations taken up (page 2)
               e['wd'] = ymd(wd); // work order
-            } else if (k == 'nfd') {
+            }
+            // our bill and the C Bill come on the working day after the work ends
+            if ((k == 'from' || k == 'to') && ('${e['d'] ?? ''}'.isEmpty || e['dAuto'] == '1' || (widget.old == null && e['dAuto'] == null))) {
+              final end = '${e['to'] ?? ''}'.isNotEmpty ? parseYmd('${e['to']}') : x;
+              e['d'] = ymd(_workAfter(end));
+              e['dAuto'] = '1';
+            }
+            if (k == 'd') e['dAuto'] = '';
+            if (k == 'nfd') {
               final qd = _workAfter(x), ld = _workAfter(qd), od = _workAfter(ld), wd = _workAfter(od);
               e['nd'] = ymd(x);
               e['qd'] = ymd(qd);
@@ -463,6 +471,92 @@ class _EstimatePageState extends State<EstimatePage> {
                 child: Text('Choosing the work date (or the note file date) fills the quotation and work order dates by itself.',
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569)))),
           ]),
+          _box([
+            _name('Items — size, quantity, rate'),
+            for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
+          SizedBox(
+            height: 48,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                  backgroundColor: const Color(0xFFEFF5FF),
+                  foregroundColor: const Color(0xFF163A9E),
+                  side: const BorderSide(color: Color(0xFF163A9E), width: 1.3),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              onPressed: () => setState(() {
+                lines.add(_Line({}));
+                dirty = true;
+              }),
+              icon: const Icon(Icons.add_rounded, size: 21),
+              label: const Text('Add item', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _sum('Sub - Total', inrC(estSub(v))),
+            Row(children: [
+              const Text('GST', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
+              const SizedBox(width: 12),
+              SizedBox(width: 74, child: _f(_c['gst']!, '%', num: true)),
+              const Spacer(),
+              Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
+            ]),
+            if (numOf(_c['gst']!.text) > 0) ...[
+              _sum('SGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$1)),
+              _sum('CGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$2)),
+            ],
+            const Divider(height: 20, color: C.line),
+            _sum('Total bill value', _money(estTotal(v)), big: true),
+          ]),
+          ]),
+          // everything below is filled from the work, the dates and the items above
+          _box([
+            _name('Filled by themselves'),
+            for (final (l, k) in [
+              ('Note file / quotation notice', 'nfd'),
+              ('Vendor 1 quotation', 'qd'),
+              ('Vendor 2 quotation · last date', 'ld'),
+              ('Quotations received', 'od'),
+              ('Work order', 'wd'),
+              ('Work', 'from'),
+              ('Our bill / C Bill date', 'd'),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Row(children: [
+                  Expanded(child: Text(l, style: const TextStyle(fontSize: 14, color: Color(0xFF374151)))),
+                  Text(k == 'from' && '${e['to'] ?? ''}'.isNotEmpty ? '${_nice('from')} – ${_nice('to')}' : _nice(k),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: C.ink)),
+                ]),
+              ),
+            const Divider(height: 18, color: C.line),
+            _sum('Estimate value', _money(estTotal(v))),
+            _sum('C Bill net', _money(cNet(v))),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: C.nv, minimumSize: const Size(0, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: () => _savePdf(context, () => buildAllPapersPdf(_asEstimate(v, '${v['sec'] ?? ''}')), 'C-Bill-All-Papers'),
+                  icon: const Icon(Icons.download_rounded, size: 19),
+                  label: const FittedBox(child: Text('All papers PDF', style: TextStyle(fontWeight: FontWeight.w600))),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF15803D), minimumSize: const Size(0, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: () => _savePdf(context, () => buildOfficeBillPdf(_asEstimate(v, '${v['sec'] ?? ''}')), 'Maniraj-Bill'),
+                  icon: const Icon(Icons.download_rounded, size: 19),
+                  label: const FittedBox(child: Text('Our bill PDF', style: TextStyle(fontWeight: FontWeight.w600))),
+                ),
+              ),
+            ]),
+          ]),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 6, 4, 10),
+            child: Text('Papers — already filled. Open one only to change it.',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
+          ),
           _paper('p1', '1 · Note file (సమర్పితము)', 2, [_nice('nfd'), 'సూచికలు, estimate value'], [
             for (var i = 0; i < sk.length; i++) ...[
               Padding(
@@ -537,43 +631,7 @@ class _EstimatePageState extends State<EstimatePage> {
               ),
             _add('Add copy', nk),
                     ]),
-          _paper('p5', '5 · Estimate', 0, ['${lines.where((x) => !x.empty).length} item(s)', _money(estTotal(v))], [
-            for (var i = 0; i < lines.length; i++) KeyedSubtree(key: ObjectKey(lines[i]), child: _item(i)),
-          SizedBox(
-            height: 48,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFEFF5FF),
-                  foregroundColor: const Color(0xFF163A9E),
-                  side: const BorderSide(color: Color(0xFF163A9E), width: 1.3),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              onPressed: () => setState(() {
-                lines.add(_Line({}));
-                dirty = true;
-              }),
-              icon: const Icon(Icons.add_rounded, size: 21),
-              label: const Text('Add item', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _sum('Sub - Total', inrC(estSub(v))),
-            Row(children: [
-              const Text('GST', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
-              const SizedBox(width: 12),
-              SizedBox(width: 74, child: _f(_c['gst']!, '%', num: true)),
-              const Spacer(),
-              Text(_money(estGst(v)), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink)),
-            ]),
-            if (numOf(_c['gst']!.text) > 0) ...[
-              _sum('SGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$1)),
-              _sum('CGST ${cHalf(numOf(_c['gst']!.text))}%', _money(cHalves(v).$2)),
-            ],
-            const Divider(height: 20, color: C.line),
-            _sum('Total bill value', _money(estTotal(v)), big: true),
-          ]),
-          ]),
-          _paper('p6', '6 · C Bill (Form 72)', 1, [_nice('d'), _money(cNet(v))], [
+          _paper('p6', '5 · C Bill (Form 72)', 1, [_nice('d'), _money(cNet(v))], [
             _two(_f(_c['bn']!, 'Work bill No.'), _date('Bill date', 'd', clear: false)),
             const SizedBox(height: 14),
             const Text('C Bill amount', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: C.ink)),
@@ -1200,4 +1258,24 @@ DateTime _workAfter(DateTime d) {
     x = x.add(const Duration(days: 1));
   }
   return x;
+}
+
+
+/// A PDF made now, kept in Download / Maniraj; if the phone does not allow it, shared.
+Future<void> _savePdf(BuildContext c, Future<Uint8List> Function() make, String name) async {
+  toast(c, 'Making PDF…');
+  try {
+    final b = await make();
+    final n = '$name-${DateTime.now().millisecondsSinceEpoch % 100000}.pdf';
+    try {
+      final dir = Directory('/storage/emulated/0/Download/Maniraj');
+      await dir.create(recursive: true);
+      await File('${dir.path}/$n').writeAsBytes(b, flush: true);
+      if (c.mounted) toast(c, 'PDF saved in Download / Maniraj');
+    } catch (_) {
+      await Share.shareXFiles([XFile.fromData(b, mimeType: 'application/pdf', name: n)]);
+    }
+  } catch (_) {
+    if (c.mounted) toast(c, 'Could not make the PDF. Fill the details and try again.');
+  }
 }
