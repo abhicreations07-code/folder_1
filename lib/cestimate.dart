@@ -254,6 +254,22 @@ class _EstimatePageState extends State<EstimatePage> {
         ),
       ]);
 
+  /// The date of a suchika, picked on the calendar and written after it: "…, Dated: 11-08-2025."
+  Future<void> _refDate(TextEditingController c) async {
+    final m = RegExp(r'Dated:\s*(\d{1,2})[-./](\d{1,2})[-./](\d{4})').firstMatch(c.text);
+    final was = m == null ? null : DateTime.tryParse('${m.group(3)}-${m.group(2)!.padLeft(2, '0')}-${m.group(1)!.padLeft(2, '0')}');
+    final x = await showDatePicker(context: context, initialDate: was ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100));
+    if (x == null || !mounted) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final d = 'Dated: ${two(x.day)}-${two(x.month)}-${x.year}.';
+    var t = c.text.trim().replaceFirst(RegExp(r',?\s*Dated:\s*[\d./-]+\.?\s*$'), '').trim();
+    t = t.replaceFirst(RegExp(r'[.,]$'), '');
+    setState(() {
+      c.text = t.isEmpty ? d : '$t, $d';
+      dirty = true;
+    });
+  }
+
   /// One more line in a list.
   Widget _add(String s, List<TextEditingController> l) => SizedBox(
         height: 44,
@@ -441,8 +457,13 @@ class _EstimatePageState extends State<EstimatePage> {
               Padding(
                 key: ObjectKey(sk[i]),
                 padding: const EdgeInsets.only(bottom: 11),
-                child: Row(children: [
-                  Expanded(child: _f(sk[i], i == 0 ? 'Suchika 1 (GO No)' : 'Suchika ${i + 2}', lines: 4)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: _f(sk[i], i == 0 ? 'Suchika 1 (GO / Memo No.)' : 'Suchika ${i + 2}', lines: 4)),
+                  IconButton(
+                      tooltip: 'Add its date',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _refDate(sk[i]),
+                      icon: const Icon(Icons.calendar_month_rounded, size: 22, color: C.nv)),
                   if (sk.length > 1)
                     IconButton(
                         tooltip: 'Remove suchika',
@@ -454,10 +475,11 @@ class _EstimatePageState extends State<EstimatePage> {
                         icon: const Icon(Icons.delete_outline_rounded, size: 21, color: C.red)),
                 ]),
               ),
-              // on the paper the second one is the date of the note
-              if (i == 0) Padding(padding: const EdgeInsets.only(bottom: 11), child: _date('Suchika 2: Note file date', 'nfd')),
             ],
             _add('Add suchika', sk),
+            const SizedBox(height: 12),
+            // on the paper its suchika 2 is the commissioner's word of this day
+            _date('Note file date (సమర్పితము, page 1)', 'nfd'),
             const SizedBox(height: 12),
             _f(_c['ev']!, 'Estimate value (lakhs)', num: true, hint: '0.95'),
                     ]),
