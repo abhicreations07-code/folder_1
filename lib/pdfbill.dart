@@ -190,7 +190,8 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
 
 /// [kind]: only this kind of work is on it ([Bill.only]), so nothing is said about advance and balance.
 /// [joined]: several bills of one customer on one page, each with all its lines and its own total.
-Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? joined}) async {
+Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? joined, bool office = false}) async {
+  // office: the bill given with a C Bill — no customer signature, no terms
   var b = joined?.bill ?? bill; // while the lines are written, the bill they are from
   await _F.load();
   const tw = 150.0; // room for a Telugu name in PARTICULARS
@@ -781,7 +782,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
               pw.SizedBox(height: 16),
               pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
                 // customer
-                if (!b.estimate) pw.SizedBox(
+                if (!b.estimate && !office) pw.SizedBox(
                   width: 270,
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                     pw.SizedBox(height: 57),
@@ -826,7 +827,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
         ),
       ),
       // the last thing on the page: a thin line and the terms in small letters
-      pw.Padding(
+      if (!office) pw.Padding(
         padding: const pw.EdgeInsets.fromLTRB(40, 0, 40, 58),
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Container(height: .8, color: _vl),

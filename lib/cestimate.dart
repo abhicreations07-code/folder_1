@@ -675,6 +675,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   Future<Uint8List> _pdfOf(String kind) => switch (paper) {
         1 => buildCBillPdf(e, style: 2),
         2 => buildNotePdf(e, style: 2),
+        3 => buildOfficeBillPdf(e),
         _ => buildEstimatePdf(e, style: 2),
       };
 
@@ -692,13 +693,13 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
   @override
   String _fileOf(String kind) {
     final n = '${e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]); // every page as its own photo
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]); // every page as its own photo
       return null;
     }
     return '';
@@ -720,7 +721,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                 style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF163A9E), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () async {
                   if (widget.look) return Navigator.pop(context);
-                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1'][paper])));
+                  final x = await Navigator.push<Object?>(context, MaterialPageRoute(builder: (_) => EstimatePage(old: e, at: const ['p5', 'p6', 'p1', 'p5'][paper])));
                   if (!context.mounted) return;
                   if (x == 'gone') return Navigator.pop(context);
                   final n = bz.of('cbill').where((y) => y['id'] == e['id']).firstOrNull;
@@ -738,7 +739,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
           ],
         ),
         body: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill'], paper, _turn)),
           Expanded(
             child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
@@ -748,7 +749,7 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
                     for (var i = 0; i < pages!.length; i++)
                       GestureDetector(
                         onTap: () => Navigator.push(
-                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu'][paper]))),
+                            context, MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill'][paper]))),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: const BoxDecoration(
@@ -954,6 +955,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
       final pdf = await switch (paper) {
         1 => buildCBillPdf(widget.e, style: 2),
         2 => buildNotePdf(widget.e, style: 2),
+        3 => buildOfficeBillPdf(widget.e),
         _ => buildEstimatePdf(widget.e, style: 2),
       };
       final l = <Uint8List>[];
@@ -970,19 +972,20 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
   Future<Uint8List> _pdfOf(String kind) => switch (paper) {
         1 => buildCBillPdf(widget.e, style: 2),
         2 => buildNotePdf(widget.e, style: 2),
+        3 => buildOfficeBillPdf(widget.e),
         _ => buildEstimatePdf(widget.e, style: 2),
       };
 
   @override
   String _fileOf(String kind) {
     final n = '${widget.e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+    return '${const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
   }
 
   @override
   Future<String?> _askKind(String what) async {
     if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]);
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu', 'Bill'][paper]);
       return null;
     }
     return '';
@@ -1002,7 +1005,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
   Widget build(BuildContext context) => Container(
         color: const Color(0xFFE6ECF6),
         child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu'], paper, _turn)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: Segments(const ['Estimate', 'C Bill', 'Telugu', 'Our bill'], paper, _turn)),
           Expanded(
             child: bad
                 ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
@@ -1012,7 +1015,7 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
                         for (var i = 0; i < pages!.length; i++)
                           GestureDetector(
                             onTap: () => Navigator.push(context,
-                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu'][paper]))),
+                                MaterialPageRoute(builder: (_) => _ZoomPages(pages!, i, const ['Estimate', 'C Bill', 'Telugu', 'Our bill'][paper]))),
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 12),
                               decoration: const BoxDecoration(
@@ -1067,4 +1070,38 @@ Future<void> _saveJpgs(BuildContext c, List<Uint8List> pngs, String name) async 
   } catch (_) {
     await Share.shareXFiles([for (final (n, b) in files) XFile.fromData(b, mimeType: 'image/jpeg', name: n)]);
   }
+}
+
+
+/// The shop's own bill on its letter pad for the office: every item with size, quantity and amount,
+/// GST when it is on, the owner's signature and bank details; no advance, no customer signature, no terms.
+Future<Uint8List> buildOfficeBillPdf(Map e) {
+  final gst = numOf(e['gst'] ?? '5');
+  final withGst = '${e['wg'] ?? '1'}' == '1' && gst > 0;
+  String ft(Object? v) => '$v'.replaceAll(RegExp(r'[^0-9.]'), '');
+  final items = <Item>[
+    for (final i in estItems(e))
+      Item(
+        d: '${i['d'] ?? ''}'.trim().replaceAll(RegExp(r'\s+'), ' '),
+        sz: ft(i['l']).isNotEmpty && ft(i['w']).isNotEmpty ? '${ft(i['l'])} x ${ft(i['w'])}' : '',
+        q: trimNum((numOf(i['a'] ?? '1') <= 0 ? 1 : numOf(i['a'] ?? '1')) * numOf(i['q'] ?? '1')),
+        r: '${i['r'] ?? ''}',
+        u: 'pc',
+      ),
+  ];
+  final d = '${e['d'] ?? ''}';
+  final b = Bill.fromJson({
+    'billNo': '${e['bn'] ?? ''}',
+    'billDate': d.isEmpty ? ymd(DateTime.now()) : d,
+    'cName': 'The Commissioner, Kavali Municipality',
+    'status': 'Completed',
+    'gstOn': withGst,
+    'sgst': trimNum(gst / 2),
+    'sigOn': true,
+    'flexOn': true,
+    'offOn': false,
+    'adv': '',
+    'items': [for (final i in items) i.toJson()],
+  });
+  return buildBillPdf(b, Store.i.shop, office: true);
 }
