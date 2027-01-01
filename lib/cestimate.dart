@@ -549,7 +549,6 @@ class _EstimatePageState extends State<EstimatePage> {
             }, names: [for (final s in cSecs) s.name]),
             const SizedBox(height: 12),
             if (_town) _rocTown() else _f(_c['roc']!, 'ROC No.', hint: 'ROC 1390/2027/A1'),
-            ),
             const SizedBox(height: 12),
             _f(_c['name']!, 'Name of the Work', words: true, lines: 5),
             if ('${e['sec']}'.isNotEmpty) ...[const SizedBox(height: 12), ..._topic()],
