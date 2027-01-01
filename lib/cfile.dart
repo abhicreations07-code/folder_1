@@ -398,12 +398,16 @@ Future<Uint8List> buildNotePdf(Map e, {int style = 1}) async {
         ['కావలి పురపాలక సంఘము – $dept – ', ...doing('$after – గురించి.')]
       ]);
   // between the parts: their five stars, or one very small flower in the middle of a long fine line
+  // five small dots in the middle, like the ***** on the office paper
   final stars = pw.Center(
-      child: nice
-          ? pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(vertical: 3),
-              child: pw.SvgImage(width: _w, height: 10, svg: _flowers))
-          : pw.Text('*****', style: pw.TextStyle(font: _r, fontSize: 12, color: _ink)));
+      child: pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(vertical: 4),
+    child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+      for (var i = 0; i < 5; i++)
+        pw.Container(
+            width: 3.4, height: 3.4, margin: const pw.EdgeInsets.symmetric(horizontal: 3.5), decoration: pw.BoxDecoration(color: _ink, shape: pw.BoxShape.circle)),
+    ]),
+  ));
   Future<pw.Widget> body(List<Object> p) => te(p, full, first: 36);
   Future<pw.Widget> top() async => pw.Align(alignment: pw.Alignment.centerRight, child: await te(roc(), 260, size: 12.8, just: false, under: true, bold: true, c: strong, height: 1.5));
   // the head of a paper that leaves the office: number, office and date
