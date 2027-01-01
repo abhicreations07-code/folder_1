@@ -43,13 +43,17 @@ class _StatementPageState extends State<StatementPage> with _Sending<StatementPa
   List<Bill> get _list => Store.i.bills
       .where((b) => !b.estimate && b.t.grand > 0 && b.billDate.compareTo(from) >= 0 && b.billDate.compareTo(to) <= 0)
       .toList()
+    ..sort((a, b) => a.billDate.compareTo(b.billDate));
+
+  /// Every bill of the app up to the end of the period: the statement takes its payments and the opening balance from them.
+  List<Bill> get _all => Store.i.bills.where((b) => !b.estimate && b.t.grand > 0 && b.billDate.compareTo(to) <= 0).toList()
     ..sort((a, b) {
       final d = a.billDate.compareTo(b.billDate);
       return d != 0 ? d : (a.created != b.created ? a.created.compareTo(b.created) : numOf(a.billNo).compareTo(numOf(b.billNo)));
     });
 
   @override
-  Future<Uint8List> _pdfOf(String kind) => buildStatementPdf(_list, Store.i.shop, from, to);
+  Future<Uint8List> _pdfOf(String kind) => buildStatementPdf(_all, Store.i.shop, from, to);
   @override
   String _fileOf(String kind) => 'Maniraj Statement ${fmtD(from)} to ${fmtD(to)}.pdf'.replaceAll('/', '-');
   @override

@@ -866,16 +866,33 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
   // laid out like a bank account statement: every bill a debit, every payment a credit, a running balance
   await _F.load();
   String works(Bill b) => b.used.map((k) => kinds[k]!).join(', ');
+  // every money movement of the app's bills: those in the period are listed, those before make the opening balance
   final rows = <(String, String, String, double, double)>[]; // date, narration, ref, debit, credit
-  for (final b in l) {
-    final t = b.t, n = b.cName.trim().isEmpty ? 'Cash customer' : b.cName.trim(), w = works(b);
-    rows.add((b.billDate, 'BILL  $n${w.isEmpty ? '' : ' / $w'}', b.billNo, t.grand, 0));
-    if (t.adv > 0) rows.add((b.billDate, 'ADVANCE  $n${b.pMode.isEmpty ? '' : ' / ${b.pMode.toUpperCase()}'}', b.billNo, 0, t.adv));
-    for (final p in b.pays) {
-      if (p.a > 0) rows.add((p.d.isEmpty ? b.billDate : p.d, 'RECEIVED  $n${p.m.isEmpty ? '' : ' / ${p.m.toUpperCase()}'}', b.billNo, 0, p.a));
+  var open = 0.0, count = 0;
+  void add(String d, String n, String ref, double dr, double cr) {
+    if (d.compareTo(from) < 0) {
+      open += dr - cr;
+    } else if (d.compareTo(to) <= 0) {
+      rows.add((d, n, ref, dr, cr));
     }
   }
-  rows.sort((x, y) => x.$1.compareTo(y.$1));
+  for (final b in l) {
+    final t = b.t, n = b.cName.trim().isEmpty ? 'Cash customer' : b.cName.trim(), w = works(b);
+    if (b.billDate.compareTo(from) >= 0 && b.billDate.compareTo(to) <= 0) count++;
+    add(b.billDate, 'BILL  $n${w.isEmpty ? '' : ' / $w'}', b.billNo, t.grand, 0);
+    if (t.adv > 0) add(b.billDate, 'ADVANCE  $n${b.pMode.isEmpty ? '' : ' / ${b.pMode.toUpperCase()}'}', b.billNo, 0, t.adv);
+    for (final p in b.pays) {
+      if (p.a > 0) add(p.d.isEmpty ? b.billDate : p.d, 'RECEIVED  $n${p.m.isEmpty ? '' : ' / ${p.m.toUpperCase()}'}', b.billNo, 0, p.a);
+    }
+  }
+  // by date; on one date in the order they happened (a bill before its advance)
+  final at = [for (var k = 0; k < rows.length; k++) (k, rows[k])]..sort((x, y) {
+      final d = x.$2.$1.compareTo(y.$2.$1);
+      return d != 0 ? d : x.$1.compareTo(y.$1);
+    });
+  rows
+    ..clear()
+    ..addAll(at.map((x) => x.$2));
   final dr = rows.fold(0.0, (s, r) => s + r.$4), cr = rows.fold(0.0, (s, r) => s + r.$5);
   final line = PdfColor.fromHex('#C9D2DE'), head = PdfColor.fromHex('#1F4E9E'), zebra = PdfColor.fromHex('#F4F7FC');
   String amt(double v) => v == 0 ? '' : _rs(v).replaceAll('₹', '').trim();
@@ -890,7 +907,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
         ]),
       );
   final doc = pw.Document(title: 'Maniraj account statement $from to $to', author: 'Maniraj Flex Printing');
-  var bal = 0.0, i = 0;
+  var bal = open, i = 0;
   doc.addPage(pw.MultiPage(
     maxPages: 600,
     pageFormat: PdfPageFormat.a4,
@@ -929,7 +946,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
           kv('Statement from', fmtD(from)),
           kv('Statement to', fmtD(to)),
           kv('Statement date', fmtD(todayStr())),
-          kv('Bills', '${l.length}'),
+          kv('Bills', '$count'),
         ])),
       ]),
       pw.SizedBox(height: 10),
@@ -941,7 +958,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
               c(h, a: pw.TextAlign.center, st: _t(9, f: _F.s, c: _ink)),
           ]),
           pw.TableRow(children: [
-            for (final v in [0.0, dr, cr, dr - cr]) c(_rs(v), a: pw.TextAlign.center, st: _t(10.5, f: _F.b, c: _ink)),
+            for (final v in [open, dr, cr, open + dr - cr]) c(_rs(v), a: pw.TextAlign.center, st: _t(10.5, f: _F.b, c: _ink)),
           ]),
         ],
       ),
@@ -966,6 +983,14 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
             ])
               c(h, a: a, st: _t(9.4, f: _F.b, c: PdfColors.white)),
           ]),
+          pw.TableRow(children: [
+            c(fmtD(from)),
+            c('OPENING BALANCE', st: _t(9.4, f: _F.b)),
+            c(''),
+            c(''),
+            c(''),
+            c(_rs(open).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(9.6, f: _F.b)),
+          ]),
           for (final r in rows)
             () {
               bal += r.$4 - r.$5;
@@ -985,7 +1010,7 @@ Future<Uint8List> buildStatementPdf(List<Bill> l, Shop shop, String from, String
             c(''),
             c(amt(dr), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
             c(amt(cr), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
-            c(_rs(dr - cr).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
+            c(_rs(open + dr - cr).replaceAll('₹', '').trim(), a: pw.TextAlign.right, st: _t(10, f: _F.b)),
           ]),
         ],
       ),
