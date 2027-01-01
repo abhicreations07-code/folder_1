@@ -1018,6 +1018,19 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
         ),
         body: Column(children: [
           Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _PaperTabs(paper, _turn)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => _savePdf(context, () => buildAllPapersPdf(e), 'C-Bill-All-Papers'),
+                icon: const Icon(Icons.download_rounded),
+                label: const Text('Download all papers — one PDF', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
           Expanded(
             child: bad
             ? const Center(child: Text('Could not show the bill. Try again.', style: TextStyle(color: C.ink)))
@@ -1290,6 +1303,19 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
         color: const Color(0xFFE6ECF6),
         child: Column(children: [
           Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _PaperTabs(paper, _turn)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: C.nv, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => _savePdf(context, () => buildAllPapersPdf(widget.e), 'C-Bill-All-Papers'),
+                icon: const Icon(Icons.download_rounded),
+                label: const Text('Download all papers — one PDF', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
           Expanded(
             child: bad
                 ? const Center(child: Text('Could not show the bill. Fill the details and try again.', style: TextStyle(color: C.ink)))
