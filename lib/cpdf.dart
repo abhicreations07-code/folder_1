@@ -196,6 +196,11 @@ Future<Uint8List> buildEstimatePdf(Map e, {int style = 1}) async {
               t(_rs(estTotal(e)), bold: true, c: _dark, size: 13),
             ]),
           ),
+          if (gst > 0)
+            rows([_w - am, am], [
+              [cell(t('Less: TDS @ ${pct('${e['it'] ?? '1'}'.isEmpty ? '1' : '${e['it']}')}% (-)'), v: 6, right: true), cell(fit(_rs(cIt(e)), bold: true), v: 6, right: true)],
+              [cell(t('Net Amount', bold: true), v: 6, right: true), cell(fit(_rs(cNet(e)), bold: true), v: 6, right: true)],
+            ]),
           pw.SizedBox(height: 74), // signed and sealed by hand
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             pw.SizedBox(width: _w * .26),
@@ -346,6 +351,13 @@ Future<Uint8List> _second(Map e) async {
                     pw.Text(_rs(total), style: pw.TextStyle(font: _x, fontSize: 16, color: _dark)),
                   ]),
                 ),
+                // a GST bill: the 1% TDS taken off, and what is paid
+                if (gst > 0) ...[
+                  pw.Container(height: .5, color: _dark),
+                  sum('Less: TDS @ ${pct('${e['it'] ?? '1'}'.isEmpty ? '1' : '${e['it']}')}% (-)', _rs(cIt(e))),
+                  pw.Container(height: .5, color: _dark),
+                  sum('Net Amount', _rs(cNet(e))),
+                ],
               ]),
             ),
           ]),
