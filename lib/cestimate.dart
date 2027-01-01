@@ -1093,7 +1093,7 @@ Future<Uint8List> buildOfficeBillPdf(Map e) {
   final b = Bill.fromJson({
     'billNo': '${e['bn'] ?? ''}',
     'billDate': d.isEmpty ? ymd(DateTime.now()) : d,
-    'cName': 'The Commissioner, Kavali Municipality',
+    'cName': 'Municipal Commissioner, Kavali',
     'status': 'Completed',
     'gstOn': withGst,
     'sgst': trimNum(gst / 2),
@@ -1103,5 +1103,7 @@ Future<Uint8List> buildOfficeBillPdf(Map e) {
     'adv': '',
     'items': [for (final i in items) i.toJson()],
   });
-  return buildBillPdf(b, Store.i.shop, office: true);
+  final f = '${e['from'] ?? ''}', t = '${e['to'] ?? ''}';
+  final dates = f.isEmpty ? null : t.isEmpty || t == f ? nice(f) : '${nice(f)}  to  ${nice(t)}';
+  return buildBillPdf(b, Store.i.shop, office: true, to: const ['Municipal Commissioner', 'Kavali, SPSR Nellore - 524201'], dates: dates ?? '—');
 }

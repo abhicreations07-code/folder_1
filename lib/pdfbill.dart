@@ -190,7 +190,7 @@ pw.Widget _shopHead(Shop shop, {required bool gst}) => pw.Container(
 
 /// [kind]: only this kind of work is on it ([Bill.only]), so nothing is said about advance and balance.
 /// [joined]: several bills of one customer on one page, each with all its lines and its own total.
-Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? joined, bool office = false}) async {
+Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? joined, bool office = false, List<String>? to, String? dates}) async {
   // office: the bill given with a C Bill — no customer signature, no terms
   var b = joined?.bill ?? bill; // while the lines are written, the bill they are from
   await _F.load();
@@ -532,7 +532,7 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
   final pale = PdfColor.fromHex('#EAF0FF');
 
   // customer cards: taller when the occasion line is there
-  final cardH = 72.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 3 : 20));
+  final cardH = 72.0 + (b.occasion.trim().isEmpty ? 0 : (b.cPhone.isEmpty && b.cGstin.isEmpty ? 3 : 20)) + (to != null && to.length > 1 ? 4.0 : 0);
 
   final terms = b.estimate
       ? const [
@@ -616,9 +616,11 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                         bottom: pw.BorderSide(color: _vl, width: .8)),
                   ),
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                    pw.Text(b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
+                    pw.Text(to != null ? 'TO' : b.estimate ? 'ESTIMATE FOR' : 'BILLED TO', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
                     pw.SizedBox(height: 2),
-                    pw.Text(b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
+                    pw.Text(to != null && to.isNotEmpty ? to.first : b.cName.isEmpty ? '—' : b.cName, style: _t(16, f: _F.b, c: _nv), maxLines: 1),
+                    if (to != null)
+                      for (final l in to.skip(1)) pw.Padding(padding: const pw.EdgeInsets.only(top: 2), child: pw.Text(l, style: _t(12, f: _F.s, c: _ink), maxLines: 1)),
                     if (b.occasion.trim().isNotEmpty) ...[
                       pw.SizedBox(height: 3),
                       pw.FittedBox(
@@ -653,7 +655,13 @@ Future<Uint8List> buildBillPdf(Bill bill, Shop shop, {String kind = '', Joined? 
                   padding: const pw.EdgeInsets.fromLTRB(12, 9, 12, 9),
                   decoration: pw.BoxDecoration(
                       borderRadius: pw.BorderRadius.circular(7), border: pw.Border.all(color: _vl, width: .8)),
-                  child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  child: dates != null
+                      ? pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                          pw.Text('WORK DATES', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
+                          pw.SizedBox(height: 4),
+                          pw.FittedBox(fit: pw.BoxFit.scaleDown, alignment: pw.Alignment.centerLeft, child: pw.Text(dates, style: _t(14, f: _F.b, c: _nv))),
+                        ])
+                      : pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                     pw.Expanded(
                         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                       pw.Text('DELIVERY DATE', style: _t(9.4, f: _F.x, c: _ink, ls: .8)),
