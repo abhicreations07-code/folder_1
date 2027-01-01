@@ -679,28 +679,6 @@ class _EstimateViewState extends State<EstimateView> with _Sending<EstimateView>
       };
 
   /// The other papers of the same work.
-  @override
-  Future<Uint8List> _pdfOf(String kind) => switch (paper) {
-        1 => buildCBillPdf(widget.e, style: 2),
-        2 => buildNotePdf(widget.e, style: 2),
-        _ => buildEstimatePdf(widget.e, style: 2),
-      };
-
-  @override
-  String _fileOf(String kind) {
-    final n = '${widget.e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${const ['Estimate', 'C-Bill', 'Telugu'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
-  }
-
-  @override
-  Future<String?> _askKind(String what) async {
-    if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
-      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]);
-      return null;
-    }
-    return '';
-  }
-
   void _turn(int i) {
     if (paper == i) return;
     setState(() {
@@ -986,6 +964,28 @@ class _CPaperPaneState extends State<_CPaperPane> with _Sending<_CPaperPane> {
     } catch (_) {
       if (mounted) setState(() => bad = true);
     }
+  }
+
+  @override
+  Future<Uint8List> _pdfOf(String kind) => switch (paper) {
+        1 => buildCBillPdf(widget.e, style: 2),
+        2 => buildNotePdf(widget.e, style: 2),
+        _ => buildEstimatePdf(widget.e, style: 2),
+      };
+
+  @override
+  String _fileOf(String kind) {
+    final n = '${widget.e['name'] ?? ''}'.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return '${const ['Estimate', 'C-Bill', 'Telugu'][paper]}-${n.isEmpty ? 'Bill' : n.substring(0, min(40, n.length)).trim()}.pdf'.replaceAll(' ', '-');
+  }
+
+  @override
+  Future<String?> _askKind(String what) async {
+    if (what == 'Download JPG' && (pages?.length ?? 1) > 1) {
+      await _saveJpgs(context, pages!, const ['Estimate', 'C-Bill', 'Telugu'][paper]);
+      return null;
+    }
+    return '';
   }
 
   void _turn(int i) {
