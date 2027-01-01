@@ -207,7 +207,7 @@ class _EstimatePageState extends State<EstimatePage> {
                         dirty = true;
                       }),
                   child: const Icon(Icons.close_rounded, size: 19, color: Color(0xFF64748B)))
-              : const Icon(Icons.calendar_month_rounded, size: 20, color: C.nv),
+              : null,
         ),
         child: Text(v.isEmpty ? '' : fmtD(v), style: const TextStyle(fontSize: 15, color: C.ink)),
       ),
