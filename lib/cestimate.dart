@@ -176,9 +176,10 @@ class _EstimatePageState extends State<EstimatePage> {
               e['dAuto'] = '1';
             }
             if (k == 'd') e['dAuto'] = '';
-            if (k == 'nfd') {
+            if (k == 'nfd' || k == 'nd') {
+              // the vendors' quotations come one working day after another from the quotation notice
               final qd = _workAfter(x), ld = _workAfter(qd), od = _workAfter(ld), wd = _workAfter(od);
-              e['nd'] = ymd(x);
+              if (k == 'nfd') e['nd'] = ymd(x);
               e['qd'] = ymd(qd);
               e['f2d'] = ymd(ld);
               e['ld'] = ymd(ld);
@@ -188,7 +189,7 @@ class _EstimatePageState extends State<EstimatePage> {
           });
           if (apOff(x) && k != 'from' && k != 'to') {
             toast(context, '${nice(ymd(x))} is ${apOffName(x)} — offices are closed');
-          } else if (k == 'from' || k == 'nfd') {
+          } else if (k == 'from' || k == 'nfd' || k == 'nd') {
             toast(context, 'Dates set on working days (Sundays, 2nd Saturdays, holidays skipped) — you can change them');
           }
         }
@@ -466,9 +467,11 @@ class _EstimatePageState extends State<EstimatePage> {
                 })),
             const SizedBox(height: 12),
             if (one) _date('Work date', 'from') else _two(_date('Work from', 'from'), _date('To', 'to')),
+            const SizedBox(height: 12),
+            _two(_date('Note file date', 'nfd'), _date('Quotation notice date', 'nd')),
             const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Choosing the work date (or the note file date) fills the quotation and work order dates by itself.',
+                child: Text('Choosing the work date fills all dates. The note file date and the quotation notice date can each be changed; the vendors\' dates follow the notice.',
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF475569)))),
           ]),
           _box([
