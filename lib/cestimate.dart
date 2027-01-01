@@ -618,7 +618,7 @@ class _EstimatePageState extends State<EstimatePage> {
           _paper('p4', '4 · Work order (పని ఉత్తర్వులు)', 2, [_nice('wd'), 'to and copies'], [
             _date('Work order date', 'wd'),
             const SizedBox(height: 12),
-            _f(_c['wt']!, 'To (టు)', lines: 3, hint: cTo(v)),
+            _f(_c['wt']!, 'To', lines: 3, hint: cTo(v)),
             const SizedBox(height: 12),
             for (var i = 0; i < nk.length; i++)
               Padding(
